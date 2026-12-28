@@ -156,6 +156,7 @@ public static partial class Escalation
         pair.Proxy = ProxyWars.Opposition(c, a, b);
         pair.Alignment = GeopoliticalCycle.PairBias(c, a, b, regime);
         if (CampaignDiplomacy.SharesLandBorder(c, a.MapIndex, b.MapIndex)) pair.Flags |= Facts.Border;
+        pair.Tension = wars.StartingTension(c, row, a, b, (pair.Flags & Facts.Border) != 0);
         if (row.Stance == DiplomaticStance.Rival) pair.Flags |= Facts.Rival;
         if (row.Stance == DiplomaticStance.Allied) pair.Flags |= Facts.Ally;
         if (row.NonAggressionPact) pair.Flags |= Facts.Pact;

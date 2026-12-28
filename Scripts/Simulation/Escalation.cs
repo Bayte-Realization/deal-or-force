@@ -512,7 +512,7 @@ public static partial class Escalation
     // Candidates are sorted by pair. Several successive reviews usually share A.
     // Keep only its wars, in live order. The campaign replaces the open-war list
     // after a declaration, a peace, a changed roster or a directly ended war.
-    internal sealed class ReviewWars
+    internal sealed partial class ReviewWars
     {
         private readonly List<StrategicWar> _involving = new();
         private List<StrategicWar> _open;
@@ -598,6 +598,7 @@ public static partial class Escalation
         }
 
         var drivers = DriversCore(c, relation, a, b, globalCycle, realignment, out var border);
+        relation.Tension = wars.StartingTension(c, relation, a, b, border);
         var rate = drivers.Target > relation.Tension ? defines.TensionRiseRate : defines.TensionFallRate;
         var share = 1f - MathF.Pow(1f - M.Clamp01(rate), days / 7f);
         relation.Tension += (drivers.Target - relation.Tension) * share;
