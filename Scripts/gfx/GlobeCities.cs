@@ -767,6 +767,7 @@ public sealed partial class GlobePresentation
         public Transform3D RootInverse;
         public Basis RootBasis;
         public float Horizon;
+        public float DiscRadius;
         public Color CapitalColor;
         public Color CityColor;
         public Color OutlineColor;
@@ -869,6 +870,8 @@ public sealed partial class GlobePresentation
             RootInverse = rootTransform.AffineInverse(),
             RootBasis = rootBasis,
             Horizon = horizon,
+            DiscRadius = _flatMap || _freeCamera ? float.PositiveInfinity
+                : MapLabelPriority.GlobeScreenRadius(GlobeRadius, _camera.GlobalPosition.Length(), fixedPixel),
             CapitalColor = _mapLookAtlas ? AtlasColourCached("map.look_capital_fill", ref _cachedCapitalFillHex, ref _cachedCapitalFillColor) : Ui.Colour("globe.city_capital"),
             CityColor = _mapLookAtlas ? AtlasColourCached("map.look_label_fill", ref _cachedCountryFillHex, ref _cachedCountryFillColor) : Ui.Colour("globe.city"),
             OutlineColor = _mapLookAtlas ? AtlasColourCached("map.look_label_outline", ref _cachedCountryOutlineHex, ref _cachedCountryOutlineColor) : Ui.Colour("globe.city_outline"),
@@ -993,7 +996,7 @@ public sealed partial class GlobePresentation
             if (string.IsNullOrWhiteSpace(name)) continue;
             var textWidth = CityTextWidth(riverFont, pass.FontSize, name) * riverPixels / pass.FontSize;
             var key = -10000 - r;
-            var side = TakeLabelRoom(screen, 0f, textWidth, riverPixels, key, out _);
+            var side = TakeLabelRoom(screen, 0f, textWidth, riverPixels, key, out _, pass.Viewport, pass.DiscRadius);
             if (side == 0) continue;
 
             var pin = CityPinAt(pass.Used++);
@@ -1140,7 +1143,7 @@ public sealed partial class GlobePresentation
             var textWidth = CityTextWidth(pass.Font, pass.FontSize, name) * tierPixels / pass.FontSize;
             // The name starts past the star's ring, not under it ("rague", "ienna").
             var starSize = pass.CapitalRingPixels;
-            var side = TakeLabelRoom(screen, starSize, textWidth, tierPixels, city, out _, pass.Viewport);
+            var side = TakeLabelRoom(screen, starSize, textWidth, tierPixels, city, out _, pass.Viewport, pass.DiscRadius);
             if (side == 0) continue;
 
             var pin = CityPinAt(pass.Used++);
@@ -1196,7 +1199,7 @@ public sealed partial class GlobePresentation
         // and Vienna at close zoom (23 November 2026, round 2).
         var ringed = capital && (StarStandsOn(index) || NearCapitalMarker(index));
         var labelMark = ringed ? Math.Max(dot, pass.CapitalRingPixels) : dot;
-        var side = TakeLabelRoom(screen, labelMark, textWidth, tierPixels, index, out room, pass.Viewport, besideCard: _mapLookAtlas);
+        var side = TakeLabelRoom(screen, labelMark, textWidth, tierPixels, index, out room, pass.Viewport, pass.DiscRadius, besideCard: _mapLookAtlas);
         var pin = CityPinAt(pass.Used++);
         var samePinCity = pin.City == index && pin.CachedTransformValid && pin.CachedFixedSize == !_flatMap;
         if (pin.City != index || !ReferenceEquals(pin.CachedFont, pass.Font) || pin.CachedFontSize != pass.FontSize ||
@@ -1283,7 +1286,7 @@ public sealed partial class GlobePresentation
     /// its neighbour's.
     /// </summary>
     private int TakeLabelRoom(Vector2 screen, float mark, float textWidth, float textHeight, int city, out Rect2 room,
-        Vector2I viewport = default, bool besideCard = false)
+        Vector2I viewport, float discRadius, bool besideCard = false)
     {
         room = default;
         // The mark and the name beside it, with clearance past outline and glyph descenders.
@@ -1351,8 +1354,9 @@ public sealed partial class GlobePresentation
 
         bool Free(Rect2 box, Rect2 ink)
         {
-            if (_mapLookAtlas && viewport.X > 0 && !MapLabelPriority.FitsViewport(
-                    new LabelBox(ink.Position.X, ink.Position.Y, ink.Size.X, ink.Size.Y), viewport.X, viewport.Y)) return false;
+            var text = new LabelBox(ink.Position.X, ink.Position.Y, ink.Size.X, ink.Size.Y);
+            if (_mapLookAtlas && !MapLabelPriority.FitsViewport(text, viewport.X, viewport.Y)) return false;
+            if (float.IsFinite(discRadius) && !MapLabelPriority.FitsGlobe(text, viewport.X, viewport.Y, discRadius)) return false;
             foreach (var letter in _countryLetterBoxes)
                 if (letter.Intersects(ink)) return false;
             foreach (var taken in _cityTaken)

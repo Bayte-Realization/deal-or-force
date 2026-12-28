@@ -265,6 +265,22 @@ public static class MapLabelPriority
     internal static bool FitsViewport(LabelBox ink, int width, int height) =>
         ink.X >= 2 && ink.Y >= 2 && ink.X + ink.Width <= width - 2 && ink.Y + ink.Height <= height - 2;
 
+    // The camera is aimed at the centre of the globe. The tangent at
+    // the limb, rather than a diameter at the equator, bounds the image.
+    internal static float GlobeScreenRadius(float radius, float distance, float pixelAtUnitDepth)
+    {
+        if (radius <= 0 || distance <= radius || pixelAtUnitDepth <= 0) return float.PositiveInfinity;
+        return radius / (MathF.Sqrt((distance - radius) * (distance + radius)) * pixelAtUnitDepth);
+    }
+
+    internal static bool FitsGlobe(LabelBox ink, int width, int height, float radius)
+    {
+        // The farthest vertex suffices for the entire padded rectangle.
+        float x = MathF.Abs(ink.X + (ink.Width - width) * .5f) + ink.Width * .5f;
+        float y = MathF.Abs(ink.Y + (ink.Height - height) * .5f) + ink.Height * .5f;
+        return x * x + y * y <= radius * radius;
+    }
+
     private static float SmoothStep(float edge0, float edge1, float value)
     {
         if (edge1 <= edge0) return value >= edge0 ? 1f : 0f;

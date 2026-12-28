@@ -152,6 +152,15 @@ static class MapLabelPriorityTests
             !MapLabelPriority.FitsViewport(new LabelBox(35, 4, 70, 20), 100, 40) &&
             !MapLabelPriority.FitsViewport(new LabelBox(4, -1, 70, 20), 100, 40),
             "try another side when the city name would be clipped");
+        float disc = MapLabelPriority.GlobeScreenRadius(3, 5, 1f / 400);
+        Check(Math.Abs(disc - 300) < .001f, "perspective limb projects at the tangent");
+        Check(MapLabelPriority.FitsGlobe(new(705, 344, 110, 32), 1080, 720, disc) &&
+            !MapLabelPriority.FitsGlobe(new(811, 344, 110, 32), 1080, 720, disc),
+            "a city near the eastern limb can use its inward side");
+        Check(!MapLabelPriority.FitsGlobe(new(267, 200, 80, 20), 1080, 720, disc) &&
+            !MapLabelPriority.FitsGlobe(new(470, 638, 116, 22), 1080, 720, disc) &&
+            MapLabelPriority.FitsGlobe(new(470, 638, 116, 22), 1080, 720, float.PositiveInfinity),
+            "reject a corner in space in either hemisphere without constraining a flat map");
     }
 
     private static void ZoomBandsAndFade()
