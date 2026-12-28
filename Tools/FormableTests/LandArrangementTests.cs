@@ -60,7 +60,11 @@ static class LandArrangementTests
 
     static LandArrangementCommand Order(Campaign c, Nation issuer, string action, int region = -1, int offer = -1)
     {
-        var command = new LandArrangementCommand { IssuerId = issuer.Id, Action = action, RegionMapIndex = region, OfferId = offer };
+        var command = new LandArrangementCommand
+        {
+            IssuerId = issuer.Id, Action = action, RegionMapIndex = region, OfferId = offer,
+            ArrangementId = LandArrangementSystem.Covering(c, region)?.Id ?? -1
+        };
         command.Apply(c);
         return command;
     }

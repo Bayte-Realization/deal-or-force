@@ -1,0 +1,13 @@
+{
+  "lease.scope": "Entire agreement · {0} regions — {1}.",
+  "lease.exit_owner": "Rent stops today. The tenant has {0} days to leave, until {1}, and may refuse to go.",
+  "lease.exit_opinion": "Relations {0} for {1} days.",
+  "lease.exit_decays": "Relations {0}, fading over {1} days.",
+  "lease.exit_now": "All leased land we hold returns to {0} immediately. No early exit fee.",
+  "lease.exit_status": "{0} must leave the territory of {1} by {2} · {3} days left · Rent stopped.",
+  "lease.exit_stay": "Our troops will stay across the entire agreement without permission. The owner may respond with force.",
+  "lease.exit_split": "Only {0} is affected. The other regions remain leased at the agreed price.",
+  "lease.changed": "The agreement has changed. Check its current terms.",
+  "lease.confirm_again": "Select this action again to confirm.",
+  "lease.full_control_required": "We must control every province covered by this agreement."
+}

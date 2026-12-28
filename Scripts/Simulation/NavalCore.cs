@@ -439,7 +439,7 @@ public static class NavalOperations
     /// A fleet's home port was taken, or never existed: move it to the nearest port its own
     /// country still holds on the same sea, and send it there if it was lying at the old one.
     /// </summary>
-    private static void KeepPort(Campaign campaign, Fleet fleet, Nation nation)
+    internal static void KeepPort(Campaign campaign, Fleet fleet, Nation nation)
     {
         var map = campaign.ProvinceMap;
         if (map is null) return;
@@ -451,7 +451,8 @@ public static class NavalOperations
         {
             // A port that falls is a port a fleet leaves.
             fleet.BerthProvinceId = -1;
-            if (fleet.Mission == FleetMission.Anchored && !fleet.HasOrder) SendHome(campaign, fleet);
+            if (fleet.Mission == FleetMission.Anchored && !fleet.HasOrder &&
+                FriendlyPort(campaign, fleet.NationId, fleet.HomeProvinceId)) SendHome(campaign, fleet);
         }
         if (fleet.Mission == FleetMission.Anchored && !fleet.HasOrder && fleet.BerthProvinceId <= 0)
             fleet.BerthProvinceId = FindBerth(campaign, fleet);
@@ -491,7 +492,9 @@ public static class NavalOperations
         var best = nearestOnSameSea >= 0 ? nearestOnSameSea : nearest;
         if (best < 0) return false;
 
-        var wasHome = fleet.InPort && fleet.BerthProvinceId == fleet.HomeProvinceId;
+        // A new home port does not revoke a separate right to remain at an allied berth.
+        var wasHome = fleet.InPort && fleet.BerthProvinceId == fleet.HomeProvinceId &&
+            !FriendlyPort(campaign, fleet.NationId, fleet.BerthProvinceId);
         fleet.HomeProvinceId = harbours.Province[best];
         fleet.HomeLatitude = harbours.Latitude[best];
         fleet.HomeLongitude = harbours.Longitude[best];
@@ -636,6 +639,7 @@ public static class NavalOperations
         // Lying off its own home harbour it is in port, whatever the search found: the same rule
         // a loaded game applies (FleetHistory), or a save and its reload disagreed about it.
         if (fleet.BerthProvinceId <= 0 && fleet.HomeProvinceId > 0 &&
+            (campaign.ProvinceMap is null || FriendlyPort(campaign, fleet.NationId, fleet.HomeProvinceId)) &&
             Distance(fleet.Latitude, fleet.Longitude, fleet.HomeLatitude, fleet.HomeLongitude) <=
             campaign.Defines.FleetBerthRangeDegrees + 1.5f)
             fleet.BerthProvinceId = fleet.HomeProvinceId;

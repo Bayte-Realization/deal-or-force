@@ -1,3 +1,4 @@
+using System.Linq;
 using DealOrForce.Simulation;
 using Godot;
 
@@ -16,6 +17,7 @@ public partial class DealOrForceGame
     private HFlowContainer _arrangementButtons;
     private Label _arrangementFeedback;
     private string _arrangementPending = "";
+    private (int Region, int Contract) _arrangementShown = (-1, -1);
 
     private void EnsureArrangementBox()
     {
@@ -40,99 +42,91 @@ public partial class DealOrForceGame
     {
         EnsureArrangementBox();
         if (_arrangementBox is null) return;
-        foreach (var child in _arrangementButtons.GetChildren()) child.QueueFree();
+        foreach (var child in _arrangementButtons.GetChildren())
+        {
+            _arrangementButtons.RemoveChild(child);
+            child.QueueFree();
+        }
         var player = _campaign?.Player;
         var region = _selectedState;
         if (player is null || region is null || _observerMode || !_campaign.FeatureEnabled("land_arrangements"))
         {
             _arrangementBox.Visible = false;
+            _arrangementPending = "";
+            _arrangementFeedback.Text = "";
             return;
         }
-        var owner = _campaign.NationByMapIndex(region.NationMapIndex);
-        var arrangement = LandArrangementSystem.Covering(_campaign, region.MapIndex);
-        _arrangementStatus.Text = LandArrangementSystem.Describe(_campaign, region);
+        var menu = new LandActionMenu(_campaign, region);
+        if (_arrangementShown != menu.Identity)
+        {
+            _arrangementShown = menu.Identity;
+            _arrangementPending = "";
+            _arrangementFeedback.Text = "";
+        }
+        var options = menu.Options().ToList();
+        if (region.NationMapIndex != player.MapIndex && region.HeldById == player.Id && HeldRegions.Administered(_campaign, region))
+            options.Add(new("Hold a referendum", "held_referendum",
+                Loc.Get("A vote on joining us in the region our troops hold, in the middle of the war. Its owner will not recognise it and the world will count it against us; the region becomes ours in law."),
+                HeldRegions.ReferendumRefusal(_campaign, player, region)));
+        var pending = options.FirstOrDefault(o => o.Confirm && menu.Key(o) == _arrangementPending);
+        _arrangementStatus.Text = pending is null ? menu.Description :
+            (menu.Scope.Length > 0 ? menu.Scope + "\n" : "") + pending.Hint;
         _arrangementStatus.Visible = _arrangementStatus.Text.Length > 0;
-        var ours = owner?.Id == player.Id;
-
-        if (ours)
+        if (pending is null)
         {
-            if (arrangement is { Kind: LandArrangementSystem.Lease, LeavingOnDay: < 0 })
-                AddArrangementButton("End the lease", "end_lease", "",
-                    "The tenant has three months to leave - or to decide not to. They will not forget it.", confirm: true);
+            _arrangementPending = "";
+            foreach (var choice in options) AddArrangementButton(menu, choice, false);
         }
-        else if (owner is not null && owner.Movement is null)
+        else
         {
-            var mine = arrangement is not null && arrangement.HolderId == player.Id;
-            if (arrangement is null)
+            AddArrangementButton(menu, pending, true);
+            _arrangementButtons.AddChild(ActionButton("Cancel", () =>
             {
-                var rent = LandArrangementSystem.FairRent(_campaign, new[] { region });
-                AddArrangementButton("Ask to lease it", "request_lease", LandArrangementSystem.LeaseRefusal(_campaign, player, region),
-                    Simulation.Loc.Format("Ask {0} to let us hold this region for {1} years at {2:0.000} bn a year. Ours to garrison and to base fleets in; theirs in law.",
-                        owner.DisplayName, _campaign.Defines.LeaseDefaultYears, rent));
-            }
-            if (mine && arrangement.Kind == LandArrangementSystem.Lease && arrangement.LeavingOnDay >= 0)
-                AddArrangementButton("Keep the troops there", "stay", "",
-                    "The lease is over; our soldiers stay anyway. The world will call it what it is.", confirm: true);
-            if (arrangement is null || mine && arrangement.Kind == LandArrangementSystem.Lease)
-                AddArrangementButton("Send troops in", "send_troops", LandArrangementSystem.PresenceRefusal(_campaign, player, region),
-                    Simulation.Loc.Format("Our soldiers take the region without a war - for our people there, from a base we hold, or because nobody is left to stop us. {0} may swallow it, or fight.", owner.DisplayName),
-                    confirm: true);
-            if (mine && arrangement.Kind == LandArrangementSystem.Presence)
-                AddArrangementButton("Hold a referendum", "referendum", LandArrangementSystem.ReferendumRefusal(_campaign, player, arrangement),
-                    "A vote on joining us, counted by our soldiers, and the region is ours. Who lives there decides how much of the world believes it.",
-                    confirm: true);
-            if (mine && arrangement.Kind == LandArrangementSystem.Presence)
-                AddArrangementButton("Proclaim a republic", "republic", LandArrangementSystem.ReferendumRefusal(_campaign, player, arrangement),
-                    "The region declares itself a state, under our protection: theirs on paper, ours in practice. Its old country will call it a breakaway and may come back for it.",
-                    confirm: true);
-            if (mine)
-                AddArrangementButton(arrangement.Kind == LandArrangementSystem.Lease ? "Give up the lease" : "Withdraw the troops", "withdraw", "",
-                    "Our soldiers come home and the region goes back to its owner.", confirm: true);
+                _arrangementPending = "";
+                _arrangementFeedback.Text = "";
+                RefreshArrangementActions();
+            }, 0, 34));
         }
-        // A region we hold in a war: the vote under the troops, the last step to owning it.
-        if (!ours && region.HeldById == player.Id && HeldRegions.Administered(_campaign, region))
-            AddArrangementButton("Hold a referendum", "held_referendum", HeldRegions.ReferendumRefusal(_campaign, player, region),
-                "A vote on joining us in the region our troops hold, in the middle of the war. Its owner will not recognise it and the world will count it against us; the region becomes ours in law.",
-                confirm: true);
-        var any = _arrangementStatus.Visible || _arrangementButtons.GetChildCount() > 0;
-        _arrangementBox.Visible = any;
-        if (any) _regionControls.Visible = true;
+        _arrangementBox.Visible = _arrangementStatus.Visible || options.Count > 0;
+        if (_arrangementBox.Visible) _regionControls.Visible = true;
     }
 
-    private void AddArrangementButton(string caption, string action, string refusal, string explanation, bool confirm = false)
+    private void AddArrangementButton(LandActionMenu menu, LandActionMenu.Choice item, bool pending)
     {
-        var button = ActionButton(caption, () => IssueArrangement(action, confirm), 0, 30);
-        var pending = _arrangementPending == ArrangementKey(action);
-        button.Disabled = refusal.Length > 0;
-        button.TooltipText = Ui.Tip(Tr(explanation) + (refusal.Length > 0 ? "\n\n" + refusal : "") +
-                                    (pending ? "\n\n" + Tr("Click again to confirm.") : ""));
-        if (pending) button.Modulate = Ui.Colour("state.warning");
+        var button = ActionButton(item.Name, () => IssueArrangement(menu, item), 0, 34);
+        button.Disabled = item.Refusal.Length > 0;
+        button.TooltipText = Ui.Tip(item.Hint + (button.Disabled ? "\n\n" + item.Refusal : ""));
+        if (pending)
+        {
+            button.Modulate = Ui.Colour("state.warning");
+            _arrangementFeedback.Text = Loc.Get("lease.confirm_again");
+        }
         _arrangementButtons.AddChild(button);
     }
 
-    private string ArrangementKey(string action) => action + ":" + (_selectedState?.MapIndex ?? -1);
-
-    private void IssueArrangement(string action, bool confirm)
+    private void IssueArrangement(LandActionMenu menu, LandActionMenu.Choice item)
     {
         if (_campaign?.Player is null || _selectedState is null) return;
-        if (confirm && _arrangementPending != ArrangementKey(action))
+        var current = LandArrangementSystem.Covering(_campaign, _selectedState.MapIndex);
+        if (menu.Identity != (_selectedState.MapIndex, current?.Id ?? -1))
         {
-            _arrangementPending = ArrangementKey(action);
-            _arrangementFeedback.Text = Tr("This cannot be taken back. Click the highlighted button again to confirm.");
+            _arrangementPending = "";
+            RefreshArrangementActions();
+            _arrangementFeedback.Text = Tr("lease.changed");
+            return;
+        }
+        if (item.Confirm && _arrangementPending != menu.Key(item))
+        {
+            _arrangementPending = menu.Key(item);
             RefreshArrangementActions();
             return;
         }
         _arrangementPending = "";
-        var command = new LandArrangementCommand
-        {
-            IssuerId = _campaign.Player.Id, Action = action, RegionMapIndex = _selectedState.MapIndex,
-            Years = _campaign.Defines.LeaseDefaultYears
-        };
-        _campaign.Commands.Enqueue(command);
-        _campaign.Commands.ApplyAll(_campaign);
-        _arrangementFeedback.Text = command.Result.Length > 0 ? command.Result : command.Done ? "✓" : "";
-        if (command.Done && action == "send_troops") PlayStrategicCue("war_declared");
+        var command = menu.Order(item);
+        CommitImmediateCampaignCommand(command, refreshHud: true, wakeGlobe: true);
+        if (command.Done && item.Action == "send_troops") PlayStrategicCue("war_declared");
         RefreshArrangementActions();
+        _arrangementFeedback.Text = command.Result.Length > 0 ? command.Result : command.Done ? "✓" : "";
     }
 
     private void ShowLeaseRequest(PlayerLetter item, Nation asker)
@@ -143,6 +137,12 @@ public partial class DealOrForceGame
         var purpose = Loc.Get("lease.purpose." + (offer.Purpose.Length > 0 ? offer.Purpose : "military_base"));
         RequestLine(Loc.Format(offer.Renewal ? "mail.lease.renew" : "mail.lease.terms",
             asker.DisplayName, region?.DisplayName ?? "?", purpose, offer.Years, Fmt.Money(offer.RentPerYear)));
+        if (offer.Renewal)
+        {
+            var scope = LandArrangementSystem.AgreementScope(_campaign,
+                _campaign.LandArrangements.Find(a => a.Id == offer.ArrangementId));
+            if (scope.Length > 0) RequestLine(scope);
+        }
         RequestChoices(item, Tr("Accept"), Tr("Refuse"), confirmYes: true);
     }
 }

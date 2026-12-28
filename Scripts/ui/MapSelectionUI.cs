@@ -191,6 +191,7 @@ public partial class DealOrForceGame
         _regionCardCaption.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         regionHeader.AddChild(_regionCardCaption);
         var regionDetailsBtn = ActionButton("Details", OpenSelectedRegionDossier, 0, isTouch ? 36 : 28);
+        regionDetailsBtn.Name = "RegionDossierLink";
         regionHeader.AddChild(regionDetailsBtn);
         var regionClose = ActionButton("×", CloseRegionCard, isTouch ? 42 : 32, isTouch ? 42 : 32);
         regionClose.Name = "CloseRegionCard";

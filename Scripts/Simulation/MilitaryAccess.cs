@@ -333,7 +333,11 @@ public static partial class MilitaryAccess
     /// capital-connected homeland province. Called on peace treaties and revoked access so columns
     /// do not linger on former-enemy soil while paused or waiting for the next day.
     /// </summary>
-    internal static int RepatriateNow(Campaign c, IReadOnlySet<int> affectedNationIds = null)
+    internal static int RepatriateNow(Campaign c, IReadOnlySet<int> affectedNationIds = null) =>
+        RepatriateNow(c, affectedNationIds, null);
+
+    // A lease ends on particular ground. Leave unrelated columns to their normal daily pass.
+    internal static int RepatriateNow(Campaign c, IReadOnlySet<int> affectedNationIds, IReadOnlySet<int> origins)
     {
         if (c?.ProvinceMap is null || c.ProvinceController is null) return 0;
         var map = c.ProvinceMap;
@@ -343,6 +347,7 @@ public static partial class MilitaryAccess
         foreach (var army in c.Armies)
         {
             if (affectedNationIds is not null && !affectedNationIds.Contains(army.NationId)) continue;
+            if (origins is not null && !origins.Contains(army.ProvinceId)) continue;
             if (!MustReturn(c, army)) continue;
             if (army.InBattle && HasActiveBattle(c, army.BattleId)) continue;
             var owner = c.NationById(army.NationId);

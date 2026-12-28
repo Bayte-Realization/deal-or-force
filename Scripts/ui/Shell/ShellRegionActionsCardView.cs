@@ -38,13 +38,14 @@ internal static class ShellRegionActionsCardView
         }
         else if (isOwn && owner is not null)
         {
+            if (AppendLandActions(ctx, content, feedbackLabel, world, state, onRefresh)) added++;
             added += AppendOwnRegionActions(ctx, content, feedbackLabel, world, player, state, isTouch, btnH, onRefresh);
             added += AppendMovementActions(ctx, content, feedbackLabel, world, player, state, isOwn: true, btnH, onRefresh);
         }
         else
         {
+            if (AppendLandActions(ctx, content, feedbackLabel, world, state, onRefresh)) added++;
             added += AppendHeldAndOccupationActions(ctx, content, feedbackLabel, world, player, state, isTouch, btnH, onRefresh);
-            added += AppendForeignArrangementActions(ctx, content, feedbackLabel, world, player, owner, state, isTouch, btnH, onRefresh);
             added += AppendKinStatecraftActions(ctx, content, feedbackLabel, world, player, owner, state, btnH, onRefresh);
             added += AppendMovementActions(ctx, content, feedbackLabel, world, player, state, isOwn: false, btnH, onRefresh);
             added += AppendNuclearStrikeAction(ctx, content, world, player, owner, state, isTouch, btnH);
@@ -160,68 +161,57 @@ internal static class ShellRegionActionsCardView
         return count;
     }
 
-    private static int AppendForeignArrangementActions(
-        ShellContext ctx, VBoxContainer parent, Label feedbackLabel, Campaign world,
-        Nation player, Nation owner, ScenarioState state, bool isTouch, int btnH, Action onRefresh)
+    private static bool AppendLandActions(ShellContext ctx, VBoxContainer parent,
+        Label feedback, Campaign world, ScenarioState state, Action refresh)
     {
-        if (owner is null || owner.Movement is not null || !world.FeatureEnabled("land_arrangements"))
-            return 0;
+        if (!world.FeatureEnabled("land_arrangements")) return false;
+        var menu = new LandActionMenu(world, state);
+        var options = menu.Options().ToArray();
+        var armed = options.FirstOrDefault(o => o.Confirm && menu.Key(o) == ctx.PendingRegionActionKey);
+        string info = armed is null ? menu.Description : menu.Scope;
+        if (info.Length == 0 && options.Length == 0) return false;
 
-        var arrangement = LandArrangementSystem.Covering(world, state.MapIndex);
-        var desc = LandArrangementSystem.Describe(world, state);
-        var mine = arrangement is not null && arrangement.HolderId == player.Id;
-        var flow = CreateButtonFlow(ctx);
-        var count = 0;
-
-        void AddArr(string caption, string action, string refusal, string explain, bool confirm)
-        {
-            var key = confirm ? $"arr:{action}:{state.MapIndex}" : "";
-            flow.AddChild(MakeActionButton(ctx, Loc.Get(caption), refusal, explain, isTouch, btnH,
-                confirmKey: key, primary: false, onClick: () =>
-                {
-                    var cmd = new LandArrangementCommand
-                    {
-                        IssuerId = player.Id, Action = action,
-                        RegionMapIndex = state.MapIndex, Years = world.Defines.LeaseDefaultYears
-                    };
-                    ExecuteCommand(ctx, world, cmd, wakeGlobe: true);
-                    if (cmd.Done && action == "send_troops") ctx.PlayCue?.Invoke("war_declared");
-                    ShowFeedback(feedbackLabel, cmd.Result.Length > 0 ? cmd.Result : cmd.Done ? Loc.Get("shell.reg_act.done") : "");
-                    onRefresh?.Invoke();
-                }, onArmed: () => { ShowFeedback(feedbackLabel, ConfirmHint(isTouch)); onRefresh?.Invoke(); }));
-            count++;
-        }
-
-        if (arrangement is null)
-        {
-            var rent = LandArrangementSystem.FairRent(world, new[] { state });
-            AddArr("Ask to lease it", "request_lease", LandArrangementSystem.LeaseRefusal(world, player, state),
-                Loc.Format("Ask {0} to let us hold this region for {1} years at {2:0.000} bn a year. Ours to garrison and to base fleets in; theirs in law.",
-                    owner.DisplayName, world.Defines.LeaseDefaultYears, rent), confirm: false);
-        }
-        if (mine && arrangement.Kind == LandArrangementSystem.Lease && arrangement.LeavingOnDay >= 0)
-            AddArr("Keep the troops there", "stay", "",
-                Loc.Get("The lease is over; our soldiers stay anyway. The world will call it what it is."), confirm: true);
-        if (arrangement is null || (mine && arrangement.Kind == LandArrangementSystem.Lease))
-            AddArr("Send troops in", "send_troops", LandArrangementSystem.PresenceRefusal(world, player, state),
-                Loc.Format("Our soldiers take the region without a war - for our people there, from a base we hold, or because nobody is left to stop us. {0} may swallow it, or fight.", owner.DisplayName),
-                confirm: true);
-        if (mine && arrangement.Kind == LandArrangementSystem.Presence)
-        {
-            AddArr("Hold a referendum", "referendum", LandArrangementSystem.ReferendumRefusal(world, player, arrangement),
-                Loc.Get("A vote on joining us, counted by our soldiers, and the region is ours. Who lives there decides how much of the world believes it."), confirm: true);
-            AddArr("Proclaim a republic", "republic", LandArrangementSystem.ReferendumRefusal(world, player, arrangement),
-                Loc.Get("The region declares itself a state, under our protection: theirs on paper, ours in practice. Its old country will call it a breakaway and may come back for it."), confirm: true);
-        }
-        if (mine)
-            AddArr(arrangement.Kind == LandArrangementSystem.Lease ? "Give up the lease" : "Withdraw the troops", "withdraw", "",
-                Loc.Get("Our soldiers come home and the region goes back to its owner."), confirm: true);
-
-        if (count == 0 && desc.Length == 0) { flow.QueueFree(); return 0; }
+        bool touch = ShellRegionVisualsView.TouchLayout(ctx);
+        int height = touch ? 48 : 28;
         parent.AddChild(MakeSubLabel(ctx, Loc.Get("LAND AND TROOPS"), "shell.paper_muted"));
-        if (desc.Length > 0) parent.AddChild(MakeBodyLabel(ctx, desc, "shell.paper"));
-        if (count > 0) parent.AddChild(flow); else flow.QueueFree();
-        return Math.Max(count, desc.Length > 0 ? 1 : 0);
+        if (info.Length > 0) parent.AddChild(MakeBodyLabel(ctx, info, "shell.paper"));
+
+        void Commit(LandActionMenu.Choice item)
+        {
+            var cmd = menu.Order(item);
+            ExecuteCommand(ctx, world, cmd, wakeGlobe: true);
+            if (cmd.Done && item.Action == "send_troops") ctx.PlayCue?.Invoke("war_declared");
+            ShowFeedback(feedback, cmd.Result.Length > 0 ? cmd.Result : cmd.Done ? Loc.Get("shell.reg_act.done") : "");
+            refresh?.Invoke();
+        }
+
+        Button Option(LandActionMenu.Choice item) =>
+            MakeActionButton(ctx, Loc.Get(item.Name), item.Refusal, item.Hint, touch, height,
+                confirmKey: menu.Key(item), primary: false, onClick: () => Commit(item),
+                onArmed: () => { ShowFeedback(feedback, ""); refresh?.Invoke(); });
+
+        if (armed is not null)
+        {
+            parent.AddChild(MakeBodyLabel(ctx, armed.Hint, "shell.state.warning_text"));
+            var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            var accept = Option(armed);
+            accept.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            accept.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            row.AddChild(accept);
+            var cancel = MakeActionButton(ctx, Loc.Get("Cancel"), "", "", touch, height, "", false, () => refresh?.Invoke());
+            cancel.Name = "CancelLandArrangement";
+            cancel.AutowrapMode = TextServer.AutowrapMode.Off;
+            cancel.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
+            row.AddChild(cancel);
+            parent.AddChild(row);
+            return true;
+        }
+
+        if (options.Length == 0) return true;
+        var buttons = CreateButtonFlow(ctx);
+        foreach (var item in options) buttons.AddChild(Option(item));
+        parent.AddChild(buttons);
+        return true;
     }
 
     private static int AppendKinStatecraftActions(
@@ -312,28 +302,7 @@ internal static class ShellRegionActionsCardView
         var flow = CreateButtonFlow(ctx);
         var count = 0;
 
-        // 1. End active foreign lease on own region
-        if (world.FeatureEnabled("land_arrangements"))
-        {
-            var arr = LandArrangementSystem.Covering(world, state.MapIndex);
-            if (arr is { Kind: LandArrangementSystem.Lease, LeavingOnDay: < 0 })
-            {
-                var desc = LandArrangementSystem.Describe(world, state);
-                if (desc.Length > 0) parent.AddChild(MakeBodyLabel(ctx, desc, "shell.state.warning_text"));
-                flow.AddChild(MakeActionButton(ctx, Loc.Get("End the lease"), "",
-                    Loc.Get("The tenant has three months to leave - or to decide not to. They will not forget it."),
-                    isTouch, btnH, confirmKey: $"end_lease:{state.MapIndex}", primary: false, onClick: () =>
-                    {
-                        var cmd = new LandArrangementCommand { IssuerId = player.Id, Action = "end_lease", RegionMapIndex = state.MapIndex };
-                        ExecuteCommand(ctx, world, cmd, wakeGlobe: true);
-                        ShowFeedback(feedbackLabel, cmd.Result.Length > 0 ? cmd.Result : cmd.Done ? Loc.Get("shell.reg_act.done") : "");
-                        onRefresh?.Invoke();
-                    }, onArmed: () => { ShowFeedback(feedbackLabel, ConfirmHint(isTouch)); onRefresh?.Invoke(); }));
-                count++;
-            }
-        }
-
-        // 2. Reconstruction (RebuildRegionCommand)
+        // Reconstruction (RebuildRegionCommand)
         var rebuilding = world.ElapsedDays <= state.RebuildingUntilDay;
         if (state.WarDamage > 0.005f || rebuilding)
         {

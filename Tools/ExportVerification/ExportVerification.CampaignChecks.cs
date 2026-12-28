@@ -48,6 +48,7 @@ public partial class ExportVerification
         yield return new("--verify-phone-support-only", () => VerifyPhoneSupport(game));
         yield return new("--verify-map-legibility-only", () => VerifyMapLegibility(game));
         yield return new("--verify-atlas-view-only", () => VerifyAtlasView(game), CheckAccess.Development);
+        yield return new("--verify-lease-exit-only", () => VerifyLeaseExit(game), CheckAccess.Development);
         yield return new("--verify-landless-debt-only", () => VerifyLandlessDebt(game));
         yield return new("--verify-mission-watch-only", () => VerifyMissionWatch(game));
         yield return new("--verify-country-brief-only", () => VerifyCountryBrief(game));
