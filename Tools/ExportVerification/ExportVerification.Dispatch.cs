@@ -114,6 +114,7 @@ public partial class ExportVerification
         yield return ("--verify-phone-formations-only", "Mobile nation formation checks requires an isolated documents profile.");
         yield return ("--verify-phone-support-only", "Mobile long-range unit controls requires an isolated documents profile.");
         yield return ("--verify-map-legibility-only", "Map label and fog verification requires an isolated documents profile.");
+        yield return ("--verify-atlas-view-only", "Atlas comparison requires an isolated documents profile.");
         yield return ("--verify-landless-debt-only", "Landless debt verification requires an isolated documents profile.");
         yield return ("--verify-mission-watch-only", "Diplomatic mission watch requires an isolated documents profile.");
         yield return ("--verify-country-brief-only", "Country and movement headings requires an isolated documents profile.");
