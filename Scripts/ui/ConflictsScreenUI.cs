@@ -104,7 +104,7 @@ public partial class DealOrForceGame
         _conflictsListScroll = new ScrollContainer
         {
             Name = "ConflictListScroll", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true
         };
         listFrame.AddChild(_conflictsListScroll);
         _conflictsList = new VBoxContainer { Name = "ConflictsList", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -127,7 +127,7 @@ public partial class DealOrForceGame
         {
             Name = "ConflictDetailScroll",
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true
         };
         pagePanel.AddChild(_conflictsPageScroll);
         _conflictsPage = new VBoxContainer { Name = "ConflictsPage", SizeFlagsHorizontal = SizeFlags.ExpandFill };

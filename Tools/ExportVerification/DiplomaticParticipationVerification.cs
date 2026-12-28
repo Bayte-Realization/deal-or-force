@@ -34,6 +34,14 @@ public partial class ExportVerification
         {
             Check(control is not null, caption + " exists");
             if (control is null) return;
+            // The previous command can replace this page and defer restoring its scroll.
+            // Let the new row acquire its real position before testing focus navigation.
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (!GodotObject.IsInstanceValid(control) || !control.IsInsideTree())
+            {
+                Check(false, caption + " is still attached after layout");
+                return;
+            }
             control.GrabFocus(); await Wait(.2);
             Node ancestor = control.GetParent();
             while (ancestor is not null && ancestor is not ScrollContainer) ancestor = ancestor.GetParent();
@@ -41,14 +49,21 @@ public partial class ExportVerification
             var inViewport = control.GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, control.Size);
             var inScroll = scroll is null ? default : scroll.GetGlobalTransform().AffineInverse()
                 * control.GetGlobalTransform() * new Rect2(Vector2.Zero, control.Size);
-            Check(control.IsVisibleInTree() && scroll is not null &&
+            GD.Print($"CIVIC_FOCUS {caption} focus={control.HasFocus()} pane={scroll?.Name} y={scroll?.ScrollVertical} " +
+                $"local={inScroll} area={scroll?.Size} onScreen={inViewport} view={game.GetViewport().GetVisibleRect()}");
+            Check(control.IsVisibleInTree() && control.HasFocus() && scroll is { FollowFocus: true } &&
                 new Rect2(Vector2.Zero, scroll.Size).Grow(1).Encloses(inScroll) &&
                 game.GetViewport().GetVisibleRect().Grow(1).Encloses(inViewport), caption + " fits after normal focus scrolling");
         }
+        var window = GetTree().Root;
+        window.Mode = Window.ModeEnum.Windowed;
+        await Wait(.15);
         foreach (var language in new[] { "english", "russian" })
         foreach (var size in new[] { new Vector2I(1920,1080), new Vector2I(1280,720) })
         {
-            Loc.Language = language; GetTree().Root.Size = size;
+            Loc.Language = language; window.Size = size;
+            await Wait(.25);
+            Check(window.Size == size, $"participation window {language} {window.Size}, requested {size}");
             c.ConfigureSinglePlayer(applicant.Id); c.IsPaused = true;
             applicant.PoliticalPoints = 100; applicant.Treasury = 20;
             council.Motion = null; council.Members.Remove(applicant.Id); council.Invitations.Clear();
