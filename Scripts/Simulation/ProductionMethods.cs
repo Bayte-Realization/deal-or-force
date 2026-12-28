@@ -425,6 +425,9 @@ public static class ProductionMethods
         if ((week + nation.Id) % 4 != 0) return;
         if (nation.LastProductionMethodAiDay >= 0 && campaign.ElapsedDays - nation.LastProductionMethodAiDay < 180)
             return;
+        // A cold save can reach the weekly review before any market has run.
+        // Use the same catalogue as an uninterrupted campaign on that first turn.
+        EnsureLoaded();
         var choices = _aiChoices;
         if (choices.Length == 0) return;
 
