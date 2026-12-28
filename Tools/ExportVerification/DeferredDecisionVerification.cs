@@ -90,6 +90,7 @@ public partial class ExportVerification
                     Check((mail.FindChild("InboxTitle", true, false) as Label)?.Text == Loc.Get("dispatch.inbox.mail"),
                         slug + " paused Classic envelope follows a live language change");
                 Check(sections.Text == Loc.Get("history.decision.tab") && list.ItemCount == 1 &&
+                    list.GetItemText(0).Contains(Loc.Get("history.decision.active")) &&
                     title?.Text == Loc.Get(story.Title) && choice?.Text.Contains(Loc.Get(story.Options[0].Title)) == true &&
                     timing?.Text.Contains(ShellMessageModalView.DispatchDate(world, queued.Day)) == true,
                     slug + " question, recorded choice and exact review date");
@@ -163,6 +164,8 @@ public partial class ExportVerification
         {
             if (compact)
             {
+                Check(picker.GetItemText(index).Contains(Loc.Get("history.decision.active")),
+                    "compact history shows status beside each case");
                 picker.Select(index);
                 picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
             }

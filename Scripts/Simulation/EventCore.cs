@@ -883,12 +883,14 @@ public static class EventSystem
 
     // Both the regular draw and due chapters use the country's own decision
     // rules. The caller has checked eligibility and the active era.
-    internal static PendingCampaignEvent RaiseEraChoice(Campaign campaign, Nation nation, CampaignEventDefinition choice)
+    internal static PendingCampaignEvent RaiseEraChoice(Campaign campaign, Nation nation, CampaignEventDefinition choice,
+        ScheduledCampaignEvent booking = null)
     {
         if (campaign.IsRetired(nation) || nation.EventMemory.ContainsKey(choice.Id)) return null;
         var pending = RaiseDefinition(campaign, nation.Id, choice);
         if (pending is null) return null;
         if (choice.DecisionDays > 0) pending.ExpiresDay = campaign.ElapsedDays + choice.DecisionDays;
+        if (booking is not null) campaign.DeferredDecisions.Due(campaign, booking, nation, choice, pending);
         if (campaign.ObserverMode || !nation.IsHuman ||
             Delegation.Holds(nation, Delegation.Cabinet) && IsCabinetBusiness(pending))
         {

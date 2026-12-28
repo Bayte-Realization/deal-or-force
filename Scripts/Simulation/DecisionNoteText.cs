@@ -13,23 +13,27 @@ internal static class DecisionNoteText
         var title = Caption(note.Question, "history.decision.untitled");
         var answer = Loc.Format("history.decision.chosen", DateAt(world, note, note.Day),
             Caption(note.Choice, "history.decision.recorded"));
-        string key = note.State switch
+        var (key, status) = note.State switch
         {
-            FollowUpState.Waiting => "history.decision.waiting",
-            FollowUpState.Busy => "history.decision.busy",
-            FollowUpState.Delivered => "history.decision.delivered",
-            FollowUpState.Answered => "history.decision.answered",
-            FollowUpState.Expired => "history.decision.expired",
-            FollowUpState.EraChanged => "history.decision.era",
-            FollowUpState.LandLost => "history.decision.land",
-            FollowUpState.Unavailable => "history.decision.unavailable",
-            _ => "history.decision.changed"
+            FollowUpState.Waiting => ("history.decision.waiting", "history.decision.active"),
+            FollowUpState.Busy => ("history.decision.busy", world.PendingEvents.Exists(p => p.NationId == note.Owner)
+                ? "history.decision.queued" : "history.decision.deferred"),
+            FollowUpState.Delivered => ("history.decision.delivered", "history.decision.open"),
+            FollowUpState.Answered => ("history.decision.answered", "history.decision.replied"),
+            FollowUpState.Expired => ("history.decision.expired", "history.decision.timeout"),
+            FollowUpState.EraChanged => ("history.decision.era", "history.decision.new_era"),
+            FollowUpState.LandLost => ("history.decision.land", "history.decision.lost_land"),
+            FollowUpState.Unavailable => ("history.decision.unavailable", "history.decision.done"),
+            _ => ("history.decision.changed", "history.decision.done")
         };
         var day = note.State == FollowUpState.Waiting ? note.Due : note.ChangedDay;
         var reason = Loc.Format(key, DateAt(world, note, day));
         if (note.State is FollowUpState.Answered or FollowUpState.Expired && !string.IsNullOrEmpty(note.Reply))
             reason += "\n" + Caption(note.Reply, "history.decision.recorded");
-        return new("choice." + note.Sequence.ToString(CultureInfo.InvariantCulture), title, answer, state, reason);
+        if (note.BusyDay > 0 && note.State != FollowUpState.Busy)
+            reason += "\n" + Loc.Format("history.decision.postponed", DateAt(world, note, note.BusyDay));
+        return new("choice." + note.Sequence.ToString(CultureInfo.InvariantCulture), title, answer, state, reason)
+            { HistoryStatus = Loc.Get(status) };
     }
 
     private static string Caption(string key, string fallback)

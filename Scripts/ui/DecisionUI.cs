@@ -120,7 +120,7 @@ public partial class DealOrForceGame
         selectors.AddChild(_agendaStatusPicker);
         _historyCasePicker = new OptionButton
         {
-            Name = "AgendaHistoryCase", FitToLongestItem = false, Visible = false,
+            Name = "AgendaHistoryCase", FitToLongestItem = false, ClipText = true, Visible = false,
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         selectors.AddChild(_historyCasePicker);
@@ -283,16 +283,14 @@ public partial class DealOrForceGame
                 AgendaWorkspace.Status.Completed => "✓ ",
                 _ => "· "
             };
-            var status = AgendaHistory ? HistoryStates[row.State switch
-            {
-                AgendaWorkspace.Status.Ready => 1,
-                AgendaWorkspace.Status.Active => 2,
-                _ => 3
-            }] : "Agenda status: " + row.State;
-            var text = badge + Tr(row.Name) + " · " + Tr(status);
+            // The filter groups open cases, but each row says why it is
+            // waiting or closed, even when a long title is ellipsized.
+            var text = badge + (AgendaHistory
+                ? row.HistoryStatus + " · " + row.Name
+                : Tr(row.Name) + " · " + Tr("Agenda status: " + row.State));
             if (_compactDecisionHistory)
             {
-                var name = (i + 1) + " · " + row.Name;
+                var name = (i + 1) + " · " + row.HistoryStatus + " · " + row.Name;
                 if (_historyCasePicker.ItemCount <= i) _historyCasePicker.AddItem(name);
                 else _historyCasePicker.SetItemText(i, name);
             }

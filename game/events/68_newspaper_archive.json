@@ -1,0 +1,171 @@
+{
+  "era_globalisation_bound_volumes": {
+    "era": "globalisation",
+    "title": "The price of an old newspaper",
+    "description": "A retired weaver needs a newspaper notice about her mill’s closure to prove her years of service. The city library has fifty years of bound volumes to search. A foreign search company offers to scan them. Who will pay for access?",
+    "picture": "digital",
+    "chronicle": "era_choice",
+    "weight": 1,
+    "decision_days": 14,
+    "available": {
+      "requires_technologies": [
+        "digital_education"
+      ]
+    },
+    "trigger": {
+      "min_days_in_era": 56,
+      "min_urbanisation": 0.45,
+      "min_literacy": 0.65
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_weekly_balance": 0
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "min_weekly_balance": 0.001,
+          "min_education_spending": 0.05
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Sell exclusive online rights",
+        "consequence": "The treasury receives a single advance. For sixteen weeks readers pay per issue, slowing research.",
+        "effects": {
+          "income_share": 0.001,
+          "add_modifier": {
+            "archive_exclusive_rights": 112
+          }
+        },
+        "next": "era_globalisation_search_receipts",
+        "next_days": 112
+      },
+      {
+        "title": "Subscribe for all residents",
+        "consequence": "For sixteen weeks a share of public revenue pays for free searches at the library. Researchers get results faster.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.003,
+            "days": 112
+          },
+          "add_modifier": {
+            "archive_reading_pass": 112
+          }
+        },
+        "next": "era_globalisation_last_bus",
+        "next_days": 112
+      },
+      {
+        "title": "Fund an open municipal catalogue",
+        "consequence": "The national treasury funds the city’s own scans and index up front. The library can keep them open to researchers indefinitely.",
+        "effects": {
+          "income_share": -0.002,
+          "add_modifier": {
+            "archive_public_index": 0
+          }
+        },
+        "next": "era_globalisation_two_weavers",
+        "next_days": 112
+      }
+    ]
+  },
+  "era_globalisation_search_receipts": {
+    "era": "globalisation",
+    "title": "Thirteen receipts for one notice",
+    "description": "The exclusive licence has expired. The weaver found the notice on her thirteenth try. She brings the receipts to the council. A dozen readers behind her have kept theirs too.",
+    "picture": "city",
+    "chronicle": "era_choice",
+    "weight": 0,
+    "decision_days": 14,
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Refund the documented charges",
+        "consequence": "The treasury repays readers who can show a receipt. The queue outside the council disperses.",
+        "effects": {
+          "income_share": -0.0006,
+          "stability": 0.004
+        }
+      },
+      {
+        "title": "Send the claims to the company",
+        "consequence": "The council keeps the money and wins support from those calling for spending cuts. Readers resent the extra wait.",
+        "effects": {
+          "political_points": 1,
+          "stability": -0.003
+        }
+      }
+    ]
+  },
+  "era_globalisation_last_bus": {
+    "era": "globalisation",
+    "title": "The last bus leaves at six",
+    "description": "The subscription has ended. The librarian sent a copy of the notice on the last bus to the old mill. The driver came back with a stack of requests from shift workers who cannot reach the reading room before it closes.",
+    "picture": "city",
+    "chronicle": "era_choice",
+    "weight": 0,
+    "decision_days": 14,
+    "ai_option": 1,
+    "ai_when": {
+      "max_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Pay for two evening shifts a week",
+        "consequence": "For twelve weeks the library stays open late. The extra wages come from public revenue.",
+        "effects": {
+          "income_penalty": {
+            "share": 0.002,
+            "days": 84
+          },
+          "standard_of_living": 0.003
+        }
+      },
+      {
+        "title": "Move morning hours to the evening",
+        "consequence": "Shift workers can visit without the city paying overtime. Regular morning readers take their complaints to the council.",
+        "effects": {
+          "standard_of_living": 0.002,
+          "political_points": -1
+        }
+      }
+    ]
+  },
+  "era_globalisation_two_weavers": {
+    "era": "globalisation",
+    "title": "Two passes, one name",
+    "description": "The public index puts two women with the same surname and initials on a single page. One worked the looms and the other repaired them. Both arrive with their old factory passes. How should readers correct the catalogue?",
+    "picture": "digital",
+    "chronicle": "era_choice",
+    "weight": 0,
+    "decision_days": 14,
+    "ai_option": 1,
+    "ai_when": {
+      "min_weekly_balance": 0.001
+    },
+    "options": [
+      {
+        "title": "Publish signed corrections",
+        "consequence": "The library keeps the original pages and shows each correction alongside them. The council must settle disputes.",
+        "effects": {
+          "political_points": -1,
+          "stability": 0.003
+        }
+      },
+      {
+        "title": "Hire archivists to check the index",
+        "consequence": "The treasury pays for a second reading of the records. The catalogue stays open during the review.",
+        "effects": {
+          "income_share": -0.0004,
+          "stability": 0.004
+        }
+      }
+    ]
+  }
+}

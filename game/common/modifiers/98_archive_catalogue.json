@@ -1,0 +1,32 @@
+{
+  "archive_exclusive_rights": {
+    "name": "Newspaper archive behind a paywall",
+    "description": "Researchers pay to read each scanned issue. The library keeps its paper copies.",
+    "days": 112,
+    "positive": false,
+    "effects": {},
+    "modifiers": {
+      "research_speed": -0.01
+    }
+  },
+  "archive_reading_pass": {
+    "name": "Library search passes",
+    "description": "The city library covers access to the newspaper archive for all residents.",
+    "days": 112,
+    "positive": true,
+    "effects": {},
+    "modifiers": {
+      "research_speed": 0.01
+    }
+  },
+  "archive_public_index": {
+    "name": "Open newspaper catalogue",
+    "description": "The library owns both the scans and the index. Readers can use them without a subscription.",
+    "days": 0,
+    "positive": true,
+    "effects": {},
+    "modifiers": {
+      "research_speed": 0.005
+    }
+  }
+}

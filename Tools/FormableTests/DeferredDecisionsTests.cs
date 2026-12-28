@@ -23,6 +23,9 @@ internal static class DeferredDecisionsTests
             var root = Start();
             CheckOpening(root);
             CheckOutcomes(root);
+            CheckDelayedClosure(Start(1));
+            CheckUnrelatedCard(root);
+            CheckMatchingOrders(root);
             CheckAutomaticReplies(root);
             CheckLoss();
             CheckStorage();
@@ -55,7 +58,7 @@ internal static class DeferredDecisionsTests
         typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours))!.SetValue(c, 24L * target);
     }
 
-    private static Campaign Start()
+    private static Campaign Start(int option = 0)
     {
         var c = ExclaveSupplyTests.Rack();
         c.ConfigureSinglePlayer(0);
@@ -67,9 +70,16 @@ internal static class DeferredDecisionsTests
         Check(root.Eligible(c, c.Player), "historical fixture eligible");
         var pending = EventSystem.RaiseEraChoice(c, c.Player, root);
         Check(pending is not null && Read(c).Count == 0, "no entry before the answer");
-        var order = new ResolveCampaignEventCommand { IssuerId = c.Player.Id, EventId = pending.Id, OptionIndex = 0 };
+        var order = new ResolveCampaignEventCommand { IssuerId = c.Player.Id, EventId = pending.Id, OptionIndex = option };
+        var before = c.Player.Treasury;
         order.Apply(c);
+        var after = c.Player.Treasury;
         order.Apply(c);
+        if (option == 1)
+        {
+            Check(after < before && c.Player.Treasury == after, "the second crew is paid for only once");
+            Console.WriteLine(FormattableString.Invariant($"DECISION paid crew before={before:R} after={after:R}"));
+        }
         Check(c.ScheduledEvents.Count == 1 && c.Chronicle.Entries.Count == 1 &&
             c.DeferredDecisions.Capture()?.Length == 1, "one answer, one queued chapter, one note");
         return c;
@@ -100,7 +110,8 @@ internal static class DeferredDecisionsTests
         {
             Loc.Language = language;
             var row = Read(c).Single();
-            var shown = row.Name + row.Description + row.Reason + row.Id;
+            Check(row.HistoryStatus == Loc.Get("history.decision.active"), language + " waiting list label");
+            var shown = row.Name + row.Description + row.Reason + row.HistoryStatus + row.Id;
             Check(row.Name == Loc.Get(root.Title) && row.Description.Contains(Loc.Get(root.Options[0].Title)) &&
                 row.Reason.Contains(new GameDate(1619, 7, 18).Display(c.Calendar)), language + " real next date");
             Check(!shown.Contains(chapter.Id) && !shown.Contains(Loc.Get(chapter.Title)) &&
@@ -149,8 +160,14 @@ internal static class DeferredDecisionsTests
         Check(busy.DeferredDecisions.Capture().Single().State == FollowUpState.Busy, "unrelated answer did not finish this case");
         Day(busy, due + 1);
         EventChains.RaiseDue(busy);
-        Check(Read(busy).Single().State == AgendaWorkspace.Status.Ready && busy.PendingEvents.Count == 1,
+        Check(Read(busy).Single().State == AgendaWorkspace.Status.Ready && busy.PendingEvents.Count == 1 &&
+            Read(busy).Single().HistoryStatus == Loc.Get("history.decision.open"),
             "first free day delivers the delayed chapter");
+        EventSystem.Resolve(busy, busy.PendingEvents.Single(), 1);
+        busy = Reload(busy);
+        Check(busy.DeferredDecisions.Capture().Single() is { State: FollowUpState.Answered } replyAfterDelay &&
+            replyAfterDelay.BusyDay == due && Read(busy).Single().HistoryStatus == Loc.Get("history.decision.replied"),
+            "a later answer retains the first postponement in the same record");
 
         var changed = Reload(original);
         Day(changed, due);
@@ -175,6 +192,114 @@ internal static class DeferredDecisionsTests
         Check(Read(answered).Count == 1 && final.Reason.Contains(Loc.Get(reply)) &&
             answered.Chronicle.Entries.Count == 2 && answered.ScheduledEvents.Count == 0, "one final record, two actual answers");
         Console.WriteLine("PASS decision history: busy, overdue, new era, delivered and answered forks survive v2 saves");
+    }
+
+    private static void CheckDelayedClosure(Campaign original)
+    {
+        var world = Reload(original);
+        var due = world.ScheduledEvents.Single();
+        var hidden = EventCatalog.Find(due.EventId);
+        EventSystem.RaiseDefinition(world, world.Player.Id, new CampaignEventDefinition
+        {
+            Id = "qa_blocking_event", Title = "Other question", Options = new[] { new CampaignEventOption { Title = "OK" } }
+        });
+        Day(world, due.Day);
+        var waitingSince = world.Date;
+        EventChains.RaiseDue(world);
+        var legacy = SaveSystem.CampaignSave.Capture(world, "");
+        var old = legacy.DeferredDecisions.Single() with { BusyDay = 0 };
+        legacy.DeferredDecisions = new[] { old, old };
+        world = Load(legacy);
+        Day(world, due.Day + 2);
+        Clock(world, "absolutism");
+        EventChains.RaiseDue(world);
+        Check(Read(world, Loc.Get("history.decision.queued"), AgendaWorkspace.Filter.Active).Single().HistoryStatus ==
+            Loc.Get("history.decision.queued") && world.ScheduledEvents.Count == 1,
+            "busy desk has precedence over a later eligibility check");
+        EventSystem.Resolve(world, world.PendingEvents.Single(), 0);
+        Check(Read(world).Single().HistoryStatus == Loc.Get("history.decision.deferred"),
+            "after the other answer the queue no longer claims the desk is occupied");
+        Day(world, due.Day + 3);
+        EventChains.RaiseDue(world);
+        world = Reload(Reload(world));
+        var note = world.DeferredDecisions.Capture().Single();
+        Check(note.State == FollowUpState.EraChanged && note.BusyDay == due.Day && note.ChangedDay == due.Day + 3 &&
+            world.PendingEvents.Count == 0 && world.ScheduledEvents.Count == 0 && world.Chronicle.Entries.Count == 1,
+            "one closed case retains the first delay across an old save and two more saves");
+        Check(world.Player.Treasury == original.Player.Treasury,
+            "closing a paid case after a delay does not charge it again or refund it");
+        var before = CampaignFingerprint.Of(world);
+        var rng = world.Random.State;
+        foreach (var language in new[] { "english", "russian" })
+        {
+            Loc.Language = language;
+            var view = Read(world).Single();
+            Check(view.HistoryStatus == Loc.Get("history.decision.new_era") &&
+                view.Reason.Contains(Loc.Format("history.decision.era", world.Date.Display(world.Calendar))) &&
+                view.Reason.Contains(Loc.Format("history.decision.postponed", waitingSince.Display(world.Calendar))) &&
+                Read(world, hidden.Id).Count == 0 && Read(world, Loc.Get(hidden.Title)).Count == 0 &&
+                hidden.Options.All(o => Read(world, Loc.Get(o.Title)).Count == 0),
+                language + " known reason and two dates without unseen chapter or options");
+            Console.WriteLine($"DECISION {language} {view.HistoryStatus} | {view.Reason}");
+        }
+        Loc.Language = "english";
+        Check(before == CampaignFingerprint.Of(world) && rng == world.Random.State,
+            "reading a delayed closure leaves the world unchanged");
+        Console.WriteLine("PASS decision history: a delayed review preserves both dates without spoilers");
+    }
+
+    private static void CheckUnrelatedCard(Campaign original)
+    {
+        var world = Reload(original);
+        var due = world.ScheduledEvents.Single();
+        Day(world, due.Day);
+        // A mod can put the same definition on the desk independently.
+        // Its ID and date match the queued chapter, but the queue did not deliver it.
+        var other = EventSystem.RaiseDefinition(world, world.Player.Id, EventCatalog.Find(due.EventId));
+        Check(other is not null, "same definition can be raised independently");
+        EventChains.RaiseDue(world);
+        world = Reload(world);
+        var pending = world.PendingEvents.Single();
+        EventSystem.Resolve(world, pending, 0);
+        world = Reload(world);
+        Check(world.DeferredDecisions.Capture().Single() is { State: FollowUpState.Busy, Reply: "" } &&
+            world.ScheduledEvents.Count == 1, "an independently raised card cannot answer a queued case with the same ID");
+        Day(world, due.Day + 1);
+        EventChains.RaiseDue(world);
+        Check(world.DeferredDecisions.Capture().Single() is { State: FollowUpState.Changed, Reply: "" } &&
+            world.PendingEvents.Count == 0, "a consumed one-shot chapter closes without copying the other reply");
+        Console.WriteLine("PASS decision history: same ID, distinct deliveries");
+    }
+
+    private static void CheckMatchingOrders(Campaign original)
+    {
+        var world = Reload(original);
+        // A non-era mod chapter can be scheduled twice on the same day. Only
+        // the second booking belongs to the answer kept in private history.
+        const string next = "industrial_bottlenecks";
+        world.ScheduledEvents.Clear();
+        world.DeferredDecisions.Restore(world, null);
+        EventChains.FollowUp(world, world.Player, next, 2);
+        EventChains.ContinueAfter(world, world.Player, next, 2, null, world.Chronicle.Entries.Single());
+        world = Reload(world);
+        Clock(world, "industrial");
+        Day(world, world.ScheduledEvents.First().Day);
+        EventChains.RaiseDue(world);
+        var first = world.PendingEvents.Single();
+        EventSystem.Resolve(world, first, 0);
+        world = Reload(world);
+        var paused = world.DeferredDecisions.Capture().Single();
+        Console.WriteLine($"DECISION duplicate appointments: {paused.State}, scheduled={world.ScheduledEvents.Count}");
+        Check(paused.State == FollowUpState.Busy && paused.Reply.Length == 0 && world.ScheduledEvents.Count == 1,
+            "a prior untracked booking cannot answer this case");
+        Clock(world, "industrial");
+        Day(world, world.ElapsedDays + 1);
+        EventChains.RaiseDue(world);
+        var own = world.PendingEvents.Single();
+        EventSystem.Resolve(world, own, 1);
+        var final = Reload(world).DeferredDecisions.Capture().Single();
+        Check(final.State == FollowUpState.Answered && final.Reply == own.Options[1].Title,
+            "the matching appointment retains its own answer after reload");
     }
 
     private static void CheckAutomaticReplies(Campaign original)
@@ -230,8 +355,10 @@ internal static class DeferredDecisionsTests
         Check(!c.HasOwnedLand(nation), "country lost its last province");
         Day(c, c.ScheduledEvents.Single().Day);
         EventChains.RaiseDue(c);
+        c = Reload(c);
         var note = c.DeferredDecisions.Capture().Single();
-        Check(note.State == FollowUpState.LandLost && Read(c).Single().Reason ==
+        Check(note.State == FollowUpState.LandLost && Read(c).Single().HistoryStatus == Loc.Get("history.decision.lost_land") &&
+            Read(c).Single().Reason ==
             Loc.Format("history.decision.land", c.Date.Display(c.Calendar)), "territorial closure is not an era change");
         Console.WriteLine("PASS decision history: loss of the last territory closes a country-only case");
     }
@@ -246,6 +373,10 @@ internal static class DeferredDecisionsTests
         Check(!scenario.Contains("DeferredDecisions", StringComparison.OrdinalIgnoreCase), "scenario exports omit the notes");
         var save = SaveSystem.CampaignSave.Capture(c, "");
         var row = save.DeferredDecisions.Single();
+        c.Chronicle.Record(c, "era_choice", c.Player.Id, subject: row.Question, place: row.Choice, isPublic: false);
+        var duplicate = SaveSystem.CampaignSave.Capture(c, "");
+        duplicate.DeferredDecisions = new[] { row, row with { Sequence = c.Chronicle.Entries[^1].Sequence } };
+        Check(Read(Load(duplicate)).Count == 1, "two private records cannot claim the same appointment");
         save.DeferredDecisions = null;
         var legacy = Load(save);
         Check(SaveSystem.FormatVersion == 2 && Read(legacy).Count == 0 && legacy.ScheduledEvents.Count == 1,

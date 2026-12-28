@@ -10,7 +10,10 @@ public static class AgendaWorkspace
     public enum Section { Decisions, Promises, Goals, History }
     public enum Filter { All, Ready, Active, Completed }
     public enum Status { Ready, Blocked, Active, Completed }
-    public readonly record struct Entry(string Id, string Name, string Description, Status State, string Reason);
+    public readonly record struct Entry(string Id, string Name, string Description, Status State, string Reason)
+    {
+        internal string HistoryStatus { get; init; }
+    }
 
     public static List<Entry> Entries(Campaign c, Nation nation, Section section,
         string query = "", Filter filter = Filter.All)
@@ -19,13 +22,14 @@ public static class AgendaWorkspace
         if (c is null || nation is null) return result;
         query = (query ?? "").Trim();
         int readyChapters = 0, pendingChapters = 0;
-        void Add(string id, string name, string description, Status state, string reason, bool chapter = false)
+        void Add(string id, string name, string description, Status state, string reason, bool chapter = false,
+            string historyStatus = null)
         {
             if (!Matches(filter, state)) return;
             bool Has(string text) => (text ?? "").Contains(query, StringComparison.OrdinalIgnoreCase);
             if (query.Length > 0 && !Has(id) && !Has(Loc.Get(name)) && !Has(Loc.Get(description)) &&
-                !(section == Section.History && Has(reason))) return;
-            var row = new Entry(id, name, description, state, reason);
+                !(section == Section.History && (Has(reason) || Has(historyStatus)))) return;
+            var row = new Entry(id, name, description, state, reason) { HistoryStatus = historyStatus };
             // Put a short-lived opportunity where it can be found on a phone.
             // Keep the relative order of each group, all filters and all IDs.
             if (chapter && state == Status.Ready)
@@ -40,7 +44,7 @@ public static class AgendaWorkspace
                 foreach (var note in c.DeferredDecisions.Read(c, nation))
                 {
                     var row = DecisionNoteText.Describe(c, note);
-                    Add(row.Id, row.Name, row.Description, row.State, row.Reason);
+                    Add(row.Id, row.Name, row.Description, row.State, row.Reason, historyStatus: row.HistoryStatus);
                 }
                 break;
             case Section.Decisions:

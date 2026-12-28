@@ -92,8 +92,10 @@ public static class EventChains
                 continue;
             }
             campaign.ScheduledEvents.Remove(item);
-            var raised = Raise(campaign, nation, definition);
-            campaign.DeferredDecisions.Due(campaign, item, nation, definition, raised);
+            var raised = Raise(campaign, nation, definition, item);
+            // Era cards attach the note before a cabinet can answer inline.
+            if (raised is null || definition.Era.Length == 0)
+                campaign.DeferredDecisions.Due(campaign, item, nation, definition, raised);
             if (raised is null) continue;
             // Nobody sits at this country's desk: it answers now, as its own events are answered.
             if (definition.Era.Length == 0 && !campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays)
@@ -101,12 +103,13 @@ public static class EventChains
         }
     }
 
-    private static PendingCampaignEvent Raise(Campaign campaign, Nation nation, CampaignEventDefinition definition) =>
+    private static PendingCampaignEvent Raise(Campaign campaign, Nation nation, CampaignEventDefinition definition,
+        ScheduledCampaignEvent booking = null) =>
         (definition.Era.Length == 0 || string.Equals(definition.Era, campaign.HistoricalEra?.Id, StringComparison.OrdinalIgnoreCase)) &&
         definition.Eligible(campaign, nation)
             ? definition.Era.Length == 0
                 ? EventSystem.RaiseDefinition(campaign, nation.Id, definition)
-                : EventSystem.RaiseEraChoice(campaign, nation, definition)
+                : EventSystem.RaiseEraChoice(campaign, nation, definition, booking)
             : null;
 
 
