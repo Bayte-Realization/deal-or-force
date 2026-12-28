@@ -170,12 +170,19 @@ public partial class ExportVerification
                     var scroll = Find<ScrollContainer>("ResearchEraScroll");
                     var reason = Find<Label>("ResearchEraReason");
                     var expected = era.JournalFor(world, player).First();
+                    var country = Find<Label>("ResearchEraCountry0");
+                    Check(country.Text == expected.Country && !country.Text.Contains("era.story.") &&
+                        country.GetGlobalRect().Position.Y >= reason.GetGlobalRect().End.Y - 1 &&
+                        country.GetLineCount() <= country.GetVisibleLineCount(),
+                        "local research follows the world cause " + language + " " + size.X);
                     Check(scroll.IsVisibleInTree() && reason.IsVisibleInTree() && reason.Text == expected.Reason &&
                         expected.Completed == (mode != "free"), "era reason " + mode + " " + language);
                     if (mode == "natural")
                         Check(reason.Text.Contains(Loc.Get("era.log.cause_trade")) &&
                             reason.Text.Contains(Loc.Get("era.log.cause_literacy")) &&
-                            !reason.Text.Contains(Loc.Get("era.log.cause_adoption")), "actual causes, no invented discovery");
+                            !reason.Text.Contains(Loc.Get("era.log.cause_adoption")) &&
+                            reason.Text.Contains(Loc.Get(TechnologyCatalog.Of(project).Name)),
+                            "actual causes without implying the world learned the project");
                     if (mode == "deadline")
                         Check(reason.Text == Loc.Format("era.log.forced", world.Date.Display(world.Calendar), 2005, 0, 2),
                             "calendar is the reason when no sign is met");
@@ -200,6 +207,13 @@ public partial class ExportVerification
                     await Wait(.15);
                     Check(link.IsVisibleInTree() && !link.Disabled, "journal offers the unlearned project");
                     CheckFits(link, "era project link");
+                    if (mode == "natural" && size.X == 1280)
+                    {
+                        await VerifyEraGovernment(game, link, scroll, language, size);
+                        link = ResearchNodes(Find<Control>("EraChapter" + chapter)).OfType<Button>().Single();
+                        scroll.EnsureControlVisible(link);
+                        await Wait(.15);
+                    }
                     link.EmitSignal(BaseButton.SignalName.Pressed);
                     await Wait(.25);
                     Check(game.VerificationResearchSelected == project && !player.HasTechnology(project) &&
@@ -219,6 +233,70 @@ public partial class ExportVerification
             root.Size = sizeBefore;
             root.Mode = modeBefore;
         }
+    }
+
+    private async Task VerifyEraGovernment(DealOrForceGame game, Button oldLink, ScrollContainer scroll,
+        string language, Vector2I size)
+    {
+        // A modded condition can change during the same paused week. Keep the
+        // prerequisite itself legal throughout, so checking just the link would fail.
+        var world = game.VerificationWorld;
+        var player = world.Player;
+        var target = TechnologyCatalog.Of("digital_government");
+        var first = TechnologyCatalog.Of("digital_education");
+        var priorGovernment = player.Government;
+        var priorRule = target.Gate;
+        var before = CampaignFingerprint.Of(world);
+        var random = world.Random.State;
+        var historical = ((Label)game.FindChild("ResearchEraReason", true, false)).Text;
+        var errors = new List<string>();
+        using var conditions = System.Text.Json.JsonDocument.Parse("""{"governments":["parliamentary_republic"]}""");
+        var gate = new AvailabilityRule
+        {
+            RequiresTechnologies = new[] { first.Id },
+            Trigger = ScriptedTrigger.Parse(conditions.RootElement, "era verification", errors)
+        };
+        void SetRule(string government, AvailabilityRule rule)
+        {
+            world.AccessGate.EnterWrite();
+            try { player.Government = government; target.Gate = rule; }
+            finally { world.AccessGate.ExitWrite(); }
+        }
+        try
+        {
+            SetRule("absolute_monarchy", gate);
+            Check(errors.Count == 0 && ResearchWorkspace.CanStart(world, player, first),
+                language + " the prerequisite itself remains available");
+            oldLink.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.2);
+            var chapter = game.FindChild("EraChapter1", true, false);
+            var note = chapter?.FindChild("ResearchEraCountry1", true, false) as Label;
+            Check(scroll.IsVisibleInTree() && note?.Text == Loc.Format("era.story.government", player.DisplayName,
+                    Loc.Get(target.Name)) && !ResearchNodes(chapter).OfType<Button>().Any() &&
+                ((Label)game.FindChild("ResearchEraReason", true, false)).Text == historical,
+                language + " a closed route rejects the old button without rewriting the world event");
+            if (note is null || !scroll.IsVisibleInTree()) return;
+            scroll.EnsureControlVisible(note);
+            await Wait(.18);
+            CheckFits(note, "form of government " + language);
+            await CaptureAtSize($"era-government-{language}-{size.X}", size);
+            SetRule("parliamentary_republic", gate);
+            game.Call("RefreshResearchScreen");
+            await Wait(.25);
+            var renewed = game.FindChild("EraChapter1", true, false);
+            Check(ResearchNodes(renewed).OfType<Button>().SingleOrDefault()?.Text ==
+                Loc.Format("era.log.step", Loc.Get(first.Name)) && !player.HasTechnology(first.Id) &&
+                !player.HasTechnology(target.Id) && player.CurrentResearch.Length == 0 &&
+                player.ResearchProgress[first.Id] == 17, language + " route returns in the same week without a grant");
+        }
+        finally
+        {
+            SetRule(priorGovernment, priorRule);
+            game.Call("RefreshResearchScreen");
+            await Wait(.2);
+        }
+        Check(before == CampaignFingerprint.Of(world) && random == world.Random.State,
+            language + " restoring the cabinet leaves the campaign and RNG intact");
     }
 
     private static IEnumerable<Node> ResearchNodes(Node root)

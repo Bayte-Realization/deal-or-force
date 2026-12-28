@@ -255,13 +255,19 @@ public static class LateModernEraTests
                         !top.Reason.Contains("{0}") && top.Completed == (c != free) &&
                         (c == free ? top.Timing.Contains("2005") : top.Reason.Contains("2005")),
                         $"{language} shows the decision and an unlearned local project");
+                    Check(!top.Country.Contains("era.story.") && top.Country == Loc.Format("era.story.open",
+                        view.DisplayName, Loc.Get(TechnologyCatalog.Of(top.ProjectId).Name)) &&
+                        top.Recheck(c, view)?.Id == top.ProjectId,
+                        language + " separates the local offer from the world clock");
                     string causes = Loc.Format("era.log.cause_pair", Loc.Get("era.log.cause_trade"), Loc.Get("era.log.cause_literacy"));
                     if (c == normal)
                         Check(top.Reason == Loc.Format("era.log.forced", c.Date.Display(c.Calendar), 2005, 0, 2) &&
                               !top.Reason.Contains(causes), $"{language} names the deadline, not unearned signs");
                     if (c == restored)
                     {
-                        Check(top.Reason.Contains(causes) && !top.Reason.Contains(Loc.Get("era.log.cause_adoption")),
+                        Check(top.Reason == Loc.Format("era.story.path", natural.Date.Display(c.Calendar), causes,
+                                Loc.Get(TechnologyCatalog.Of(top.ProjectId).Name)) &&
+                            top.Reason.Contains(causes) && !top.Reason.Contains(Loc.Get("era.log.cause_adoption")),
                             $"{language} names only the earned pact and literacy signs after literacy fell");
                         var next = c.HistoricalEra.JournalFor(c, view).Single(x => !x.Completed);
                         var step = TechnologyCatalog.Of(next.ProjectId);
@@ -318,12 +324,19 @@ public static class LateModernEraTests
         for (int day = 14; day <= 700; day += 7) Week(led, day, 1986);
         Check(led.HistoricalEra.CaptureJournal().Length == 1, "repeated weeks do not grow the journal");
 
+        led.Nations[1].Name = "Later country name";
         CampaignDiplomacy.Get(led, 0, 1).TradeAgreement = true;
         Week(led, 707, 2005);
         var ledChapter = led.HistoricalEra.JournalFor(led, led.Nations[0]).First();
         Check(ledChapter.Reason.Contains(Loc.Get("era.log.cause_adoption")) &&
-            ledChapter.Evidence.Any(x => x.Contains(Loc.Get(led.Nations[1].Name))),
-            "the reader sees the largest adopter when knowledge helped the transition");
+            ledChapter.Reason.Contains(Loc.Get(lead.Leader)) &&
+            ledChapter.Reason.Contains(lead.Date.Display(led.Calendar)) &&
+            !ledChapter.Reason.Contains(led.Nations[1].Name) &&
+            ledChapter.Evidence.Any(x => x.Contains(Loc.Get(TechnologyCatalog.Of("digital_education").Name))),
+            "the recorded largest adopting economy and observation date survive later changes");
+        var ledReload = RoundTrip(led);
+        Check(ledReload.HistoricalEra.JournalFor(ledReload, ledReload.Nations[0]).First().Reason == ledChapter.Reason,
+            "the same observed reason is read after a real save and load");
 
         var full = ExclaveSupplyTests.Rack();
         full.ScenarioMeta = new ScenarioMetadata { EraSet = EraSets.DefaultSetId, Era = "confessional" };
@@ -372,9 +385,10 @@ public static class LateModernEraTests
         var needs = second.Requires.ToArray();
         try
         {
+            reader.ResearchProgress[first.Id] = 17;
+            CheckJournalGovernment(world, second, first);
             second.Requires.Clear();
             second.Gate = new AvailabilityRule { RequiresTechnologies = new[] { first.Id } };
-            reader.ResearchProgress[first.Id] = 17;
             var fp = CampaignFingerprint.Of(world);
             var rng = world.Random.State;
             Check(Next().ProjectId == first.Id && reader.ResearchProgress[first.Id] == 17 &&
@@ -400,6 +414,70 @@ public static class LateModernEraTests
             "after local discovery the next available step is the marker itself");
         world.SetFeature("research", false);
         Check(Next().ProjectId.Length == 0, "a disabled research feature has no action");
+    }
+
+    private static void CheckJournalGovernment(Campaign world, TechnologyDefinition target, TechnologyDefinition prerequisite)
+    {
+        var reader = world.Nations[0];
+        var priorGovernment = reader.Government;
+        var priorRule = target.Gate;
+        var language = Loc.Language;
+        var errors = new System.Collections.Generic.List<string>();
+        AvailabilityRule Rule(string json)
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            return new AvailabilityRule { Trigger = ScriptedTrigger.Parse(doc.RootElement, "era test", errors) };
+        }
+        EraChapterText Next() => world.HistoricalEra.JournalFor(world, reader).Single(row => !row.Completed);
+        var openToRepublic = Rule("""{"governments":["parliamentary_republic"]}""");
+        openToRepublic.RequiresTechnologies = new[] { prerequisite.Id };
+        var otherCondition = Rule("""{"governments":["parliamentary_republic"],"tags":["OTHER"]}""");
+        Check(errors.Count == 0, "valid government and country conditions");
+        var before = CampaignFingerprint.Of(world);
+        var random = world.Random.State;
+        try
+        {
+            foreach (var lang in new[] { "english", "russian" })
+            {
+                Loc.Language = lang;
+                target.Gate = openToRepublic;
+                reader.Government = "parliamentary_republic";
+                var hint = Next();
+                Check(hint.ProjectId == prerequisite.Id && hint.Recheck(world, reader) == prerequisite &&
+                    hint.Country == Loc.Format("era.story.via", reader.DisplayName, Loc.Get(target.Name), Loc.Get(prerequisite.Name)),
+                    lang + " names the reachable first step and its goal");
+                reader.Government = "absolute_monarchy";
+                var blocked = Next();
+                Check(ResearchWorkspace.CanStart(world, reader, prerequisite) &&
+                    Availability.Verdict(world, reader, target, out _) == AvailabilityVerdict.NeedsTechnology &&
+                    hint.Recheck(world, reader) is null && blocked.ProjectId.Length == 0 &&
+                    blocked.Country == Loc.Format("era.story.government", reader.DisplayName, Loc.Get(target.Name)) &&
+                    !blocked.Country.Contains("era.story."),
+                    lang + " government change cancels a stale link even when that step is still available");
+                reader.Government = "parliamentary_republic";
+                Check(Next().ProjectId == prerequisite.Id && hint.Recheck(world, reader) == prerequisite,
+                    lang + " changing back restores a valid link in the same week");
+                target.Gate = otherCondition;
+                var restricted = Next();
+                Check(restricted.ProjectId.Length == 0 && !restricted.Country.Contains("OTHER") &&
+                    restricted.Country != blocked.Country && !ResearchWorkspace.CanStart(world, reader, target),
+                    lang + " meeting the government condition does not clear unrelated restrictions");
+                target.Gate = new AvailabilityRule { Enabled = false };
+                var locked = Next();
+                Check(target.Requires.Contains(prerequisite.Id) && !reader.HasTechnology(prerequisite.Id) &&
+                    locked.ProjectId.Length == 0 && locked.Country.Contains(Loc.Get("This is disabled by the scenario.")),
+                    lang + " a closed scenario names the lock even when a prerequisite is also missing");
+            }
+        }
+        finally
+        {
+            target.Gate = priorRule;
+            reader.Government = priorGovernment;
+            Loc.Language = language;
+        }
+        Check(CampaignFingerprint.Of(world) == before && world.Random.State == random &&
+            reader.ResearchProgress[prerequisite.Id] == 17 && !reader.HasTechnology(prerequisite.Id) &&
+            !reader.HasTechnology(target.Id), "no clock, investment, discovery or RNG change on inspection");
     }
 
     private static Campaign RoundTrip(Campaign world)

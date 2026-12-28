@@ -324,11 +324,13 @@ public sealed class ScriptedTrigger
         return total;
     }
 
+    internal bool RejectsGovernment(string government) =>
+        _governments is not null && (!_governments.Contains(government) || !GovernmentCatalog.Knows(government));
+
     private bool MatchesDiscrete(Campaign campaign, Nation nation)
     {
         if (_invalidPeople) return false;
-        if (_governments is not null && (!_governments.Contains(nation.Government) ||
-            !GovernmentCatalog.Knows(nation.Government))) return false;
+        if (RejectsGovernment(nation.Government)) return false;
         for (var i = 0; i < _people.Count; i++)
             if (!_people[i].Matches(campaign, nation)) return false;
         if (_tags.Count > 0)

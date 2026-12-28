@@ -13,11 +13,11 @@ public partial class DealOrForceGame
     private VBoxContainer _researchEraRows;
     private Control _researchBody, _researchFilters;
     private EraReadKey? _eraRead;
-    private string _eraLinkRequested;
+    private (EraReadKey From, EraChapterText Chapter)? _eraLinkRequested;
     private string[] _eraKnown = Array.Empty<string>();
 
     private readonly record struct EraReadKey(LateModernEra Era, Nation Nation, Simulation.Eras.EraClock Clock, int Week, int Year,
-        int Language, int Catalogue, bool Free, int Scale, int Width, string Research);
+        int Language, int Catalogue, bool Free, int Scale, int Width, string Research, string Government, bool ResearchEnabled);
 
     private void BuildEraJournal(VBoxContainer rows, Control filters, Control body)
     {
@@ -65,6 +65,7 @@ public partial class DealOrForceGame
         var width = Mathf.RoundToInt(_researchEraScroll.Size.X);
         int FontStep(int logical) => Mathf.RoundToInt(logical / scale);
         IReadOnlyList<EraChapterText> chapters;
+        EraReadKey key;
         string summary;
         bool reset;
         if (_campaign is not { } world || !world.TryEnterRead(open ? 16 : 0, true)) return;
@@ -72,25 +73,29 @@ public partial class DealOrForceGame
         {
             if (world.HistoricalEra is not { } era ||
                 ObserverUiRules.ResolveInspectedNation(world, _selectedNation, preferLanded: true) is not { } nation) return;
-            if (_eraLinkRequested is { } id)
+            var followingLink = _eraLinkRequested.HasValue;
+            if (_eraLinkRequested is { } request)
             {
                 _eraLinkRequested = null;
                 // A deferred click may cross a discovery, a change of seat
                 // or an availability gate. Never follow a stale suggestion.
-                if (_eraRead is { } read && read.Nation == nation && read.Era == era &&
+                var read = request.From;
+                if (read.Nation == nation && read.Era == era && read.Clock.Index == era.Clock.Index &&
                     read.Catalogue == TechnologyCatalog.Revision && _eraKnown.SequenceEqual(nation.Technologies) &&
-                    TechnologyCatalog.Of(id) is { } selected && ResearchWorkspace.CanStart(world, nation, selected))
+                    request.Chapter.Recheck(world, nation) is { } selected)
                 {
                     RevealEraProject(selected);
                     return;
                 }
-                _eraRead = null;
+                // A stale link must refresh its explanation without jumping back
+                // to the first chapter when the reader is still in the same seat.
             }
             // The final transition keeps blending after the clock stops recording observations.
-            var key = new EraReadKey(era, nation, era.Clock, world.ElapsedDays / 7, world.Date.Year,
-                Loc.Revision, TechnologyCatalog.Revision, era.FreeProgression, Mathf.RoundToInt(100 * scale), width, nation.CurrentResearch);
-            if (_eraRead == key && _eraKnown.SequenceEqual(nation.Technologies)) return;
-            if (!open && InterfaceInteractionGuard.Busy(_researchEraScroll)) return;
+            key = new EraReadKey(era, nation, era.Clock, world.ElapsedDays / 7, world.Date.Year,
+                Loc.Revision, TechnologyCatalog.Revision, era.FreeProgression, Mathf.RoundToInt(100 * scale), width,
+                nation.CurrentResearch, nation.Government, world.FeatureEnabled("research"));
+            if (!followingLink && _eraRead == key && _eraKnown.SequenceEqual(nation.Technologies)) return;
+            if (!followingLink && !open && InterfaceInteractionGuard.Busy(_researchEraScroll)) return;
             // The expensive survey runs only on entry or when this snapshot changes.
             chapters = era.JournalFor(world, nation);
             summary = EraSets.NameOf(era.Id) + "   ·   " +
@@ -125,6 +130,16 @@ public partial class DealOrForceGame
             reason.Name = i == 0 ? "ResearchEraReason" : "ResearchEraReason" + i;
             row.AddChild(reason);
             if (item.Timing.Length > 0) row.AddChild(Title(item.Timing, FontStep(14), Ui.Colour("text.body")));
+            // Keep the player's situation and the available project next to the reason,
+            // ahead of the historical measurements on smaller screens.
+            if (item.Country.Length > 0)
+            {
+                var country = Title(item.Country, FontStep(15), Ui.Colour("text.body"));
+                country.Name = "ResearchEraCountry" + i;
+                row.AddChild(country);
+            }
+            if (item.ProjectId.Length > 0)
+                AddEraProject(row, item, key, scale, Ui.Text(Ui.TypeStep(FontStep(15))));
             for (int j = 0; j < item.Evidence.Length; j++)
             {
                 // Labels include the status. The rule is only a second cue when scanning a long chapter.
@@ -147,24 +162,28 @@ public partial class DealOrForceGame
                 line.AddChild(text);
                 row.AddChild(line);
             }
-            if (item.Country.Length > 0) row.AddChild(Title(item.Country, FontStep(14), Ui.Colour("text.body_soft")));
-            if (item.ProjectId.Length == 0) continue;
-            var link = ActionButton(item.ProjectLabel, () =>
-            {
-                // A busy simulation can defer this click until the next normal refresh.
-                _eraLinkRequested = item.ProjectId;
-                RefreshEraJournal(open: true);
-            }, 0, 36);
-            link.Name = "ResearchEraProject_" + item.ProjectId.ValidateNodeName();
-            link.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-            link.CustomMinimumSize = new Vector2(Mathf.Clamp(width - 64, 200, 440 / scale), 40 / scale);
-            link.AddThemeFontSizeOverride("font_size", Ui.Text(Ui.TypeStep(FontStep(14))));
-            link.ClipText = true;
-            link.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            link.TooltipText = Ui.Tip(item.ProjectLabel);
-            row.AddChild(link);
         }
         if (reset) _researchEraScroll.ScrollVertical = 0;
+    }
+
+    private void AddEraProject(VBoxContainer row, EraChapterText item, EraReadKey key, float scale, int fontSize)
+    {
+        var link = ActionButton(item.ProjectLabel, () =>
+        {
+            // A busy simulation can defer this click until the next normal refresh.
+            _eraLinkRequested = (key, item);
+            RefreshEraJournal(open: true);
+        }, 0, 36);
+        link.Name = "ResearchEraProject_" + item.ProjectId.ValidateNodeName();
+        link.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        link.AddThemeFontSizeOverride("font_size", fontSize);
+        float caption = link.GetThemeFont("font").GetStringSize(item.ProjectLabel, fontSize: fontSize).X;
+        float width = Math.Min(Math.Max(200, key.Width - 64), Math.Max(440f / scale, caption + 48f / scale));
+        link.CustomMinimumSize = new Vector2(width, 44 / scale);
+        link.ClipText = true;
+        link.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        link.TooltipText = Ui.Tip(item.ProjectLabel);
+        row.AddChild(link);
     }
 
     private void RevealEraProject(TechnologyDefinition technology)

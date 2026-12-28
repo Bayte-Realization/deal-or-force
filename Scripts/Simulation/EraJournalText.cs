@@ -7,9 +7,18 @@ namespace DealOrForce.Simulation;
 // Read under the campaign gate. Nothing in the returned view owns live nations,
 // refers to a mutable list of discoveries or submits a research command.
 internal sealed record EraChapterText(string Heading, string Reason, string Timing, string[] Evidence,
-    string Country, string ProjectId, string ProjectLabel, bool Completed)
+    string Country, string ProjectId, string ProjectLabel, bool Completed, string MarkerId)
 {
     public string[] StatusKeys { get; init; } = Array.Empty<string>();
+
+    // A prerequisite can still be legal after its parent project closes.
+    // Recheck the route, not just the button, when the campaign gate reopens.
+    internal TechnologyDefinition Recheck(Campaign world, Nation nation)
+    {
+        if (ProjectId.Length == 0) return null;
+        var step = LateModernEra.JournalProject(world, nation, TechnologyCatalog.Of(MarkerId));
+        return step?.Id == ProjectId ? step : null;
+    }
 }
 
 public sealed partial class LateModernEra
@@ -28,11 +37,36 @@ public sealed partial class LateModernEra
             Loc.Format("era.log.cause_pair", string.Join(", ", labels.ToArray(), 0, labels.Count - 1), labels[^1]);
     }
 
+    // Only the explicit government condition is safe to name. Other trigger
+    // requirements may still be unmet even if the form of government changes.
+    private static bool GovernmentBlocks(Nation nation, TechnologyDefinition project) =>
+        project.Gate?.Trigger?.RejectsGovernment(nation.Government) == true ||
+        Availability.RuleOf(Availability.Technologies, project.Id)?.Trigger?.RejectsGovernment(nation.Government) == true;
+
+    private static string LocalResearch(Campaign world, Nation nation, TechnologyDefinition project,
+        TechnologyDefinition step, string name)
+    {
+        if (project is null) return "";
+        string reader = nation.DisplayName;
+        if (nation.HasTechnology(project.Id)) return Loc.Format("era.log.known", reader, name);
+        if (step == project) return Loc.Format("era.story.open", reader, name);
+        if (step is not null) return Loc.Format("era.story.via", reader, name, Loc.Get(step.Name));
+        if (GovernmentBlocks(nation, project)) return Loc.Format("era.story.government", reader, name);
+        if (ResearchWorkspace.Status(nation, project, world) == ResearchWorkspace.State.Active)
+            return Loc.Format("era.story.active", reader, name);
+        // A missing prerequisite cannot explain a scenario or era lock.
+        string why = Availability.Refusal(world, nation, project);
+        if (why.Length == 0) why = ResearchSystem.Refusal(world, nation, project);
+        return Loc.Format("era.log.unknown", reader, name) + " " +
+            (why.Length > 0 ? why : Loc.Get("This is disabled by the scenario."));
+    }
+
     // Only suggest a reachable step in this discovery's own dependency chain.
     // Mods can add a prerequisite through availability or make a cycle.
-    private static TechnologyDefinition JournalProject(Campaign world, Nation nation, TechnologyDefinition target)
+    internal static TechnologyDefinition JournalProject(Campaign world, Nation nation, TechnologyDefinition target)
     {
-        if (target is null || nation.HasTechnology(target.Id)) return null;
+        if (target is null || nation.HasTechnology(target.Id) || GovernmentBlocks(nation, target) ||
+            string.Equals(nation.CurrentResearch, target.Id, StringComparison.OrdinalIgnoreCase)) return null;
         if (ResearchWorkspace.CanStart(world, nation, target)) return target;
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { target.Id };
         var pending = new Queue<TechnologyDefinition>();
@@ -44,6 +78,7 @@ public sealed partial class LateModernEra
         }
         while (pending.TryDequeue(out var item))
         {
+            if (item != target && GovernmentBlocks(nation, item)) continue;
             if (item != target && ResearchWorkspace.CanStart(world, nation, item)) return item;
             var gate = Availability.Verdict(world, nation, item, out var missing);
             if (gate == AvailabilityVerdict.NeedsTechnology) Add(missing);
@@ -72,19 +107,10 @@ public sealed partial class LateModernEra
             var row = _journal.Find(r => r.Stage == gate.Id);
             var project = TechnologyCatalog.Of(rule.Technology);
             string tech = project is null ? Loc.Get("era.log.missing_project") : Loc.Get(project.Name);
-            bool known = project is not null && nation.HasTechnology(project.Id);
-            string country = project is null ? "" :
-                Loc.Format(known ? "era.log.known" : "era.log.unknown", nation.DisplayName, tech);
             var step = JournalProject(world, nation, project);
+            string country = LocalResearch(world, nation, project, step, tech);
             string action = step?.Id ?? "";
             string caption = step is null ? "" : Loc.Format(step == project ? "era.log.open" : "era.log.step", Loc.Get(step.Name));
-            if (project is not null && !known && step is null)
-            {
-                string why = ResearchSystem.Refusal(world, nation, project);
-                country += " " + (why.Length > 0 ? why :
-                    Loc.Get(ResearchWorkspace.Status(nation, project, world) == ResearchWorkspace.State.Active
-                        ? "era.log.active" : "This is disabled by the scenario."));
-            }
             string name = EraSets.NameOf(gate.Id);
             string heading = completed
                 ? Loc.Format("era.log.crossing", EraSets.NameOf(Ladder[index - 1].Id), name)
@@ -100,13 +126,19 @@ public sealed partial class LateModernEra
                     // A legacy clock records which transitions were forced, but
                     // cannot tell us the date or the contributing observations.
                     result.Add(new(heading, Loc.Get(forced ? "era.log.old_forced" : "era.log.old"),
-                        "", Array.Empty<string>(), country, action, caption, true));
+                        "", Array.Empty<string>(), country, action, caption, true, rule.Technology));
                     return;
                 }
-                reason = forced
-                    ? Loc.Format("era.log.forced", row.Date.Display(world.Calendar), gate.Latest, count, gate.Required)
-                    : Loc.Format("era.log.natural", row.Date.Display(world.Calendar), count, gate.Required,
-                        PassageCauses(met, rule.Literacy > 0));
+                string date = row.Date.Display(world.Calendar);
+                string causes = PassageCauses(met, rule.Literacy > 0);
+                if (forced)
+                    reason = Loc.Format("era.log.forced", date, gate.Latest, count, gate.Required);
+                else if (project is not null && (met & Technology) == 0)
+                    reason = Loc.Format("era.story.path", date, causes, tech);
+                else if (project is not null && !string.IsNullOrWhiteSpace(row.Adoption?.Leader))
+                    reason = Loc.Format("era.story.adopter", date, causes, row.Adoption.Date.Display(world.Calendar),
+                        tech, Loc.Get(row.Adoption.Leader));
+                else reason = Loc.Format("era.log.natural", date, count, gate.Required, causes);
             }
             else if (world.Date.Year < gate.From)
                 reason = Loc.Format("era.log.early", gate.From, count, gate.Required);
@@ -161,7 +193,8 @@ public sealed partial class LateModernEra
                 if (first is not null && (bit == Technology || bit == Society && rule.Literacy > 0))
                     stamp += " · " + Percent(first.Value);
                 var line = Loc.Format("era.log.earned", label, stamp);
-                if (bit == Technology && !string.IsNullOrWhiteSpace(first?.Leader))
+                if (bit == Technology && (!completed || forced || project is null) &&
+                    !string.IsNullOrWhiteSpace(first?.Leader))
                     line += " " + Loc.Format("era.log.leader", Loc.Get(first.Leader));
                 Line(line, "earned");
             }
@@ -180,7 +213,7 @@ public sealed partial class LateModernEra
             else
                 Sign(Society, row?.Society, Loc.Format("era.log.centres", CentresNeeded, Percent(CentreShare)),
                     now.Centres, CentresNeeded, false);
-            result.Add(new(heading, reason, timing, evidence.ToArray(), country, action, caption, completed)
+            result.Add(new(heading, reason, timing, evidence.ToArray(), country, action, caption, completed, rule.Technology)
                 { StatusKeys = statuses.ToArray() });
         }
     }

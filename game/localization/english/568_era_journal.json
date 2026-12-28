@@ -1,0 +1,8 @@
+{
+  "era.story.path": "{0} · The world advanced through {1}. It did not need to reach the adoption threshold for “{2}”.",
+  "era.story.adopter": "{0} · The world advanced through {1}. On {2}, {4} had the largest GDP among countries with “{3}”.",
+  "era.story.open": "{0} · You have yet to research “{1}”. You can start today.",
+  "era.story.via": "{0} · You can research “{2}” now as a step towards “{1}”.",
+  "era.story.government": "{0} · The current form of government rules out research on “{1}”.",
+  "era.story.active": "{0} · Research on “{1}” is already under way."
+}
