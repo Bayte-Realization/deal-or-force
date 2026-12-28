@@ -10,7 +10,7 @@ namespace DealOrForce;
 
 public partial class ExportVerification
 {
-    private async Task<bool> ClickCampaignIdentity(Button button, string caption)
+    private async Task<bool> ClickCampaignIdentity(Button button, string caption, Action<string> sample = null)
     {
         Check(button is { Disabled: false } && button.IsVisibleInTree(), "campaign identity control is available: " + caption);
         if (button is not { Disabled: false } || !button.IsVisibleInTree()) return false;
@@ -27,7 +27,17 @@ public partial class ExportVerification
         root.PushInput(new InputEventMouseButton { Position = point, ButtonIndex = MouseButton.Left,
             ButtonMask = MouseButtonMask.Left, Pressed = true }, true);
         root.PushInput(new InputEventMouseButton { Position = point, ButtonIndex = MouseButton.Left, Pressed = false }, true);
-        await Wait(.15);
+        var settle = Wait(.15);
+        if (sample is not null)
+        {
+            sample("release");
+            for (var frame = 1; frame <= 2; ++frame)
+            {
+                await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                sample("draw" + frame);
+            }
+        }
+        await settle;
         return true;
     }
 
@@ -87,6 +97,7 @@ public partial class ExportVerification
                 Check(CampaignFingerprint.Of(c) == before && c.Random.State == random && c.ElapsedHours == clock && c.IsPaused,
                     "name and palette drafts leave the campaign, random state and clock unchanged: " + caption);
                 await Capture("campaign-identity-draft-" + language + "-" + size.X);
+                var priorColour = nation.Color;
                 var sent = new List<SetNationalCosmeticsCommand>();
                 c.Commands.SubmitInterceptor = command =>
                 {
@@ -100,15 +111,23 @@ public partial class ExportVerification
                     "appearance uses exactly one intercepted authoritative command without optimistic local mutation: " + caption);
                 Check((identity.FindChild("CampaignIdentityStatus", true, false) as Label)?.Text ==
                     Loc.Get("Appearance request sent to the host; waiting for confirmation."), "transported appearance is pending, not claimed applied: " + caption);
+                Check(game.VerificationCampaignPalette(nation, priorColour, "intercepted") && nation.Color == priorColour,
+                    "an intercepted appearance leaves the uploaded palette unchanged: " + caption);
                 c.Commands.SubmitInterceptor = interceptor;
                 if (interceptor is not null) continue;
                 var chosenName = name.Text; var chosenColour = hex.Text; var revision = c.MapRevision;
-                await ClickCampaignIdentity(ButtonIn(identity, "CampaignIdentityApply"), "apply appearance " + caption);
+                void Sample(string stage) => Check(game.VerificationCampaignPalette(nation, chosenColour, stage) &&
+                    nation.Color == chosenColour && c.IsPaused && c.ElapsedHours == clock,
+                    "paused campaign keeps the authoritative map colour: " + stage + " " + caption);
+                await ClickCampaignIdentity(ButtonIn(identity, "CampaignIdentityApply"), "apply appearance " + caption, Sample);
                 Check(nation.CustomName == chosenName && nation.DisplayName == chosenName && nation.MapName == chosenName &&
                     nation.Color == chosenColour && c.MapRevision > revision,
                     "ordinary command changes the real country name and map colour and invalidates the map: " + caption);
-                Check(game.VerificationCampaignPaletteColour(nation.MapIndex).IsEqualApprox(Color.FromHtml(chosenColour)),
+                Check(game.VerificationCampaignPalette(nation, chosenColour, "after-click"),
                     "the actual uploaded political map palette uses the chosen colour: " + caption);
+                // Cross the normal fenced refresh interval without forcing a sync or a simulation tick.
+                await Wait(.50);
+                Sample("settled");
                 await ClickCampaignIdentity(ButtonIn(identity, "CampaignIdentityEditFlag"), "campaign flag route " + caption);
                 var flag = Visible("CampaignFlagEditor"); CheckWindow(flag, "flag " + caption);
                 Check(Visible("CampaignCountryIdentity") is null && !game.VerificationCampaignIdentityAuthorOpen,
@@ -233,7 +252,23 @@ public partial class DealOrForceGame
     internal void VerificationBindCampaignIdentityFlags(Campaign campaign) => BindFlags(campaign);
     internal bool VerificationCampaignCardIdentityMatches(Nation nation, Texture2D texture)
         => _countryCardName.Text == nation.DisplayName && _countryCardFlag.GetChildOrNull<TextureRect>(0)?.Texture == texture;
-    internal Color VerificationCampaignPaletteColour(int mapIndex) => _globe.VerificationNationPaletteColour(mapIndex);
+    internal bool VerificationCampaignPalette(Nation nation, string expected, string stage)
+    {
+        var index = nation.MapIndex;
+        var snap = _campaign.RenderSnapshot;
+        var active = _simRunner is { IsActive: true } && ReferenceEquals(_simRunner.Campaign, _campaign);
+        var published = snap.TryGetNationByMapIndex(index, out var row) ? row.Color : "-";
+        var fresh = !active || published == expected && snap.MapRevision == _campaign.MapRevision;
+        var trace = $"IDENTITY_PALETTE stage={stage} frame={Engine.GetProcessFrames()} draw={Engine.GetFramesDrawn()} " +
+            $"index={index} expected={expected} live={nation.Color} map={_campaign.MapRevision} paused={_campaign.IsPaused} " +
+            $"runner={active} published={published} version={snap.Version} revision={snap.MapRevision}";
+        // Before the renderer runs, only the command and its publication are observable.
+        if (stage == "release") { GD.Print(trace); return fresh; }
+        var sample = _globe.VerificationNationPalette(index);
+        GD.Print(trace + " " + sample.Trace);
+        var colour = Color.FromHtml(expected);
+        return fresh && sample.Uploaded.IsEqualApprox(colour) && sample.Cpu.IsEqualApprox(colour);
+    }
     internal string VerificationCampaignIdentityModRoot(string root)
     {
         var before = _authorVerificationRoot; _authorVerificationRoot = root; return before;
@@ -242,9 +277,23 @@ public partial class DealOrForceGame
 
 public sealed partial class GlobePresentation
 {
-    internal Color VerificationNationPaletteColour(int mapIndex)
+    internal (Color Uploaded, Color Cpu, string Trace) VerificationNationPalette(int mapIndex)
     {
-        using var image = _nationPaletteTexture?.GetImage();
-        return image is null ? default : image.GetPixel(mapIndex % 256, mapIndex / 256);
+        // Read what the material samples. Packed renderers never allocate a parallel 2D copy.
+        var packed = _packedLookups is not null;
+        var uniform = packed ? "packed_lookups" : "nation_palette";
+        var bound = _globeMaterial.GetShaderParameter(uniform).AsGodotObject();
+        var layer = packed ? PackedMapShader.Layer(PackedMapShader.Lookups, "nation_palette") : -1;
+        using var image = packed
+            ? bound is Texture2DArray array && layer >= 0 && layer < array.GetLayers() ? array.GetLayerData(layer) : null
+            : (bound as Texture2D)?.GetImage();
+        Color Pixel(Image source) => source is not null && source.GetWidth() == 256 && source.GetHeight() == 256 &&
+            mapIndex is > 0 and < 65536 ? source.GetPixel(mapIndex % 256, mapIndex / 256) : default;
+        var uploaded = Pixel(image);
+        var cpu = Pixel(_nationPaletteImage);
+        _snapshotColorByMapIndex.TryGetValue(mapIndex, out var visual);
+        return (uploaded, cpu, $"uniform={uniform} layer={layer} bound={bound?.GetInstanceId() ?? 0} " +
+            $"visual={visual ?? "-"} presented={_lastLockFreeVisualVersion} indexed={_nationColourRevision} " +
+            $"control={_controlRevision} cpu={cpu.ToHtml()} gpu={uploaded.ToHtml()}");
     }
 }

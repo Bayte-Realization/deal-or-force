@@ -188,6 +188,7 @@ public partial class DealOrForceGame
         if (applied)
         {
             Refresh();
+            if (mapColour is not null) _globe?.PresentCommittedColour(_campaign, nation.MapIndex, nation.Color);
             // The open country card is retained on pause; refreshing the HUD alone
             // leaves its old name/banner visible behind the editor and after closing it.
             if (MapSelectionShowing && (_mapSelectionNation ?? _selectedNation) is { } selected)

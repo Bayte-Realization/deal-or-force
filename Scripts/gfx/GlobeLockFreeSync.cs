@@ -292,7 +292,10 @@ public sealed partial class GlobePresentation
 
         CountLockFree(1);
         // 3. Refresh nation colour palette lock-free if any country colour changed or a new country spawned.
-        SyncNationPaletteFromSnapshot(visual.Nations);
+        // The palette may already reflect a command published after acquisition
+        // of the visual buffer. Never replay older colours over that edit.
+        var newer = snap is { Version: > 0 } && snap.MapRevision > visual.MapRevision;
+        SyncNationPaletteFromSnapshot(newer ? snap.Nations : visual.Nations);
 
         CountLockFree(2);
         // 4. Pack & upload province control/owner 256x256 shader tables lock-free on MapRevision change.
@@ -367,20 +370,30 @@ public sealed partial class GlobePresentation
 
         var colorsChanged = false;
         for (var i = 0; i < nations.Length; i++)
-        {
-            var n = nations[i];
-            if (n.MapIndex <= 0 || n.MapIndex >= 256 * 256) continue;
-            var hex = n.Color ?? "";
-            _snapshotColorByMapIndex[n.MapIndex] = hex;
-            if (_nationColourSources.TryGetValue(n.MapIndex, out var prev) &&
-                string.Equals(prev, hex, StringComparison.Ordinal))
-                continue;
-            _nationColourSources[n.MapIndex] = hex;
-            _colorByMapIndex[n.MapIndex] = ParseHex(hex, 0x6E7B8BFFu);
-            colorsChanged = true;
-        }
+            colorsChanged |= SetPaletteEntry(nations[i].MapIndex, nations[i].Color);
         if (colorsChanged)
             BuildNationPalette();
+    }
+
+    private bool SetPaletteEntry(int index, string colour)
+    {
+        if (index <= 0 || index >= 256 * 256) return false;
+        var hex = colour ?? "";
+        _snapshotColorByMapIndex[index] = hex;
+        if (_nationColourSources.TryGetValue(index, out var old) && old == hex) return false;
+        _nationColourSources[index] = hex;
+        _colorByMapIndex[index] = ParseHex(hex, 0x6E7B8BFFu);
+        return true;
+    }
+
+    // A window can commit after the normal map pass but before the next draw.
+    // Upload the small palette once. Province ownership keeps its own revision.
+    internal void PresentCommittedColour(Campaign campaign, int index, string colour)
+    {
+        if (!_mapApplied || _globeMaterial is null || !ReferenceEquals(_campaign, campaign) ||
+            !SetPaletteEntry(index, colour)) return;
+        BuildNationPalette();
+        WakeGlobeRendering();
     }
 
     private void RefreshProvinceControllersLockFree(
