@@ -10,7 +10,7 @@ namespace DealOrForce.Tools;
 internal sealed partial class MilitarySeatReport
 {
     private const string Flag = "--military-seats";
-    private enum Profile { Auto, Defend, Reserve, Mobilise, Ally, Recruit, Rally }
+    private enum Profile { Auto, Defend, Reserve, Mobilise, Ally, Recruit, Rally, Advance }
     private readonly Campaign _game;
     private readonly Nation _seat, _other;
     private readonly Profile _profile;
@@ -24,7 +24,7 @@ internal sealed partial class MilitarySeatReport
     private bool MovementStart { get; init; }
 
     [SimBenchReport(Flag, SimBenchPhase.PreCampaign, Order = 556,
-        Description = "2024 human seat. Tags, Auto/Defend/Reserve/Mobilise/Ally/Recruit/Rally, declaration day or wait, optional --movement-start, --require-land, --front-log and --counter-day N.")]
+        Description = "2024 human seat. Tags, Auto/Defend/Reserve/Mobilise/Ally/Recruit/Rally/Advance, declaration day or wait, optional --movement-start, --require-land, --front-log and --counter-day N.")]
     internal static int Run(SimBenchContext ctx)
     {
         var entry = ScenarioLibrary.Find("2024");
