@@ -41,6 +41,18 @@ public partial class ExportVerification
             var report=game.FindChild("StrategicOutliner",true,false) as Control;
             Check(plate is not null && list.GetGlobalRect().Position.Y>=plate.GetGlobalRect().End.Y-.5f,"the list starts under the date plate");
             Check(report is not { Visible:true } || !report.GetGlobalRect().Intersects(list.GetGlobalRect()),"the situation report docks under the list");
+            if (report is { Visible: true } && game.FindChild("MapControls", true, false) is Control { Visible: true } bar)
+            {
+                var layout = game.VerificationRightHud();
+                var scroll = report.FindChild("OutlinerScroll", true, false) as ScrollContainer;
+                GD.Print($"RIGHT_HUD language={lang} width={width} alerts={list.GetGlobalRect()} report={report.GetGlobalRect()} bar={bar.GetGlobalRect()} scroll={scroll?.Size.Y} shared={layout.Linked} duplicate={layout.Duplicates} missing={layout.Missing}");
+                Check(!report.GetGlobalRect().Intersects(bar.GetGlobalRect()) && !list.GetGlobalRect().Intersects(bar.GetGlobalRect()),
+                    "the report and hints leave the map tools unobstructed " + lang + width);
+                Check(layout.Duplicates == 0 && layout.Missing == 0,
+                    "exactly one visible route per shared alert and report action " + lang + width);
+                Check(scroll is { Visible: false } || scroll is { Size.Y: >= 32f },
+                    "the expanded report keeps a usable scroll area " + lang + width);
+            }
             Check(list.GetGlobalRect().End.X<=game.Size.X && list.GetGlobalRect().Position.Y>0,"alert list fits viewport");
             Check(game.FindChild("HintClusterMust",true,false) is null && game.FindChild("CampaignBrief",true,false) is null,
                 "the old strip of pictures and the blue Next bar are gone");
@@ -142,5 +154,22 @@ public partial class ExportVerification
         Check(DiplomaticOutreach.Of(relation,player.Id) is null,"map action can recall the same real mission");
         feedbackField.SetValue(game,oldFeedback);
         game.Call("CloseMapDiplomacyMenu");
+    }
+}
+
+public partial class DealOrForceGame
+{
+    internal (int Linked, int Duplicates, int Missing) VerificationRightHud()
+    {
+        if (_outlinerCollapsed || _outliner is not { Visible: true }) return default;
+        int duplicates = 0, missing = 0;
+        foreach (var (id, row) in _reportLinks)
+        {
+            var top = (_alertNextLine?.Id == id && _alertNext.IsVisibleInTree()) ||
+                (_alertListButtons.TryGetValue(id, out var item) && item.IsVisibleInTree());
+            if (top && row.IsVisibleInTree()) duplicates++;
+            if (!top && !row.IsVisibleInTree()) missing++;
+        }
+        return (_reportLinks.Count, duplicates, missing);
     }
 }

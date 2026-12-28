@@ -128,6 +128,8 @@ public partial class DealOrForceGame
         if (_outliner.FindChild("OutlinerToggle", true, false) is Button toggle)
             toggle.Text = Tr("Situation report") + (_outlinerCollapsed ? "  +" : "  −");
 
+        _reportLinks.Clear();
+        _alertRows.Visible = true;
         ClearRuntimeChildren(_alertRows);
         ClearRuntimeChildren(_outlinerRows);
         _pendingOutlinerHeader = null;
@@ -185,10 +187,11 @@ public partial class DealOrForceGame
             var clashing = (Simulation.TensionStage)standoff.TensionStage >= Simulation.TensionStage.Clashes;
             AddAlert(clashing ? AlertLevel.Critical : AlertLevel.Warning, "unrest",
                 Simulation.Loc.Format(clashing ? "Clashes with {0}" : "Crisis with {0}", CountryNames.Compact(rival)),
-                () => { _conflictTab = 2; OpenConflictsScreen(); },
+                () => InspectStandoff(rival.Id),
                 clashing
                     ? Tr("Shooting on the border every week. A border that keeps shooting for months can become a border war; talks in the Conflicts screen cool it.")
-                    : Tr("A crisis between us. It can grow into armed clashes; talks in the Conflicts screen cool it."));
+                    : Tr("A crisis between us. It can grow into armed clashes; talks in the Conflicts screen cool it."),
+                "standoff:" + rival.Id);
         }
 
         if (player.ShortageIndex > 0.10f)
@@ -241,12 +244,12 @@ public partial class DealOrForceGame
 
         if (construction.Length == 0 && _campaign.FeatureEnabled("construction"))
             AddAlert(AlertLevel.Notice, "alert_construction", Tr("Nothing being built"),
-                () => OpenEconomyTab("Construction"), Tr("Construction capacity is idle."));
+                () => OpenEconomyTab("Construction"), Tr("Construction capacity is idle."), "idle_construction");
 
         if (availableDecisions > 0)
             AddAlert(AlertLevel.Chance, "decision",
                 Simulation.Loc.Format("Decisions: {0}", availableDecisions), () => OpenScreen("Decisions"),
-                Tr("National decisions are available."));
+                Tr("National decisions are available."), "available_decisions");
 
         FlushAlerts();
 
@@ -422,15 +425,43 @@ public partial class DealOrForceGame
         Chance
     }
 
-    private readonly List<(AlertLevel Level, string Icon, string Text, string Tooltip, Action Action)>
+    private readonly List<(AlertLevel Level, string Icon, string Text, string Tooltip, Action Action, string Link)>
         _pendingAlerts = new();
+    private readonly List<(string Id, Control Row)> _reportLinks = new(3);
+
+    private void InspectStandoff(int rivalId)
+    {
+        if (_campaign?.Player is not { } player) return;
+        if (!MechanicFeatures.ScreenEnabled(_campaign, "Conflicts")) { OpenSituationRoom(); return; }
+        _conflictTab = 2;
+        _conflictWar = -1;
+        _conflictPair = CampaignDiplomacy.Peek(_campaign, player.Id, rivalId) is { } pair ? PairKey(pair) : -1;
+        OpenConflictsScreen();
+    }
+
+    // Only matched actions already on the map are duplicates. A snoozed
+    // hint or a line behind "+N more" cannot displace a visible shortcut.
+    private void SyncReportLinks()
+    {
+        if (_reportLinks.Count == 0) return;
+        var duplicates = 0;
+        foreach (var (id, row) in _reportLinks)
+        {
+            var shown = _alertListPanel is { Visible: true } &&
+                ((_alertNext.Visible && _alertNextLine?.Id == id) ||
+                 (_alertListButtons.TryGetValue(id, out var button) && button.Visible));
+            if (row.Visible == shown) row.Visible = !shown;
+            if (shown) duplicates++;
+        }
+        _alertRows.Visible = _alertRows.GetChildCount() > duplicates;
+    }
 
     /// <summary>
     /// Remember an alert. Nothing is drawn until <see cref="FlushAlerts"/>, because they
     /// have to be sorted before any of them can be placed.
     /// </summary>
-    private void AddAlert(AlertLevel level, string icon, string text, Action action, string tooltip) =>
-        _pendingAlerts.Add((level, icon, text, tooltip, action));
+    private void AddAlert(AlertLevel level, string icon, string text, Action action, string tooltip, string link = null) =>
+        _pendingAlerts.Add((level, icon, text, tooltip, action, link));
 
     /// <summary>The colour of each level. Named in the skin, so a reskin moves them together.</summary>
     private static string AlertColour(AlertLevel level) => level switch
@@ -491,6 +522,7 @@ public partial class DealOrForceGame
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", HudRhythm("hud.alert_row_gap", 8));
             _alertRows.AddChild(row);
+            if (alert.Link is not null) _reportLinks.Add((alert.Link, row));
 
             // The level as a stripe down the row's edge, read before the words are.
             var stripe = new ColorRect

@@ -55,10 +55,11 @@ public partial class DealOrForceGame
         if (_movementBuiltFrom.Length > 0 && Time.GetTicksMsec() - _movementDirectoryBuilt < 2000) return;
         RememberMovementViewport();
         var observed = ObserverUiRules.ObservedLandlessMovements(_campaign);
-        var signature = "directory|" + Loc.Language + "|" + string.Join(",", observed.Select(m => $"{m.Id}:{m.Movement.Legitimacy:0.00}:{m.Movement.HeadquartersStateMapIndex}"));
+        var signature = "directory|" + _campaign.GetHashCode() + "|" + Loc.Revision + "|" +
+            string.Join(",", observed.Select(m => $"{m.Id}:{m.Tag}:{m.DisplayName}:{m.Movement.Legitimacy:0.00}:{m.Movement.HeadquartersStateMapIndex}"));
+        _movementDirectoryBuilt = Time.GetTicksMsec();
         if (signature == _movementBuiltFrom) return;
         _movementBuiltFrom = signature;
-        _movementDirectoryBuilt = Time.GetTicksMsec();
         ClearChildren(_movementRows);
         RestoreMovementViewport(MovementDirectoryView);
         BuildMovementListHeader();
@@ -144,6 +145,8 @@ public partial class DealOrForceGame
         inner.AddThemeConstantOverride("separation", 8);
         row.AddChild(inner);
         var flag = FlagBadge(entry.Tag, 18);
+        flag.Name = "DirectoryFlag_" + entry.Id;
+        DiplomaticBrief.Flag(flag, DiplomaticBrief.Movement(entry));
         flag.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         inner.AddChild(flag);
         inner.AddChild(Ellipsed(entry.DisplayName, 14, "text.body", true));

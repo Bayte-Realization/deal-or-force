@@ -168,7 +168,7 @@ public partial class DealOrForceGame
         ctx.OpenDoctrineScreen = OpenDoctrineScreen;
         ctx.OpenDiplomacyFor = nation => OpenDiplomacyScreenFor(nation);
         ctx.OpenFormableNations = OpenPlayerFormations;
-        ctx.OpenOrganizations = () => { _conflictTab = 4; OpenScreen("Conflicts"); };
+        ctx.OpenOrganizations = id => { _organizationConfirmation = ""; OpenLoanFund(id); };
         ctx.OpenPeaceConferenceFor = OpenDiplomaticPeace;
         ctx.OpenWarDeclarationFor = nation => { if (nation is not null) OpenWarDeclaration(nation, -1); };
         ctx.OpenUltimatumFor = nation => { if (nation is not null) OpenUltimatumComposer(nation); };

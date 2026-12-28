@@ -86,6 +86,38 @@ public partial class ExportVerification
             await Wait(.16);
         }
 
+        async Task RevealBrief(Control control, string key, string location)
+        {
+            for (var parent = control?.GetParent(); parent != null; parent = parent.GetParent())
+            {
+                if (parent is not ScrollContainer scroll) continue;
+                scroll.EnsureControlVisible(control);
+                await Wait(.22);
+                Check(Area(scroll).HasPoint(Area(control).GetCenter()), location + " visible after scrolling");
+                break;
+            }
+            await ReadTip(control, key, location);
+        }
+
+        // Real shared bloc, plus one in which this player can only request a vote.
+        var shared = InternationalOrganizations.Memberships(world, country.Id).FirstOrDefault(o =>
+            o.Members.Contains(world.Player.Id) && o.DoctrineId == world.Defines.CustomsUnionDoctrine);
+        var outside = InternationalOrganizations.Active(world).FirstOrDefault(o =>
+            InternationalOrganizations.Refusal(world, new OrganizationCommand {
+                IssuerId = world.Player.Id, OrganizationId = o.Id, Action = "request_membership"
+            }).Length == 0);
+        Check(shared != null && outside != null, "shared customs union and a separate open application");
+        if (shared is null || outside is null) return;
+        var sharedName = InternationalOrganizations.DisplayName(world, shared);
+        Control SharedHint(Control parent) => parent?.FindChildren("*", "Control", true, false).OfType<Control>()
+            .FirstOrDefault(c => c.IsVisibleInTree() && c.HasMeta(DiplomaticBrief.Marker) &&
+                c.TooltipText.StartsWith(sharedName, StringComparison.Ordinal) && c.TooltipText.Contains(Loc.Get("Customs union")));
+
+        var previous = world.NationByTag("FRA");
+        game.VerificationIdentityPanel(previous);
+        await Wait(.4);
+        var previousFlag = classic ? game.VerificationClassicCountryFlag : Find("ShellDossierEmblem");
+        Check(previousFlag?.TooltipText.Contains(previous.Tag) == true, "previous inspected country has its own identity");
         game.VerificationIdentityPanel(country);
         await Wait(.75);
         var title = game.FindChildren("*", "Label", true, false).OfType<Label>()
@@ -101,13 +133,13 @@ public partial class ExportVerification
             tab?.EmitSignal(BaseButton.SignalName.Pressed);
             await Wait(.45);
             var view = Find("WorkPanelBodyScroll") as ScrollContainer;
-            var bloc = Find("ShellDipOrganization") as Button;
+            var bloc = SharedHint(panel) as Button;
             var tile = Find("ShellDipFlag_*") as Button;
             if (bloc != null && view != null)
             {
                 view.EnsureControlVisible(bloc);
                 await Wait(.25);
-                await ReadTip(bloc, bloc.TooltipText.Split('\n')[0], "bloc");
+                await ReadTip(bloc, Loc.Get("You are a member."), "bloc");
             }
             else Check(false, "organisation pill found");
             if (tile != null && view != null)
@@ -118,9 +150,34 @@ public partial class ExportVerification
             }
             else Check(false, "flag tile found");
             Check(title?.IsVisibleInTree() == true && title.Text == country.DisplayName, "hold never switches country");
+            await PressRosterTarget(bloc, "open this specific bloc after holding", touch);
+            await Wait(.6);
+            Check(game.VerificationOpenBloc == shared.Id, "short tap opened the selected organisation");
             game.CloseNewShellWorkPanel(false);
         }
-        else game.Call("CloseMapSelection");
+        else
+        {
+            (Find("CountryPageRelations") as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.4);
+            await RevealBrief(SharedHint(Find("CountryFacts")), Loc.Get("You are a member."), "bloc-classic");
+            game.Call("CloseMapSelection");
+            game.Call("OpenConflictsScreen");
+            await Wait(.4);
+            (Find("ConflictTab4") as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.3);
+            (Find("Organization_" + shared.Id) as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.35);
+        }
+        await RevealBrief(Find($"OrganizationFlag_{shared.Id}_{country.Id}"), country.Tag, "member-flag");
+        var outsider = Find("Organization_" + outside.Id) as Button;
+        await RevealBrief(outsider, Loc.Get("You can apply. Members vote."), "application");
+        Check(game.VerificationOpenBloc == shared.Id, "holding an outsider bloc leaves active bloc unchanged");
+        await PressRosterTarget(outsider, "short tap selects a different bloc", touch);
+        await Wait(.4);
+        Check(game.VerificationOpenBloc == outside.Id &&
+            Find("RequestOrganizationMembership") is Button { Disabled: false },
+            "application hint agrees with the real action without submitting it");
+        game.Call("CloseConflictsScreen");
         await Wait(.32);
         game.VerificationOpenDiplomacy(country.Tag);
         await Wait(.6);
@@ -148,6 +205,9 @@ public partial class ExportVerification
         }
         FullName(Find("DiplomacyDossierName") as Label, country.DisplayName, "diplomacy");
         await ReadTip(game.VerificationDiplomacyFlag, country.Tag, "diplomacy");
+        (Find("DiplomacyPageOverview") as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.35);
+        await RevealBrief(SharedHint(Find("DiplomacyDossierScroll")), Loc.Get("You are a member."), "diplomacy-bloc");
         game.Call("CloseDiplomacyScreen");
         await Wait(.3);
         game.VerificationIdentityPanel(movement);
@@ -159,6 +219,11 @@ public partial class ExportVerification
         if (touch) Check(movementBox.Size.Y >= canvas.Size.Y * (classic ? .50f : .65f), "movement uses the available height");
         await ReadTip(Find("MovementFlag"), movement.Tag, "movement-flag");
         await Capture("country-brief-movement");
+        game.ShowMovementDirectory();
+        await Wait(.45);
+        await RevealBrief(Find("DirectoryFlag_" + movement.Id), movement.Tag, "movement-directory");
+        Check(Find("ObservedMovementsDirectory")?.IsVisibleInTree() == true,
+            "holding a movement flag leaves the directory open");
         Check(CampaignFingerprint.Of(world) == fingerprint, "reading names and holding flags leaves campaign unchanged");
     }
 
@@ -229,6 +294,7 @@ public partial class ExportVerification
 
 public partial class DealOrForceGame
 {
+    internal int VerificationOpenBloc => _conflictsLayer is { Visible: true } && _conflictTab == 4 ? _selectedOrganization : -1;
     internal Control VerificationClassicCountryFlag => _countryCardFlag;
     internal Control VerificationDiplomacyFlag => _diplomacyDossierFlag;
     internal DiplomacyRow VerificationCountryListRow => _diplomacyRows.First(row => row.Select.IsVisibleInTree());

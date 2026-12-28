@@ -26,10 +26,10 @@ public partial class DealOrForceGame
         var player = _campaign.Player;
         var playerId = player?.Id ?? -1;
         var hash = new HashCode();
-        hash.Add(Loc.Language); hash.Add(playerId); hash.Add(_selectedOrganization);
+        hash.Add(_campaign); hash.Add(Loc.Revision); hash.Add(playerId); hash.Add(_selectedOrganization);
         hash.Add(_campaign.Defines.OrganizationFoundingDeposit);
         var politicalCost = InternationalOrganizations.FoundingPoliticalCost(_campaign);
-        hash.Add(politicalCost); hash.Add(_observerMode);
+        hash.Add(politicalCost); hash.Add(ObserverUiRules.IsObserving(_campaign, _observerMode));
         hash.Add(player is not null && player.PoliticalPoints >= politicalCost);
         hash.Add(player is not null && player.Treasury >= Math.Max(0, _campaign.Defines.OrganizationFoundingDeposit));
         foreach (var o in OrganizationsForViewer().OrderBy(o => o.Id))
@@ -43,9 +43,16 @@ public partial class DealOrForceGame
         foreach (var charter in InternationalOrganizations.Charters.OrderBy(c => c.Id))
         { hash.Add(charter.Id); hash.Add(charter.Name); hash.Add(charter.Description); }
         var key = hash.ToHashCode();
-        if (_organizationIndexReady && _organizationIndexKey == key) return;
-        _organizationIndexKey = key; _organizationIndexReady = true;
-        ClearRuntimeChildren(_conflictsList); ListOrganizations();
+        if (!_organizationIndexReady || _organizationIndexKey != key)
+        {
+            _organizationIndexKey = key; _organizationIndexReady = true;
+            ClearRuntimeChildren(_conflictsList); ListOrganizations();
+        }
+        // A vote, a war or a cooldown can change without moving any member.
+        // Refresh the hints in place, keeping the founding form and its focus.
+        foreach (var org in OrganizationsForViewer())
+            if (_conflictsList.GetNodeOrNull<Button>("Organization_" + org.Id) is { } row)
+                DiplomaticBrief.Attach(row, DiplomaticBrief.Organization(_campaign, org, _observerMode));
     }
     private Button OrganizationHelp()
     {
@@ -69,23 +76,22 @@ public partial class DealOrForceGame
         _conflictsList.AddChild(newOrganization);
         _conflictsList.AddChild(Caption("INTERNATIONAL ORGANIZATIONS"));
         var listed = OrganizationsForViewer()
-            .OrderByDescending(o => playerId > 0 && o.Members.Contains(playerId))
+            .OrderByDescending(o => !observing && playerId >= 0 && o.Members.Contains(playerId))
             .ThenByDescending(o => o.Members.Count).ThenBy(o => o.Name).ToList();
         // Something is always open on the right: ours, or the largest.
         if (listed.Count > 0 && listed.All(o => o.Id != _selectedOrganization)) _selectedOrganization = listed[0].Id;
         foreach (var o in listed)
         {
             var id = o.Id;
-            var ours = playerId > 0 && o.Members.Contains(playerId);
-            var kind = InternationalOrganizations.Charter(o.CharterId);
-            var row = ActionButton(Loc.Format("{0} · {1} members", InternationalOrganizations.DisplayName(_campaign, o), o.Members.Count) +
+            var ours = !observing && playerId >= 0 && o.Members.Contains(playerId);
+            var organization = InternationalOrganizations.DisplayName(_campaign, o);
+            var row = ActionButton(Loc.Format("{0} · {1} members", organization, o.Members.Count) +
                 (o.Dissolved ? "  ·  " + Tr("Liquidation estate") : ours ? "  ·  " + Tr("we are a member") : ""), () => {
                 _selectedOrganization = id; _organizationConfirmation = "";
                 _conflictsPageScroll.ScrollVertical = 0;
                 RefreshConflictsScreen(true);
             }, 0, 38, iconPath: OrganizationIcon(o));
             row.Name = "Organization_" + id; row.ClipText = true;
-            row.TooltipText = Ui.Tip(InternationalOrganizations.DisplayName(_campaign, o) + "\n" + Tr(kind?.Name ?? "") + "\n" + Tr(kind?.Description ?? ""));
             StyleButton(row, id == _selectedOrganization); _conflictsList.AddChild(row);
             // Who is in it, at a glance: the members' flags under the name.
             var flags = new HFlowContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -95,8 +101,9 @@ public partial class DealOrForceGame
             foreach (var member in o.Members.Select(m => _campaign.NationById(m)).Where(n => n is not null)
                          .OrderByDescending(n => n.Gdp).Take(18))
             {
-                var flag = FlagBadge(member.Tag, 14, member.DisplayName);
-                flag.MouseFilter = MouseFilterEnum.Pass;
+                var flag = FlagBadge(member.Tag, 14);
+                flag.Name = "OrganizationFlag_" + o.Id + "_" + member.Id;
+                DiplomaticBrief.Flag(flag, DiplomaticBrief.Text(DiplomaticBrief.Name(member), organization));
                 flags.AddChild(flag);
                 shown++;
             }
@@ -195,7 +202,8 @@ public partial class DealOrForceGame
             _conflictsPage.AddChild(OrganizationHelp()); return;
         }
         var charter = InternationalOrganizations.Charter(o.CharterId);
-        _conflictsPage.AddChild(Title(InternationalOrganizations.DisplayName(_campaign, o), 24, Ui.Colour("text.accent")));
+        var organization = InternationalOrganizations.DisplayName(_campaign, o);
+        _conflictsPage.AddChild(Title(organization, 24, Ui.Colour("text.accent")));
         if (o.Loans is { Count: > 0 } && _campaign.Player is { } debtor)
         {
             var writtenOff = o.Loans.Where(l => l.BorrowerId == debtor.Id).Sum(l => l.WrittenOff);
@@ -208,6 +216,11 @@ public partial class DealOrForceGame
         {
             _conflictsPage.AddChild(WrappedUltimatumText(
                 "This organization is dissolved. Payments on its existing loans go to its liquidation estate.", 15));
+            return;
+        }
+        if (charter is null)
+        {
+            _conflictsPage.AddChild(WrappedUltimatumText("That organization no longer exists.", 15));
             return;
         }
         _conflictsPage.AddChild(WrappedUltimatumText(Tr(charter.Name) + "\n" + Tr(charter.Description), 15));
@@ -232,13 +245,13 @@ public partial class DealOrForceGame
             : Tr("Bloc doctrine: none adopted yet."), 14));
         _conflictsPage.AddChild(Caption(Loc.Format("MEMBERS ({0})", o.Members.Count)));
         _conflictsPage.AddChild(DiplomacyChips(o.Members.Select(m => _campaign.NationById(m)).Where(n => n is not null)
-            .OrderByDescending(n => n.Gdp), Tr("Nobody.")));
+            .OrderByDescending(n => n.Gdp), Tr("Nobody."), organization: organization));
         // Suspended seats (OrganizationDiscipline): out of the vote and every benefit until given back.
         if (o.Suspended.Count > 0)
         {
             _conflictsPage.AddChild(Caption(Loc.Format("SUSPENDED ({0})", o.Suspended.Count)));
             _conflictsPage.AddChild(DiplomacyChips(o.Suspended.Keys.Select(m => _campaign.NationById(m)).Where(n => n is not null)
-                .OrderByDescending(n => n.Gdp), Tr("Nobody.")));
+                .OrderByDescending(n => n.Gdp), Tr("Nobody."), organization: organization));
         }
         var members = new VBoxContainer { Name = "OrganizationMembers", Visible = _organizationMembersExpanded };
         _conflictsPage.AddChild(ActionButton(Loc.Format("Weekly dues and arrears ({0})", o.Members.Count), () =>
@@ -250,7 +263,10 @@ public partial class DealOrForceGame
         foreach (var id in _organizationMembersExpanded ? o.Members : Enumerable.Empty<int>())
         {
             var n = _campaign.NationById(id); if (n is null) continue;
-            var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", 9); row.AddChild(FlagBadge(n.Tag, 20));
+            var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", 9);
+            var flag = FlagBadge(n.Tag, 20);
+            DiplomaticBrief.Flag(flag, DiplomaticBrief.Text(DiplomaticBrief.Name(n), organization));
+            row.AddChild(flag);
             row.AddChild(Title(Loc.Format("{0} · {1}/week · {2} unpaid weeks", n.DisplayName,
                 Fmt.Money(InternationalOrganizations.Dues(_campaign, o, n)), o.UnpaidWeeks.GetValueOrDefault(id)), 13, Ui.Colour("text.body")));
             members.AddChild(row);
@@ -266,10 +282,12 @@ public partial class DealOrForceGame
             _conflictsPage.AddChild(WrappedUltimatumText("The assembly has invited your country. Accession requires your consent and future dues.", 15));
             foreach (var action in new[] { "join", "decline" })
             {
-                var captured = action;
+                var command = new OrganizationCommand { IssuerId = player.Id, OrganizationId = o.Id, Action = action };
+                var refusal = observing ? Tr("Observer mode cannot issue diplomatic orders.") : InternationalOrganizations.Refusal(_campaign, command);
                 var inviteBtn = ActionButton(action == "join" ? "Accept membership" : "Decline invitation", () =>
-                    OrganizationAction(new OrganizationCommand { IssuerId = player.Id, OrganizationId = o.Id, Action = captured }, captured + o.Id), 0, 34);
-                inviteBtn.Disabled = observing;
+                    OrganizationAction(command, action + o.Id), 0, 34);
+                inviteBtn.Disabled = refusal.Length > 0;
+                inviteBtn.TooltipText = Ui.Tip(refusal);
                 _conflictsPage.AddChild(inviteBtn);
             }
         }

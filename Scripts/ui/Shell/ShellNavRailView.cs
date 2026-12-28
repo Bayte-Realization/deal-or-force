@@ -506,8 +506,11 @@ internal sealed class ShellNavRailView
                 {
                     it.BadgeStyle.BgColor = Ui.Colour(it.Screen == "Research" ? "shell.state.info" : "shell.brass_hi");
                     it.BadgeStyle.BorderColor = Ui.Colour("shell.border");
-                    if (it.BadgeText.Visible) it.BadgeText.Visible = false;
-                    if (it.Badge.CustomMinimumSize != new Vector2(9, 9)) it.Badge.CustomMinimumSize = new Vector2(9, 9);
+                    // A vacancy or an available doctrine is a status, never an empty count.
+                    it.BadgeText.AddThemeColorOverride("font_color", Ui.Colour("shell.ink"));
+                    it.BadgeText.Text = "!";
+                    it.BadgeText.Visible = true;
+                    it.Badge.CustomMinimumSize = new Vector2(18, 18);
                 }
             }
         }

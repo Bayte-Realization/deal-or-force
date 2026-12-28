@@ -425,8 +425,8 @@ internal sealed partial class ShellWorkPanelView
         var hc = new HashCode();
         hc.Add((int)_mode); hc.Add(_targetNationId); hc.Add(world.Player?.Id ?? -1); hc.Add(observerMode);
         hc.Add(_targetStateMapIndex); hc.Add(_targetProvinceId); hc.Add(_activeTab); hc.Add(staffMask);
-        hc.Add(state?.NationMapIndex);
-        hc.Add(target?.CustomName, StringComparer.Ordinal);
+        hc.Add(state?.NationMapIndex); hc.Add(world); hc.Add(Loc.Revision);
+        hc.Add((target?.Tag, target?.CustomName, _activeTab == 3 ? world.StrategicRevision : 0));
         hc.Add(inboxCount); hc.Add(compactFlag); hc.Add(prestigeSig);
         hc.Add(world.ElapsedDays); hc.Add(world.MapRevision); hc.Add(world.WarRevision);
         hc.Add(Loc.Language, StringComparer.Ordinal);

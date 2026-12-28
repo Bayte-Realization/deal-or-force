@@ -232,7 +232,8 @@ public partial class DealOrForceGame
         var state = nation.Movement;
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         var worldSig = observing ? ObserverUiRules.ObservedLandlessMovements(_campaign).Count.ToString() : "";
-        return string.Join("|", nation.Id, _campaign.ElapsedDays, _campaign.MovementRevision, Simulation.Loc.Language,
+        return string.Join("|", _campaign.GetHashCode(), nation.Id, nation.Tag, nation.DisplayName,
+            _campaign.ElapsedDays, _campaign.MovementRevision, Simulation.Loc.Revision,
             _selectedState?.MapIndex ?? -1, _selectedNation?.Id ?? -1,
             ObserverUiRules.CanIssueMovementOrders(_campaign, _observerMode, nation), observing, worldSig,
             nation.Treasury.ToString("0.0000"), state.Cadres.ToString("0"), state.Heat.ToString("0.000"),
@@ -298,7 +299,7 @@ public partial class DealOrForceGame
         _movementRows.AddChild(header);
         var banner = FlagBadge(nation.Tag, 34);
         banner.Name = "MovementFlag";
-        DiplomaticBrief.Flag(banner, DiplomaticBrief.Text(DiplomaticBrief.Name(nation), Tr("Movement")));
+        DiplomaticBrief.Flag(banner, DiplomaticBrief.Movement(nation));
         header.AddChild(banner);
         var identity = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         identity.AddThemeConstantOverride("separation", 0);
@@ -681,9 +682,11 @@ public partial class DealOrForceGame
             button.ExpandIcon = false;
             button.AddThemeConstantOverride("icon_max_width", 20);
             button.AddThemeFontSizeOverride("font_size", Ui.Text((int)Ui.Metric("ui.font.button", 12)));
-            button.TooltipText = Ui.Tip(Simulation.Loc.Get(Movements.DefinitionOf(nation)?.Description ?? "") + "\n" +
-                Simulation.Loc.Format("Local following: {0} of all residents. Recognition is not political support.",
-                    Fmt.Percent(MovementReach.ResidentSupport(_campaign, nation, region))));
+            var support = Fmt.Percent(MovementReach.ResidentSupport(_campaign, nation, region));
+            const string shortSupport = "Supported by {0} of local residents.";
+            var detail = Loc.Format(Loc.IsTranslated(shortSupport) ? shortSupport :
+                "Local following: {0} of all residents. Recognition is not political support.", support);
+            DiplomaticBrief.Attach(button, DiplomaticBrief.Text(DiplomaticBrief.Name(nation), detail));
             flow.AddChild(button);
         }
         foreach (var nation in here) Add(nation, Simulation.Loc.Format("HQ · {0}", nation.DisplayName));

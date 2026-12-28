@@ -371,7 +371,7 @@ public partial class DealOrForceGame
         var own = player is not null && nation == player;
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         SetFlag(_countryCardFlag, nation.Tag, 40);
-        DiplomaticBrief.Flag(_countryCardFlag, DiplomaticBrief.For(_campaign, player, nation));
+        DiplomaticBrief.Flag(_countryCardFlag, DiplomaticBrief.For(_campaign, observing ? null : player, nation));
         _countryCardName.Text = nation.DisplayName;
         RefreshCountryRankBadges();
         _countryCardCaption.Text = Simulation.Loc.Format("{0} · {1}",
@@ -627,6 +627,7 @@ public partial class DealOrForceGame
                     (state.HeldById == player.Id && HeldRegions.Administered(_campaign, state)));
         _regionCardFlag.Visible = owner is not null;
         if (owner is not null) SetFlag(_regionCardFlag, owner.Tag, 20);
+        DiplomaticBrief.Flag(_regionCardFlag, DiplomaticBrief.For(_campaign, observing ? null : player, owner));
         _regionCardTitle.Text = state?.DisplayName ?? Tr("Unmapped land");
         var isCapital = owner is not null && state.MapIndex == owner.CapitalStateMapIndex;
         // A capital is a city, so the capital's region says which of its cities that is.

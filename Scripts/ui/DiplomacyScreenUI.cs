@@ -844,7 +844,7 @@ public partial class DealOrForceGame
     /// A country, as a button: its flag and its name. Pressed, this page turns to it - so an
     /// ally of an ally is one click away rather than a search.
     /// </summary>
-    private Button DiplomacyChip(Nation member, string suffix = "")
+    private Button DiplomacyChip(Nation member, string suffix = "", string organization = null)
     {
         var fullText = member.DisplayName + suffix;
         var displayText = fullText.Length > 26 ? fullText[..25].TrimEnd() + "…" : fullText;
@@ -857,7 +857,9 @@ public partial class DealOrForceGame
             ExpandIcon = false,
             ClipContents = true,
             CustomMinimumSize = new Vector2(0, 24),
-            TooltipText = DiplomaticBrief.For(_campaign, _selectedNation, member, suffix?.Trim())
+            TooltipText = organization is null
+                ? DiplomaticBrief.For(_campaign, _selectedNation, member, suffix?.Trim())
+                : DiplomaticBrief.Text(DiplomaticBrief.Name(member), organization)
         };
         chip.AddThemeConstantOverride("icon_max_width", 22);
         chip.AddThemeConstantOverride("h_separation", 6);
@@ -909,7 +911,8 @@ public partial class DealOrForceGame
     /// Countries as a flow of chips, or a word saying there are none. A bloc of sixty is shown
     /// by its first two dozen and a count: the page is about one country, not about its bloc.
     /// </summary>
-    private Control DiplomacyChips(IEnumerable<Nation> members, string none, Func<Nation, string> suffix = null)
+    private Control DiplomacyChips(IEnumerable<Nation> members, string none, Func<Nation, string> suffix = null,
+        string organization = null)
     {
         var flow = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };
         flow.AddThemeConstantOverride("h_separation", 6);
@@ -920,7 +923,7 @@ public partial class DealOrForceGame
         foreach (var member in members)
         {
             if (shown >= limit) { more++; continue; }
-            flow.AddChild(DiplomacyChip(member, suffix?.Invoke(member) ?? ""));
+            flow.AddChild(DiplomacyChip(member, suffix?.Invoke(member) ?? "", organization));
             shown++;
         }
         if (more > 0)
@@ -1021,7 +1024,9 @@ public partial class DealOrForceGame
         }
         var relPeek = player is not null && nation.Id != player.Id ? CampaignDiplomacy.Peek(_campaign, player.Id, nation.Id) : null;
         var truceUntil = relPeek?.TruceUntil ?? 0;
-        var key = $"{player?.Id ?? -1}|{nation.Id}|{_campaign.ElapsedDays}|{_campaign.WarRevision}|{_campaign.MapRevision}|{truceUntil}|{_diplomacyPendingWarTarget}|{_diplomacyPendingPartitionTarget}|{_diplomacyDossierPage}|{observing}|{Loc.Language}";
+        var standing = _diplomacyDossierPage is "Overview" or "Relations" ? _campaign.StrategicRevision : 0;
+        var identityKey = HashCode.Combine(_campaign, nation.Tag, nation.CustomName, Loc.Revision, standing);
+        var key = $"{player?.Id ?? -1}|{nation.Id}|{_campaign.ElapsedDays}|{_campaign.WarRevision}|{_campaign.MapRevision}|{truceUntil}|{_diplomacyPendingWarTarget}|{_diplomacyPendingPartitionTarget}|{_diplomacyDossierPage}|{observing}|{identityKey}";
         if (singlePane && _diplomacyMobilePane == DiplomacyMobilePane.Actions)
         {
             if (_diplomacyActionsKey == key) return;

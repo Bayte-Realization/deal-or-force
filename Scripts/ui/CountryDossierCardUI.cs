@@ -68,6 +68,9 @@ public partial class DealOrForceGame
         item.Value.HorizontalAlignment = clipValue ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         item.Value.AddThemeColorOverride("font_color", Ui.Colour(token));
         item.Row.TooltipText = Ui.Tip(string.IsNullOrEmpty(tooltip) ? Tr(caption) + DealOrForce.Simulation.Loc.Colon + value : tooltip);
+        // This same row may represent a different fact on the next tab.
+        if (caption == "Organizations") item.Row.SetMeta(DiplomaticBrief.Marker, true);
+        else if (item.Row.HasMeta(DiplomaticBrief.Marker)) item.Row.RemoveMeta(DiplomaticBrief.Marker);
         _countryCardRows.MoveChild(item.Row, _countryCardRows.GetChildCount() - 1);
     }
 
@@ -152,7 +155,8 @@ public partial class DealOrForceGame
                 Loc.Get("A holder of the deterrent is not attacked directly by another holder, and its wars with other holders end in limited terms: liberation and money, never conquest. Acquisition is research, not decree."));
         if (_campaign.FeatureEnabled("organizations"))
             foreach (var organization in InternationalOrganizations.Memberships(_campaign, nation.Id))
-                CardRow(_countryCardRows, "Organizations", InternationalOrganizations.DisplayName(_campaign, organization));
+                CardRow(_countryCardRows, "Organizations", InternationalOrganizations.DisplayName(_campaign, organization),
+                    DiplomaticBrief.Organization(_campaign, organization, _observerMode));
         if (_countryCardRows.GetChildren().OfType<Control>().All(c => !c.Visible))
             _countryCardRows.AddChild(CardLine("No active diplomatic ties.", "text.muted"));
     }

@@ -111,6 +111,7 @@ public partial class DealOrForceGame
             foreach (var (words, tip) in list)
             {
                 var pill = new PanelContainer { TooltipText = tip.Length > 0 ? Ui.Tip(tip) : "", MouseFilter = MouseFilterEnum.Pass };
+                if (caption == "Organizations") DiplomaticBrief.Attach(pill, tip);
                 pill.AddThemeStyleboxOverride("panel", WarInsetStyle(8, 3));
                 // A pill can carry a whole country name - the crisis chips do - and it was as wide
                 // as its text, so the next pill in the row was pushed onto it. It wraps inside a
@@ -230,8 +231,7 @@ public partial class DealOrForceGame
         // ---- the blocs and bonds.
         if (c.FeatureEnabled("organizations"))
             Pills("Organizations", InternationalOrganizations.Memberships(c, nation.Id).Select(o =>
-                (InternationalOrganizations.DisplayName(c, o),
-                 Simulation.Loc.Format("{0} · {1} members", Tr(InternationalOrganizations.Charter(o.CharterId)?.Name ?? ""), o.Members.Count))));
+                (InternationalOrganizations.DisplayName(c, o), DiplomaticBrief.Organization(c, o, _observerMode))));
         Chips("Allies", AllianceSystem.AlliesOf(c, nation));
         if (nation.IsSubject && c.NationById(nation.OverlordId) is { } overlord)
             Chips("Answers to", new[] { overlord }, _ => "  " + Tr(SubjectCatalog.Of(nation.SubjectType)?.Name ?? nation.SubjectType));

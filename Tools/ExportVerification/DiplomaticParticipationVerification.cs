@@ -58,6 +58,9 @@ public partial class ExportVerification
             var fp = CampaignFingerprint.Of(c); var rng = c.Random.State; var clock = c.ElapsedHours;
             game.Call("RefreshConflictsScreen", true); await Wait(.15);
             Check(CampaignFingerprint.Of(c) == fp && c.Random.State == rng, "organization inspection changes no world or randomness");
+            var bloc = Button("Organization_" + council.Id);
+            Check(bloc?.TooltipText.Contains(Loc.Get("You can apply. Members vote.")) == true,
+                "the organisation row tells the applicant a vote is possible");
             var request = Button("RequestOrganizationMembership");
             Check(request?.Text == Loc.Get("Apply for membership"), "membership application is translated: " + language);
             await Reveal(request, "application action " + language + " " + size.X);
@@ -68,11 +71,20 @@ public partial class ExportVerification
             Check(council.Motion is { Kind: "admission" } && council.Motion.TargetId == applicant.Id &&
                 council.Motion.Votes.Count == 0 && !council.Members.Contains(applicant.Id), "actual second click starts only an admission vote");
             Check(c.IsPaused && c.ElapsedHours == clock && c.Random.State == rng, "application responds while paused without consuming random state");
+            Check(bloc == Button("Organization_" + council.Id) &&
+                bloc.TooltipText.Contains(Loc.Get("Members are voting on your admission.")),
+                "the same organisation row now shows the pending vote while paused");
             await Reveal(Button("WithdrawOrganizationApplication"), "withdrawal action");
             await Capture("organization-pending-" + language + "-" + size.X);
             Press("WithdrawOrganizationApplication"); Press("WithdrawOrganizationApplication");
             Check(council.Motion is null && Button("RequestOrganizationMembership") is { Disabled: true },
                 "withdrawal immediately shows the application cooldown");
+            var why = InternationalOrganizations.Refusal(c, new OrganizationCommand {
+                IssuerId = applicant.Id, OrganizationId = council.Id, Action = "request_membership"
+            });
+            Check(why.Length > 0 && bloc == Button("Organization_" + council.Id) &&
+                bloc.TooltipText.Replace('\n', ' ').Contains(why),
+                "the same bloc explains the cooldown without rebuilding the form");
 
             var draft = game.FindChild("OrganizationName", true, false) as LineEdit;
             draft.Text = "New Council " + language + " " + size.X;

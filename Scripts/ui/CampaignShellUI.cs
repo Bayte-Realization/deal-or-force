@@ -295,7 +295,6 @@ public partial class DealOrForceGame
             Ui.Place(_outliner, "hud.outliner");
             _outliner.OffsetTop += _hudHeaderExtra;
             _outliner.AnchorBottom = 0;
-            DockUnderAlertList(_outliner);
             FitOutliner();
         }
     }
@@ -307,18 +306,49 @@ public partial class DealOrForceGame
     /// </summary>
     private void FitOutliner()
     {
+        if (_outliner is null || IsNewShellActive) return;
+        var gap = Mathf.Clamp(Ui.Metric("hud.dock_gap", 8), 4, 24);
+        var foot = ReportFoot(_outliner.GetRect(), gap);
+        var minimum = Math.Max(InterfaceSkin.Metric("shell.outliner_collapsed", 48), _outliner.GetCombinedMinimumSize().Y);
+        // Keep the header and a short scroll window. If either column grows,
+        // excess alerts still open in the existing full list.
+        var row = Math.Max(IsTouchPrimaryUi ? 44f : 32f, _situationRailButton?.GetCombinedMinimumSize().Y ?? 0f);
+        FitAlertPage(foot, minimum + (_outlinerCollapsed ? 0f : row * 2f + gap));
+        DockUnderAlertList(_outliner);
+        SyncReportLinks();
         FitSituationDesk();
-        if (_outliner is null) return;
-        var collapsed = Math.Max(InterfaceSkin.Metric("shell.outliner_collapsed", 48), _outliner.GetCombinedMinimumSize().Y);
-        var room = Mathf.Clamp(Size.Y - _outliner.OffsetTop - 68, 180, InterfaceSkin.Metric("shell.outliner_height", 600));
-        if (_regionCard is { Visible: true } && _outliner.Position.X + _outliner.Size.X > _regionCard.Position.X)
-            room = Mathf.Min(room, Mathf.Max(collapsed, _regionCard.Position.Y - _outliner.OffsetTop - Ui.Metric("hud.dock_gap", 8)));
+
+        var room = Mathf.Max(minimum, Mathf.Min(foot - _outliner.Position.Y,
+            InterfaceSkin.Metric("shell.outliner_height", 600)));
         var wanted = room;
-        // The frame's own minimum is the header, the margins and the border - the scroll counts
-        // for nothing there - and what scrolls is measured on its own.
         if (_outlinerScroll is { } scroll && scroll.GetChildCount() > 0 && scroll.GetChild(0) is Control body)
             wanted = _outliner.GetCombinedMinimumSize().Y + body.GetCombinedMinimumSize().Y + 6f;
-        _outliner.OffsetBottom = _outliner.OffsetTop + (_outlinerCollapsed ? collapsed : Mathf.Clamp(wanted, collapsed, room));
+        _outliner.OffsetBottom = _outliner.Position.Y + (_outlinerCollapsed ? minimum : Mathf.Clamp(wanted, minimum, room));
+    }
+
+    // All three panels are siblings in HUD coordinates. A wrapped toolbar may
+    // be two or three rows tall. A skin may move it to a different column.
+    private float ReportFoot(Rect2 report, float gap)
+    {
+        var foot = Size.Y - gap;
+        if (_mapControlsPanel is { Visible: true } bar) Limit(bar.GetRect());
+        if (_regionCard is { Visible: true } card) Limit(card.GetRect());
+        return foot;
+
+        void Limit(Rect2 bounds)
+        {
+            if (bounds.HasArea() && report.End.X > bounds.Position.X && report.Position.X < bounds.End.X)
+                foot = Mathf.Min(foot, bounds.Position.Y - gap);
+        }
+    }
+
+    private bool _reportFitQueued;
+
+    private void QueueReportFit()
+    {
+        if (_reportFitQueued || _outliner is null || IsNewShellActive) return;
+        _reportFitQueued = true;
+        Callable.From(() => { _reportFitQueued = false; FitOutliner(); }).CallDeferred();
     }
 
     private void PrepareDossierTabs(string screen)

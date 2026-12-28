@@ -346,7 +346,7 @@ internal sealed partial class ShellDatePlateView
         };
         defconCap.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
         defconCap.AddThemeFontSizeOverride("font_size", Ui.Text(11));
-        defconCap.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
+        defconCap.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         row.AddChild(defconCap);
         _defconCap = defconCap;
 
@@ -570,6 +570,8 @@ internal sealed partial class ShellDatePlateView
         var lampSz = touch ? 8 : (compact ? 6 : 8);
         foreach (var l in _defconLamps) l.CustomMinimumSize = new Vector2(lampSz, lampSz);
 
+        if (touch) FitTouchWorldCaption(worldW);
+
         var padV = touch ? 6f : (compact ? 6f : 8f);
         ShellContext.PlaceRect(_menuDivider, new ShellRect(divX, padV + 2f, 2f, ph - (padV + 2f) * 2f));
         ShellContext.PlaceRect(_menuBtn, new ShellRect(divX + (touch ? 5f : (compact ? 4f : 6f)), padV, menuW, Math.Max(touch ? 88f : 36f, ph - padV * 2f)));
@@ -577,6 +579,27 @@ internal sealed partial class ShellDatePlateView
         _pauseKbd.Position = new Vector2(d1X + d1W - 56f, d1Y + 2f);
         _menuKbd.Position = new Vector2(pw - 32f, ph - 20f);
         if (touch) { _pauseKbd.Visible = false; _menuKbd.Visible = false; }
+    }
+
+    // Prefer the full label when the skin's actual font and a three-digit
+    // tension reading fit. Only the decorative gaps and bar may give up room.
+    private void FitTouchWorldCaption(float width)
+    {
+        if (_defconCap is null || _worldRow is null) return;
+        static float TextWidth(Label label, string text) => MathF.Ceiling(label.GetThemeFont("font")
+            .GetStringSize(text, fontSize: label.GetThemeFontSize("font_size")).X) + 1f;
+        var level = Math.Max(_defconNumLabel.CustomMinimumSize.X, TextWidth(_defconNumLabel, "5"));
+        var tension = Math.Max(_tensionNumLabel.CustomMinimumSize.X, TextWidth(_tensionNumLabel, "100"));
+        var fixedWidth = _worldRow.OffsetLeft - _worldRow.OffsetRight + TextWidth(_defconCap, "DEFCON") +
+            level + _defconDivider.CustomMinimumSize.X + _tensionGlyph.CustomMinimumSize.X + tension;
+        if (_lampsFit) fixedWidth += _lampsRow.GetCombinedMinimumSize().X;
+        var gaps = _lampsFit ? 6 : 5;
+        var gap = width - fixedWidth >= gaps * 4f + 34f ? 4 : 2;
+        var meter = MathF.Floor(width - fixedWidth - gaps * gap);
+        if (meter < 18f) return;
+        _defconCap.Text = "DEFCON";
+        _worldRow.AddThemeConstantOverride("separation", gap);
+        _tensionBar.CustomMinimumSize = new Vector2(Math.Min(34f, meter), 12f);
     }
 
     public void RefreshClock()

@@ -36,6 +36,8 @@ public partial class DealOrForceGame
     private IReadOnlyList<CampaignAlert> _campaignAlerts = Array.Empty<CampaignAlert>();
     private List<AlertLine> _alertLines = new();
     private AlertLine _alertNextLine;
+    private AlertLine[] _alertPage = Array.Empty<AlertLine>();
+    private int _alertPageMore, _alertPageShown;
     private Campaign _campaignAlertsWorld;
     private int _campaignAlertsSeat = -1;
     private bool _campaignAlertsShown;
@@ -77,6 +79,7 @@ public partial class DealOrForceGame
         ApplyHudFrame(_alertListPanel);
         Ui.Place(_alertListPanel, "hud.alerts");
         _alertListPanel.GrowHorizontal = GrowDirection.Begin;
+        _alertListPanel.MinimumSizeChanged += QueueReportFit;
         var margin = Margin(_alertListPanel, 5, 4);
         _alertListRows = new VBoxContainer { Name = "CampaignAlertRows" };
         _alertListRows.AddThemeConstantOverride("separation", 2);
@@ -217,11 +220,13 @@ public partial class DealOrForceGame
         var (next, rows, more) = AlertListRules.Arrange(_alertLines, line => line.Rank, line => !line.World,
             AlertListRules.MaxRows(Ui.Metric("hud.alerts.max_rows", 6f)));
         _alertNextLine = next;
+        _alertPage = rows;
+        _alertPageMore = more;
+        _alertPageShown = rows.Length;
         var nextShown = RefreshAlertNext(next);
         RefreshAlertListRows(rows);
         var hidden = _campaignAlertSnoozes.Count;
-        _alertMore.Visible = more > 0 || hidden > 0;
-        _alertMore.Text = more > 0 ? Loc.Format("+{0} more", more) : Loc.Format("{0} hidden · show all", hidden);
+        SetAlertOverflow(more, hidden);
         _alertMore.TooltipText = Ui.Tip(Tr("Open the full list of alerts, with the hidden ones and the way to bring them back."));
         _alertListRows.MoveChild(_alertMore, _alertListRows.GetChildCount() - 1);
 
@@ -233,6 +238,7 @@ public partial class DealOrForceGame
         _alertListPanel.Visible = !ClassicReportsCovered && _classicAlertRowsReady;
         if (!_alertListPanel.Visible && hidden == 0) _campaignAlertPopup.Hide();
         LayoutCampaignAlerts();
+        FitOutliner();
         if (_campaignAlertPopup.Visible) RefreshCampaignAlertRows();
         // The report under the list follows its bottom; it is placed again only when that moved.
         if (wasShown != _alertListPanel.Visible || !Mathf.IsEqualApprox(bottom, _alertListPanel.GetRect().End.Y))
@@ -416,6 +422,45 @@ public partial class DealOrForceGame
         var alive = _campaignAlerts.Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
         alive.UnionWith(_alertLines.Select(line => line.Id));
         return alive;
+    }
+
+    private void SetAlertOverflow(int more, int hidden)
+    {
+        _alertMore.Visible = more > 0 || hidden > 0;
+        _alertMore.Text = more > 0 ? Loc.Format("+{0} more", more) : Loc.Format("{0} hidden · show all", hidden);
+    }
+
+    // Only the already ranked first page is measured. A resize never reads
+    // the campaign, rebuilds the list or drops an action from the popup.
+    private void FitAlertPage(float foot, float reportHeight)
+    {
+        if (_alertListPanel is not { Visible: true } list || list.AnchorTop != 0f || _alertPage.Length == 0) return;
+        var shown = _alertPage.Length;
+        var box = list.GetRect();
+        var report = _outliner.GetRect();
+        if (_outliner.AnchorTop == 0f && report.End.X > box.Position.X && report.Position.X < box.End.X)
+        {
+            var chrome = Mathf.Max(0, list.GetCombinedMinimumSize().Y - _alertListRows.GetCombinedMinimumSize().Y);
+            var available = foot - box.Position.Y - DatePlateGap - reportHeight - chrome;
+            var gap = _alertListRows.GetThemeConstant("separation");
+            var used = _alertNext.Visible ? _alertNext.GetCombinedMinimumSize().Y + gap : 0f;
+            var overflow = _alertMore.GetCombinedMinimumSize().Y + gap;
+            for (var i = 0; i < _alertPage.Length; i++)
+            {
+                var last = i + 1 == _alertPage.Length && _alertPageMore == 0 && _campaignAlertSnoozes.Count == 0;
+                var height = _alertListButtons[_alertPage[i].Id].GetCombinedMinimumSize().Y;
+                if (used + height + (last ? 0f : overflow) > available) { shown = i; break; }
+                used += height + gap;
+            }
+        }
+        if (_alertPageShown != shown)
+        {
+            for (var i = 0; i < _alertPage.Length; i++)
+                _alertListButtons[_alertPage[i].Id].Visible = i < shown;
+            _alertPageShown = shown;
+            SetAlertOverflow(_alertPageMore + _alertPage.Length - shown, _campaignAlertSnoozes.Count);
+        }
+        list.OffsetBottom = list.OffsetTop + list.GetCombinedMinimumSize().Y;
     }
 
     private void RefreshAlertListRows(AlertLine[] rows)
@@ -647,6 +692,9 @@ public partial class DealOrForceGame
                 if (_situationLayer is null) BuildSituationRoom();
                 if (alert.Situation is null) { OpenSituationRoom(); break; }
                 if (!SituationDestinationEnabled(alert.Situation)) { OpenSituationRoom(); break; }
+                // FollowSituation may spend money on talks. An alert is navigation;
+                // the explicit action remains available inside the situation room.
+                if (id.StartsWith("standoff:", StringComparison.Ordinal)) { InspectStandoff(alert.TargetId); break; }
                 if (id is "detached_land" or "enclave_swap" or "border_pore")
                 { OpenSituationRoom(); _situationSelected = id; RefreshSituationList(); break; }
                 _situationSelected = id; FollowSituation(); break;

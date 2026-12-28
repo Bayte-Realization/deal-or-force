@@ -61,14 +61,14 @@ internal static class ShellCountryDiplomacyStanding
                 foreach (var org in orgs)
                 {
                     var orgName = InternationalOrganizations.DisplayName(world, org);
-                    var charterName = Loc.Get(InternationalOrganizations.Charter(org.CharterId)?.Name ?? "");
-                    var tip = DiplomaticBrief.Text(orgName, Loc.Format("{0} · {1} members", charterName, org.Members.Count));
+                    var tip = DiplomaticBrief.Organization(world, org, ctx.IsObserverMode?.Invoke() == true);
                     // A generated pact or a mod has no reliable initials. Only use
                     // abbreviations explicitly supplied by the language pack.
                     var caption = string.IsNullOrEmpty(org.GeneratedCountryTag) && !org.Name.Contains('|')
                         ? Loc.GetOr("org.short." + org.Name, orgName) : orgName;
+                    var id = org.Id;
                     flow.AddChild(MakeBoundedOrgPill(ctx, caption, tip,
-                        () => ctx.OpenOrganizations?.Invoke()));
+                        () => ctx.OpenOrganizations?.Invoke(id)));
                 }
             }
         }
