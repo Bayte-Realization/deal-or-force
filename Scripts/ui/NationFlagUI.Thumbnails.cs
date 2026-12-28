@@ -12,12 +12,16 @@ public partial class DealOrForceGame
     // smallest suitable mip or reduce a private CPU image on the worker.
     // Keep FlagSpriteTexture independent for the editor and large artwork.
     private const int FlagThumbnailWidth = 128;
-    private const int FlagThumbnailWorkers = 3;
+    // Queue enough small results for a frame, but decode at most two
+    // full-size sources at once. Polling and texture creation stay on the main thread.
+    private const int FlagThumbnailSlots = 6;
+    private static readonly TaskFactory<FlagRaster> FlagReaders = new(
+        new ConcurrentExclusiveSchedulerPair(TaskScheduler.Default, 2).ConcurrentScheduler);
     private static readonly Dictionary<string, Texture2D> FlagThumbnails = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Task<FlagRaster>> ReadingThumbnails = new(StringComparer.Ordinal);
     private static readonly List<Task<FlagRaster>> RetiredThumbnails = new();
     private static readonly HashSet<string> NoThumbnail = new(StringComparer.Ordinal);
-    private static readonly List<string> CompletedThumbnails = new(FlagThumbnailWorkers);
+    private static readonly List<string> CompletedThumbnails = new(FlagThumbnailSlots);
 
     private static bool QueueFlagThumbnail(string sprite, string source)
     {
@@ -25,8 +29,8 @@ public partial class DealOrForceGame
             NoThumbnail.Contains(sprite) || !StoredPictureFile.IsStockFlagPng(source)) return false;
         if (ReadingThumbnails.ContainsKey(sprite)) return true;
         // A counter retries on the next frame when the worker budget is full.
-        if (ReadingThumbnails.Count >= FlagThumbnailWorkers) return true;
-        ReadingThumbnails.Add(sprite, Task.Run(() => ReadFlagThumbnail(source)));
+        if (ReadingThumbnails.Count >= FlagThumbnailSlots) return true;
+        ReadingThumbnails.Add(sprite, FlagReaders.StartNew(() => ReadFlagThumbnail(source)));
         ObserveFlagFile?.Invoke(sprite, true);
         return true;
     }

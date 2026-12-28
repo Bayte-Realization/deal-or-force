@@ -327,14 +327,23 @@ public partial class DealOrForceGame
     private static void WarmFlags(Campaign campaign)
     {
         if (campaign is null || ApplicationExit.Requested) return;
-        foreach (var nation in campaign.Nations.OrderByDescending(n => n == campaign.Player).ThenByDescending(n => n.Gdp))
-            if (!string.IsNullOrWhiteSpace(nation.Tag)) WaitingFlags.Enqueue(FlagSprite(nation.Tag, out _));
+        // The archive keeps a country's identity after retirement. Its flag
+        // is still available on demand, but need not delay the living roster.
+        // Do not refresh ActiveNations here, since that can wake a returnee.
+        var player = campaign.Player;
+        var roster = campaign.Nations.Where(n => (n.RetiredDay < 0 || n == player) && !string.IsNullOrWhiteSpace(n.Tag));
+        var queued = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var nation in roster.OrderByDescending(n => n == player).ThenByDescending(n => n.Gdp))
+        {
+            var sprite = FlagSprite(nation.Tag, out _);
+            if (!string.IsNullOrEmpty(sprite) && queued.Add(sprite)) WaitingFlags.Enqueue(sprite);
+        }
         RequestNextFlags(36);
     }
 
     private static void RequestNextFlags(int budget)
     {
-        while (budget-- > 0 && FlagsLoading.Count < 36 && ReadingThumbnails.Count < FlagThumbnailWorkers &&
+        while (budget-- > 0 && FlagsLoading.Count < 36 && ReadingThumbnails.Count < FlagThumbnailSlots &&
                WaitingFlags.TryDequeue(out var sprite))
         {
             if (string.IsNullOrEmpty(sprite) || FlagCache.ContainsKey(sprite) || FlagsLoading.ContainsKey(sprite) ||
