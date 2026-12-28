@@ -113,24 +113,71 @@ public static partial class SocialMemory
     private static bool PackImages(in ImageWalk walk, Nation audience,
         ReadOnlySpan<NativeSocialPlan.Visit> visits, ImageScratch buffer)
     {
+        // A short list fits the direct walk. For a busy campaign, finish
+        // probing a long list before chasing the scattered image objects.
+        if (visits.Length >= MinimumImageBatch && walk.Plan.Count > ImageBatchSize)
+            return PackLongList(walk, audience, visits, buffer);
+
         foreach (ref readonly var visit in visits)
         {
             var subject = walk.Plan.SubjectAt(visit.Subject);
             var key = NationKey(subject);
             if (!ReferenceEquals(key, walk.Plan.KeyAt(visit.Subject))) return false;
             if (audience.PublicImages.TryGetValue(key, out var image) && image is null) return false;
-            var previous = image?.LastReviewDay ?? -1;
-            if (!Due(walk.Day, audience.Id + subject.Id, previous, walk.Interval)) continue;
-            if (image is null && MathF.Abs(visit.Target) < 0.02f) continue;
-            int days = previous < 0 ? 1 : Math.Min(3650, walk.Day - previous);
-            var slot = buffer.Count++;
-            buffer.Pending[slot] = new PendingImage
-            {
-                Audience = audience, Key = key, Image = image, Target = visit.Target, Window = visit.Window
-            };
-            buffer.Rows[slot] = walk.Rates.Read(walk.Rules, image, visit.Target, days);
+            AppendImage(walk, audience, subject.Id, key, image, visit, buffer);
         }
         return true;
+    }
+
+    private static bool PackLongList(in ImageWalk walk, Nation audience,
+        ReadOnlySpan<NativeSocialPlan.Visit> visits, ImageScratch buffer)
+    {
+        int start = buffer.Count;
+        // Reserve the entire range so a failed lookup or an exception releases
+        // every reference through the caller's existing rollback and finally.
+        buffer.Count += visits.Length;
+        for (int i = 0; i < visits.Length; i++)
+        {
+            var id = visits[i].Subject;
+            var subject = walk.Plan.SubjectAt(id);
+            var key = walk.Plan.KeyAt(id);
+            if (subject.Id != id || !ReferenceEquals(key, NationKey(subject))) return false;
+            if (audience.PublicImages.TryGetValue(key, out var image) && image is null) return false;
+            buffer.Pending[start + i].Image = image;
+        }
+        // Each visit produces at most one row. Compacting forward cannot
+        // overwrite an unread lookup, including when several keys alias.
+        buffer.Count = start;
+        try
+        {
+            for (int i = 0; i < visits.Length; i++)
+            {
+                ref readonly var visit = ref visits[i];
+                var image = buffer.Pending[start + i].Image;
+                AppendImage(walk, audience, visit.Subject, walk.Plan.KeyAt(visit.Subject), image, visit, buffer);
+            }
+        }
+        finally
+        {
+            int unused = start + visits.Length - buffer.Count;
+            if (unused > 0) Array.Clear(buffer.Pending, buffer.Count, unused);
+        }
+        return true;
+    }
+
+    private static void AppendImage(in ImageWalk walk, Nation audience, int id, string key,
+        PublicImage image, in NativeSocialPlan.Visit visit, ImageScratch buffer)
+    {
+        var previous = image?.LastReviewDay ?? -1;
+        if (!Due(walk.Day, audience.Id + id, previous, walk.Interval)) return;
+        if (image is null && MathF.Abs(visit.Target) < 0.02f) return;
+        int days = previous < 0 ? 1 : Math.Min(3650, walk.Day - previous);
+        var slot = buffer.Count++;
+        buffer.Pending[slot] = new PendingImage
+        {
+            Audience = audience, Key = key, Image = image, Target = visit.Target, Window = visit.Window
+        };
+        buffer.Rows[slot] = walk.Rates.Read(walk.Rules, image, visit.Target, days);
     }
 
     private static void FlushImages(Campaign c, NativeSocialPlan plan, ImageScratch buffer, long pack)
