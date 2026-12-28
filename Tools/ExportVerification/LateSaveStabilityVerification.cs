@@ -24,6 +24,30 @@ public partial class ExportVerification
         var start = world.ElapsedDays;
         Check(world.IsPaused && world.ProvinceMap is not null, "copied late campaign loads paused with the real province map");
         if (world.ProvinceMap is null) return;
+        if (OS.GetCmdlineUserArgs().Contains("--verify-late-save-layers"))
+        {
+            var fp = CampaignFingerprint.ForNetwork(world);
+            await Wait(5);
+            var until = Time.GetTicksMsec() + 20000;
+            while (!game.VerificationCountryLabelReady && Time.GetTicksMsec() < until) await Wait(.1);
+            Check(game.VerificationCountryLabelReady, "restored country names settle before measuring the map");
+            var globe = game.VerificationGlobe;
+            var names = globe.VerificationCountrySignature();
+            var words = globe.VerificationCountryWords();
+            Check(words.Count > 0 && words.Valid, "restored names have complete glyph coverage and finite positions");
+            await Capture("late-layers-before");
+            await MapLayerProbe.Run(globe, game.VerificationBenchViewport(), 17);
+            await Wait(.4);
+            await Capture("late-layers-after");
+            Check(names == globe.VerificationCountrySignature(), "all country names and visibilities return exactly");
+            Check(world.IsPaused && fp == CampaignFingerprint.ForNetwork(world), "render diagnostics preserve the campaign");
+            return;
+        }
+        if (OS.GetCmdlineUserArgs().Contains("--verify-late-save-flags"))
+        {
+            await VerifyRestoredFlags(game, world);
+            return;
+        }
         if (OS.GetCmdlineUserArgs().Contains("--verify-late-save-quicksave"))
         {
             await VerifyLateQuicksave(game, Path.GetDirectoryName(fullPath)!);
@@ -84,6 +108,37 @@ public partial class ExportVerification
         GD.Print($"LATE_SAVE_NATIVE_RESULT start={start} end={world.ElapsedDays} requested_days={days} " +
             $"repaired_assignments={Warfare.RepairedBattleAssignments - repairsBefore} failures={_failures}");
         await Capture("late-save-stability");
+    }
+
+    private async Task VerifyRestoredFlags(DealOrForceGame game, Campaign world)
+    {
+        var fp = CampaignFingerprint.ForNetwork(world);
+        var retired = world.Nations.Count(n => n.RetiredDay >= 0);
+        GD.Print($"LATE_FLAGS total={world.Nations.Count} retired={retired} day={world.ElapsedDays}");
+        for (int pass = 0; pass <= 3; pass++)
+        {
+            var start = Stopwatch.GetTimestamp();
+            var allocated = GC.GetAllocatedBytesForCurrentThread();
+            if (pass > 0) game.VerificationBindCampaignIdentityFlags(world);
+            var cost = GC.GetAllocatedBytesForCurrentThread() - allocated;
+            var bind = Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+            var queued = DealOrForceGame.PendingFlagWarmups;
+            var watch = Stopwatch.StartNew();
+            while (DealOrForceGame.PendingFlagWarmups > 0 && watch.Elapsed.TotalSeconds < 75)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            GD.Print($"FLAG_REBIND pass={pass} cpu_thread_bytes={cost} bind_us={bind:F0} queued={queued} settle_ms={watch.ElapsedMilliseconds}");
+            Check(DealOrForceGame.PendingFlagWarmups == 0 && DealOrForceGame.FlagTextureFor(world.Player.Tag) is not null,
+                "reloading the roster finishes with a flag for the player");
+            DealOrForceGame.VerificationFlagThumbnails(Array.Empty<string>());
+            if (pass == 0) await Capture("late-flags");
+        }
+        foreach (var former in world.Nations.Where(n => n.RetiredDay >= 0 && !string.IsNullOrWhiteSpace(n.Tag)).Take(12))
+        {
+            var flag = DealOrForceGame.FlagTextureFor(former.Tag);
+            Check(flag != null && flag.GetSize().X > 0 && flag.GetSize().Y > 0 &&
+                flag == DealOrForceGame.FlagTextureFor(former.Tag), "former seat flag can be read from history " + former.Tag);
+        }
+        Check(CampaignFingerprint.ForNetwork(world) == fp, "preparing flags preserves the world");
     }
 
     private async Task VerifyLateQuicksave(DealOrForceGame game, string root)
