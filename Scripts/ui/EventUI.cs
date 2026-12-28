@@ -100,6 +100,7 @@ public partial class DealOrForceGame
         _eventArticleScroll = new ScrollContainer
         {
             Name = "EventArticleScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Reserve,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
             SizeFlagsStretchRatio = .88f, FollowFocus = true
         };
@@ -135,6 +136,9 @@ public partial class DealOrForceGame
         {
             Name = "EventChoicesScroll",
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            // An appearing scrollbar must never change line breaks while
+            // FitChoice measures the answer and paging controls.
+            VerticalScrollMode = ScrollContainer.ScrollMode.Reserve,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
             FollowFocus = true
         };
@@ -169,7 +173,7 @@ public partial class DealOrForceGame
     private int EventTextSize(int step, int physicalFloor) =>
         Math.Max(Ui.Text(Ui.TypeStep(step)), (int)Math.Ceiling(physicalFloor / _eventLayout.Scale));
 
-    private void LayoutEventPanel(bool touch)
+    private void LayoutEventPanel(bool touch, int optionCount)
     {
         var (canvas, scale, _) = _eventLayout;
         var skin = InterfaceSkin.Layout(Ui.ForDevice("modal.event"));
@@ -178,8 +182,12 @@ public partial class DealOrForceGame
         // Respect a roomier skin. At desktop 1280 the canvas can still be 1920
         // wide, so both text and its column need the same physical size floor.
         var ratio = Math.Min(1f, scale);
-        var width = Math.Min(canvas.X - 32, Math.Max(b.X - a.X, (touch ? 1130 : 1060) / ratio));
-        var height = Math.Min(canvas.Y - 28, Math.Max(b.Y - a.Y, (touch ? 636 : 594) / ratio));
+        // A third choice often adds two wrapped rows of costs and consequences.
+        // Use the available desktop space before turning on the answer pager.
+        var target = touch ? new Vector2(1210, 676) :
+            optionCount >= 3 ? new Vector2(1210, 732) : new Vector2(1060, 594);
+        var width = Math.Min(canvas.X - 32, Math.Max(b.X - a.X, target.X / ratio));
+        var height = Math.Min(canvas.Y - 28, Math.Max(b.Y - a.Y, target.Y / ratio));
         var size = new Vector2(Math.Max(1f, width), Math.Max(1f, height)).Round();
         Unpin(_eventPanel);
         _eventPanel.Size = size;
@@ -281,7 +289,7 @@ public partial class DealOrForceGame
             var articleScroll = alreadyOpen ? _eventArticleScroll.ScrollVertical : 0;
             _eventLayout = layout;
             var isTouch = appearance.Touch;
-            LayoutEventPanel(isTouch);
+            LayoutEventPanel(isTouch, pending.Options.Length);
             UpdateEventDeadline(campaign, pending);
             _shownEvent = pending;
             // Stopping time is a preference. In multiplayer it is the wrong default outright:
@@ -336,7 +344,17 @@ public partial class DealOrForceGame
             _eventPreviewStamp = stamp;
             _eventLayer.Visible = true;
             if (!alreadyOpen && !IsGlobeObscuredByFullCoverModal()) _eventLayer.MoveToFront();
-            if (newlyShown) PlayStrategicCue("event_alert");
+            if (newlyShown)
+            {
+                // Until the two columns have a width, a long first article can
+                // grow the dialog beyond the bottom of the viewport.
+                Callable.From(() =>
+                {
+                    if (_shownEvent == pending && _eventLayer.Visible && !_eventDragging)
+                        LayoutEventPanel(isTouch, pending.Options.Length);
+                }).CallDeferred();
+                PlayStrategicCue("event_alert");
+            }
         }
         finally
         {
@@ -403,8 +421,8 @@ public partial class DealOrForceGame
         pad.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         pad.AddThemeConstantOverride("margin_left", hasIcon ? 44 : 18);
         pad.AddThemeConstantOverride("margin_right", 18);
-        pad.AddThemeConstantOverride("margin_top", 12);
-        pad.AddThemeConstantOverride("margin_bottom", 12);
+        pad.AddThemeConstantOverride("margin_top", isTouch ? 8 : 12);
+        pad.AddThemeConstantOverride("margin_bottom", isTouch ? 8 : 12);
         button.AddChild(pad);
 
         var col = new VBoxContainer

@@ -278,6 +278,9 @@ public partial class ExportVerification
             slug + " complete live names and jurisdiction");
         Check(CourtVisible(panel) && CourtVisible(article) && CourtVisible(choices) &&
             !article.GetGlobalRect().Intersects(choices.GetGlobalRect()), slug + " independent reading panes fit in the viewport");
+        int expected = pending.Court.Hearing ? 2 : 3;
+        Check(buttons.Length == expected && buttons.All(CourtVisible) && choices.ScrollVertical == 0,
+            slug + $" all {expected} choices in view before focusing or scrolling");
         var floor = Platform.GodotPlatformBridge.EmulatedPhone ? 16f : 14f;
         for (int i = 0; i < buttons.Length; i++)
         {
