@@ -117,6 +117,7 @@ internal static class HistoricalCrownA06Tests
             c.HistoricalEra = LateModernEra.Restore(c, new EraClock(2, 0, 0, 0, 0));
             StateEvolution.Tick(c);
             CheckAll(c, "age of revolutions", false);
+            LegacyRepublic(c);
             foreach (var tag in new[] { "FRA", "ESP" })
                 Require(FlagCatalog.ResolvePreview(c, c.NationByTag(tag), "provisional_government", "socialism") ==
                     "flag_" + tag.ToLowerInvariant() + "_1619_parliamentary_republic", tag + " early provisional flag");
@@ -182,6 +183,75 @@ internal static class HistoricalCrownA06Tests
             ModOverlayPolicy.Reset();
             FlagDesignCatalog.ResetCatalog();
         }
+    }
+
+    private static void LegacyRepublic(Campaign source)
+    {
+        // Use the ordinary save reader on a separate branch of this same day.
+        static Campaign Load(Campaign world)
+        {
+            var hash = CampaignFingerprint.Of(world);
+            var saved = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(world, "old-crown"), "old-crown");
+            Require(saved.Success && ScenarioWorldCheck.AttachMap(saved.Campaign, out _) &&
+                    hash == CampaignFingerprint.Of(saved.Campaign), "old crown snapshot");
+            ModPictures();
+            return saved.Campaign;
+        }
+        var c = Load(source);
+        c.Defines.RevolutionCivilWarChance = 0;
+        foreach (var (tag, _, _) in Cases)
+        {
+            var n = c.NationByTag(tag);
+            StateFailure.Revolution(c, n);
+            Require(PoliticsCore.SetRegime(c, n, "parliamentary_republic", "liberalism",
+                RegimeCause.ConstituentElection).Length == 0 && n.Government == "parliamentary_republic", "new republic " + tag);
+        }
+        StateEvolution.Tick(c);
+        c.FinishStep();
+        var expected = Cases.ToDictionary(row => row.Tag, row =>
+        {
+            var n = c.NationByTag(row.Tag);
+            return (n.DisplayName, Flag: FlagCatalog.Resolve(c, n));
+        });
+        foreach (var (tag, _, _) in Cases)
+        {
+            var n = c.NationByTag(tag);
+            n.Evolution = null;
+            if (tag is "FRA" or "QXM") n.Banner = null;
+        }
+        c = Load(c);
+        var before = CampaignFingerprint.Of(c);
+        foreach (var (tag, _, _) in Cases)
+        {
+            var n = c.NationByTag(tag);
+            Require(n.Evolution is null && n.MapName == expected[tag].DisplayName, "republican title before tick " + tag);
+            Expect(c, n, expected[tag].Flag, "restored before first assessment");
+        }
+        var copy = c.NationByTag("RUS").FlagPoliticsPreview("", "");
+        copy.CustomFlag = "flag_moscow_shuisky_standard";
+        Require(FlagCatalog.Resolve(c, copy) == copy.CustomFlag, "manual flag before first assessment");
+        copy.CustomFlag = "";
+        using var rules = JsonDocument.Parse("""
+            {"rules":{
+              "claim":{"priority":903,"style":"realm","hold_days":20,"tags":["RUS"]},
+              "growth":{"priority":902,"style":"realm","condition":"new_institutions","tags":["RUS"]},
+              "charter":{"priority":901,"style":"realm","condition":"changed_government","tags":["RUS"],
+                         "name_key":"country.NLD.name","flag":"flag_nld"}}}
+            """);
+        try
+        {
+            EvolutionCatalog.Merge(rules.RootElement);
+            Require(StateEvolution.Key(copy) == "charter" && FlagCatalog.Resolve(c, copy) == "flag_nld" &&
+                    copy.DisplayName == Loc.Get("country.NLD.name"), "only an eligible immediate mod rule may override the republic");
+        }
+        finally { EvolutionCatalog.ResetCatalog(); }
+        copy.LastRevolutionDay = -1;
+        Require(StateEvolution.Current(copy) is null && CampaignFingerprint.Of(c) == before,
+            "no revolution inferred from the calendar or political preview");
+        StateEvolution.Tick(c);
+        foreach (var (tag, _, _) in Cases)
+            Expect(c, c.NationByTag(tag), expected[tag].Flag, "after first assessment");
+        Console.WriteLine("PASS A06 pre-assessment republics restore their own titles and flags");
     }
 
     private static void HistoricalCharters()

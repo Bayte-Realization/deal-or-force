@@ -112,11 +112,32 @@ internal static class StateEvolution
         return true;
     }
 
+    // A revolution may be in the save while the first daily assessment is
+    // missing. Resolve only immediate political facts. No assumed conquests,
+    // dates, independence changes or tenure may be written back to the nation.
+    private static readonly EvolutionMemory NoAssessment = new();
+
+    private static EvolutionRule UnassessedRepublic(Nation n)
+    {
+        if (n.LastRevolutionDay < 0 || n.Population <= 0 || n.StartGovernment is not ("absolute_monarchy" or "constitutional_monarchy") ||
+            n.Government is not ("parliamentary_republic" or "presidential_republic" or "direct_democracy") ||
+            ScenarioHistory.IdentityFolder is not ("1619" or "1854") ||
+            !string.IsNullOrEmpty(n.FormedNationId) || !string.IsNullOrEmpty(n.FoundNameKind) ||
+            !string.IsNullOrEmpty(n.FactionId) || n.SecededFromId >= 0 || n.ReleasedFromId >= 0 || n.RevoltParentId >= 0 ||
+            n.Banner is { } history && (history.Founding != "" || history.Government != n.Government)) return null;
+        foreach (var r in EvolutionCatalog.Rules)
+            if (r.HoldDays == 0 && r.Condition is ("always" or "changed_government" or "changed_ideology") &&
+                Qualifies(r, n, NoAssessment)) return r;
+        return null;
+    }
+
     // A real reform and its read-only preview get the same immediate rule. Neither
     // can backdate a delayed title. An existing title needs continuing political support.
     internal static EvolutionRule Current(Nation n)
     {
-        if (n?.Evolution is not { } e || n.Movement is not null || e.Founding != (n.FormedNationId ?? "")) return null;
+        if (n is null || n.Movement is not null) return null;
+        if (n.Evolution is not { } e) return UnassessedRepublic(n);
+        if (e.Founding != (n.FormedNationId ?? "")) return null;
         var active = string.IsNullOrEmpty(e.Rule) ? null : EvolutionCatalog.Find(e.Rule);
         if (e.Government == n.Government && e.Ideology == n.Ideology && e.Subject == n.IsSubject)
             return active is { Enabled: true } ? active : null;
