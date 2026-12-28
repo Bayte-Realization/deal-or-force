@@ -136,7 +136,9 @@ public static class FrontManager
 
         public sealed class QuietFrontEntry
         {
-            public ProvinceTopology Topology;
+            // The thread's most recent board can outlive its campaign. A distinct
+            // identity also separates clones that share the same cell raster.
+            public object TopologyIdentity;
             public ushort[] Controllers;
             public int OwnershipRevision;
             public int MapRevision;
@@ -794,7 +796,7 @@ public static class FrontManager
         bool isHuman, bool commandDelegated, ulong postsSurfaceHash, ulong armiesHash,
         ulong lineHash, ulong definesHash, int today)
     {
-        if (!ReferenceEquals(entry.Topology, topology) || !ReferenceEquals(entry.Controllers, controllers) ||
+        if (!ReferenceEquals(entry.TopologyIdentity, topology.CacheIdentity) || !ReferenceEquals(entry.Controllers, controllers) ||
             entry.AdjacencyRevision != topology.AdjacencyRevision)
             return false;
         if (entry.OwnershipRevision != ownershipRev || entry.WarRevision != warRev ||
@@ -839,7 +841,7 @@ public static class FrontManager
     {
         if (!Active.QuietFronts.TryGetValue(key, out var entry))
             Active.QuietFronts[key] = entry = new Scratch.QuietFrontEntry();
-        entry.Topology = topology;
+        entry.TopologyIdentity = topology.CacheIdentity;
         entry.Controllers = controllers;
         entry.OwnershipRevision = ownershipRev;
         entry.MapRevision = mapRev;

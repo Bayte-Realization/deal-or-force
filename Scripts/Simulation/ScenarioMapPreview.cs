@@ -38,17 +38,22 @@ public sealed partial class ScenarioMapDraft
         return world;
     }
 
-    internal void PaintPreview(ProvinceTopology map, ushort[] control)
+    internal (bool Owners, bool Regions) PaintPreview(ProvinceTopology map, ushort[] control)
     {
         if (map.ProvinceCount != ProvinceCount || control.Length != ProvinceCount + 1)
             throw new InvalidDataException("This scenario and map use different provinces.");
+        bool owners = false, regions = false;
         for (int p = 1; p <= ProvinceCount; p++)
         {
-            map.ProvinceToNation[p] = checked((ushort)_owners[p]);
-            map.ProvinceToState[p] = checked((ushort)_states[p]);
+            var owner = checked((ushort)_owners[p]);
+            var state = checked((ushort)_states[p]);
+            owners |= map.ProvinceToNation[p] != owner;
+            regions |= map.ProvinceToState[p] != state;
+            map.ProvinceToNation[p] = owner;
+            map.ProvinceToState[p] = state;
             control[p] = checked((ushort)_controllers[p]);
         }
-        map.InvalidateStateProvinces();
+        return (owners, regions);
     }
 }
 
@@ -56,13 +61,18 @@ public sealed partial class Campaign
 {
     internal void UpdateEditorMap(ScenarioMapDraft draft, ProvinceTopology map)
     {
-        if (!ReferenceEquals(map, ProvinceMap))
+        var replaced = !ReferenceEquals(map, ProvinceMap);
+        if (replaced)
         {
             ProvinceMap = map;
             ProvinceController = new ushort[map.ProvinceCount + 1];
             ProvinceOccupation = new float[map.ProvinceCount + 1];
         }
-        draft.PaintPreview(map, ProvinceController);
+        var changed = draft.PaintPreview(map, ProvinceController);
+        // Keep read-only refreshes cheap. Painting and undo can move a port
+        // between two existing regions without changing the map or state count.
+        if (replaced || changed.Owners || changed.Regions) InvalidateStateIndex();
+        if (replaced || changed.Regions) BumpRegionLayoutRevision();
         MapRevision++;
     }
 }

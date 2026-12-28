@@ -31,6 +31,7 @@ public static class AiDistanceLodTests
         TestOpinionSystemAndNotorietyLod();
         TestOpinionKernelBitParity();
         TestQuietFrontCachingAndInvalidations();
+        TestQuietFrontRelease();
         TestCrossCampaignIsolation();
         TestBootstrapDeterminismAndSnapshotParity();
     }
@@ -522,6 +523,45 @@ public static class AiDistanceLodTests
         var hitsDay15 = FrontManager.QuietFrontCacheHits(c);
         Check(hitsDay15 == hitsDay14 + 1,
             $"army Latitude/Longitude change invalidates attacker quiet-front cache even at same ProvinceId (hits {hitsDay14} -> {hitsDay15})");
+    }
+
+    static void TestQuietFrontRelease()
+    {
+        var closed = CloseQuietFront();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Check(!closed.World.IsAlive && !closed.Map.IsAlive && !closed.Raster.IsAlive,
+            "a quiet front releases the last topology and cell raster on a live thread");
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static (WeakReference World, WeakReference Map, WeakReference Raster) CloseQuietFront()
+    {
+        var c = CreateQuietFrontWorld(out _, out _);
+        var peer = CreateQuietFrontWorld(out _, out _);
+        SetDay(c, 5);
+        SetDay(peer, 5);
+        FrontManager.Tick(c);
+        FrontManager.Tick(peer);
+        SetDay(c, 6);
+        FrontManager.Tick(c);
+        var hits = FrontManager.QuietFrontCacheHits(c);
+        Check(hits > 0 && FrontManager.QuietFrontCacheHits(peer) == 0,
+            "interleaved campaigns retain independent quiet-front boards");
+
+        // Change just the topology. A shared raster cannot make the cached plan valid.
+        var old = c.ProvinceMap;
+        var clone = old.CloneForOverrides();
+        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceMap))!.SetValue(c, clone);
+        FrontManager.Tick(c);
+        Check(ReferenceEquals(old.CellToProvince, clone.CellToProvince) && FrontManager.QuietFrontCacheHits(c) == hits,
+            "a clone sharing the raster misses the old front");
+        SetDay(c, 7);
+        FrontManager.Tick(c);
+        Check(FrontManager.QuietFrontCacheHits(c) > hits, "the live clone reuses its own plan");
+        SeaLanes.ReleaseFor(clone);
+        return (new(c), new(clone), new(clone.CellToProvince));
     }
 
     static void TestCrossCampaignIsolation()

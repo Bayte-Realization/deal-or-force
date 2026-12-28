@@ -38,7 +38,9 @@ public enum WaterAccess
 /// </summary>
 public static class Waterfront
 {
-    private sealed record ProvinceCacheEntry(ProvinceTopology Map, WaterAccess[] Access);
+    // Keep the most recent lookup fast without pinning a closed world's raster.
+    // Even maps sharing cells can have different hydrology.
+    private sealed record ProvinceCacheEntry(object Identity, WaterAccess[] Access);
     private static volatile ProvinceCacheEntry _lastProvinceCache;
 
     /// <summary>
@@ -137,10 +139,10 @@ public static class Waterfront
 
     private static WaterAccess[] ProvinceAccess(ProvinceTopology map)
     {
-        if (_lastProvinceCache is { } hit && ReferenceEquals(hit.Map, map)) return hit.Access;
+        if (_lastProvinceCache is { } hit && ReferenceEquals(hit.Identity, map.CacheIdentity)) return hit.Access;
         if (Known.TryGetValue(map, out var known))
         {
-            _lastProvinceCache = new ProvinceCacheEntry(map, known);
+            _lastProvinceCache = new ProvinceCacheEntry(map.CacheIdentity, known);
             return known;
         }
 
@@ -184,7 +186,7 @@ public static class Waterfront
         }
 
         Known.AddOrUpdate(map, access);
-        _lastProvinceCache = new ProvinceCacheEntry(map, access);
+        _lastProvinceCache = new ProvinceCacheEntry(map.CacheIdentity, access);
         return access;
     }
 }
