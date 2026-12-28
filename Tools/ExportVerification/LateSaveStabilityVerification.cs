@@ -19,11 +19,18 @@ public partial class ExportVerification
         Check(fullPath.StartsWith(temporaryRoot, StringComparison.OrdinalIgnoreCase) && File.Exists(fullPath),
             "late-save renderer probe only accepts an existing private temporary copy");
         if (!fullPath.StartsWith(temporaryRoot, StringComparison.OrdinalIgnoreCase) || !File.Exists(fullPath)) return;
+        var clockOnly = OS.GetCmdlineUserArgs().Contains("--verify-late-save-idle-clock");
+        if (clockOnly) await ConfigureVerificationWindow();
         await game.VerificationRestoreCopiedSave(fullPath);
         var world = game.VerificationWorld;
         var start = world.ElapsedDays;
         Check(world.IsPaused && world.ProvinceMap is not null, "copied late campaign loads paused with the real province map");
         if (world.ProvinceMap is null) return;
+        if (clockOnly)
+        {
+            await VerifyLateClock(game, world);
+            return;
+        }
         if (OS.GetCmdlineUserArgs().Contains("--verify-late-save-layers"))
         {
             var fp = CampaignFingerprint.ForNetwork(world);
@@ -108,6 +115,55 @@ public partial class ExportVerification
         GD.Print($"LATE_SAVE_NATIVE_RESULT start={start} end={world.ElapsedDays} requested_days={days} " +
             $"repaired_assignments={Warfare.RepairedBattleAssignments - repairsBefore} failures={_failures}");
         await Capture("late-save-stability");
+    }
+
+    // Keep the loaded viewpoint, observer seat and agenda. No synthetic ticks,
+    // pans, screenshots or dismissal of decisions inside the measurement.
+    private async Task VerifyLateClock(DealOrForceGame game, Campaign world)
+    {
+        var shell = System.Environment.GetEnvironmentVariable("DOF_ORDER_SHELL") == "classic" ? "classic" : "new";
+        var lang = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+        if (lang is "russian" or "english") Loc.Language = lang;
+        SettingsCatalog.Store("ui_shell", shell);
+        game.Call("ApplySetting", "ui_shell");
+        game.Call("RefreshLocalisedText");
+        await Wait(.25);
+        var from = world.ElapsedHours;
+        var player = world.Player?.Id;
+        var observer = world.ObserverMode;
+        var globe = game.VerificationGlobe;
+        GD.Print($"LATE_CLOCK_BEGIN hours={from} shell={shell} locale={Loc.Language} viewport={GetTree().Root.Size} observer={observer}");
+        game.VerificationLateSpeed(1);
+        var samples = new System.Collections.Generic.List<double>(600);
+        var scene = GetTree();
+        for (var window = 0; window < 4; ++window)
+        {
+            samples.Clear();
+            var start = Stopwatch.GetTimestamp();
+            var previous = start;
+            var pause = GC.GetTotalPauseDuration();
+            var first = world.ElapsedHours;
+            do
+            {
+                await ToSignal(scene, SceneTree.SignalName.ProcessFrame);
+                var now = Stopwatch.GetTimestamp();
+                samples.Add(Stopwatch.GetElapsedTime(previous, now).TotalMilliseconds);
+                previous = now;
+            } while (Stopwatch.GetElapsedTime(start, previous).TotalSeconds < 5);
+            var seconds = Stopwatch.GetElapsedTime(start, previous).TotalSeconds;
+            var gc = (GC.GetTotalPauseDuration() - pause).TotalMilliseconds;
+            var running = world.Speed == 1 && !world.IsPaused && world.SimulationFault.Length == 0;
+            samples.Sort();
+            var p95 = samples[(int)Math.Ceiling(samples.Count * .95) - 1];
+            GD.Print(FormattableString.Invariant($"LATE_CLOCK window={window} live={running} h0={first} h1={world.ElapsedHours} seconds={seconds:F3} n={samples.Count} fps={samples.Count/seconds:F2} p95_ms={p95:F2} max_ms={samples[^1]:F2} over50={samples.Count(x => x > 50)} over100={samples.Count(x => x > 100)} gc_ms={gc:F2} calls={globe.LastMapDrawCalls} batched={globe.BatchedCountryNames} fallback={globe.NativeCountryGlyphs} nodes={Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}"));
+            if (!running) break;
+        }
+        Check(world.ElapsedHours > from && world.SimulationFault.Length == 0, "idle clock advances without a campaign fault");
+        Check(world.Player?.Id == player && world.ObserverMode == observer, "idle clock keeps the original seat");
+        Check(globe.BatchedCountryNames + globe.NativeCountryGlyphs > 0,
+            "restored country names are present after the clock sample");
+        game.VerificationPause();
+        await Capture("late-idle-clock");
     }
 
     private async Task VerifyRestoredFlags(DealOrForceGame game, Campaign world)
