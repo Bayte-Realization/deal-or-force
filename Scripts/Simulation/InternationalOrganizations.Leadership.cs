@@ -13,7 +13,7 @@ public static partial class InternationalOrganizations
 
     public static float Influence(Campaign c, InternationalOrganization o, Nation n)
     {
-        if (c is null || o is null || n is not { Population: > 0 } || !o.Members.Contains(n.Id)) return 0f;
+        if (c is null || o is null || !Eligible(c, n) || !o.Members.Contains(n.Id)) return 0f;
         float army = 0f;
         foreach (var a in c.Armies)
             if (a.NationId == n.Id) army += ArmyWeight(a);
@@ -48,7 +48,10 @@ public static partial class InternationalOrganizations
     {
         if (c == null || org == null || org.Dissolved || org.Members.Count == 0) return default;
         if (org.Members.Count == 1)
-            return c.NationById(org.Members[0]) is { Population: > 0 } single ? (single, null) : default;
+        {
+            var single = c.NationById(org.Members[0]);
+            return Eligible(c, single) ? (single, null) : default;
+        }
         if (weights == null)
         {
             weights = _singleWeights ??= new Dictionary<int, float>();
@@ -60,7 +63,8 @@ public static partial class InternationalOrganizations
         var second = default(Candidate);
         foreach (int id in org.Members)
         {
-            if (c.NationById(id) is not { Population: > 0 } n) continue;
+            var n = c.NationById(id);
+            if (!Eligible(c, n)) continue;
             var contender = new Candidate(n, InfluenceWithArmy(c, org, n, weights.GetValueOrDefault(id)));
             if (contender.AheadOf(first)) (first, second) = (contender, first);
             else if (contender.AheadOf(second)) second = contender;

@@ -475,7 +475,8 @@ public static partial class Statecraft
         ids.Clear();
         if (!war.CivilConflict && !war.Limited)
         {
-            ids.UnionWith(InternationalOrganizations.DefencePartners(c, war.DefenderId));
+            foreach (var partner in InternationalOrganizations.DefencePartners(c, war.DefenderId))
+                if (DefencePromise.ActiveMembers(c, partner, war.DefenderId)) ids.Add(partner);
             var protectors = _protectorIdsScratch ??= new List<int>(8);
             c.Caches.Protectors.FillProtectorIdsReadOnly(c, war.DefenderId, protectors);
             for (var i = 0; i < protectors.Count; i++) ids.Add(protectors[i]);
@@ -535,7 +536,7 @@ public static partial class Statecraft
                 continue;
             }
 
-            DefencePromise.Break(campaign, friend, defender.Id, bond);
+            DefencePromise.Break(campaign, friend, defender.Id, bond, DefencePromise.CharterMayApply(war));
         }
 
         // And the attacker's own, dragged along. Not a call and not a choice: the kind they
@@ -603,7 +604,7 @@ public static partial class Statecraft
         if (campaign is null || war is null || war.Ended || !war.Involves(callerId)) return result;
         if (!war.CivilConflict && !war.Limited && war.IsDefending(callerId))
             foreach (var partner in InternationalOrganizations.DefencePartners(campaign, callerId))
-                if (!war.Involves(partner)) result.Add(partner);
+                if (!war.Involves(partner) && DefencePromise.ActiveMembers(campaign, partner, callerId)) result.Add(partner);
         var protectors = _protectorIdsScratch ??= new List<int>(8);
         campaign.Caches.Protectors.FillProtectorIdsReadOnly(campaign, callerId, protectors);
         for (var pi = 0; pi < protectors.Count; pi++)

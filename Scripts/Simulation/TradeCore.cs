@@ -384,7 +384,8 @@ public static partial class TradeNetwork
                 {
                     var bit = 1UL << unionSlot;
                     foreach (var member in organization.Members)
-                        if ((uint)member < (uint)idSlots) work.CustomsUnionMaskById[member] |= bit;
+                        if ((uint)member < (uint)idSlots && InternationalOrganizations.Eligible(campaign, work.NationByIdDense[member]))
+                            work.CustomsUnionMaskById[member] |= bit;
                 }
                 else
                 {
@@ -401,6 +402,7 @@ public static partial class TradeNetwork
                     if (organization.Dissolved || organization.DoctrineId != campaign.Defines.CustomsUnionDoctrine) continue;
                     foreach (var member in organization.Members)
                     {
+                        if ((uint)member >= (uint)idSlots || !InternationalOrganizations.Eligible(campaign, work.NationByIdDense[member])) continue;
                         if (!work.CustomsUnions.TryGetValue(member, out var unions)) work.CustomsUnions[member] = unions = new List<int>();
                         unions.Add(organization.Id);
                     }

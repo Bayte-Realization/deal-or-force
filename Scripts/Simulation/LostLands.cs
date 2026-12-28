@@ -41,7 +41,7 @@ public sealed partial class Nation
 /// weighs the same ground in its judgement of a war (<see cref="Weight"/>), beside its people
 /// across the border.
 /// </summary>
-public static class LostLands
+public static partial class LostLands
 {
     /// <summary>Homeland regions somebody else holds now, with who: ground lost and not renounced.</summary>
     public static List<(ScenarioState Region, Nation Holder)> Of(Campaign campaign, Nation nation)
@@ -94,12 +94,16 @@ public static class LostLands
 
     // Diplomacy recognises an unpopulated homeland too. Ordinary claims still
     // require both people and positive weight. Check both in one holder scan.
-    internal static bool HasClaimedLand(Campaign campaign, Nation nation, Nation other, bool includeEmptyHomeland)
+    internal static bool HasClaimedLand(Campaign campaign, Nation nation, Nation other, bool includeEmptyHomeland) =>
+        HasClaimedLand(campaign, nation, other, includeEmptyHomeland, alliance: false);
+
+    private static bool HasClaimedLand(Campaign campaign, Nation nation, Nation other, bool includeEmptyHomeland, bool alliance)
     {
         if (campaign is null || nation is null || other is null) return false;
         if (other.AnswersTo(nation.Id) || nation.AnswersTo(other.Id)) return false;
         var states = campaign.StatesOf(other);
         if (states.Length == 0) return false;
+        double fragments = 0;
         var claimWeight = Math.Clamp(campaign.Defines.TerritorialClaimWeight, 0f, 1f);
         campaign.Homelands.TryGetValue(nation.Id, out var home);
         for (var i = 0; i < states.Length; i++)
@@ -107,11 +111,12 @@ public static class LostLands
             var region = states[i];
             if (!includeEmptyHomeland && region.Population <= 0) continue;
             var title = TerritorialClaims.TitleWithHomelands(nation, region, home);
-            if (title == TerritorialTitle.Homeland ||
-                (title == TerritorialTitle.Claim && region.Population > 0 && claimWeight > 0f))
-                return true;
+            if (title == TerritorialTitle.Claim && region.Population > 0 && claimWeight > 0f) return true;
+            if (title != TerritorialTitle.Homeland) continue;
+            if (!alliance || !IsOpeningFragment(campaign, nation, other, region, home)) return true;
+            fragments += region.Population;
         }
-        return false;
+        return fragments > 0 && MaterialLoss(campaign, nation, other, fragments);
     }
 
     public static float Weight(Campaign campaign, Nation nation, Nation other) =>
@@ -145,6 +150,11 @@ public static class LostLands
                 people += region.Population * claimWeight;
             }
         }
+        return WeightOfPopulation(campaign, nation, other, people);
+    }
+
+    private static float WeightOfPopulation(Campaign campaign, Nation nation, Nation other, double people)
+    {
         if (people <= 0) return 0f;
         // Losing a third of a small country is not negligible next to losing the same
         // headcount from a giant one. Claims count fractionally as above; renunciation

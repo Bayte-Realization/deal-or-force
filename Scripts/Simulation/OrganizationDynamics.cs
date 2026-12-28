@@ -467,6 +467,8 @@ public static class OrganizationDynamics
         var defines = c.Defines;
         if (org.Members.Count > org.PeakMembers) org.PeakMembers = org.Members.Count;
         var (leader, challenger) = InternationalOrganizations.Leadership(c, org);
+        // Keep seats for a possible restoration. Loans and invitations still run in the assembly.
+        if (leader is null && org.Members.Count > 0) return;
         var memberSet = _orgMembersSetScratch ??= new HashSet<int>();
         memberSet.Clear();
         for (var i = 0; i < org.Members.Count; i++) memberSet.Add(org.Members[i]);
@@ -650,20 +652,6 @@ public static class OrganizationDynamics
     [ThreadStatic] private static List<Nation> _dissolveMembersScratch;
     [ThreadStatic] private static List<Nation> _schismPairScratch;
 
-    private static bool SharesOtherDefencePact(Campaign c, int excludedOrgId, int aId, int bId)
-    {
-        var orgs = c.Organizations;
-        for (var i = 0; i < orgs.Count; i++)
-        {
-            var o = orgs[i];
-            if (o.Id != excludedOrgId && !o.Dissolved &&
-                InternationalOrganizations.Charter(o.CharterId)?.Defence == true &&
-                o.Members.Contains(aId) && o.Members.Contains(bId))
-                return true;
-        }
-        return false;
-    }
-
     private static void Leave(Campaign c, InternationalOrganization org, Nation member)
     {
         var name = InternationalOrganizations.DisplayName(c, org);
@@ -764,38 +752,6 @@ public static class OrganizationDynamics
             }
         }
         remaining.Clear();
-        if (InternationalOrganizations.Charter(org.CharterId)?.Defence == true)
-        {
-            for (var i = 0; i < org.Members.Count; i++)
-            {
-                var otherId = org.Members[i];
-                if (otherId == member.Id) continue;
-                var rel = CampaignDiplomacy.Peek(c, member.Id, otherId);
-                if (rel is { Stance: DiplomaticStance.Allied } && !SharesOtherDefencePact(c, org.Id, member.Id, otherId))
-                {
-                    rel.Stance = DiplomaticStance.Neutral;
-                    c.NoteAllianceChange();
-                }
-            }
-        }
-    }
-
-    /// <summary>A defence pact's alliances with a departing member lapse, unless another pact still binds them.</summary>
-    internal static void UnbindDefence(Campaign c, InternationalOrganization org, Nation member)
-    {
-        if (InternationalOrganizations.Charter(org.CharterId)?.Defence != true) return;
-        for (var i = 0; i < org.Members.Count; i++)
-        {
-            var otherId = org.Members[i];
-            if (otherId == member.Id) continue;
-            var rel = CampaignDiplomacy.Peek(c, member.Id, otherId);
-            if (rel is not { Stance: DiplomaticStance.Allied }) continue;
-            if (!SharesOtherDefencePact(c, org.Id, member.Id, otherId))
-            {
-                rel.Stance = DiplomaticStance.Neutral;
-                c.NoteAllianceChange();
-            }
-        }
     }
 
     internal static void DissolveNow(Campaign c, InternationalOrganization org) { if (!org.Dissolved) Dissolve(c, org); }
@@ -853,19 +809,6 @@ public static class OrganizationDynamics
         InternationalOrganizations.InvalidateDefencePartners();
         var actor = actorNation?.Id ?? org.FounderId;
         c.Chronicle.Record(c, "organization_dissolved", actor, -1, name);
-        if (InternationalOrganizations.Charter(org.CharterId)?.Defence == true)
-        {
-            for (var i = 0; i < members.Count; i++)
-            for (var j = i + 1; j < members.Count; j++)
-            {
-                var rel = CampaignDiplomacy.Peek(c, members[i].Id, members[j].Id);
-                if (rel is { Stance: DiplomaticStance.Allied } && !SharesOtherDefencePact(c, org.Id, members[i].Id, members[j].Id))
-                {
-                    rel.Stance = DiplomaticStance.Neutral;
-                    c.NoteAllianceChange();
-                }
-            }
-        }
         members.Clear();
         c.MarkStrategicChange();
     }
@@ -950,15 +893,7 @@ public static class OrganizationDynamics
         if (org is null || org.Name != name) return null;
         org.FounderId = founder.Id;
         org.Cohesion = 0.6f;
-        if (charterId == "collective_defence")
-        {
-            for (var i = 0; i < members.Count; i++)
-            for (var j = i + 1; j < members.Count; j++)
-            {
-                var rel = CampaignDiplomacy.Get(c, members[i].Id, members[j].Id);
-                if (rel.Stance != DiplomaticStance.Allied) { rel.Stance = DiplomaticStance.Allied; c.NoteAllianceChange(); }
-            }
-        }
+        // Defensive calls come from the charter. Existing bilateral agreements keep their own terms.
         c.Chronicle.Record(c, "organization_founded", founder.Id, second.Id, InternationalOrganizations.DisplayName(c, org));
         c.MarkStrategicChange();
         return org;
@@ -1098,6 +1033,21 @@ public static class OrganizationDynamics
     /// month at most, somewhere in the world, if the threatened can stand one another and are
     /// not already in a pact together.
     /// </summary>
+    // A common threat can bring lukewarm neighbours together, but a sponsor
+    // cannot commit two active enemies on the strength of its own opinion.
+    internal static bool CompatibleDefenders(Campaign c, IReadOnlyList<Nation> members, Nation candidate)
+    {
+        foreach (var member in members)
+        {
+            if (candidate.Id == member.Id || CampaignDiplomacy.AtWar(c, candidate.Id, member.Id)) return false;
+            var bond = CampaignDiplomacy.Peek(c, candidate.Id, member.Id);
+            if (bond is null) continue;
+            if (bond.Stance == DiplomaticStance.Rival || bond.Opinion <= c.Defines.AiRivalryThreshold ||
+                c.ElapsedDays - (long)bond.AllianceRefusedDay < c.Defines.AllianceRefusalDays) return false;
+        }
+        return true;
+    }
+
     private static void ThreatPacts(Campaign c)
     {
         if (!c.Defines.AiMayFoundOrganizations || InternationalOrganizations.Charter("collective_defence") is null ||
@@ -1156,12 +1106,9 @@ public static class OrganizationDynamics
             for (var ti = 1; ti < threatened.Count; ti++)
             {
                 var other = threatened[ti];
-                if (defended.Contains(other.Id) || CampaignDiplomacy.AtWar(c, founder.Id, other.Id)) continue;
+                if (defended.Contains(other.Id)) continue;
                 if ((CampaignDiplomacy.Peek(c, founder.Id, other.Id)?.Opinion ?? 0f) < c.Defines.ThreatPactOpinion) continue;
-                var warring = false;
-                for (var mi = 0; mi < members.Count; mi++)
-                    if (CampaignDiplomacy.AtWar(c, members[mi].Id, other.Id)) { warring = true; break; }
-                if (warring) continue;
+                if (!CompatibleDefenders(c, members, other)) continue;
                 members.Add(other);
                 if (members.Count >= 5) break;
             }

@@ -245,8 +245,7 @@ public static class AllyRivalShift
         code = "";
         actor = -1;
         other = -1;
-        if (relation.GuaranteeBrokenBy == first.Id || relation.GuaranteeBrokenBy == second.Id ||
-            OpinionSystem.Has(relation, "withdrew_guarantee") || FreshAbandoned(campaign, relation))
+        if (BrokenPromise(campaign, relation))
         {
             var breaker = relation.GuaranteeBrokenBy == first.Id || relation.GuaranteeBrokenBy == second.Id
                 ? relation.GuaranteeBrokenBy : Math.Min(first.Id, second.Id);
@@ -292,6 +291,41 @@ public static class AllyRivalShift
             actor = Math.Min(first.Id, second.Id);
             other = Math.Max(first.Id, second.Id);
             return true;
+        }
+        return false;
+    }
+
+    private static bool BrokenPromise(Campaign c, DiplomaticRelation r) =>
+        r.GuaranteeBrokenBy == r.A || r.GuaranteeBrokenBy == r.B ||
+        OpinionSystem.Has(r, "withdrew_guarantee") || FreshAbandoned(c, r);
+
+    // Check only concrete contradictions, after the two ministries have
+    // already agreed on the merits. A human can negotiate a contested pact.
+    internal static bool WouldRepudiate(Campaign c, DiplomaticRelation bond, Nation first, Nation second)
+    {
+        if (!c.Defines.AllyRivalShift || first.IsHuman || second.IsHuman ||
+            !MechanicFeatures.SystemEnabled(c, nameof(AllyRivalShift))) return false;
+        if (bond is not null && BrokenPromise(c, bond)) return true;
+        if (Stolen(c, bond, first, second, out _, out _)) return true;
+        var wars = Warfare.LiveWars(c);
+        for (var i = 0; i < wars.Count; i++)
+        {
+            var war = wars[i];
+            if (war.Ended) continue;
+            if (FightingPartner(c, war, first.Id, second.Id) || FightingPartner(c, war, second.Id, first.Id))
+                return true;
+        }
+        return false;
+    }
+
+    private static bool FightingPartner(Campaign c, StrategicWar war, int combatant, int other)
+    {
+        if (!war.Involves(combatant)) return false;
+        foreach (var id in war.EnemiesOf(combatant))
+        {
+            if (id == other || id == combatant || c.NationById(id) is not { Population: > 0 }) continue;
+            var pledge = CampaignDiplomacy.Peek(c, other, id);
+            if (pledge is not null && (pledge.Stance == DiplomaticStance.Allied || pledge.GuaranteedBy(other))) return true;
         }
         return false;
     }
@@ -413,8 +447,8 @@ public static class AllyRivalShift
         holder = -1;
         if (campaign.States.Count > 0)
         {
-            var firstLost = LostLands.HasClaimedLand(campaign, first, second);
-            var secondLost = LostLands.HasClaimedLand(campaign, second, first);
+            var firstLost = LostLands.HasAllianceDispute(campaign, first, second);
+            var secondLost = LostLands.HasAllianceDispute(campaign, second, first);
             if (firstLost || secondLost)
             {
                 loser = firstLost && !secondLost ? first.Id : secondLost && !firstLost ? second.Id : Math.Min(first.Id, second.Id);
@@ -422,7 +456,7 @@ public static class AllyRivalShift
                 return true;
             }
         }
-        if (!OpinionSystem.Has(relation, "took_our_land")) return false;
+        if (relation is null || !OpinionSystem.Has(relation, "took_our_land")) return false;
         loser = Math.Min(first.Id, second.Id);
         holder = Math.Max(first.Id, second.Id);
         return true;

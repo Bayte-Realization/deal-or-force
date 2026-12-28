@@ -108,6 +108,7 @@ public static partial class AiStatecraft
             if (!AllianceSystem.CanProposeQuiet(_world, _actor, _partner, preview: true)) return false;
             if (InternationalOrganizations.HasDefencePartner(_world, _actor.Id, _partner.Id)) return false;
             if (!AllianceSystem.WorthOffering(_world, _actor, _partner, alliances)) return false;
+            if (AllyRivalShift.WouldRepudiate(_world, _relation, _actor, _partner)) return false;
 
             // Both a signed treaty and an offer awaiting the player spend the move.
             if (AllianceSystem.Propose(_world, _actor, _partner, out _)) alliances?.RecordSigned(_world, _relation);

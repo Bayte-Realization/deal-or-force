@@ -141,7 +141,8 @@ public static class WarInterventions
             var caller = c.NationById(war.DefenderId);
             if (caller is null || caller.IsHuman || caller.Population <= 0) continue;
             var bond = CampaignDiplomacy.Peek(c, donor.Id, caller.Id);
-            if (bond is null || bond.Stance != DiplomaticStance.Allied && !bond.GuaranteedBy(donor.Id)) continue;
+            if (bond?.Stance != DiplomaticStance.Allied && bond?.GuaranteedBy(donor.Id) != true &&
+                !DefencePromise.Covered(c, war, donor.Id, caller.Id)) continue;
             if (c.InterventionRequests.Any(r => r.WarId == war.Id &&
                 r.RequesterId == caller.Id && r.DonorId == donor.Id)) continue;
             if (Submit(c, caller.Id, donor.Id, war.Id).State == WarInterventionState.Pending) return;
@@ -179,7 +180,7 @@ public static class WarInterventions
             return "An ally needs your forces to turn the tide of war.";
         if (defending && toRequester is not null && toRequester.GuaranteedBy(donor.Id))
             return "You guaranteed their sovereignty against foreign aggression.";
-        if (defending && InternationalOrganizations.DefencePartners(c, requester.Id).Contains(donor.Id))
+        if (defending && DefencePromise.Covered(c, war, donor.Id, requester.Id))
             return "You are bound by a mutual defence charter.";
         var toEnemy = CampaignDiplomacy.Peek(c, donor.Id, enemy.Id);
         if ((CampaignDiplomacy.SharesLandBorder(c, donor.MapIndex, requester.MapIndex) ||
@@ -256,7 +257,7 @@ public static class WarInterventions
             willingness += defending ? 0.55f : 0.25f;
         if (bond is not null && bond.GuaranteedBy(donorId))
             willingness += defending ? 0.45f : 0.15f;
-        if (defending && InternationalOrganizations.DefencePartners(c, requesterId).Contains(donorId))
+        if (defending && DefencePromise.Covered(c, war, donorId, requesterId))
             willingness += 0.55f;
         willingness += Math.Clamp(donor.WarSupport - 0.5f, -0.4f, 0.4f);
         willingness += Math.Clamp(donor.Stability - 0.5f, -0.3f, 0.3f);
@@ -322,8 +323,9 @@ public static class WarInterventions
             if (war.IsDefending(request.RequesterId))
             {
                 var bond = CampaignDiplomacy.Get(c, donor.Id, request.RequesterId);
-                var promise = DefencePromise.Read(c, donor.Id, request.RequesterId, true);
-                if (promise.Binding) DefencePromise.Break(c, donor, request.RequesterId, bond);
+                bool charter = DefencePromise.CharterMayApply(war);
+                var promise = DefencePromise.Read(c, donor.Id, request.RequesterId, true, charter);
+                if (promise.Binding) DefencePromise.Break(c, donor, request.RequesterId, bond, charter);
                 else OpinionSystem.Remember(c, bond, "refused_a_call");
                 bond.LastActionDay = c.ElapsedDays;
             }

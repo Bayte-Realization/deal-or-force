@@ -178,27 +178,9 @@ public static class Consolidation
                 new InviteFormationCommand { IssuerId = founder.Id, PartnerId = partner.Id, FormableId = definition.Id }.Apply(c);
                 return;
             }
-            // Courted, in the order its willingness is made of.
-            if (relation.Opinion < c.Defines.UnionMinimumOpinion + c.Defines.ConsolidationCourtingMargin)
-            {
-                new ImproveRelationsCommand { IssuerId = founder.Id, TargetId = partner.Id }.Apply(c);
-                return;
-            }
-            if (!relation.TradeAgreement)
-            {
-                DealTally.Count("trade_agreement.asked.union_courting");
-                // Courting toward a union is free trade, the one kind of agreement a union is made of.
-            new ProposeAgreementCommand { IssuerId = founder.Id, TargetId = partner.Id, Kind = AgreementKind.TradeAgreement,
-                Trade = TradeTermsCatalog.Build(c, TradeTermsCatalog.Find("free_trade"), founder, partner) }.Apply(c);
-                return;
-            }
-            if (relation.Stance != DiplomaticStance.Allied)
-            {
-                new ProposeAllianceCommand { IssuerId = founder.Id, TargetId = partner.Id }.Apply(c);
-                return;
-            }
-            // Allied, trading and friendly and still not willing: nothing more diplomacy can do
-            // this month. The next partner may be readier.
+            var threshold = c.Defines.UnionMinimumOpinion + c.Defines.ConsolidationCourtingMargin;
+            if (CourtPartner(c, founder, partner, relation, threshold)) return;
+            // Another partner may be ready for a step this month.
         }
     }
 
@@ -452,24 +434,33 @@ public static class Consolidation
         var relation = CampaignDiplomacy.Get(c, founder.Id, partner.Id);
         if (relation is null || relation.Stance == DiplomaticStance.AtWar) return;
 
-        if (relation.Opinion < 35f)
+        CourtPartner(c, founder, partner, relation, 35f);
+    }
+
+    // Both routes to peaceful union use the same diplomatic steps. A project
+    // of union alone is no reason to sign a pact the next review will break.
+    internal static bool CourtPartner(Campaign c, Nation founder, Nation partner,
+        DiplomaticRelation relation, float minimumOpinion)
+    {
+        if (relation.Opinion < minimumOpinion)
         {
             new ImproveRelationsCommand { IssuerId = founder.Id, TargetId = partner.Id }.Apply(c);
-            return;
+            return true;
         }
         if (!relation.TradeAgreement)
         {
             DealTally.Count("trade_agreement.asked.union_courting");
-            // Courting toward a union is free trade, the one kind of agreement a union is made of.
-            new ProposeAgreementCommand { IssuerId = founder.Id, TargetId = partner.Id, Kind = AgreementKind.TradeAgreement,
-                Trade = TradeTermsCatalog.Build(c, TradeTermsCatalog.Find("free_trade"), founder, partner) }.Apply(c);
-            return;
+            new ProposeAgreementCommand
+            {
+                IssuerId = founder.Id, TargetId = partner.Id, Kind = AgreementKind.TradeAgreement,
+                Trade = TradeTermsCatalog.Build(c, TradeTermsCatalog.Find("free_trade"), founder, partner)
+            }.Apply(c);
+            return true;
         }
-        if (relation.Stance != DiplomaticStance.Allied)
-        {
-            new ProposeAllianceCommand { IssuerId = founder.Id, TargetId = partner.Id }.Apply(c);
-            return;
-        }
+        if (relation.Stance == DiplomaticStance.Allied ||
+            AllyRivalShift.WouldRepudiate(c, relation, founder, partner)) return false;
+        new ProposeAllianceCommand { IssuerId = founder.Id, TargetId = partner.Id }.Apply(c);
+        return true;
     }
 
     /// <summary>The proposal one splinter has made to another, remembered on the one asked.</summary>

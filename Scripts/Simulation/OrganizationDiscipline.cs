@@ -192,15 +192,7 @@ public static class OrganizationDiscipline
     /// <summary>Whether a finished vote on a seat carried: the accused has no vote, an expulsion needs two thirds.</summary>
     public static bool Carried(Campaign c, InternationalOrganization org, OrganizationMotion m, out int yes, out int voters)
     {
-        voters = 0;
-        yes = 0;
-        for (var i = 0; i < org.Members.Count; i++)
-        {
-            var id = org.Members[i];
-            if (id == m.TargetId) continue;
-            voters++;
-            if (m.Votes.GetValueOrDefault(id)) yes++;
-        }
+        InternationalOrganizations.CountEligibleVotes(c, org, m, out yes, out voters, excluded: m.TargetId);
         if (voters == 0) return false;
         if (InternationalOrganizations.Charter(org.CharterId)?.Unanimity == true) return yes == voters;
         if (m.Kind == "expel") return yes >= (int)MathF.Ceiling(voters * M.Clamp(c.Defines.OrganizationExpelMajority, 0.5f, 1f) - 0.0001f);
@@ -423,7 +415,6 @@ public static class OrganizationDiscipline
             if (m.Votes.GetValueOrDefault(id)) OpinionSystem.Remember(c, relation, "voted_to_expel_us");
             OpinionSystem.Remember(c, relation, "expelled_from_our_organization");
         }
-        OrganizationDynamics.UnbindDefence(c, org, member);
         InternationalOrganizations.InvalidateDefencePartners();
         c.Chronicle.Record(c, "organization_expelled_vote", member.Id, -1, name);
         Protest(c, org, member);
@@ -447,7 +438,6 @@ public static class OrganizationDiscipline
         if (org.CrisisMemberId == member.Id) { org.CrisisMemberId = -1; org.CrisisSinceDay = -1; }
         foreach (var id in org.Members)
             if (CampaignDiplomacy.Get(c, member.Id, id) is { } relation) OpinionSystem.Remember(c, relation, "left_our_organization");
-        OrganizationDynamics.UnbindDefence(c, org, member);
         InternationalOrganizations.InvalidateDefencePartners();
         c.Chronicle.Record(c, kind, member.Id, targetId, name);
         if (org.Members.Count == 0) OrganizationDynamics.DissolveNow(c, org);

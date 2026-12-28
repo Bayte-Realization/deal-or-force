@@ -238,7 +238,7 @@ public static partial class InternationalOrganizations
     internal static int DefenceRevision => Volatile.Read(ref _defenceEpoch);
     public static void InvalidateDefencePartners() => Interlocked.Increment(ref _defenceEpoch);
 
-    private static bool ActivePact(InternationalOrganization org) => !org.Dissolved && org.Cohesion >= .25f;
+    internal static bool ActivePact(InternationalOrganization org) => !org.Dissolved && org.Cohesion >= .25f;
 
     internal static int DefenceStamp(Campaign c)
     {

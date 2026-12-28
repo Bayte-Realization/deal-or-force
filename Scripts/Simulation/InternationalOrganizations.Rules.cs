@@ -99,7 +99,7 @@ public static partial class InternationalOrganizations
     {
         var war = c.Wars.Find(w => w.Id == warId && !w.Ended);
         bool callable = war != null && !war.CivilConflict && !war.Limited && !war.Involves(n.Id);
-        if (!callable || Charter(org.CharterId)?.Defence != true || org.Cohesion < .25f || !HasDefender(org, war))
+        if (!callable || Charter(org.CharterId)?.Defence != true || org.Cohesion < .25f || !HasDefender(c, org, war))
             return Loc.Get("There is no active collective-defence call for this country.");
         foreach (int enemy in war.EnemiesOf(war.DefenderId))
             if (!CampaignDiplomacy.CanDeclareWar(c, n.Id, enemy, out var why, onOwnInitiative: false)) return why;
@@ -154,12 +154,19 @@ public static partial class InternationalOrganizations
         return FightingMember(c, org, id) ? Loc.Get("A country cannot join while fighting a member.") : "";
     }
 
+    // A former issuer can still have an old embargo to lift. A lift requires an existing embargo.
+    private static bool CanChangeEmbargo(Campaign c, int member, int target, bool impose)
+    {
+        if (member == target || (impose && !Eligible(c, c.NationById(member)))) return false;
+        return (CampaignDiplomacy.Peek(c, member, target)?.EmbargoBy(member) == true) != impose;
+    }
+
     private static string SanctionRefusal(Campaign c, InternationalOrganization org, int target, bool impose)
     {
         if (impose && org.Members.Contains(target))
             return Loc.Get("An organization cannot vote collective sanctions against its own member.");
         foreach (int id in org.Members)
-            if ((CampaignDiplomacy.Peek(c, id, target)?.EmbargoBy(id) == true) != impose) return "";
+            if (CanChangeEmbargo(c, id, target, impose)) return "";
         return impose ? Loc.Get("Every member already enforces an embargo on that country.")
             : Loc.Get("No member is enforcing an embargo on that country.");
     }

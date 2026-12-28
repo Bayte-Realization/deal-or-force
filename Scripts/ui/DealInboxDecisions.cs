@@ -20,7 +20,8 @@ public partial class DealOrForceGame
         var war = Warfare.WarById(_campaign, item.Detail);
         if (war is null || war.Ended || !war.Involves(asker.Id)) { RequestLine(Tr("mail.closed")); return; }
         var offer = WarInterventions.AssessForWar(_campaign, asker.Id, _dealAnswerSeat, war);
-        var promise = DefencePromise.Read(_campaign, _dealAnswerSeat, asker.Id, war.IsDefending(asker.Id));
+        var promise = DefencePromise.Read(_campaign, _dealAnswerSeat, asker.Id, war.IsDefending(asker.Id),
+            DefencePromise.CharterMayApply(war));
         var foes = war.EnemiesOf(asker.Id).OrderBy(id => id).Select(id => _campaign.NationById(id)?.DisplayName ?? "?");
         RequestLine(Loc.Format(promise.Defending ? "mail.call.defend" : "mail.call.attack", asker.DisplayName,
             WarNames.Of(_campaign, war), string.Join(", ", foes)), 16).Name = "CallOpponents";

@@ -58,7 +58,7 @@ public static partial class InternationalOrganizations
     {
         if (Leadership(c, org, weights).Leader is { IsHuman: false, IsSubject: false } lead) return lead;
         foreach (int id in org.Members)
-            if (c.NationById(id) is { IsHuman: false, IsSubject: false } nominee) return nominee;
+            if (c.NationById(id) is { IsHuman: false, IsSubject: false } nominee && Eligible(c, nominee)) return nominee;
         return null;
     }
 
@@ -105,17 +105,17 @@ public static partial class InternationalOrganizations
                 return nation;
         foreach (var war in Warfare.LiveWars(c))
         {
-            if (war.Ended || war.CivilConflict || !HasDefender(org, war)) continue;
+            if (war.Ended || war.CivilConflict || !HasDefender(c, org, war)) continue;
             var attacker = c.NationById(war.AttackerId);
             if (CandidateForEmbargo(attacker)) return attacker;
         }
         return null;
     }
 
-    private static bool HasDefender(InternationalOrganization org, StrategicWar war)
+    private static bool HasDefender(Campaign c, InternationalOrganization org, StrategicWar war)
     {
         foreach (int member in org.Members)
-            if (war.IsDefending(member)) return true;
+            if (war.IsDefending(member) && Eligible(c, c.NationById(member))) return true;
         return false;
     }
 
@@ -126,7 +126,7 @@ public static partial class InternationalOrganizations
         foreach (int member in org.Members)
         {
             var n = c.NationById(member);
-            if (n is not { Population: > 0 } || !(n.Treasury < lowest && n.Treasury < Math.Max(1f, n.Gdp * .002f))) continue;
+            if (!Eligible(c, n) || !(n.Treasury < lowest && n.Treasury < Math.Max(1f, n.Gdp * .002f))) continue;
             chosen = n;
             lowest = n.Treasury;
         }
@@ -155,7 +155,7 @@ public static partial class InternationalOrganizations
         var holding = 0;
         foreach (var id in org.Members)
         {
-            if (id == target.Id) continue;
+            if (id == target.Id || !Eligible(c, c.NationById(id))) continue;
             members++;
             if (CampaignDiplomacy.Peek(c, id, target.Id)?.EmbargoBy(id) == true) holding++;
         }

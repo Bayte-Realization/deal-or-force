@@ -116,9 +116,12 @@ public static class OrganizationCrises
 
     public static string ConcedeRefusal(Campaign c, InternationalOrganization org, Nation giver)
     {
+        if (!InternationalOrganizations.Eligible(c, giver)) return Loc.Get("Only a country with land of its own can take part.");
         if (org.CrisisMemberId < 0) return Loc.Get("No member is bargaining for better terms.");
         if (org.CrisisMemberId == giver.Id) return Loc.Get("A country cannot buy itself back.");
         var member = c.NationById(org.CrisisMemberId);
+        if (!InternationalOrganizations.Eligible(c, member) || !org.Members.Contains(member.Id))
+            return Loc.Get("No member is bargaining for better terms.");
         var cost = ConcessionCost(c, member);
         if (!float.IsFinite(cost) || giver.Treasury < cost)
             return Loc.Format("A concession costs {0}; the treasury holds {1}.", Fmt.Money(cost), Fmt.Money(giver.Treasury));

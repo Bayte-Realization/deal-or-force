@@ -81,12 +81,15 @@ public static partial class InternationalOrganizations
     private static void CloseWeek(Campaign c, InternationalOrganization org)
     {
         OrganizationLedger.Close(c, org);
-        bool unpaid = false;
+        bool assessed = false, unpaid = false;
         foreach (int id in org.Members)
         {
             var n = c.NationById(id);
-            if (Eligible(c, n) && !CollectDues(c, org, n)) unpaid = true;
+            if (!Eligible(c, n)) continue;
+            assessed = true;
+            if (!CollectDues(c, org, n)) unpaid = true;
         }
+        if (!assessed) return;
         float change = unpaid ? -Math.Max(0, c.Defines.OrganizationArrearsCohesionLoss) : .002f;
         org.Cohesion = Math.Clamp(org.Cohesion + change, 0, 1);
     }
@@ -113,6 +116,12 @@ public static partial class InternationalOrganizations
     {
         foreach (int id in org.Members)
         {
+            // The seat can survive a temporary loss of statehood. Its vote cannot.
+            if (!Eligible(c, c.NationById(id)))
+            {
+                m.Votes.Remove(id);
+                continue;
+            }
             if (m.Votes.ContainsKey(id)) continue;
             if (DiplomaticDelegate(c, id) is { } voter)
                 m.Votes[id] = AiVote(c, org, voter, m);
@@ -133,21 +142,32 @@ public static partial class InternationalOrganizations
     {
         if (m.Kind is "suspend" or "expel" or "readmit")
             return OrganizationDiscipline.Carried(c, org, m, out yes, out voters);
-        yes = 0;
-        voters = org.Members.Count;
+        CountEligibleVotes(c, org, m, out yes, out voters);
+        return voters > 0 && (charter.Unanimity ? yes == voters : yes > voters / 2);
+    }
+
+    // Abstaining members count towards the majority. A member unable to issue
+    // the vote command must not cast a deciding ballot or veto unanimity.
+    internal static void CountEligibleVotes(Campaign c, InternationalOrganization org,
+        OrganizationMotion m, out int yes, out int voters, int excluded = -1)
+    {
+        yes = voters = 0;
         foreach (int id in org.Members)
+        {
+            if (id == excluded || !Eligible(c, c.NationById(id))) continue;
+            voters++;
             if (m.Votes.GetValueOrDefault(id)) yes++;
-        return charter.Unanimity ? yes == voters : yes > voters / 2;
+        }
     }
 
     // Eligibility, funds and wars can change during voting. Only report an enacted decision as passed.
     private static bool Enact(Campaign c, InternationalOrganization org, OrganizationMotion m)
     {
-        if (m.Kind is "suspend" or "expel" or "readmit") return OrganizationDiscipline.Carry(c, org, m);
         if (m.Kind == "doctrine") return AdoptDoctrine(c, org, m);
         var target = c.NationById(m.TargetId);
-        if (m.Kind == OrganizationLoans.Kind) return OrganizationLoans.Issue(c, org, m, target);
         if (!Eligible(c, target)) return false;
+        if (m.Kind is "suspend" or "expel" or "readmit") return OrganizationDiscipline.Carry(c, org, m);
+        if (m.Kind == OrganizationLoans.Kind) return OrganizationLoans.Issue(c, org, m, target);
         return m.Kind switch
         {
             "admission" => Invite(c, org, m.TargetId),
@@ -161,7 +181,7 @@ public static partial class InternationalOrganizations
     {
         if (Doctrine(m.Subject) is not { } doc) return false;
         org.DoctrineId = doc.Id;
-        var proposer = c.NationById(m.ProposerId) ?? Leader(c, org);
+        var proposer = ResolutionSpeaker(c, org, m);
         if (proposer != null)
             c.Chronicle.Record(c, "organization_doctrine", proposer.Id, -1, DisplayName(c, org), doc.Name);
         return true;
@@ -191,15 +211,23 @@ public static partial class InternationalOrganizations
         return true;
     }
 
+    private static Nation ResolutionSpeaker(Campaign c, InternationalOrganization org, OrganizationMotion m)
+    {
+        var proposer = c.NationById(m.ProposerId);
+        return Eligible(c, proposer) && org.Members.Contains(proposer.Id) ? proposer : Leader(c, org);
+    }
+
     private static bool ChangeSanctions(Campaign c, InternationalOrganization org, OrganizationMotion m)
     {
         bool imposing = m.Kind == "sanction";
         if (imposing && org.Members.Contains(m.TargetId)) return false;
+        bool changed = false;
         foreach (int member in org.Members)
         {
-            if (member == m.TargetId) continue;
-            var rel = imposing ? CampaignDiplomacy.Get(c, member, m.TargetId) : CampaignDiplomacy.Peek(c, member, m.TargetId);
+            if (!CanChangeEmbargo(c, member, m.TargetId, imposing)) continue;
+            var rel = CampaignDiplomacy.Get(c, member, m.TargetId);
             if (rel == null) continue;
+            changed = true;
             if (member == rel.A) rel.EmbargoByA = imposing;
             else rel.EmbargoByB = imposing;
             if (imposing)
@@ -210,8 +238,8 @@ public static partial class InternationalOrganizations
             else if (!rel.EmbargoByA && !rel.EmbargoByB)
                 OpinionSystem.Forget(c, rel, "embargoed_us");
         }
-        if (!imposing) return true;
-        var actor = c.NationById(m.ProposerId) ?? Leader(c, org);
+        if (!changed || !imposing) return changed;
+        var actor = ResolutionSpeaker(c, org, m);
         if (actor != null)
             c.Chronicle.Record(c, "organization_sanction", actor.Id, m.TargetId, DisplayName(c, org));
         return true;

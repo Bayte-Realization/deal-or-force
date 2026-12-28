@@ -13,28 +13,47 @@ internal readonly record struct DefencePromise(bool Alliance, bool Guarantee, in
     internal const float PrestigeCost = 12f;
     internal bool Binding => Alliance || Guarantee || Charters > 0;
 
-    internal static DefencePromise Read(Campaign c, int responder, int caller, bool defending)
+    internal static bool CharterMayApply(StrategicWar war) => war is { CivilConflict: false, Limited: false };
+
+    internal static bool ActiveMembers(Campaign c, int responder, int caller) =>
+        InternationalOrganizations.Eligible(c, c.NationById(responder)) &&
+        InternationalOrganizations.Eligible(c, c.NationById(caller));
+
+    internal static bool Covered(Campaign c, StrategicWar war, int responder, int caller) =>
+        CharterMayApply(war) && InternationalOrganizations.HasDefencePartner(c, caller, responder) &&
+        ActiveMembers(c, responder, caller);
+
+    internal static DefencePromise Read(Campaign c, int responder, int caller, bool defending, bool allowCharters = true)
     {
         if (!defending) return default;
         var bond = CampaignDiplomacy.Peek(c, responder, caller);
-        var charters = 0;
-        foreach (var org in InternationalOrganizations.Memberships(c, caller))
-            if (Mutual(org, responder)) charters++;
+        int charters = allowCharters ? ChartersFor(c, responder, caller).Count() : 0;
         return new(bond?.Stance == DiplomaticStance.Allied, bond?.GuaranteedBy(responder) == true, charters, true);
     }
 
-    private static bool Mutual(InternationalOrganization org, int responder) =>
-        org.Members.Contains(responder) && InternationalOrganizations.Charter(org.CharterId)?.Defence == true;
-
-    internal static void Break(Campaign c, Nation friend, int caller, DiplomaticRelation bond)
+    internal static System.Collections.Generic.IEnumerable<InternationalOrganization> ChartersFor(
+        Campaign c, int responder, int caller)
     {
-        foreach (var org in InternationalOrganizations.Memberships(c, caller))
-            if (Mutual(org, friend.Id)) org.Cohesion = Math.Max(0, org.Cohesion - CohesionCost);
+        if (!c.FeatureEnabled("organizations") || !ActiveMembers(c, responder, caller)) yield break;
+        foreach (var org in c.Organizations)
+            if (InternationalOrganizations.ActivePact(org) && org.Members.Contains(caller) &&
+                org.Members.Contains(responder) && InternationalOrganizations.Charter(org.CharterId)?.Defence == true)
+                yield return org;
+    }
+
+    internal static void Break(Campaign c, Nation friend, int caller, DiplomaticRelation bond, bool allowCharters = true)
+    {
+        var pledged = false;
+        if (allowCharters)
+            foreach (var org in ChartersFor(c, friend.Id, caller))
+            {
+                org.Cohesion = Math.Max(0, org.Cohesion - CohesionCost);
+                pledged = true;
+            }
         if (bond.Stance == DiplomaticStance.Allied)
         {
-            bond.Stance = DiplomaticStance.Neutral;
-            c.NoteAllianceChange();
-            OpinionSystem.Forget(c, bond, "alliance");
+            AllianceSystem.EndAgreement(c, friend, c.NationById(caller), bond);
+            pledged = true;
         }
         if (bond.GuaranteedBy(friend.Id))
         {
@@ -42,10 +61,14 @@ internal readonly record struct DefencePromise(bool Alliance, bool Guarantee, in
             else bond.GuaranteeByB = false;
             c.NoteAllianceChange();
             OpinionSystem.Forget(c, bond, "guaranteed_us");
+            pledged = true;
         }
+        if (!pledged) return;
+        bond.LastActionDay = c.ElapsedDays;
         OpinionSystem.Remember(c, bond, "abandoned_us");
         friend.Stability = Math.Clamp(friend.Stability - c.Defines.BrokenPromiseStabilityCost, 0f, 1f);
         PrestigeSystem.Adjust(friend, -PrestigeCost);
+        c.MarkStrategicChange();
     }
 }
 
@@ -58,11 +81,15 @@ public static partial class CampaignFingerprint
         if (war is null || war.Ended || !war.Involves(request.RequesterId)) return 0;
         ulong hash = 14695981039346656037UL;
         MixCall(request, ref hash);
-        var promise = DefencePromise.Read(c, request.DonorId, request.RequesterId, war.IsDefending(request.RequesterId));
+        var promise = DefencePromise.Read(c, request.DonorId, request.RequesterId,
+            war.IsDefending(request.RequesterId), DefencePromise.CharterMayApply(war));
         Mix(ref hash, promise.Defending ? 1 : 0);
         Mix(ref hash, promise.Alliance ? 1 : 0);
         Mix(ref hash, promise.Guarantee ? 1 : 0);
         Mix(ref hash, promise.Charters);
+        if (promise.Charters > 0)
+            foreach (var charter in DefencePromise.ChartersFor(c, request.DonorId, request.RequesterId).OrderBy(o => o.Id))
+                Mix(ref hash, charter.Id);
         Mix(ref hash, BitConverter.SingleToInt32Bits(c.Defines.BrokenPromiseStabilityCost));
         foreach (var id in war.EnemiesOf(request.RequesterId).OrderBy(id => id)) Mix(ref hash, id);
         return hash;

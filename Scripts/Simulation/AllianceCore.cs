@@ -605,16 +605,24 @@ public static partial class AllianceSystem
             return false;
         }
 
+        EndAgreement(campaign, nation, other, relation);
+        OpinionSystem.Remember(campaign, relation, "broke_our_alliance");
+        PrestigeSystem.Adjust(nation, -12f);
+        return true;
+    }
+
+    // The caller records the appropriate grievance and price exactly once.
+    internal static void EndAgreement(Campaign campaign, Nation nation, Nation other, DiplomaticRelation relation)
+    {
         relation.Stance = DiplomaticStance.Neutral;
         campaign.NoteAllianceChange();
         AlliancePrograms.Clear(relation);
+        relation.AllianceAssessmentDay = -9999;
         relation.AllianceSinceDay = -9999;
         relation.AllianceRefusedDay = campaign.ElapsedDays;
         relation.AllianceStrainedDays = 0;
         relation.LastActionDay = campaign.ElapsedDays;
         OpinionSystem.Forget(campaign, relation, "alliance");
-        OpinionSystem.Remember(campaign, relation, "broke_our_alliance");
-        PrestigeSystem.Adjust(nation, -12f);
         campaign.MarkStrategicChange();
         // One public fact for every caller. A cohesion rupture used to announce it
         // afterwards, and the diplomacy button, an ultimatum and the console left
@@ -622,7 +630,6 @@ public static partial class AllianceSystem
         campaign.Chronicle.Record(campaign, "alliance_ended", nation.Id, other.Id);
         DiagnosticLogs.Write("simulation",
             $"ALLIANCE_END {nation.Tag}-{other.Tag} day={campaign.ElapsedDays}");
-        return true;
     }
 }
 

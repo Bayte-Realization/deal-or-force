@@ -75,8 +75,8 @@ internal sealed partial class NativeAllianceReview
             if (OpinionSystem.Has(relation, "guaranteed_us")) _pair.Flags |= Guaranteed;
             if (c.States.Count > 0)
             {
-                if (LostLands.HasClaimedLand(c, a, b)) _pair.Flags |= LostA;
-                if (LostLands.HasClaimedLand(c, b, a)) _pair.Flags |= LostB;
+                if (LostLands.HasAllianceDispute(c, a, b)) _pair.Flags |= LostA;
+                if (LostLands.HasAllianceDispute(c, b, a)) _pair.Flags |= LostB;
             }
             _pair.Flags |= Course(a, InwardA, OutwardA) | Course(b, InwardB, OutwardB);
             _opinion = relation.Opinion;
