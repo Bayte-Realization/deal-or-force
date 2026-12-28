@@ -422,6 +422,58 @@ internal static class StatusQuoOutcomeTests
             "a stale foreign flag without an active war retains ordinary minority rounding");
     }
 
+    [TestSuite("--coalition-takeover-only", Order = 2712, IncludeInDefaultRun = false,
+        Description = "A regional ally occupying its former capital in a foreign war.")]
+    private static void CoalitionTakeover()
+    {
+        // The breakaway owns one region, shares its parent's culture and now
+        // controls the capital and two thirds of the land for its patron.
+        foreach (var seat in new[] { 0, 1, 2, 4 })
+        {
+            var c = Fixture(5);
+            c.ConfigureSinglePlayer(seat);
+            var parent = c.Nations[0];
+            var republic = c.Nations[1];
+            var patron = c.Nations[2];
+            patron.SecededFromId = -1;
+            republic.OverlordId = patron.Id;
+            republic.SubjectType = "puppet";
+            republic.FoundedCultures.Add("shared");
+            c.States[0].PopulationGroups.Add(new PopulationGroup { Culture = "shared", Size = 100_000 });
+            parent.CapitalProvinceId = 1;
+            parent.GovernmentSeatProvinceId = 3;
+            var foreign = c.Wars[0];
+            foreign.AttackerId = patron.Id;
+            foreign.DefenderId = parent.Id;
+            foreign.AttackerAllies.Add(republic.Id);
+            foreign.CivilConflict = false;
+            foreign.Justification = "annexed_by_referendum";
+            Occupy(c, foreign, 1, 2);
+            Occupy(c, foreign, 2, 2);
+            var side = new StrategicWar { Id = 8, AttackerId = 3, DefenderId = parent.Id };
+            c.Wars.Add(side);
+            c.MarkWarsChanged();
+            typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours))!.SetValue(c, 4 * 24L);
+            Check(Factions.HoldsTheState(c, republic, parent) && Reintegration.ClaimsParentState(c, foreign, republic, parent),
+                "the junior has both the capital and enough shared culture to trigger the old takeover");
+            Factions.Tick(c);
+            Check(!foreign.Ended && !side.Ended && c.HasOwnedLand(parent) && c.ProvinceController[3] == 1 &&
+                  c.ProvinceMap.ProvinceToNation[1] == 1 && republic.SecededFromId == parent.Id,
+                "a regional ally cannot take over in its patron's war, seat " + seat);
+
+            // A second direct contest in an older save still gets its own review.
+            republic.OverlordId = -1;
+            republic.SubjectType = "";
+            var civil = new StrategicWar { Id = 9, AttackerId = republic.Id, DefenderId = parent.Id, CivilConflict = true };
+            c.Wars.Add(civil);
+            c.MarkWarsChanged();
+            Factions.Tick(c);
+            Check(civil.Ended && civil.WinnerId == republic.Id && !c.HasOwnedLand(parent) &&
+                  foreign.Ended && foreign.WinnerId < 0 && side.Ended && republic.SecededFromId < 0,
+                "the direct civil war can still replace the government and end side wars, seat " + seat);
+        }
+    }
+
     private static void SideWarTakeover()
     {
         var c = Fixture(5);

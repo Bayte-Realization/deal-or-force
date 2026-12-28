@@ -402,15 +402,25 @@ public static class Factions
             for (var wi = 0; wi < liveWars.Count; wi++)
             {
                 var w = liveWars[wi];
-                if (!w.Ended && w.Involves(faction.Id) && w.Involves(parent.Id) && w.Opposes(faction.Id, parent.Id))
-                { war = w; break; }
+                if (!ContestsTheState(campaign, w, faction, parent)) continue;
+                war = w;
+                break;
             }
             if (war is null) continue;
-            if (Of(faction) is not { ClaimsState: true } && !Reintegration.ClaimsParentState(campaign, war, faction, parent)) continue;
             if (!HoldsTheState(campaign, faction, parent)) continue;
             TakeOver(campaign, faction, parent, war);
         }
         factions.Clear();
+    }
+
+    // A named contender may fight as part of a coalition. Shared culture alone
+    // must not let a junior in someone else's war inherit the entire state.
+    private static bool ContestsTheState(Campaign campaign, StrategicWar war, Nation faction, Nation parent)
+    {
+        if (war.Ended || !war.Opposes(faction.Id, parent.Id)) return false;
+        if (Of(faction) is { ClaimsState: true }) return true;
+        return war.EnemyLeaderOf(parent.Id) == faction.Id && war.EnemyLeaderOf(faction.Id) == parent.Id &&
+               Reintegration.ClaimsParentState(campaign, war, faction, parent);
     }
 
     /// <summary>Whether the faction stands in the government's capital and on most of the government's ground.</summary>
