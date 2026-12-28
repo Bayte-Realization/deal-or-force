@@ -118,6 +118,7 @@ public static partial class SaveSystem
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
+        Converters = { new SaveRowStrings.Converter() },
         IncludeFields = true,
         PropertyNameCaseInsensitive = true,
         WriteIndented = false,

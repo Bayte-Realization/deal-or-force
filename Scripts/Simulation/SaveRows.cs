@@ -12,6 +12,53 @@ namespace DealOrForce.Simulation;
 // checks each of them against the type it writes, so a field added to one of these types
 // without being added here fails the bench instead of silently not being saved.
 
+// Only a synchronous disk read shares short, exact strings. Restore the outer
+// pool on a nested read or an exception. Mods can still supply arbitrarily many
+// distinct labels without growing the temporary table past its limit.
+internal sealed class SaveRowStrings : IDisposable
+{
+    [ThreadStatic] private static SaveRowStrings _current;
+    private readonly SaveRowStrings _previous = _current;
+    private readonly HashSet<string> _reasons = new(StringComparer.Ordinal);
+
+    internal SaveRowStrings() => _current = this;
+    public void Dispose() => _current = _previous;
+
+    internal static string Reason(ref Utf8JsonReader reader) =>
+        Read(ref reader, _current?._reasons, 1024) ?? "";
+
+    private static string Read(ref Utf8JsonReader reader, HashSet<string> pool, int limit)
+    {
+        const int maxBytes = 128;
+        if (pool is null || reader.TokenType is not (JsonTokenType.String or JsonTokenType.PropertyName) ||
+            reader.HasValueSequence || reader.ValueSpan.Length > maxBytes) return reader.GetString();
+        if (reader.ValueSpan.IsEmpty) return "";
+        Span<char> buffer = stackalloc char[maxBytes];
+        var value = buffer[..reader.CopyString(buffer)];
+        if (pool.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(value, out var existing)) return existing;
+        var text = new string(value);
+        if (pool.Count < limit) pool.Add(text);
+        return text;
+    }
+
+    private readonly HashSet<string> _other = new(StringComparer.Ordinal);
+
+    internal sealed class Converter : JsonConverter<string>
+    {
+        public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            SaveRowStrings.Read(ref reader, _current?._other, 4096);
+
+        public override string ReadAsPropertyName(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            SaveRowStrings.Read(ref reader, _current?._other, 4096);
+
+        public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
+            System.Text.Json.Serialization.Metadata.JsonMetadataServices.StringConverter.Write(writer, value, options);
+
+        public override void WriteAsPropertyName(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
+            System.Text.Json.Serialization.Metadata.JsonMetadataServices.StringConverter.WriteAsPropertyName(writer, value, options);
+    }
+}
+
 /// <summary>
 /// A week of a country's history as a row of numbers rather than an object.
 ///
@@ -431,7 +478,7 @@ public sealed class PublicImageConverter : JsonConverter<PublicImage>
                     case 5: image.LastReviewDay = reader.GetInt32(); break;
                     case 6: image.ConsistentDays = reader.GetInt32(); break;
                     case 7: image.Status = reader.GetInt32(); break;
-                    case 8: image.LastReason = reader.GetString() ?? ""; break;
+                    case 8: image.LastReason = SaveRowStrings.Reason(ref reader); break;
                     case 9: image.LastIncidentDay = reader.GetInt32(); break;
                     default: reader.Skip(); break;
                 }
@@ -455,7 +502,7 @@ public sealed class PublicImageConverter : JsonConverter<PublicImage>
                 case "lastreviewday": image.LastReviewDay = reader.GetInt32(); break;
                 case "consistentdays": image.ConsistentDays = reader.GetInt32(); break;
                 case "status": image.Status = reader.GetInt32(); break;
-                case "lastreason": image.LastReason = reader.GetString() ?? ""; break;
+                case "lastreason": image.LastReason = SaveRowStrings.Reason(ref reader); break;
                 case "lastincidentday": image.LastIncidentDay = reader.GetInt32(); break;
                 default: reader.Skip(); break;
             }
@@ -591,7 +638,7 @@ public sealed class OpinionReasonConverter : JsonConverter<OpinionReason>
             {
                 switch (index++)
                 {
-                    case 0: reason.Id = reader.GetString() ?? ""; break;
+                    case 0: reason.Id = SaveRowStrings.Reason(ref reader); break;
                     case 1: reason.GrantedDay = reader.GetInt32(); break;
                     case 2: reason.ExpiresDay = reader.GetInt32(); break;
                     case 3: reason.Stacks = reader.GetInt32(); break;
@@ -610,7 +657,7 @@ public sealed class OpinionReasonConverter : JsonConverter<OpinionReason>
             reader.Read();
             switch (name)
             {
-                case "id": reason.Id = reader.GetString() ?? ""; break;
+                case "id": reason.Id = SaveRowStrings.Reason(ref reader); break;
                 case "grantedday": reason.GrantedDay = reader.GetInt32(); break;
                 case "expiresday": reason.ExpiresDay = reader.GetInt32(); break;
                 case "stacks": reason.Stacks = reader.GetInt32(); break;

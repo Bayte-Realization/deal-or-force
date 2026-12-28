@@ -55,6 +55,7 @@ public static partial class SaveSystem
 
     private static CampaignSave ReadSlot(FileStream file, SaveMetadata metadata, string format)
     {
+        using var rows = new SaveRowStrings();
         if (format == "DOF3") return ReadBinary(file);
         if (format == "GZIP" && !string.IsNullOrEmpty(metadata?.Checksum))
             VerifySidecar(file, metadata.Checksum);
