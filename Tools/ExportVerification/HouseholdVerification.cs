@@ -149,14 +149,16 @@ public partial class ExportVerification
         await Press(needs);
         Check(CampaignFingerprint.Of(world) == opening && world.Commands.Count == 0, "reading and swiping do not alter the economy");
 
-        int limit = Math.Clamp(world.Defines.EconomyTickDays + 2, 2, 30);
-        for (int i = 0; i < limit && !HouseholdReading.Read(world, poland).Coverage.HasValue; i++)
+        async Task AdvanceDay()
         {
             world.AccessGate.EnterWrite();
             try { world.IsPaused = false; world.TickDay(); world.FinishStep(); }
             finally { world.IsPaused = true; world.AccessGate.ExitWrite(); }
             await Wait(.04);
         }
+        int limit = Math.Clamp(world.Defines.EconomyTickDays + 2, 2, 30);
+        for (int i = 0; i < limit && !HouseholdReading.Read(world, poland).Coverage.HasValue; i++)
+            await AdvanceDay();
         game.Call("Refresh");
         await Wait(.4);
         Check(world.SimulationFault.Length == 0 && HouseholdReading.Read(world, poland).Coverage.HasValue,
@@ -193,12 +195,11 @@ public partial class ExportVerification
             matrix is not null && matrix.GetGlobalRect().Grow(1).Encloses(picked.GetGlobalRect()),
             $"the matching market row is in view: row={picked?.GetGlobalRect()} matrix={matrix?.GetGlobalRect()}");
         Check(details is not null && Trade("TradeGoodBalance") is Label balance && Trade("TradeGoodFlow") is Label flow &&
-            balance.Text == Loc.Format("We make {0} of the {1} we want", Fmt.Number(quote.Production), Fmt.Number(quote.Demand)) &&
-            flow.Text == Loc.Format("Bought in {0} · sold abroad {1} · price {2}",
-                Fmt.Number(quote.Imports), Fmt.Number(quote.Exports), Fmt.Money(quote.Price)) &&
+            balance.Text == TradeReading.Domestic(quote) && flow.Text == TradeReading.Foreign(quote) &&
             new Control[] { picker, balance, flow }.All(c => c is not null && c.IsVisibleInTree() &&
                 details.GetGlobalRect().Grow(1).Encloses(c.GetGlobalRect())),
             $"production, demand and imports immediately visible: picker={picker?.GetGlobalRect()} flow={Trade("TradeGoodFlow")?.GetGlobalRect()} desk={details?.GetGlobalRect()}");
+        Check(game.VerificationTradeReadout(out var reading), reading);
         await Capture("household-market");
 
         world.AccessGate.EnterWrite();
@@ -214,5 +215,25 @@ public partial class ExportVerification
         await Press(market);
         Check(game.VerificationConstructionScreen == "Trade" && !game.IsNewShellEconomyOpen &&
             CampaignFingerprint.Of(world) == supplied && world.Commands.Count == 0, "the generic market route still works with no shortage");
+
+        // A household can report on day five, before the first full trading week.
+        // Exercise the longer summary and its budget explanation on a real settlement.
+        CloseTourScreens(game);
+        world.AccessGate.EnterWrite();
+        try { world.ConfigureSinglePlayer(other.Id); }
+        finally { world.AccessGate.ExitWrite(); }
+        game.VerificationSelectPlayerCountry();
+        for (int i = 0; i < limit && world.ElapsedDays < world.Defines.EconomyTickDays; i++)
+            await AdvanceDay();
+        Check(world.SimulationFault.Length == 0 && world.ElapsedDays >= world.Defines.EconomyTickDays &&
+            other.ExportValue + other.ImportValue > 0, "a completed trading week has real route values");
+        game.Call("Refresh");
+        var settled = CampaignFingerprint.Of(world);
+        game.Call("OpenTradeScreen");
+        await Wait(.45);
+        Check(game.VerificationConstructionScreen == "Trade" && CampaignFingerprint.Of(world) == settled &&
+            world.Commands.Count == 0, "opening a settled market is read-only");
+        Check(game.VerificationTradeReadout(out var week), week);
+        await Capture("household-trade-week");
     }
 }

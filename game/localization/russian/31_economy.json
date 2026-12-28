@@ -22,9 +22,9 @@
   "above the comfortable rate": "выше комфортного уровня",
   "comfortable": "в норме",
 
-  "Nobody is selling it.": "Никто это не продаёт.",
-  "{0} sells it.": "Продаёт {0}.",
+  "Nobody is selling it.": "Нет поставщика.",
+  "{0} sells it.": "Поставщик — {0}.",
   "Imports are {0} of supply.": "Импорт — {0} поставок.",
-  "The depot covers {0} days.": "Склада хватит на {0} дн.",
-  "The depot is not drawing it.": "Склад это не расходует."
+  "The depot covers {0} days.": "Запасов хватит на {0} дн.",
+  "The depot is not drawing it.": "Запасы не расходуются."
 }

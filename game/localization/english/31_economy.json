@@ -22,9 +22,9 @@
   "above the comfortable rate": "above the comfortable rate",
   "comfortable": "comfortable",
 
-  "Nobody is selling it.": "Nobody is selling it.",
-  "{0} sells it.": "{0} sells it.",
+  "Nobody is selling it.": "No supplier.",
+  "{0} sells it.": "Supplier — {0}.",
   "Imports are {0} of supply.": "Imports are {0} of supply.",
-  "The depot covers {0} days.": "The depot covers {0} days.",
-  "The depot is not drawing it.": "The depot is not drawing it."
+  "The depot covers {0} days.": "Stocks cover {0} days.",
+  "The depot is not drawing it.": "No stock is being used."
 }

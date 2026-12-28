@@ -1,0 +1,20 @@
+{
+  "trade.week.title": "Сальдо за неделю = вывоз − ввоз по ценам сделок.",
+  "trade.week.totals": "{0} · Ввоз {1} · Вывоз {2} · Сальдо {3} · База бюджета {4} · Доступ к рынку {5}",
+  "trade.week.budget": "База бюджета — {0} от сальдо по новым ценам с учётом масштаба выпуска. Потери в море вычитаются, пошлины идут отдельно.",
+  "trade.goods.net": "Свои = выпуск + выдача со склада. Остаток = свои + ввоз − спрос − вывоз.",
+  "trade.good.output": "Выпуск {0} · Спрос {1}",
+  "trade.good.stored": "Выпуск {0} + со склада {1} · Спрос {2}",
+  "trade.good.flows": "Ввоз {0} · Вывоз {1} · Цена {2}",
+  "trade.instructions.tip": "Выберите товар или страну. Изменения вступят в силу на следующей неделе.",
+  "trade.partners.tip": "Стоимость сделок за неделю по ценам продажи.",
+  "trade.column.good": "Товар",
+  "trade.column.local": "Свои",
+  "trade.column.demand": "Спрос",
+  "trade.column.imports": "Ввоз",
+  "trade.column.exports": "Вывоз",
+  "trade.column.net": "Остаток",
+  "trade.column.price": "Цена",
+  "trade.column.cover": "Покрытие",
+  "trade.column.balance": "Сальдо"
+}

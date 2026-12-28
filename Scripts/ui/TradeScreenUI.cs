@@ -52,6 +52,7 @@ public partial class DealOrForceGame
         public Label Sold;
         public Label Net;
         public Label Price;
+        public HBoxContainer SupplyReading;
         public ColorRect SupplyFill;
         public Label Supply;
         public Commodity Good;
@@ -130,27 +131,27 @@ public partial class DealOrForceGame
         var toProduction = ActionButton("Production", () => { CloseTradeScreen(); OpenProductionScreen(); }, 0, 32,
             iconPath: "res://game/gfx/interface/icons/icon_industry.png");
         ScreenHeader(rows, "Trade",
-            "What the country buys, what it sells, and what it cannot make for itself.",
+            "trade.week.title",
             false, toEconomy, toProduction, HandbookButton("trade"), ActionButton("×", CloseTradeScreen, 38, 32));
 
-        _tradeScreenSummary = Title("", 13, Ui.Colour("text.body_soft"));
-        _tradeScreenSummary.CustomMinimumSize = new Vector2(0, 22);
+        _tradeScreenSummary = Title("", 13, Ui.Colour("text.body"));
+        _tradeScreenSummary.Name = "TradeWeekSummary";
+        _tradeScreenSummary.CustomMinimumSize = new Vector2(0, 20);
         rows.AddChild(_tradeScreenSummary);
+        _tradeBudgetNote = TradeNote(rows, "", "TradeBudgetBasis");
 
-        // Three strategic goods already on the market and in the depot. Fixed lines: a wrapping
-        // label with no width would stretch this modal to the screen. The whole sentence is
-        // also the tooltip, so a clipped tail is still readable.
+        // On a phone the cover lines are in the scrolling instructions column.
+        // Let long names wrap there without expanding the horizontal workspace.
         var cover = new VBoxContainer();
         cover.AddThemeConstantOverride("separation", 1);
         rows.AddChild(cover);
         _tradeCoverLines = new Label[CommodityLeverage.ReportedGoods.Length];
         for (var index = 0; index < _tradeCoverLines.Length; index++)
         {
-            var label = Fixed(Title("", 12, Ui.Colour("text.body")));
+            var label = Title("", 12, Ui.Colour("text.body"));
             label.Name = "StrategicCover_" + CommodityLeverage.ReportedGoods[index];
             label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             label.CustomMinimumSize = new Vector2(0, 18);
-            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             cover.AddChild(label);
             _tradeCoverLines[index] = label;
         }
@@ -201,29 +202,8 @@ public partial class DealOrForceGame
         market.AddThemeConstantOverride("separation", 6);
         body.AddChild(market);
 
-        StateSection(market, "THE GOODS",
-            "One row per good, the week that has just closed. A deficit is what the country is " +
-            "short of; the price is what the world market paid; the supply bar is how much of the " +
-            "want the country actually met, imports included. Click a row to open its instructions.");
-
-        var captions = new HBoxContainer();
-        captions.AddThemeConstantOverride("separation", 8);
-        market.AddChild(captions);
-        Label Caption(string text, float width, HorizontalAlignment alignment = HorizontalAlignment.Left)
-        {
-            var label = RowLabel(text, 11, Ui.Colour("text.caption"), width);
-            label.HorizontalAlignment = alignment;
-            return label;
-        }
-        captions.AddChild(Caption(Tr("GOOD"), 190));
-        captions.AddChild(Caption(Tr("MADE"), 74, HorizontalAlignment.Right));
-        captions.AddChild(Caption(Tr("WANTED"), 74, HorizontalAlignment.Right));
-        captions.AddChild(Caption(Tr("BOUGHT IN"), 76, HorizontalAlignment.Right));
-        captions.AddChild(Caption(Tr("SOLD"), 70, HorizontalAlignment.Right));
-        captions.AddChild(Caption(Tr("NET"), 74, HorizontalAlignment.Right));
-        captions.AddChild(Caption(Tr("PRICE"), 78, HorizontalAlignment.Right));
-        captions.AddChild(Caption(Tr("SUPPLY"), 0));
-        (captions.GetChild(captions.GetChildCount() - 1) as Control).SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        _tradeQuantityNote = TradeNote(market, "trade.goods.net", "TradeQuantityNote");
+        var heading = TradeHeader(market);
 
         var matrixScroll = new ScrollContainer
         {
@@ -244,6 +224,7 @@ public partial class DealOrForceGame
         matrixColumn.AddThemeConstantOverride("separation", 10);
         matrixScroll.AddChild(matrixColumn);
         matrixColumn.AddChild(_tradeGoodRows);
+        AlignTradeHeader(heading);
 
         // ---- the partners, under the matrix: the trade the goods travel in.
         var partners = new VBoxContainer
@@ -257,9 +238,8 @@ public partial class DealOrForceGame
         };
         partners.AddThemeConstantOverride("separation", 5);
         market.AddChild(partners);
-        StateSection(partners, "THE PARTNERS",
-            "Who the week's trade actually crossed the border with, and what it was worth. These " +
-            "are the same named routes an embargo cuts and a blockade interrupts.");
+        SectionRule(partners, "THE PARTNERS");
+        TradeNote(partners, "trade.partners.tip", "TradePartnerNote");
         var partnerCaptions = new HBoxContainer();
         partnerCaptions.AddThemeConstantOverride("separation", 8);
         partners.AddChild(partnerCaptions);
@@ -268,11 +248,11 @@ public partial class DealOrForceGame
         partnerCaptions.AddChild(whoCaption);
         foreach (var (caption, width) in new[]
                  {
-                     ("SOLD TO THEM", PartnerSoldWidth), ("BOUGHT FROM THEM", PartnerBoughtWidth),
-                     ("BALANCE", PartnerBalanceWidth)
+                     ("trade.column.exports", PartnerSoldWidth), ("trade.column.imports", PartnerBoughtWidth),
+                     ("trade.column.balance", PartnerBalanceWidth)
                  })
         {
-            var label = RowLabel(Tr(caption), 11, Ui.Colour("text.caption"), width);
+            var label = RowLabel(caption, 12, Ui.Colour("text.caption"), width);
             label.HorizontalAlignment = HorizontalAlignment.Right;
             partnerCaptions.AddChild(label);
         }
@@ -338,6 +318,9 @@ public partial class DealOrForceGame
             if (!IsInstanceValid(cover) || !IsInstanceValid(instructionRows) || !IsInstanceValid(rows) ||
                 !IsInstanceValid(partners) || !IsInstanceValid(matrixColumn)) return;
             var compact = InterfaceScale.CompactCanvas;
+            // Allow long commodity names on the standard 1280-wide phone canvas.
+            // Smaller zoomed canvases share the width with the 320-wide instruction pane.
+            market.CustomMinimumSize = new Vector2(GetViewportRect().Size.X >= 1280 ? 716 : 0, 0);
             Node coverHome = compact ? instructionRows : rows;
             if (cover.GetParent() != coverHome)
             {
@@ -391,14 +374,9 @@ public partial class DealOrForceGame
         var observing = ObserverUiRules.IsObserving(_campaign, _observerMode);
         var settled = _campaign.ElapsedDays >= _campaign.Defines.EconomyTickDays;
 
-        _tradeScreenSummary.Text = Simulation.Loc.Format("{0} · {1}", player.DisplayName,
-            Tr(TradePolicyRules.Name(player.TradePolicy))) +
-            (settled
-                ? " · " + Simulation.Loc.Format("bought in {0} · sold {1} · balance {2} · market access {3:P0}",
-                    Fmt.Money(player.ImportValue), Fmt.Money(player.ExportValue),
-                    player.WeeklyTradeBalance >= 0 ? "+" + Fmt.Money(player.WeeklyTradeBalance) : "−" + Fmt.Money(-player.WeeklyTradeBalance),
-                    player.MarketAccess)
-                : " · " + Tr("The first economic week has not closed yet."));
+        _tradeScreenSummary.Text = TradeReading.Summary(player, settled);
+        _tradeBudgetNote.Visible = settled;
+        if (settled) _tradeBudgetNote.Text = TradeReading.BudgetNote(_campaign.Defines);
 
         RefreshStrategicCover(player);
 
@@ -599,7 +577,7 @@ public partial class DealOrForceGame
             }
             var supplied = TradeSupply(quote);
             var next = new TradeFigures(quote.Production, quote.Demand, quote.Imports, quote.Exports,
-                quote.Net, quote.Price, supplied, settled);
+                TradeReading.DisplayedNet(quote.Net), quote.Price, supplied, settled);
             var before = row.Painted.GetValueOrDefault();
             var repaint = !row.Painted.HasValue || row.Appearance != appearance;
             if (repaint)
@@ -609,14 +587,15 @@ public partial class DealOrForceGame
                 row.Icon.Modulate = ArtColour("icon_" + GoodIcon(row.Good), "icon.commodity");
                 row.Name.Text = Loc.Get(CommodityCatalog.Get(row.Good).Name);
             }
-            if (repaint || before.Made != next.Made) row.Made.Text = next.Made.ToString("0.0");
-            if (repaint || before.Wanted != next.Wanted) row.Wanted.Text = next.Wanted.ToString("0.0");
-            if (repaint || before.Bought != next.Bought) row.Bought.Text = next.Bought.ToString("0.0");
-            if (repaint || before.Sold != next.Sold) row.Sold.Text = next.Sold.ToString("0.0");
+            if (repaint || before.Made != next.Made) row.Made.Text = Fmt.Number(next.Made, "0.0");
+            if (repaint || before.Wanted != next.Wanted) row.Wanted.Text = Fmt.Number(next.Wanted, "0.0");
+            if (repaint || before.Bought != next.Bought) row.Bought.Text = Fmt.Number(next.Bought, "0.0");
+            if (repaint || before.Sold != next.Sold) row.Sold.Text = Fmt.Number(next.Sold, "0.0");
             if (repaint || before.Net != next.Net)
-                row.Net.Text = (next.Net >= 0 ? "+" : "") + next.Net.ToString("0.0");
-            if (repaint || (before.Net >= 0) != (next.Net >= 0))
-                row.Net.AddThemeColorOverride("font_color", next.Net >= 0 ? Ui.Colour("state.positive") : Ui.Colour("state.negative"));
+            {
+                row.Net.Text = TradeReading.NetText(next.Net);
+                row.Net.AddThemeColorOverride("font_color", Ui.Colour(TradeReading.NetColour(next.Net)));
+            }
             // The opening price is a real quote - the instructions beside the table read it -
             // so before the first week clears it is shown dimmed, not as a dash that made the
             // table contradict the panel next to it.
@@ -628,7 +607,7 @@ public partial class DealOrForceGame
                 row.SupplyFill.AnchorRight = supplied;
                 row.SupplyFill.Color = Ui.Colour(supplied >= ShortageThreshold ? "state.positive" :
                     supplied > 0.8f ? "state.warning" : "state.negative");
-                row.Supply.Text = supplied.ToString("P0");
+                row.Supply.Text = supplied.ToString("P0", Loc.Culture);
             }
             // Routes can change without moving any displayed total.
             var cause = EconomicExposure.Cause(_campaign, player, row.Good);
@@ -654,10 +633,10 @@ public partial class DealOrForceGame
     {
         var inner = new HBoxContainer();
         var row = new TradeScreenRow { Good = good, Select = button, Figures = inner };
-        inner.AddThemeConstantOverride("separation", 8);
+        inner.AddThemeConstantOverride("separation", TradeGutter);
         inner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        inner.OffsetLeft = 9;
-        inner.OffsetRight = -9;
+        inner.OffsetLeft = TradeInset;
+        inner.OffsetRight = -TradeInset;
         inner.OffsetTop = 3;
         inner.OffsetBottom = -3;
         row.Select.AddChild(inner);
@@ -666,7 +645,7 @@ public partial class DealOrForceGame
         {
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            CustomMinimumSize = new Vector2(16, 16),
+            CustomMinimumSize = new Vector2(TradeGlyph, TradeGlyph),
             SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
             SizeFlagsVertical = SizeFlags.ShrinkCenter,
             MouseFilter = MouseFilterEnum.Ignore,
@@ -675,33 +654,29 @@ public partial class DealOrForceGame
         row.Icon.Texture = TradeIcon(good);
         inner.AddChild(row.Icon);
 
-        Label Figure(float width)
+        Label Figure(TradeColumn column)
         {
-            var label = Title("", 12, Ui.Colour("text.body_soft"));
-            Fixed(label, width);
+            var label = InTradeColumn(Fixed(Title("", 12, Ui.Colour("text.body_soft"))), column);
             label.HorizontalAlignment = HorizontalAlignment.Right;
+            inner.AddChild(label);
             return label;
         }
 
-        row.Name = Title("", 13, Ui.Colour("text.body"));
-        Fixed(row.Name, 174);
+        row.Name = InTradeColumn(Fixed(Title("", 13, Ui.Colour("text.body"))), TradeName);
         inner.AddChild(row.Name);
-        row.Made = Figure(74);
-        inner.AddChild(row.Made);
-        row.Wanted = Figure(74);
-        inner.AddChild(row.Wanted);
-        row.Bought = Figure(76);
-        inner.AddChild(row.Bought);
-        row.Sold = Figure(70);
-        inner.AddChild(row.Sold);
-        row.Net = Figure(74);
-        inner.AddChild(row.Net);
-        row.Price = Figure(78);
-        inner.AddChild(row.Price);
+        row.Made = Figure(TradeLocal);
+        row.Wanted = Figure(TradeDemand);
+        row.Bought = Figure(TradeIn);
+        row.Sold = Figure(TradeOut);
+        row.Net = Figure(TradeNet);
+        row.Price = Figure(TradePrice);
 
+        row.SupplyReading = InTradeColumn(new HBoxContainer(), TradeCover);
+        row.SupplyReading.AddThemeConstantOverride("separation", TradeGutter);
+        inner.AddChild(row.SupplyReading);
         var supplyBox = new Control
         {
-            CustomMinimumSize = new Vector2(90, 10),
+            CustomMinimumSize = new Vector2(24, 10),
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ShrinkCenter,
             MouseFilter = MouseFilterEnum.Ignore
@@ -716,9 +691,10 @@ public partial class DealOrForceGame
         };
         row.SupplyFill.SetAnchorsPreset(LayoutPreset.LeftWide);
         supplyBox.AddChild(row.SupplyFill);
-        inner.AddChild(supplyBox);
-        row.Supply = Figure(44);
-        inner.AddChild(row.Supply);
+        row.SupplyReading.AddChild(supplyBox);
+        row.Supply = Fixed(Title("", 12, Ui.Colour("text.body_soft")), 44);
+        row.Supply.HorizontalAlignment = HorizontalAlignment.Right;
+        row.SupplyReading.AddChild(row.Supply);
 
         return row;
     }

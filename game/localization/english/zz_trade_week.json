@@ -1,0 +1,20 @@
+{
+  "trade.week.title": "Weekly balance = exports − imports at sale prices.",
+  "trade.week.totals": "{0} · Imports {1} · Exports {2} · Balance {3} · Budget base {4} · Market access {5}",
+  "trade.week.budget": "Budget base = {0} of net trade at updated prices, converted to budget units, less losses at sea. Duties are separate.",
+  "trade.goods.net": "Local = output + stock used. Net = local + imports − demand − exports.",
+  "trade.good.output": "Output {0} · Demand {1}",
+  "trade.good.stored": "Output {0} + stock used {1} · Demand {2}",
+  "trade.good.flows": "Imports {0} · Exports {1} · Price {2}",
+  "trade.instructions.tip": "Select a good or partner. Changes apply next week.",
+  "trade.partners.tip": "Value of last week’s routes at sale prices.",
+  "trade.column.good": "Good",
+  "trade.column.local": "Local",
+  "trade.column.demand": "Need",
+  "trade.column.imports": "Import",
+  "trade.column.exports": "Export",
+  "trade.column.net": "Net",
+  "trade.column.price": "Price",
+  "trade.column.cover": "Demand met",
+  "trade.column.balance": "Balance"
+}

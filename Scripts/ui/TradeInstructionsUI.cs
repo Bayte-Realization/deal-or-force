@@ -83,10 +83,8 @@ public partial class DealOrForceGame
 
     private void BuildTradeInstructions(VBoxContainer rows)
     {
-        StateSection(rows, "TRADE INSTRUCTIONS",
-            "What this country has told its traders to do - first about a good, then about another " +
-            "country. A row that has been moved is lit and in force; a row still at its default is " +
-            "dimmed and doing nothing. A change takes effect at the next weekly clearing.");
+        SectionRule(rows, "TRADE INSTRUCTIONS");
+        _tradeOrdersNote = TradeNote(rows, "trade.instructions.tip", "TradeOrdersNote");
 
         _tradeInstructionRows = new VBoxContainer();
         _tradeInstructionRows.AddThemeConstantOverride("separation", 10);
@@ -270,8 +268,7 @@ public partial class DealOrForceGame
         // is a shape, and the figures are underneath it for whoever wants them.
         _tradeGoodBalance = Title("", 12, Ui.Colour("text.body_soft"));
         _tradeGoodBalance.Name = "TradeGoodBalance";
-        _tradeGoodBalance.AutowrapMode = TextServer.AutowrapMode.Off;
-        _tradeGoodBalance.ClipText = true;
+        _tradeGoodBalance.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         card.AddChild(_tradeGoodBalance);
 
         _tradeGoodMeter = new Control
@@ -292,8 +289,7 @@ public partial class DealOrForceGame
 
         _tradeGoodFlow = Title("", 11, Ui.Colour("text.caption"));
         _tradeGoodFlow.Name = "TradeGoodFlow";
-        _tradeGoodFlow.AutowrapMode = TextServer.AutowrapMode.Off;
-        _tradeGoodFlow.ClipText = true;
+        _tradeGoodFlow.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         card.AddChild(_tradeGoodFlow);
 
         foreach (var (id, definition) in Ordered(TradeDesk.GoodScope))
@@ -411,11 +407,11 @@ public partial class DealOrForceGame
         control.Dot.VerticalAlignment = VerticalAlignment.Center;
         head.AddChild(control.Dot);
 
-        control.Caption = Fixed(Title(definition.Name, 12, Ui.Colour("text.body_soft")));
+        control.Caption = Title(definition.Name, 12, Ui.Colour("text.body_soft"));
         control.Caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         head.AddChild(control.Caption);
 
-        control.Value = Fixed(Title("", 12, Ui.Colour("text.bright")), 130);
+        control.Value = RowLabel("", 12, Ui.Colour("text.bright"));
         control.Value.HorizontalAlignment = HorizontalAlignment.Right;
         head.AddChild(control.Value);
 
@@ -668,10 +664,8 @@ public partial class DealOrForceGame
         _tradeGoodMeterFill.Color = Ui.Colour(
             quote.IsShortage ? "state.negative" : covered >= 0.999f ? "state.positive" : "state.warning");
 
-        _tradeGoodBalance.Text = Loc.Format("We make {0} of the {1} we want",
-            Fmt.Number(quote.Production), Fmt.Number(quote.Demand));
-        _tradeGoodFlow.Text = Loc.Format("Bought in {0} · sold abroad {1} · price {2}",
-            Fmt.Number(quote.Imports), Fmt.Number(quote.Exports), Fmt.Money(quote.Price));
+        _tradeGoodBalance.Text = TradeReading.Domestic(quote);
+        _tradeGoodFlow.Text = TradeReading.Foreign(quote);
     }
 
     /// <summary>A setting's value, printed the way its declared shape asks for.</summary>

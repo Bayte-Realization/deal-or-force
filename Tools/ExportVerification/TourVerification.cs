@@ -728,6 +728,7 @@ public partial class ExportVerification
                         await Wait(.2);
                         Check(game.VerificationTradeWindow(index, select: true), $"trade row {index} shows and selects its own good");
                     }
+                    Check(game.VerificationTradeReadout(out var reading), reading);
                     await Capture("time-Trade");
                     Check(game.VerificationTradeShortage(), "trade jumps to each shortage in order, wraps and selects the same instructions");
                     await Wait(.15);
@@ -986,6 +987,7 @@ public partial class ExportVerification
                 await Wait(1.6);
                 GD.Print($"TOUR_SCREEN {name} country={nation.Tag} language={Loc.Language}");
                 if (TourFit) MeasureFit(game, name);
+                if (name == "Trade") Check(game.VerificationTradeReadout(out var reading), reading);
                 if (name == "Diplomacy")
                 {
                     var rowProblems = game.VerificationDiplomacyRowProblems();
