@@ -29,9 +29,33 @@ static class MapLookTests
         Tokens();
         Paper();
         OrbitalInk();
+        CameraTransition();
         Switch();
         ShaderContract();
         CityMiniatureTests.Run();
+    }
+
+    private static void CameraTransition()
+    {
+        var style = MapLook.Current() with
+        {
+            PaperFromDistance = 21f, PaperFullDistance = 26f,
+            FlatPaperFromZoom = 13f, FlatPaperFullZoom = 18f
+        };
+        const string mode = MapLook.RealisticValue;
+        Check(Near(MapLook.PaperMixForMode(mode, false, 25.5f, style), .5f) &&
+              Near(MapLook.PaperMixForMode(mode, true, 16.85f, style), .5f),
+            "custom camera thresholds still control the realistic map");
+        Check(MapLook.OrbitalPoliticalInk(mode, false, 20f, float.NaN) == 0f &&
+              MapLook.PaperMixForMode(mode, false, float.NaN, style) == 0f,
+            "non-finite distances cannot reach a map uniform");
+        float checksum = 0f;
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 8192; i++)
+            checksum += MapLook.PaperMixForMode(mode, (i & 1) != 0, i % 32, style);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Check(allocated == 0 && checksum > 0f && checksum < 8192f,
+            $"8192 warmed camera updates allocate {allocated} bytes");
     }
 
     private static void OrbitalInk()

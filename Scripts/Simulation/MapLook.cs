@@ -229,21 +229,26 @@ public static class MapLook
     // Keep the near/mid map and the explicit classic look untouched. Flat already has its own inks.
     public static float OrbitalPoliticalInk(string mode, bool flat, float cameraDistance, float maximumDistance)
     {
-        if (flat || mode == ClassicValue || !float.IsFinite(cameraDistance) || maximumDistance <= 18f) return 0f;
-        var t = Math.Clamp((cameraDistance - 18f) / (maximumDistance - 18f), 0f, 1f);
-        return t * t * (3f - 2f * t);
+        if (flat || mode == ClassicValue || !float.IsFinite(maximumDistance) || maximumDistance <= 18f) return 0f;
+        return Transition(cameraDistance, 18f, maximumDistance);
     }
 
-    /// where it is complete, and a smoothstep between. On the globe the measure is the camera's
-    /// distance, on the flat map its zoom; both grow as the player pulls back.
+    /// <summary>
+    /// The paper layer fades in as camera distance or flat zoom increases.
+    /// Each projection uses the thresholds provided by the active skin.
     /// </summary>
     public static float PaperMix(bool flat, float distanceOrZoom, MapLookStyle style)
     {
-        var from = flat ? style.FlatPaperFromZoom : style.PaperFromDistance;
-        var full = flat ? style.FlatPaperFullZoom : style.PaperFullDistance;
-        if (!float.IsFinite(distanceOrZoom)) return 0f;
-        if (full <= from) return distanceOrZoom >= from ? 1f : 0f;
-        var t = Math.Clamp((distanceOrZoom - from) / (full - from), 0f, 1f);
+        return flat
+            ? Transition(distanceOrZoom, style.FlatPaperFromZoom, style.FlatPaperFullZoom)
+            : Transition(distanceOrZoom, style.PaperFromDistance, style.PaperFullDistance);
+    }
+
+    private static float Transition(float value, float from, float full)
+    {
+        if (!float.IsFinite(value)) return 0f;
+        if (full <= from) return value >= from ? 1f : 0f;
+        var t = Math.Clamp((value - from) / (full - from), 0f, 1f);
         return t * t * (3f - 2f * t);
     }
 
@@ -256,18 +261,14 @@ public static class MapLook
     {
         if (mode == ClassicValue || style is null) return 0f;
         if (mode == PaperValue) return 1f;
-        if (mode == RealisticValue)
-        {
-            var orbital = style with
-            {
-                PaperFromDistance = Math.Max(style.PaperFromDistance + 1.5f, 18.5f),
-                PaperFullDistance = Math.Max(style.PaperFullDistance + 2.5f, 24.5f),
-                FlatPaperFromZoom = Math.Max(style.FlatPaperFromZoom + 1.2f, 10.2f),
-                FlatPaperFullZoom = Math.Max(style.FlatPaperFullZoom + 1.5f, 13.0f)
-            };
-            return PaperMix(flat, distanceOrZoom, orbital);
-        }
-        return PaperMix(flat, distanceOrZoom, style);
+        if (mode != RealisticValue) return PaperMix(flat, distanceOrZoom, style);
+
+        // Runs every frame. Only two numbers differ from the shared map style.
+        return flat
+            ? Transition(distanceOrZoom, Math.Max(style.FlatPaperFromZoom + 1.2f, 10.2f),
+                Math.Max(style.FlatPaperFullZoom + 1.5f, 13f))
+            : Transition(distanceOrZoom, Math.Max(style.PaperFromDistance + 1.5f, 18.5f),
+                Math.Max(style.PaperFullDistance + 2.5f, 24.5f));
     }
 
     /// <summary>
