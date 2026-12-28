@@ -338,6 +338,10 @@ public static partial class HouseholdEconomy
     /// <summary>How much of the medicine it wants a country's market delivered last week.</summary>
     public static float MedicineSupply(Nation n) => Supply(n, Commodity.Pharmaceuticals);
 
+    // Only participants in a live war face the family-separation charge.
+    // Send the same input to the scalar review and both batch backends.
+    private static float WartimeSupport(Nation nation, bool atWar) => atWar ? nation.WarSupport : 1f;
+
     public static (float BirthAnnual, float DeathAnnual, float OldAgeBurden) VitalRates(
         Campaign c, Nation n, ScenarioState s, Breakdown netBreakdown = null)
     {
@@ -377,7 +381,7 @@ public static partial class HouseholdEconomy
             ? -Math.Clamp(n.Inflation - 0.08f, 0f, 0.30f) * 0.014f
             : 0f;
 
-        var exhaustion = M.Clamp01(1f - n.WarSupport);
+        var exhaustion = M.Clamp01(1f - WartimeSupport(n, atWar));
         var mobilizationShock = exhaustion > 0.08f ? -Math.Min(0.0075f, (exhaustion - 0.08f) * 0.02f) : 0f;
         if (atWar) mobilizationShock -= 0.0020f;
         var warNestingDrag = damage > 0.04f ? -Math.Min(0.006f, (damage - 0.04f) * 0.012f) : 0f;
@@ -645,7 +649,7 @@ public static partial class HouseholdEconomy
             scratch.OldShare[i] = s.OldShare;
             scratch.WelfareSpending[i] = n.WelfareSpending;
             scratch.Inflation[i] = n.Inflation;
-            scratch.WarSupport[i] = n.WarSupport;
+            scratch.WarSupport[i] = WartimeSupport(n, atWar[i]);
             scratch.NationStability[i] = n.Stability;
             scratch.StateStability[i] = s.Stability;
             scratch.CapitalLat[i] = n.CapitalLatitude;

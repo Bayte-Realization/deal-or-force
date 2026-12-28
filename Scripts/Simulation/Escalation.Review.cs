@@ -107,7 +107,7 @@ public static partial class Escalation
             var relation = candidates[start + i];
             var flags = buffer.Pairs[i].Flags;
             if (flags == Facts.Defer) Review(c, relation, days, wars);
-            else CommitReview(c, relation, days, flags, buffer.Outcomes[i], catalogue);
+            else CommitReview(c, relation, days, flags, buffer.Outcomes[i], catalogue, wars);
             // A declaration can change the regime, the opposed pairs, claims,
             // sponsorships and treaties. Replay only the not-yet-applied tail.
             if (revision == c.WarRevision && warCount == c.Wars.Count) continue;
@@ -178,7 +178,7 @@ public static partial class Escalation
     }
 
     private static void CommitReview(Campaign c, DiplomaticRelation row, int days, Facts flags,
-        in Outcome result, IReadOnlyList<IncidentDefinition> catalogue)
+        in Outcome result, IReadOnlyList<IncidentDefinition> catalogue, ReviewWars wars)
     {
         row.GrievanceA = result.GrievanceA;
         row.GrievanceB = result.GrievanceB;
@@ -199,8 +199,8 @@ public static partial class Escalation
         var border = (flags & Facts.Border) != 0;
         if (path.Stage == TensionStage.Clashes)
         {
-            ClashSide(c, row, a, path.Losses, path.Support, border, days);
-            ClashSide(c, row, b, path.Losses, path.Support, border, days);
+            ClashSide(c, row, a, path.Losses, path.Support, border, days, wars);
+            ClashSide(c, row, b, path.Losses, path.Support, border, days, wars);
         }
         if (path.Ordinary != 0 || path.Naval != 0)
         {

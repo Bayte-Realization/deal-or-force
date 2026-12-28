@@ -519,6 +519,11 @@ public static partial class Escalation
         private int _first;
         private float _seeded;
 
+        // Support is national. The same side may be in several clashes in this
+        // review, including across a pause or the native slice boundary.
+        private HashSet<int> _rallied;
+        internal bool FirstClash(int nationId) => (_rallied ??= new()).Add(nationId);
+
         internal void BeginSlice(Campaign c)
         {
             _open = null;
@@ -621,7 +626,7 @@ public static partial class Escalation
         if (deterred && stage >= TensionStage.Clashes) stage = TensionStage.Crisis;
         SetStage(c, relation, a, b, stage);
 
-        if (StageOf(relation) >= TensionStage.Clashes) Clash(c, relation, a, b, border, days);
+        if (StageOf(relation) >= TensionStage.Clashes) Clash(c, relation, a, b, border, days, wars);
         MaybeIncident(c, relation, a, b, border, days, regime, realignment);
         // An incident does not get it past the line either: a crisis that reads 82 is a crisis
         // that says it is about to shoot.
@@ -877,23 +882,25 @@ public static partial class Escalation
     }
 
     /// <summary>Shooting short of a war: a few hundred men a week, and a people rallying on both sides.</summary>
-    private static void Clash(Campaign c, DiplomaticRelation relation, Nation a, Nation b, bool border, int days)
+    private static void Clash(Campaign c, DiplomaticRelation relation, Nation a, Nation b, bool border, int days,
+        ReviewWars wars)
     {
         var defines = c.Defines;
         var weeks = days / 7f;
         var heat = 1f + MathF.Max(0f, relation.Tension - defines.TensionClashesAt) / 25f;
         var men = defines.ClashLossesPerWeek * weeks * heat * (border ? 1f : 0.35f);
         var wsGain = defines.ClashWarSupportPerWeek * weeks;
-        ClashSide(c, relation, a, men, wsGain, border, days);
-        ClashSide(c, relation, b, men, wsGain, border, days);
+        ClashSide(c, relation, a, men, wsGain, border, days, wars);
+        ClashSide(c, relation, b, men, wsGain, border, days, wars);
     }
 
-    private static void ClashSide(Campaign c, DiplomaticRelation relation, Nation side, float men, float wsGain, bool border, int days)
+    private static void ClashSide(Campaign c, DiplomaticRelation relation, Nation side, float men, float wsGain,
+        bool border, int days, ReviewWars wars)
     {
         var lost = MathF.Min(MathF.Max(0f, side.ManpowerReserve), men);
         side.ManpowerReserve -= lost;
         relation.ClashLosses += lost;
-        side.WarSupport = M.Clamp01(side.WarSupport + wsGain);
+        if (wars.FirstClash(side.Id)) side.WarSupport = M.Clamp01(side.WarSupport + wsGain);
         if (border) ModifierSystem.Grant(c, side, "border_clashes", days * 2);
     }
 
