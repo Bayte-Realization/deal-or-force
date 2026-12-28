@@ -608,7 +608,7 @@
   "Sites the country has open. A project draws on the treasury, on materials and on construction capacity for as long as it runs, and twelve may run at once.": "国家当前开工的工地。每个项目在施工期间都会持续消耗国库资金、建材与建筑产能，最多可同时进行十二个项目。",
   "Slot was already empty.": "该栏位本就为空。",
   "Stars behind the globe": "地球仪背景星空",
-  "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.": "世界所处的实拍星空背景。关闭后将只保留纯色背景，观感更柔和，也能少占用一张纹理显存。",
+  "Show stars behind the globe. Turn this off for a plain background.": "在地球仪后方显示星空。关闭后使用纯色背景。",
   "Smooth the map": "平滑地图",
   "smoothed": "已平滑",
   "Smoothing rebuilds country, region and terrain boundaries so the map has no visible texel grid. Turn it off for the raster exactly as authored - pixels and all - which is also the cheaper picture on a slower machine (F3).": "开启平滑处理后，系统会重构国家、地区与地形边界，消除地图上的纹素网格。关闭后可查看原始绘制的栅格图像——保留完整像素质感，在配置较低的设备上也能减轻渲染开销 (F3)。",

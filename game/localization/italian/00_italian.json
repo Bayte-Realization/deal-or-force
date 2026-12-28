@@ -608,7 +608,7 @@
   "Sites the country has open. A project draws on the treasury, on materials and on construction capacity for as long as it runs, and twelve may run at once.": "Cantieri aperti dal paese. Ogni progetto attinge dall'Erario, dai materiali e dalla capacità costruttiva finché resta attivo; ne possono procedere dodici insieme.",
   "Slot was already empty.": "Lo slot era già vuoto.",
   "Stars behind the globe": "Stelle dietro il globo",
-  "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.": "Il cielo stellato in cui è sospeso il mondo. Disattivo lascia uno sfondo a tinta unita, più riposante e con una texture in meno in memoria.",
+  "Show stars behind the globe. Turn this off for a plain background.": "Mostra le stelle dietro il globo. Disattiva questa opzione per uno sfondo a tinta unita.",
   "Smooth the map": "Smussa la mappa",
   "smoothed": "smussata",
   "Smoothing rebuilds country, region and terrain boundaries so the map has no visible texel grid. Turn it off for the raster exactly as authored - pixels and all - which is also the cheaper picture on a slower machine (F3).": "La smussatura ricostruisce i confini di paesi, regioni e terreno eliminando la griglia dei texel. Disattivala per vedere il raster originale con tutti i suoi pixel, opzione più leggera sui PC lenti (F3).",

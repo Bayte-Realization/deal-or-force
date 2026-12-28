@@ -39,6 +39,7 @@ public sealed partial class GlobePresentation
             _skyEnvironment.Environment.AmbientLightColor = _mapLookAtlas ? new Color(0.86f, 0.89f, 0.94f) : Ui.Colour("globe.ambient");
         SyncAtlasSun();
         ApplyAtmosphereLook();
+        ApplySpaceBackdrop();
         UpdateWeather(0);
         _cityMiniatures.InvalidateVisibility();
         InvalidateCities();
@@ -87,17 +88,25 @@ public sealed partial class GlobePresentation
     /// </summary>
     private bool FrontierFieldWanted() => _packedLookups is null;
 
-    /// <summary>Per frame from _Process: the paper share, sent only when it moves by more than 0.002.</summary>
+    // Both endpoints must reach the shader exactly. Paper can already be at
+    // 1.0 while the globe is still changing its political colours.
+    private static bool MixChanged(ref float previous, float next)
+    {
+        if (next == previous || (next > 0f && next < 1f && Mathf.Abs(next - previous) <= .002f)) return false;
+        previous = next;
+        return true;
+    }
+
     private void UpdatePaperMix()
     {
-        if (_mapLookStyle is null) return;
+        if (_mapLookStyle is null || _globeMaterial is null) return;
 
         var paperMix = MapLook.PaperMixForMode(
             _mapLookMode, _flatMap, _flatMap ? _flatZoom : _distance, _mapLookStyle);
-        // The two ends are always sent exactly: the shader skips terrain sampling above 0.999.
-        if (paperMix == _cachedPaperMix ||
-            (Mathf.Abs(paperMix - _cachedPaperMix) <= 0.002f && paperMix > 0f && paperMix < 1f)) return;
-        _cachedPaperMix = paperMix;
-        _globeMaterial?.SetShaderParameter("paper_mix", paperMix);
+        if (MixChanged(ref _cachedPaperMix, paperMix))
+            _globeMaterial.SetShaderParameter("paper_mix", paperMix);
+        var orbital = MapLook.OrbitalPoliticalInk(_mapLookMode, _flatMap, _distance, MaximumDistance);
+        if (MixChanged(ref _cachedOrbitalPoliticalInk, orbital))
+            _globeMaterial.SetShaderParameter("orbital_political_ink", orbital);
     }
 }

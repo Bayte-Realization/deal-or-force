@@ -608,7 +608,7 @@
   "Sites the country has open. A project draws on the treasury, on materials and on construction capacity for as long as it runs, and twelve may run at once.": "Obras abiertas por el país. Cada proyecto consume Tesoro, materiales y capacidad constructora mientras dura, y pueden ejecutarse doce a la vez.",
   "Slot was already empty.": "La ranura ya estaba vacía.",
   "Stars behind the globe": "Estrellas tras el globo",
-  "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.": "El cielo fotografiado en el que flota el mundo. «No» deja detrás un color plano, más descansado a la vista y una textura menos en memoria.",
+  "Show stars behind the globe. Turn this off for a plain background.": "Muestra estrellas detrás del globo. Desactiva esta opción para usar un fondo liso.",
   "Smooth the map": "Suavizar el mapa",
   "smoothed": "suavizado",
   "Smoothing rebuilds country, region and terrain boundaries so the map has no visible texel grid. Turn it off for the raster exactly as authored - pixels and all - which is also the cheaper picture on a slower machine (F3).": "El suavizado reconstruye los límites de países, regiones y terreno para que el mapa no muestre rejilla de téxeles. Desactívalo para ver el ráster tal como se diseñó —píxeles incluidos—, que además consume menos en equipos lentos (F3).",

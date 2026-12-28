@@ -608,7 +608,7 @@
   "Sites the country has open. A project draws on the treasury, on materials and on construction capacity for as long as it runs, and twelve may run at once.": "Ülkenin açtığı şantiyeler. Bir proje sürdüğü sürece hazineden, malzemelerden ve inşaat kapasitesinden çeker; aynı anda on iki proje yürütülebilir.",
   "Slot was already empty.": "Yuva zaten boştu.",
   "Stars behind the globe": "Kürenin arkasındaki yıldızlar",
-  "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.": "Dünyanın içinde asılı durduğu fotoğraflanmış gökyüzü. Kapalı bırakmak arkasında düz bir renk bırakır; göze daha sakindir ve bir doku tasarrufu sağlar.",
+  "Show stars behind the globe. Turn this off for a plain background.": "Kürenin arkasında yıldızları gösterir. Düz bir arka plan için bu seçeneği kapatın.",
   "Smooth the map": "Haritayı yumuşat",
   "smoothed": "yumuşatılmış",
   "Smoothing rebuilds country, region and terrain boundaries so the map has no visible texel grid. Turn it off for the raster exactly as authored - pixels and all - which is also the cheaper picture on a slower machine (F3).": "Yumuşatma, haritada belirgin piksel ızgarası görünmemesi için ülke, bölge ve arazi sınırlarını yeniden oluşturur. Haritayı pikselleriyle özgün biçiminde görmek için kapat; yavaş makinelerde daha hafif görüntü de budur (F3).",

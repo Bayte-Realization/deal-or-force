@@ -298,7 +298,7 @@
   "space_backdrop": {
     "category": "map", "order": 245, "kind": "toggle",
     "name": "Stars behind the globe",
-    "description": "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.",
+    "description": "Show stars behind the globe. Turn this off for a plain background.",
     "default": true
   },
 

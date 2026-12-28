@@ -867,7 +867,7 @@
   "Country names on the map": "Названия стран на карте",
   "Draw each country's name across its territory.": "Рисовать название каждой страны поперёк её территории.",
   "Stars behind the globe": "Звёзды за глобусом",
-  "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.": "Фотография неба, в котором висит мир. Если выключить, за глобусом остаётся ровный цвет — спокойнее для глаза и на одну текстуру меньше.",
+  "Show stars behind the globe. Turn this off for a plain background.": "Показывать звёзды за глобусом. Если выключить, фон станет однотонным.",
   "Smooth the map": "Сглаживать карту",
   "Rebuild country, region and terrain boundaries so the map has no visible texel grid. Off is the raster exactly as authored - pixels and all - and the cheaper picture on a slower machine.": "Перестраивать границы стран, регионов и рельефа, чтобы на карте не было видно тексельной сетки. «Выкл» — растр ровно таким, каким его нарисовали, вместе с пикселями, и картинка дешевле на слабой машине.",
   "Map view": "Вид карты",

@@ -104,6 +104,7 @@
     "button.focus_width": 2,
     "panel.texture_margin": 16,
     "shell.space_texture": 1,
+    "shell.space_stars": 1,
     "shell.ornament_alpha": 0.48,
     "shell.divider_alpha": 0.72,
     "shell.button_texture_enabled": 1.0,

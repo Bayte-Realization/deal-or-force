@@ -609,7 +609,7 @@
   "Sites the country has open. A project draws on the treasury, on materials and on construction capacity for as long as it runs, and twelve may run at once.": "Chantiers ouverts par le pays. Un projet puise dans le Trésor, les matériaux et la capacité de construction tant qu'il dure, et douze peuvent tourner en parallèle.",
   "Slot was already empty.": "L'emplacement était déjà vide.",
   "Stars behind the globe": "Étoiles derrière le globe",
-  "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.": "La voûte céleste photographiée dans laquelle flotte le monde. Désactivé laisse un fond uni, plus reposant pour les yeux et une texture en moins en mémoire.",
+  "Show stars behind the globe. Turn this off for a plain background.": "Afficher les étoiles derrière le globe. Désactivez cette option pour un fond uni.",
   "Smooth the map": "Lisser la carte",
   "smoothed": "lissé",
   "Smoothing rebuilds country, region and terrain boundaries so the map has no visible texel grid. Turn it off for the raster exactly as authored - pixels and all - which is also the cheaper picture on a slower machine (F3).": "Le lissage reconstruit les frontières des pays, régions et reliefs pour effacer la grille de texels. Désactive-le pour afficher le raster tel qu'il a été dessiné — pixels compris —, ce qui allège aussi l'affichage sur une machine plus lente (F3).",

@@ -683,19 +683,23 @@ vec3 occupation_ribbons(vec3 owner, vec3 controller, vec2 at, float detail, floa
 float lease_mask(vec4 control) {
     return step(0.76, control.a) * (1.0 - step(0.92, control.a));
 }
-vec3 lease_weave(vec3 owner, vec3 tenant, vec2 at, float detail, float active) {
-    // A fine grid of dots in the tenant's colour over the owner's: a base on somebody's land.
-    vec2 cell = at * vec2(2.0, 1.0) * mix(70.0, 420.0, detail);
-    float footprint = max(fwidth(cell.x) * pixel_share, 0.0001);
-    float visible = 1.0 - smoothstep(0.20, 0.45, footprint);
-    vec2 inner = fract(cell) - 0.5;
-    float radius = length(inner);
-    float aa = min(footprint * 0.7, 0.06);
-    float dot_ = 1.0 - smoothstep(0.17 - aa, 0.17 + aa, radius);
-    float rim = (1.0 - smoothstep(0.23 - aa, 0.23 + aa, radius)) - dot_;
-    vec3 inked = mix(owner, vec3(0.06, 0.08, 0.09), rim * 0.55);
-    inked = mix(inked, tenant * 1.05, dot_ * 0.92);
-    return mix(owner, inked, active * visible);
+// A lease leaves sovereignty with the owner. Stagger the tenant's
+// dots on a fixed world grid and draw their radii in screen pixels.
+// Crossfade two grids instead of sliding them across every province.
+float lease_dots(vec2 cell, vec2 span) {
+    cell.x += mod(floor(cell.y), 2.0) * 0.5;
+    vec2 d = (fract(cell) - 0.5) / max(span, vec2(0.0001));
+    return 1.0 - smoothstep(0.9, 2.1, length(d));
+}
+vec3 lease_weave(vec3 owner, vec3 tenant, vec2 at, float active) {
+    vec2 cell = at * vec2(576.0, 288.0);
+    vec2 span = fwidth(cell) * pixel_share;
+    if (active < 0.5) return owner;
+    float footprint = max(span.x, span.y);
+    float fine = 1.0 - smoothstep(0.008, 0.026, footprint);
+    float dots = mix(lease_dots(cell, span), lease_dots(4.0 * cell, 4.0 * span), fine);
+    float visibility = 1.0 - smoothstep(0.10, 0.23, footprint);
+    return mix(owner, tenant, visibility * (0.10 + dots * 0.85));
 }
 float occupation_controller(float province) {
     vec2 at = (vec2(mod(province, 256.0), floor(province / 256.0)) + 0.5) / 256.0;
@@ -1329,8 +1333,8 @@ void fragment() {
         political.a > 0.001 && near_nation > 0.5 && near_nation < 65534.5) {
         orbital_ink = orbital_political_ink;
         float value = dot(political.rgb, vec3(0.2126, 0.7152, 0.0722));
-        political.rgb = clamp(mix(vec3(value), political.rgb, 1.0 + 0.12 * orbital_ink)
-            * (1.0 - 0.035 * orbital_ink), vec3(0.0), vec3(1.0));
+        political.rgb = clamp(mix(vec3(value), political.rgb, 1.0 + (0.12 + 0.16 * realistic_look) * orbital_ink)
+            * (1.0 - (0.035 + 0.075 * realistic_look) * orbital_ink), vec3(0.0), vec3(1.0));
     }
     vec3 water = vec3(0.0);
     float littoral = 0.0;
@@ -1383,7 +1387,10 @@ void fragment() {
             float step_slope = smoothstep(0.80 - step_width, 0.80 + step_width, sea_floor);
             float step_shelf = smoothstep(0.968 - step_width, 0.968 + step_width, sea_floor);
             vec3 chart = look_sea_chart * (0.72 + 0.14 * (step_slope + step_shelf));
-            sea = mix(atlas_sea, chart, paper_mix);
+            // Even at orbit the realistic globe keeps a shallow coastal shelf.
+            float shelf_visibility = terrain_mode < 0.5 && resource_mode < 0.5 && map_mode < 0.5
+                ? 0.62 * realistic_look * orbital_political_ink : 0.0;
+            sea = mix(atlas_sea, chart, paper_mix * (1.0 - shelf_visibility));
         }
         vec2 sea_texels = vec2(fract(UV.x) * sea_size.x, clamp(UV.y, 0.0, 1.0) * sea_size.y);
         wave_at = sea_texels;
@@ -1503,7 +1510,7 @@ void fragment() {
     political.rgb = mix(political.rgb, live_control.rgb * political_light, treaty);
     political.rgb = occupation_ribbons(political.rgb, live_control.rgb, UV,
         province_detail, occupied);
-    political.rgb = lease_weave(political.rgb, live_control.rgb, UV, province_detail, leased);
+    political.rgb = lease_weave(political.rgb, live_control.rgb, UV, leased);
     // The map modes colour the country that owns this ground now (near_nation reads the moved
     // owners), not the one the raster was painted with.
     vec4 strategic = (map_mode > 0.5 && political.a > 0.001) ? map_mode_color(near_nation) : vec4(0.0);
@@ -1774,7 +1781,7 @@ void fragment() {
                 float near_open = mix(0.47, 0.52, flat_projection);
                 float mid_open = mix(0.55, 0.60, flat_projection);
                 float open_terrain_cover = mix(mix(mid_open, near_open, province_detail), 0.85, border_band);
-                float open_paper_cover = mix(0.64, 0.90, border_band);
+                float open_paper_cover = mix(0.64 + 0.22 * orbital_ink * realistic_look, 0.90, border_band);
                 float target_open_cover = atlas_look > 0.5
                     ? mix(open_terrain_cover, open_paper_cover, paper_mix)
                     : open_terrain_cover;
@@ -1991,14 +1998,21 @@ void fragment() {
         }
         vec2 river_line = vec2(river_centre, river_importance);
         float river_size = smoothstep(0.55, 0.98, river_importance);
+        // Beyond the scale of a river cell, a fixed stroke paints broken
+        // strips of ice over whole countries. Thin the ink before drawing
+        // the bank. Leave the local crossing, flood and classic style intact.
+        float river_overview = atlas_look * smoothstep(0.90, 2.65, river_texel_px);
         float river_half = max(mix(0.25, 1.0, river_size) * river_real_half,
-            mix(river_thread_px, river_great_px, river_size) * river_texel_px) * (1.0 + 0.7 * flood_here);
+            mix(river_thread_px, river_great_px, river_size) * river_texel_px * (1.0 - 0.64 * river_overview)) * (1.0 + 0.7 * flood_here);
         float river_distance = river_line.g > 0.0 ? river_centre - river_half : 1.0e4;
         // Small rivers belong to the close view: from far away a thousand threads are only a mesh.
         float river_need = mix(0.04, 0.50, smoothstep(0.10, 0.95, river_texel_px));
         float river_shown = smoothstep(river_need - 0.07, river_need + 0.05, river_importance);
+        river_shown *= 1.0 - river_overview * mix(0.72, 0.32, river_size);
         float river_edge = max(river_texel_px * 0.75, 0.005);
         lake_water = 1.0 - smoothstep(-lake_edge, lake_edge, lake_distance);
+        float lake_overview = atlas_look * smoothstep(0.90, 2.65, hydro_px);
+        lake_water *= 1.0 - lake_overview * (0.32 - 0.18 * lake_water);
         river_water = (1.0 - smoothstep(-river_edge, river_edge, river_distance)) * river_shown;
         float prominent_river = smoothstep(0.78, 0.88, river_line.g);
         inland_coverage = max(lake_water, river_water);
@@ -2011,8 +2025,8 @@ void fragment() {
         float river_current = (1.0 - smoothstep(0.0, river_half * 0.45 + river_edge, river_centre)) * prominent_river;
         river_color = mix(river_color, vec3(0.200, 0.470, 0.620), river_current * 0.55);
         if (ground_look) river_color = mix(vec3(0.040, 0.125, 0.165), vec3(0.030, 0.105, 0.150), prominent_river);
-        inland_water = mix(inland_water, vec3(0.62, 0.70, 0.76), ice_here * 0.75);
-        river_color = mix(river_color, vec3(0.58, 0.66, 0.72), ice_here * 0.60);
+        inland_water = mix(inland_water, vec3(0.62, 0.70, 0.76), ice_here * (0.75 - 0.45 * lake_overview));
+        river_color = mix(river_color, vec3(0.58, 0.66, 0.72), ice_here * (0.60 - 0.28 * river_overview));
         // The meadows beside a river in flood: water as far again on each bank, thinning out.
         float river_spill = river_line.g > 0.0 ? flood_here * river_shown * (1.0 - river_water) * (1.0 - lake_water) *
             (1.0 - smoothstep(river_half, river_half * 3.0 + river_edge * 2.0, river_centre)) : 0.0;
@@ -2036,14 +2050,16 @@ void fragment() {
         base = mix(base, inland_water, lake_water);
         base = mix(base, vec3(0.075, 0.175, 0.185), lake_bank * 0.20);
         float river_opacity = mix(river_far_opacity, river_near_opacity, max(detail_mix, province_detail));
-        river_opacity = max(river_opacity, 0.85);
-        river_opacity = mix(river_opacity, max(river_opacity, 0.92), prominent_river);
+        float local_ink = max(river_opacity, 0.85);
+        local_ink = mix(local_ink, max(local_ink, 0.92), prominent_river);
+        river_opacity = mix(local_ink, river_opacity, river_overview);
         base = mix(base, river_color, river_water * river_opacity * (1.0 - lake_water));
         if (realistic_look > 0.5 && PROJECTION_MATRIX[3][3] < 0.5 && paper_mix < 0.999 && inland_coverage > 0.001) {
             float river_glint = pow(max(dot(reflect(-normalize(VIEW), normalize(NORMAL)), normalize(vec3(-0.42, 0.56, 0.71))), 0.0), 16.0);
-            base += vec3(0.96, 0.98, 1.00) * river_glint * (ground_look ? 0.0 : 0.24) * inland_coverage * (1.0 - paper_mix);
+            base += vec3(0.96, 0.98, 1.00) * river_glint * (ground_look ? 0.0 : 0.24 * (1.0 - lake_overview)) * inland_coverage * (1.0 - paper_mix);
         }
-        base = mix(base, base * vec3(0.78, 0.86, 0.74), river_bank * river_opacity * 0.50 * (1.0 - lake_water));
+        base = mix(base, base * vec3(0.78, 0.86, 0.74), river_bank * river_opacity * (0.50 - 0.42 * river_overview) * (1.0 - lake_water));
+        inland_coverage *= 1.0 - 0.72 * lake_overview;
         NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 1.0), inland_coverage);
     }
     // Region and province coverage blocks (16 fetches each) are gated behind land & visibility checks:
@@ -2376,7 +2392,9 @@ void fragment() {
             step(0.5, abs(near_province - other_province_id)) * political.a *
             (1.0 - step(0.5, terrain_mode)) * (1.0 - resource_mode) * (1.0 - map_mode) * (1.0 - on_country_border);
         if (lease_edge > 0.001) {
-            float lease_dash = step(0.45, fract((UV.x * 2.0 - UV.y) * mix(90.0, 520.0, province_detail)));
+            float phase = UV.x * 2.0 - UV.y;
+            float lease_dash = mix(step(0.42, fract(phase * 300.0)),
+                step(0.42, fract(phase * 1200.0)), province_detail);
             vec3 tenant = max(near_control.a, other_control.a) > 0.0
                 ? (lease_mask(near_control) > 0.5 ? near_control.rgb : other_control.rgb) : vec3(0.9);
             base = mix(base, tenant * 1.08, lease_edge * occupation_stroke * lease_dash * 0.95);

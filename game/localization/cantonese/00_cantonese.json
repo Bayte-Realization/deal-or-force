@@ -608,7 +608,7 @@
   "Sites the country has open. A project draws on the treasury, on materials and on construction capacity for as long as it runs, and twelve may run at once.": "國家開緊嘅地盤數目。工程一日仲起緊，就會持續消耗國庫資金、建材同建設產能；全國最多可以同時開十二個地盤。",
   "Slot was already empty.": "呢個存檔位本來已經係空嘅。",
   "Stars behind the globe": "地球儀背後嘅星空",
-  "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.": "地球儀懸浮其中嘅星空背景相。熄咗佢會剩返純色底，睇落清靜啲，亦少載入一張貼圖。",
+  "Show stars behind the globe. Turn this off for a plain background.": "喺地球儀後面顯示星空。熄咗就會用純色背景。",
   "Smooth the map": "平滑地圖",
   "smoothed": "已平滑",
   "Smoothing rebuilds country, region and terrain boundaries so the map has no visible texel grid. Turn it off for the raster exactly as authored - pixels and all - which is also the cheaper picture on a slower machine (F3).": "平滑功能會重新處理國界、地區界線同地形邊緣，令地圖見唔到像素格。熄咗佢就會原原本本顯示原本繪製嘅點陣圖——連同像素顆粒——喺慢機上面效能亦更好 (F3)。",

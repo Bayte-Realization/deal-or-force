@@ -608,7 +608,7 @@
   "Sites the country has open. A project draws on the treasury, on materials and on construction capacity for as long as it runs, and twelve may run at once.": "देश द्वारा खोले गए निर्माण स्थल. जब तक परियोजना चलती है, वह राजकोष, सामग्री और निर्माण क्षमता का उपयोग करती है, और एक साथ बारह परियोजनाएँ चल सकती हैं.",
   "Slot was already empty.": "स्लॉट पहले से खाली था.",
   "Stars behind the globe": "ग्लोब के पीछे तारे",
-  "The photographed sky the world hangs in. Off leaves the flat colour behind it, which is quieter to look at and one less texture to hold.": "वह तसवीर वाला आकाश जिसमें विश्व टँगा है. बंद रखने पर पीछे सपाट रंग रहता है, जो आँखों के लिए शांत है और एक टेक्सचर कम सँभालना पड़ता है.",
+  "Show stars behind the globe. Turn this off for a plain background.": "ग्लोब के पीछे तारे दिखाएँ। एक रंग की पृष्ठभूमि के लिए इसे बंद करें।",
   "Smooth the map": "मानचित्र समतल करें",
   "smoothed": "समतल किया गया",
   "Smoothing rebuilds country, region and terrain boundaries so the map has no visible texel grid. Turn it off for the raster exactly as authored - pixels and all - which is also the cheaper picture on a slower machine (F3).": "समतलीकरण देश, क्षेत्र और भू-भाग की सीमाओं को पुनः बनाता है ताकि मानचित्र पर टेक्सल ग्रिड न दिखे. इसे बंद करने पर मूल रास्टर पिक्सेल सहित दिखता है – जो धीमी मशीन पर हल्का भी चलता है (F3).",
