@@ -54,7 +54,7 @@ internal sealed partial class ShellAlertColumnView
         _briefingRow.AddChild(_inboxHost);
         _inboxBar.Build(_inboxHost);
         _briefingMail = BriefingButton("ShellBriefingMail", 100, () => _ctx.OpenDealInbox?.Invoke());
-        _briefingMailFace = new InboxButtonFace(_briefingMail, true);
+        _briefingMailFace = new InboxButtonFace(_briefingMail, true, showAction: true);
 
         _briefingLog = BriefingButton("ShellBriefingNews", 82, _messages.Toggle);
         var journal = BriefingLines(_briefingLog);
@@ -169,11 +169,11 @@ internal sealed partial class ShellAlertColumnView
         var total = snap.Alerts.Count + snap.Rest.Count;
         var top = snap.Alerts.Count == 0 ? null : snap.Alerts[0];
         _briefingHeading.Text = (_briefingOpen ? "▴ " : "▾ ") + Loc.Format("dispatch.inbox.matters", total);
-        var lead = top?.Title ?? Loc.Get("hud.briefing.quiet");
-        _briefingLead.Text = BriefingCaption(top, lead);
+        var lead = _briefingOpen ? Loc.Get("capital.briefing.map") : top?.Title ?? Loc.Get("hud.briefing.quiet");
+        _briefingLead.Text = _briefingOpen ? lead : BriefingCaption(top, lead);
         _briefingToggle.TooltipText = Ui.Tip(lead);
         _briefingToggle.AccessibilityName = _briefingHeading.Text + " " + lead;
-        _briefingLead.AddThemeColorOverride("font_color", Ui.Colour(top?.Severity switch
+        _briefingLead.AddThemeColorOverride("font_color", Ui.Colour(_briefingOpen ? "shell.brass_hi" : top?.Severity switch
         {
             ShellAlertSeverity.Critical => "shell.state.negative_text",
             ShellAlertSeverity.Warning => "shell.state.warning_text",

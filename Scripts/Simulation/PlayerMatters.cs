@@ -23,7 +23,7 @@ public static class PlayerMatters
     public static Entry Of(Campaign c, Nation n, CampaignAlert alert, int daysLeft)
     {
         var family = FamilyOf(alert.Id);
-        if (family == "war") return War(c, n, alert, daysLeft);
+        if (family == "war") return War(c, n, alert, daysLeft, CapitalPeril.Of(c, n));
         var key = family;
         var severity = alert.Group switch
         {
@@ -128,7 +128,7 @@ public static class PlayerMatters
         return Loc.Format(Loc.Has(key) ? key : "matter.after.other", daysLeft);
     }
 
-    private static Entry War(Campaign c, Nation n, CampaignAlert alert, int daysLeft)
+    internal static Entry War(Campaign c, Nation n, CampaignAlert alert, int daysLeft, CapitalPeril.Reading peril)
     {
         StrategicWar war = null;
         var open = Warfare.OpenWars(c);
@@ -142,7 +142,6 @@ public static class PlayerMatters
 
         var score = war.IsAttacking(n.Id) ? war.WarScore : -war.WarScore;
         var points = score.ToString("+0;−0;0", Loc.Culture);
-        var peril = CapitalPeril.Of(c, n);
         var threatened = peril.Danger > 0f && war.EnemiesOf(n.Id).Contains(peril.EnemyId);
         string key, why;
         float severity;

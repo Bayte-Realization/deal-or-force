@@ -166,17 +166,23 @@ internal static class ObserverUiRules
         return new ObserverWorldSummary(countries, gdp, pop, avgStab, openWars, flashpoints, movements, divs);
     }
 
-    internal static ShellAlertSnapshot BuildWorldObserverSnapshot(Campaign campaign, bool outlinerOpen = true)
+    internal static ShellAlertSnapshot BuildWorldObserverSnapshot(Campaign campaign, bool outlinerOpen = true,
+        bool moreOpen = false, CapitalReadMarks confirmations = null)
     {
         if (campaign is null)
+        {
+            confirmations?.Clear();
             return new(Array.Empty<ShellAlertEntry>(), 0, Array.Empty<ShellOutlinerGroup>(), false);
+        }
 
         // The world's matters, what counts most first; what does not fit stands behind the "more" row.
         var top = ShellAlerts.TopCount;
         var alerts = new List<ShellAlertEntry>(top);
         var rest = new List<ShellAlertEntry>();
         foreach (var matter in WorldMatters.Read(campaign))
-            (alerts.Count < top ? alerts : rest).Add(ShellAlerts.WorldRow(matter));
+            (alerts.Count < top ? alerts : rest).Add(ShellAlerts.WorldRow(matter,
+                confirmations?.ViewedOn(matter.Capital) ?? -1));
+        confirmations?.Finish();
 
         var movements = outlinerOpen ? ObservedLandlessMovements(campaign) : null;
         var movementCount = movements?.Count ?? CountObservedLandlessMovements(campaign);
@@ -204,15 +210,15 @@ internal static class ObserverUiRules
         // desktop outliner needs its complete row count.
         if (!outlinerOpen) return new(alerts, rest.Count, Array.Empty<ShellOutlinerGroup>(), false, rest);
 
-        // A war that stands on the sheet above is not repeated under "Watching".
+        // Every live war is already reachable when the overflow is expanded.
         var shown = new HashSet<string>(alerts.Select(a => a.TopicKey), StringComparer.Ordinal);
-        var wars = Warfare.OpenWars(campaign)
+        var wars = moreOpen ? null : Warfare.OpenWars(campaign)
             .Where(w => !shown.Contains("obs_war:" + w.Id))
             .OrderByDescending(w => w.AttackerLosses + w.DefenderLosses)
             .ThenBy(w => w.Id)
             .ToList();
         var groups = new List<ShellOutlinerGroup>();
-        if (wars.Count > 0)
+        if (wars is { Count: > 0 })
         {
             var rows = new List<ShellOutlinerRow>();
             foreach (var war in wars.Take(4))

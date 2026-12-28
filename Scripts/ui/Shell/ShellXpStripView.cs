@@ -342,6 +342,7 @@ internal sealed class ShellXpStripView
 
         _observerLabel = new Label
         {
+            Name = "ShellObserverCaption",
             Text = "",
             VerticalAlignment = VerticalAlignment.Center,
             ClipText = true,
@@ -377,7 +378,7 @@ internal sealed class ShellXpStripView
             maxRight = Math.Min(maxRight, profile.TouchModeBar.X - obsMargin);
         var obsAvail = maxRight - obsX;
         _observerFitsInStrip = obsAvail >= 60f;
-        var obsW = _observerFitsInStrip ? MathF.Min(compact ? 94f : 212f, obsAvail) : 0f;
+        var obsW = _observerFitsInStrip ? MathF.Min(compact ? 128f : 212f, obsAvail) : 0f;
         ShellContext.PlaceRect(_observerBadge, new ShellRect(obsX, rect.Y, obsW, rect.H));
         if (!_observerFitsInStrip) _observerBadge.Visible = false;
         _observerIcon.CustomMinimumSize = new Vector2(compact ? 12 : 15, compact ? 12 : 15);
@@ -570,17 +571,30 @@ internal sealed class ShellXpStripView
         var subject = watched ?? player;
         if (watchingWorld || subject is null)
         {
-            _observerLabel.Text = Loc.Get(compact ? "shell.obs.badge_world_compact" : "shell.obs.badge_world");
+            SetObserverCaption(Loc.Get("shell.obs.badge_world"), Loc.Get("shell.obs.badge_world_compact"),
+                Loc.Get("shell.obs.corner"));
             var tip = Loc.Get("shell.obs.badge_tip_world");
             _observerBadge.TooltipText = Ui.Tip(string.IsNullOrEmpty(note) ? tip : $"{note}\n{tip}");
         }
         else
         {
-            var tagOrName = compact ? subject.Tag : subject.DisplayName;
-            _observerLabel.Text = Loc.Format(compact ? "shell.obs.badge_country_compact_fmt" : "shell.obs.badge_country_fmt", tagOrName);
+            SetObserverCaption(Loc.Format("shell.obs.badge_country_fmt", subject.DisplayName),
+                Loc.Format("shell.obs.badge_country_compact_fmt", subject.Tag), subject.Tag);
             var tip = Loc.Format("shell.obs.badge_tip_country_fmt", subject.DisplayName);
             _observerBadge.TooltipText = Ui.Tip(string.IsNullOrEmpty(note) ? tip : $"{note}\n{tip}");
         }
+    }
+
+    private void SetObserverCaption(string full, string compact, string narrow)
+    {
+        var font = _observerLabel.GetThemeFont("font");
+        var size = _observerLabel.GetThemeFontSize("font_size");
+        // Account for the row's two insets, the icon and the 4 px gap even
+        // before the first container layout following a viewport change.
+        var room = _observerBadge.Size.X - _observerIcon.CustomMinimumSize.X - 15f;
+        bool Fits(string text) => font.GetStringSize(text, fontSize: size).X <= room;
+        _observerLabel.Text = Fits(full) ? full : Fits(compact) ? compact : narrow;
+        _observerBadge.AccessibilityName = full;
     }
 
     private void OpenDoctrineOrFallback(string fallbackScreen)

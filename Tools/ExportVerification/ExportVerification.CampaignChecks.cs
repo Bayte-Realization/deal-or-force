@@ -36,6 +36,7 @@ public partial class ExportVerification
         yield return new("--verify-army-workspace-only", () => VerifyArmyWorkspace(game));
         yield return new("--verify-dispatch-inbox-only", () => VerifyDispatchInbox(game));
         yield return new("--verify-player-mail-only", () => VerifyPlayerMail(game), CheckAccess.IsolatedDevelopment);
+        yield return new("--verify-capital-briefing-only", () => VerifyCapitalBriefing(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-deferred-decisions-only", () => VerifyDeferredDecisions(game));
         yield return new("--verify-room-menu-only", () => VerifyRoomMenu(game));
         yield return new("--verify-local-relief-only", () => VerifyLocalRelief(game));

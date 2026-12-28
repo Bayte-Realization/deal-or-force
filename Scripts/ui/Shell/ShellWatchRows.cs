@@ -9,7 +9,8 @@ internal sealed partial class ShellAlertColumnView
 {
     private float AddWatchRow(ShellOutlinerRow row, bool compact)
     {
-        var button = MakeRowButton("", compact ? 24 : 28);
+        var name = row.RouteKind == "Wars" ? "Watch_" + SafeName(row.TopicKey) : "";
+        var button = MakeRowButton(name, MattersTouch ? 44 : compact ? 24 : 28);
         button.Pressed += () =>
         {
             _ctx.PlayCue?.Invoke("ui_select");

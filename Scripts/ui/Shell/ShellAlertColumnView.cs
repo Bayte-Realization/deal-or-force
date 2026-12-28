@@ -33,6 +33,7 @@ internal sealed partial class ShellAlertColumnView
 
     private readonly HashSet<string> _viewedAlerts = new(StringComparer.Ordinal);
     private readonly CampaignAlertSnoozes _snoozes = new();
+    private readonly CapitalReadMarks _capitalReads = new();
     private readonly HashSet<Commodity> _watchedGoods = new();
 
     // Torn-edge Newspaper Clipping Card (paper.jpg + newspaper_card_9s)
@@ -501,11 +502,13 @@ internal sealed partial class ShellAlertColumnView
             using var timing = FrameSeams.Hud("shell_world_alerts");
             // ToggleBriefing invalidates the hashes before opening. Use its
             // current state, since the sheet's visibility is applied below.
-            snap = ObserverUiRules.BuildWorldObserverSnapshot(world, _profile?.TouchMode != true || _briefingOpen);
+            snap = ObserverUiRules.BuildWorldObserverSnapshot(world, _profile?.TouchMode != true || _briefingOpen,
+                _moreOpen, _capitalReads);
         }
         else snap = ShellAlerts.BuildSnapshot(
                 world, player, _outlinerOpen, nextHints,
-                false, _viewedAlerts, _snoozes, _watchedGoods, _profile?.TouchMode == true);
+                false, _viewedAlerts, _snoozes, _watchedGoods, _profile?.TouchMode == true,
+                _moreOpen, _capitalReads);
 
         var hc = new HashCode();
         hc.Add(player?.Id ?? -1); hc.Add(isObs); hc.Add(_outlinerOpen); hc.Add(Loc.Language);

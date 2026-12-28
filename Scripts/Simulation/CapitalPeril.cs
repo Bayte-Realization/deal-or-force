@@ -16,6 +16,11 @@ public static class CapitalPeril
     /// <param name="Provinces">Provinces between the capital and the nearest occupied ground; 0 when it has fallen.</param>
     public readonly record struct Reading(float Danger, int Provinces, int EnemyId, bool Fallen);
 
+    internal readonly record struct Notice(int Country, int Province, int Enemy, int Distance, int ReviewDay = -1)
+    {
+        internal bool Active => Province > 0;
+    }
+
     public static Reading Of(Campaign c, Nation n, int rings = DefaultRings) =>
         At(c, n, n?.CapitalProvinceId ?? 0, rings, includeForeign: false);
 

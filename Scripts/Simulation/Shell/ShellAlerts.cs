@@ -27,7 +27,11 @@ public sealed record ShellAlertEntry(
     bool Snoozable,
     bool IsNextHint,
     string Why = "",
-    string RouteKind = "");
+    string RouteKind = "")
+{
+    internal CapitalPeril.Notice Capital { get; init; }
+    internal int ConfirmedDay { get; init; } = -1;
+}
 
 public sealed record ShellOutlinerRow(
     string Id,
@@ -78,10 +82,15 @@ public static class ShellAlerts
         IReadOnlySet<string> viewedIds = null,
         CampaignAlertSnoozes snoozes = null,
         IReadOnlySet<Commodity> watchedGoods = null,
-        bool touchMode = false)
+        bool touchMode = false,
+        bool moreOpen = false,
+        CapitalReadMarks confirmations = null)
     {
         if (campaign is null || nation is null || observer)
+        {
+            confirmations?.Clear();
             return new(Array.Empty<ShellAlertEntry>(), 0, Array.Empty<ShellOutlinerGroup>(), false);
+        }
 
         var maxAlerts = outlinerOpen
             ? (int)InterfaceSkin.Metric("shell.alerts_max_outliner", 3f)
@@ -95,10 +104,14 @@ public static class ShellAlerts
         var candidates = new List<(ShellAlertEntry Row, Matter Matter)>(raw.Count + 1);
         var seenTopics = new HashSet<string>(StringComparer.Ordinal);
 
+        // Several wars can involve the same enemy. Explain a single capital
+        // emergency and keep every other war with its own score and destination.
+        var alertTopics = new HashSet<string>(StringComparer.Ordinal);
+        CapitalPeril.Reading? peril = null;
         foreach (var alert in raw)
         {
-            if (snoozes is not null && snoozes.Hidden(alert, campaign.ElapsedDays))
-                continue;
+            var hidden = snoozes is not null && snoozes.Hidden(alert, campaign.ElapsedDays);
+            if (hidden && alert.Route != CampaignAlertRoute.War) continue;
 
             // Rule 2: no duplicate DEFCON/World overview bar (lives on DatePlate World strip)
             var topic = TopicOfAlert(alert);
@@ -110,8 +123,26 @@ public static class ShellAlerts
             var daysLeft = EstimateDaysRemaining(campaign, nation, alert);
             var sev = MapSeverity(alert.Group);
             var deadline = FormatDeadline(daysLeft);
-            var viewed = viewedIds is not null && (viewedIds.Contains(alert.Id) || viewedIds.Contains(topic));
-            var matter = PlayerMatters.Of(campaign, nation, alert, daysLeft);
+            var matter = alert.Route == CampaignAlertRoute.War
+                ? PlayerMatters.War(campaign, nation, alert, daysLeft, peril ??= CapitalPeril.Of(campaign, nation))
+                : PlayerMatters.Of(campaign, nation, alert, daysLeft);
+            CapitalPeril.Notice capital = default;
+            if (matter.Matter.Key is "war.capital_danger" or "war.capital_lost")
+            {
+                var risk = peril.GetValueOrDefault();
+                var review = alert.GovernmentReviewDays > 0 ? campaign.ElapsedDays + alert.GovernmentReviewDays : -1;
+                capital = new(nation.Id, nation.CapitalProvinceId, risk.EnemyId, risk.Provinces, review);
+                sev = ShellAlertSeverity.Critical;
+                peril = default(CapitalPeril.Reading);
+            }
+            var readDay = confirmations?.ViewedOn(capital) ?? -1;
+            if (hidden && snoozes.StillHidden(alert.Id, capital))
+            {
+                alertTopics.Add(topic);
+                continue;
+            }
+            var viewed = capital.Active ? readDay >= 0 :
+                viewedIds is not null && (viewedIds.Contains(alert.Id) || viewedIds.Contains(topic));
             candidates.Add((new ShellAlertEntry(
                 alert.Id,
                 topic,
@@ -125,8 +156,9 @@ public static class ShellAlerts
                 viewed,
                 Snoozable: alert.Group != CampaignAlertGroup.Must,
                 IsNextHint: false,
-                Why: matter.Why), matter.Matter));
+                Why: matter.Why) { Capital = capital, ConfirmedDay = readDay }, matter.Matter));
         }
+        confirmations?.Finish();
 
         // Rule 3: what costs most if it is left comes first; a deadline presses the more the nearer it is.
         candidates = MatterRanking.Rank(candidates, entry => entry.Matter, MatterWeights.Player);
@@ -151,7 +183,10 @@ public static class ShellAlerts
         }
 
         // Rule 7: Outliner contains ONLY non-empty live groups whose topics don't repeat active alerts above
-        var alertTopics = new HashSet<string>(shown.Select(s => s.TopicKey), StringComparer.Ordinal);
+        foreach (var row in shown) alertTopics.Add(row.TopicKey);
+        if (moreOpen)
+            foreach (var row in rest)
+                if (row.Route == CampaignAlertRoute.War) alertTopics.Add(row.TopicKey);
         var outlinerGroups = BuildOutlinerGroups(campaign, nation, alertTopics, watchedGoods);
 
         return new ShellAlertSnapshot(shown, rest.Count, outlinerGroups, nextAdded, rest);
@@ -161,14 +196,14 @@ public static class ShellAlerts
     public static int TopCount => Math.Clamp((int)InterfaceSkin.Metric("shell.alerts_top", 3f), 1, 6);
 
     /// <summary>A matter of the world as a row of the column: no player, nothing to hide, no deadline.</summary>
-    public static ShellAlertEntry WorldRow(WorldMatters.Entry matter) => new(
+    public static ShellAlertEntry WorldRow(WorldMatters.Entry matter, int readDay = -1) => new(
         matter.Matter.Id,
         matter.Matter.Id,
         matter.Title,
         matter.Why,
         matter.Matter.Key switch
         {
-            "nuclear_strike" or "nuclear_alert" or "war.world" or "capital_danger" => ShellAlertSeverity.Critical,
+            "nuclear_strike" or "nuclear_alert" or "war.world" or "capital_danger" or "capital_lost" => ShellAlertSeverity.Critical,
             "war.new" or "collapse" or "civil_war" or "coup" => ShellAlertSeverity.Warning,
             _ => ShellAlertSeverity.Important
         },
@@ -179,11 +214,11 @@ public static class ShellAlerts
         matter.TargetId,
         -1,
         "",
-        false,
+        readDay >= 0,
         false,
         false,
         matter.Why,
-        matter.Route);
+        matter.Route) { Capital = matter.Capital, ConfirmedDay = readDay };
 
     public static string TopicOfAlert(CampaignAlert alert)
     {

@@ -10,6 +10,7 @@ namespace DealOrForce;
 internal sealed class InboxButtonFace
 {
     private readonly Button _button;
+    private readonly bool _showAction;
     private readonly Control _envelope;
     private readonly Label _title, _deadline;
     private readonly PanelContainer _badge;
@@ -19,8 +20,9 @@ internal sealed class InboxButtonFace
     private string _language = "";
     private Color _stroke;
 
-    internal InboxButtonFace(Button button, bool stacked)
+    internal InboxButtonFace(Button button, bool stacked, bool showAction = false)
     {
+        _showAction = showAction;
         _button = button;
         button.FocusMode = Control.FocusModeEnum.All;
         button.ClipContents = true;
@@ -114,7 +116,8 @@ internal sealed class InboxButtonFace
         bool hasMail = count > 0;
         var ink = mail.Urgent ? "shell.state.negative_text" : "shell.state.warning_text";
         var accent = mail.Urgent ? "shell.state.negative_text" : "shell.state.warning";
-        _title.Text = Loc.Get("dispatch.inbox.mail");
+        var reply = _showAction && hasMail;
+        _title.Text = Loc.Get(reply ? "capital.briefing.reply" : "dispatch.inbox.mail");
         _title.AddThemeColorOverride("font_color", Ui.Colour(hasMail ? ink : "shell.paper"));
         _deadline.Visible = mail.Timed;
         _deadline.Text = mail.Timed ? mail.Days > 99 || count > 99 ? "!" : Loc.Format("mail.badge.days", mail.Days) : "";
@@ -161,7 +164,7 @@ internal sealed class ShellInboxBarView
             _ctx.OpenDealInbox?.Invoke();
         };
         _container.AddChild(_button);
-        _face = new InboxButtonFace(_button, false);
+        _face = new InboxButtonFace(_button, false, showAction: true);
     }
 
     public void SetCompact(bool compact) => _button.CustomMinimumSize = new Vector2(0, compact ? 36 : 40);

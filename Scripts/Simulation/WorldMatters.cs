@@ -49,7 +49,10 @@ public sealed class WorldSizes
 public static class WorldMatters
 {
     /// <param name="Route">Where a press goes: "Wars", "Defcon", "Movements" or "Place" (a country on the map).</param>
-    public sealed record Entry(Matter Matter, string Title, string Why, string Route, int TargetId);
+    public sealed record Entry(Matter Matter, string Title, string Why, string Route, int TargetId)
+    {
+        internal CapitalPeril.Notice Capital { get; init; }
+    }
 
     /// <summary>Every matter of the world today, what counts most first.</summary>
     public static List<Entry> Read(Campaign c)
@@ -128,13 +131,14 @@ public static class WorldMatters
                     var enemy = c.NationById(peril.EnemyId)?.DisplayName ?? "";
                     var size = sizes.Of(n);
                     var capital = CountryNames.Capital(n);
+                    var notice = new CapitalPeril.Notice(id, n.CapitalProvinceId, peril.EnemyId, peril.Provinces);
                     entries.Add(peril.Fallen
                         ? new(new("obs_capital:" + id, "capital_lost", size),
                             Loc.Format("matter.world.capital_lost", capital, n.DisplayName),
-                            Loc.Format("matter.world.why_capital_lost", enemy), "Place", id)
+                            Loc.Format("matter.world.why_capital_lost", enemy), "Place", id) { Capital = notice }
                         : new(new("obs_capital:" + id, "capital_danger", MathF.Min(1f, peril.Danger * 0.5f + size * 0.5f), -1, peril.Danger),
                             Loc.Format("matter.world.capital_danger", capital, n.DisplayName),
-                            Loc.Format("matter.world.why_capital_danger", enemy, peril.Provinces), "Place", id));
+                            Loc.Format("matter.world.why_capital_danger", enemy, peril.Provinces), "Place", id) { Capital = notice });
                 }
         }
     }

@@ -21,7 +21,7 @@ internal sealed partial class ShellAlertColumnView
     private ScrollContainer _priorities;
 
     private bool MattersTouch => _profile?.TouchMode ?? false;
-    private float MatterRowHeight => MattersTouch ? (_outlinerOpen ? 48f : 54f) : _profile?.Compact == true ? 44f : 50f;
+    private float MatterRowHeight => MattersTouch ? (_outlinerOpen || _moreOpen ? 48f : 54f) : _profile?.Compact == true ? 44f : 50f;
     private float RestRowHeight => MattersTouch ? 44f : _profile?.Compact == true ? 28f : 32f;
 
     private void HashMatters(ShellAlertSnapshot snap, ref HashCode hc)
@@ -37,6 +37,7 @@ internal sealed partial class ShellAlertColumnView
     {
         hc.Add(row.Id); hc.Add(row.TargetId); hc.Add(row.Route); hc.Add(row.RouteKind);
         hc.Add(row.IsNextHint); hc.Add(row.Snoozable); hc.Add(row.Summary);
+        hc.Add(row.Capital); hc.Add(row.ConfirmedDay);
         hc.Add(row.TopicKey); hc.Add(row.Title); hc.Add(row.Why); hc.Add(row.IsViewed); hc.Add(row.DeadlineLabel); hc.Add(row.Severity);
     }
 
@@ -50,6 +51,7 @@ internal sealed partial class ShellAlertColumnView
         _mattersObserving = observing;
         if (changedMode)
         {
+            _capitalReads.Clear();
             _briefingOpen = _outlinerOpen = _moreOpen = false;
             _hasPreSnapHash = _hasSnapHash = false;
             ApplyBriefingLayout();
@@ -64,6 +66,7 @@ internal sealed partial class ShellAlertColumnView
         _mattersSeat = observing || player is null ? int.MinValue : player.Id;
         _snoozes.Clear();
         _viewedAlerts.Clear();
+        _capitalReads.Clear();
         _moreOpen = false;
         _briefingOpen = false;
         _outlinerOpen = false;
@@ -187,7 +190,8 @@ internal sealed partial class ShellAlertColumnView
         var deadlineSize = compact ? 11 : 13;
         var title = MakeLabel(item.Title, face, titleSize,
             item.IsViewed ? "shell.paper_muted" : "shell.paper", clip: true, expand: true);
-        var reason = withWhy && !string.IsNullOrEmpty(why)
+        // The 44px touch overflow can show the danger or holder without a hover.
+        var reason = (withWhy || item.Capital.Active && MattersTouch) && !string.IsNullOrEmpty(why)
             ? MakeLabel(why, "shell.sans", whySize, "shell.paper_muted", clip: true, expand: true)
             : null;
         if (withWhy && _profile is not null)
@@ -214,13 +218,22 @@ internal sealed partial class ShellAlertColumnView
             if (ev is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } || !item.Snoozable) return;
             var world = _ctx.World;
             if (world is null || !btn.IsInsideTree() || !ReferenceEquals(world, _mattersWorld)) return;
-            _snoozes.Hide(new CampaignAlert(item.Id, CampaignAlertGroup.Should, item.Title, item.Summary, item.Route, item.TargetId), world.ElapsedDays, 7);
+            _snoozes.Hide(new CampaignAlert(item.Id, CampaignAlertGroup.Should, item.Title, item.Summary, item.Route, item.TargetId),
+                world.ElapsedDays, 7, item.Capital);
             _localMutationRev++;
             Refresh();
             btn.AcceptEvent();
         };
         var tip = string.Equals(why, item.Summary, StringComparison.Ordinal) || string.IsNullOrEmpty(item.Summary)
             ? $"{item.Title}\n{why}" : $"{item.Title}\n{why}\n{item.Summary}";
+        if (item.Capital.Active)
+        {
+            var action = Loc.Get(item.RouteKind == "Place" ? "capital.briefing.place" : "capital.briefing.war");
+            if (item.ConfirmedDay >= 0)
+                action += " · " + Loc.Format("capital.briefing.read", ShellMessageModalView.DispatchDate(_ctx.World, item.ConfirmedDay));
+            btn.AccessibilityDescription = action;
+            tip += "\n" + action;
+        }
         btn.TooltipText = Ui.Tip(item.Snoozable ? $"{tip}\n{Loc.Get("Right-click: hide temporarily.")}" : tip);
         btn.AccessibilityName = item.Title + ". " + why;
 
@@ -308,7 +321,7 @@ internal sealed partial class ShellAlertColumnView
     {
         return new TextureRect
         {
-            Texture = _ctx.Icon("icon_shell_tick"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            Name = "ShellMatterViewed", Texture = _ctx.Icon("icon_shell_tick"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             CustomMinimumSize = new Vector2(12, compact ? 10 : 12),
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, Modulate = Ui.Colour("shell.tick_ink"), MouseFilter = Control.MouseFilterEnum.Ignore
         };
@@ -344,10 +357,17 @@ internal sealed partial class ShellAlertColumnView
     /// <summary>Where a matter is dealt with: the world's where its row says, a country's where the alert itself leads.</summary>
     private void FollowMatter(ShellAlertEntry item)
     {
-        _viewedAlerts.Add(item.TopicKey);
+        if (item.Capital.Active) _capitalReads.Confirm(item, _ctx.World.ElapsedDays);
+        else if (!_mattersObserving) _viewedAlerts.Add(item.TopicKey);
         _localMutationRev++;
         _ctx.PlayCue?.Invoke("ui_select");
         if (item.Id == "obs_movements") RouteTopic("Movements", -1);
+        else if (item.RouteKind == "Place" && item.Capital.Active && _ctx.FocusLatLon is { } focus &&
+            _ctx.World.NationById(item.TargetId) is { } capital && capital.CapitalProvinceId == item.Capital.Province &&
+            float.IsFinite(capital.CapitalLatitude) && float.IsFinite(capital.CapitalLongitude) &&
+            (capital.CapitalLatitude != 0f || capital.CapitalLongitude != 0f))
+            // The city in the report is the legal capital. The government may have evacuated elsewhere.
+            focus(capital.CapitalLatitude, capital.CapitalLongitude, 5.5f);
         else if (item.RouteKind.Length > 0) RouteTopic(item.RouteKind, item.TargetId);
         else if (item.IsNextHint)
             RouteTopic(item.Id switch { "next:time" => "Space", "next:build" => "Economy", _ => RouteOfEntry(item.Route) }, item.TargetId);

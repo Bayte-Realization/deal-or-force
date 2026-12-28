@@ -155,11 +155,23 @@ public static class CampaignAlerts
 /// Escalation or disappearance cancels a snooze; translation and changing totals do not.</summary>
 public sealed class CampaignAlertSnoozes
 {
-    private readonly Dictionary<string, (CampaignAlertGroup Group, int Until)> _hidden = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (CampaignAlertGroup Group, int Until, CapitalPeril.Notice? Capital)> _hidden = new(StringComparer.Ordinal);
     public int Count => _hidden.Count;
     public void Clear() => _hidden.Clear();
-    public void Hide(CampaignAlert alert, int day, int days) => _hidden[alert.Id] =
-        (alert.Group, (int)Math.Min(int.MaxValue, (long)day + Math.Clamp(days, 1, alert.Group == CampaignAlertGroup.Must ? 1 : 30)));
+    public void Hide(CampaignAlert alert, int day, int days) => Hide(alert, day, days, null);
+
+    internal void Hide(CampaignAlert alert, int day, int days, CapitalPeril.Notice? capital) => _hidden[alert.Id] =
+        (alert.Group, (int)Math.Min(int.MaxValue, (long)day + Math.Clamp(days, 1, alert.Group == CampaignAlertGroup.Must ? 1 : 30)), capital);
+
+    // The war can outlive an emergency in its capital. A plain war report,
+    // a city in danger and a fallen city each have their own snooze.
+    internal bool StillHidden(string id, CapitalPeril.Notice current)
+    {
+        if (!_hidden.TryGetValue(id, out var saved)) return false;
+        if (saved.Capital is null || saved.Capital == current) return true;
+        _hidden.Remove(id);
+        return false;
+    }
     public bool Hidden(CampaignAlert alert, int day) => _hidden.TryGetValue(alert.Id, out var h) &&
         h.Until > day && h.Group <= alert.Group;
     public void Reconcile(IReadOnlyList<CampaignAlert> current, int day)
