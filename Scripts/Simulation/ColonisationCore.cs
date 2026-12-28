@@ -249,8 +249,13 @@ public static class ColonisationCore
                 Colonist(campaign, state)?.DisplayName ?? Loc.Get("Somebody"));
         if (Settling(campaign, nation) >= campaign.Defines.MaxColoniesAtOnce)
             return Loc.Get("Our settlers are already busy founding another colony.");
-        if (!Reaches(campaign, nation, state))
-            return Loc.Get("We cannot reach it: it borders none of our land, and we have no coast to sail from.");
+        // On a failed sea route the origin is checked only after the destination
+        // qualified. Reuse that result without walking the nation's regions again.
+        bool? coast = null;
+        if (!Reaches(campaign, nation, state, ref coast, out _))
+            return Loc.Get(coast is false ? "colony.route.origin" : campaign.ProvinceMap is not null
+                ? "colony.route.destination"
+                : "We cannot reach it: it borders none of our land, and we have no coast to sail from.");
         var cost = CostFor(campaign, nation, state);
         if (nation.Treasury < cost)
         {

@@ -202,9 +202,10 @@ public partial class DealOrForceGame
                       ConstructionRoiHelper.LocalWorks(quote) +
                       "\n" + Simulation.Loc.Format("In this region: {0} built, {1} under way.", built, underway);
             var effects = BuildingEffects(state, kind, outputFactor);
+            if (effects.Yard.Length > 0) name.Text += " · " + effects.Yard;
             if (effects.Jobs.Length > 0) name.Text += "\n" + effects.Jobs;
             if (effects.Text.Length > 0) tip += "\n\n" + effects.Text;
-            if (Waterfront.NeedsWater(kind))
+            if (kind != BuildingKind.Shipyard && Waterfront.NeedsWater(kind))
                 tip += "\n" + Tr("Needs a coast, a lake or a navigable river. On inland water it is worth less.");
             if (refusal.Length > 0) tip += "\n\n" + refusal;
 
@@ -242,7 +243,7 @@ public partial class DealOrForceGame
     private readonly List<Commodity> _buildingNeeds = new();
 
     /// <summary>What one more of a building does: the tooltip's lines, and a one-line summary for a card.</summary>
-    private readonly record struct BuildingOutlookText(string Text, string Summary, string Jobs = "");
+    private readonly record struct BuildingOutlookText(string Text, string Summary, string Jobs = "", string Yard = "");
 
     /// <summary>
     /// What one more of this building does in this region, in short lines a player can act on.
@@ -264,7 +265,7 @@ public partial class DealOrForceGame
     ///     works at (ConstructionCost.Pace), with diminishing returns. Gross sales are
     ///     distinct from the net contribution estimated by ConstructionRoiEstimate.
     /// </summary>
-    private BuildingOutlookText BuildingEffects(ScenarioState state, BuildingKind kind, float? outputFactor = null)
+    private BuildingOutlookText BuildingEffects(ScenarioState state, BuildingKind kind, float? outputFactor = null, bool yardInTitle = false)
     {
         var player = state is not null && _campaign is not null && ObserverUiRules.IsObserving(_campaign, _observerMode)
             ? _campaign.NationByMapIndex(state.NationMapIndex) : _campaign?.Player;
@@ -298,6 +299,7 @@ public partial class DealOrForceGame
         var worth = BuildingEraPresentation.Marginal(_campaign, player, state, kind, factor,
             _buildingMakes, _buildingUses, _buildingNeeds, out var cost);
         var jobs = ConstructionRoiHelper.Jobs(_campaign, player, state, kind);
+        var yard = BuildingEraPresentation.ShipyardPreview(_campaign, state, kind);
         if (jobs.Brief.Length > 0) summary.Add(jobs.Brief);
         if (_buildingMakes.Count > 0)
         {
@@ -378,8 +380,9 @@ public partial class DealOrForceGame
                 summary.Add(Simulation.Loc.Get("research"));
                 break;
             case BuildingKind.Shipyard:
-                Add("Slipways", (defines.SlipwaysPerShipyard * yield).ToString("+0.#;-0.#", culture));
-                summary.Add(Simulation.Loc.Get("slipways"));
+                lines.Add("  " + yard.Detail);
+                if (yardInTitle) summary.Add(Simulation.Loc.Get("slipways"));
+                else summary.Insert(transition.Length > 0 ? 1 : 0, yard.Brief);
                 break;
             case BuildingKind.Port:
                 AddReach(TradeNetwork.ReachPerPort * yield);
@@ -405,7 +408,7 @@ public partial class DealOrForceGame
 
         var text = lines.Count > 0 ? Simulation.Loc.Get("Each one, once built:") + "\n" + string.Join("\n", lines) : "";
         if (jobs.Detail.Length > 0) text = jobs.Detail + (text.Length > 0 ? "\n" + text : "");
-        return new BuildingOutlookText(text, string.Join(" · ", summary), jobs.Added);
+        return new BuildingOutlookText(text, string.Join(" · ", summary), jobs.Added, yard.Brief);
 
         void AddReach(float step)
         {

@@ -145,6 +145,8 @@ internal static class ShellRegionBuildTabView
         var tipText = $"{Loc.Get(def.Name)} ({Fmt.Money(cost)} · {days} {Loc.Get("days")})\n{Loc.Get(def.Description)}";
         tipText += ConstructionRoiHelper.LocalWorks(quote);
         var jobs = ConstructionRoiHelper.Jobs(world, owner, state, kind);
+        var yard = BuildingEraPresentation.ShipyardPreview(world, state, kind);
+        if (yard.Detail.Length > 0) tipText += "\n" + yard.Detail;
         if (jobs.Detail.Length > 0) tipText += "\n" + jobs.Detail;
         if (!string.IsNullOrEmpty(blockedReason)) tipText += "\n" + Loc.Format("shell.ws.reg.build_blocked_fmt", blockedReason);
 
@@ -228,6 +230,39 @@ internal static class ShellRegionBuildTabView
             controls = new HBoxContainer { Name = "RegionBuildControls", SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
             controls.AddThemeConstantOverride("separation", builtLv > 0 ? 2 : 4);
             row.AddChild(controls);
+        }
+
+        if (yard.Amount.Length > 0)
+        {
+            // Use existing space only. Long translated names and regional staffing
+            // may already wrap on a phone. Preserve the number of lines for both.
+            string title = nm.Text, price = meta.Text;
+            var options = new[] { yard.Brief, yard.Output, yard.Amount };
+            string WithRoom(Label label, string original)
+            {
+                float width = label.Size.X;
+                if (width < 4) return original;
+                var font = label.GetThemeFont("font");
+                int size = label.GetThemeFontSize("font_size");
+                float height = touch ? font.GetMultilineStringSize(original, HorizontalAlignment.Left, width, size).Y : 0;
+                foreach (var suffix in options)
+                {
+                    var text = original + " · " + suffix;
+                    if (touch ? font.GetMultilineStringSize(text, HorizontalAlignment.Left, width - 2, size).Y <= height
+                        : font.GetStringSize(text, fontSize: size).X + 2 <= width) return text;
+                }
+                return original;
+            }
+            void FitYard()
+            {
+                var heading = WithRoom(nm, title);
+                var terms = heading == title ? WithRoom(meta, price) : price;
+                if (nm.Text != heading) nm.Text = heading;
+                if (meta.Text != terms) meta.Text = terms;
+            }
+            nm.Resized += FitYard;
+            meta.Resized += FitYard;
+            FitYard();
         }
 
         var chipNormal = ctx.NineSlice("button_umber_9s", 8, 5, 2, 5, 2, "shell.plate_top", "shell.engrave", 2);

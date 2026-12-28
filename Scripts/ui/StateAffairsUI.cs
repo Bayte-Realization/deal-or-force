@@ -286,6 +286,13 @@ public partial class DealOrForceGame
         {
             var kind = (BuildingKind)(int)_stateBuildingPicker.GetItemMetadata(index);
             var wanted = BuildingPickerItem(kind, nation, state);
+            if (kind == BuildingKind.Shipyard)
+            {
+                var yard = BuildingEraPresentation.ShipyardPreview(_campaign, state, kind);
+                if (yard.Output.Length > 0) wanted += " · " + yard.Output;
+                var text = Simulation.Loc.Get(BuildingCatalog.Get(kind).Description);
+                _stateBuildingPicker.SetItemTooltip(index, yard.Detail.Length > 0 ? text + "\n" + yard.Detail : text);
+            }
             if (_stateBuildingPicker.GetItemText(index) != wanted)
                 _stateBuildingPicker.SetItemText(index, wanted);
         }

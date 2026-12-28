@@ -41,6 +41,32 @@ public static class BuildingEraPresentation
             Loc.Format("works.transition", Loc.Get(target.Name), Fmt.Percent(era.Transition));
     }
 
+    // The effect of one installed yard in this region. A mod may change the
+    // number of slipways, the inland share or the requirement for water itself.
+    internal static (string Amount, string Output, string Brief, string Detail) ShipyardPreview(
+        Campaign c, ScenarioState state, BuildingKind kind)
+    {
+        if (kind != BuildingKind.Shipyard || c is null || state is null) return ("", "", "", "");
+        static string Signed(float number) => Fmt.Number(number, "+0.####;-0.####;0");
+        var full = c.Defines.SlipwaysPerShipyard;
+        var needsWater = Waterfront.NeedsWater(kind);
+        var access = needsWater ? Waterfront.OfRegion(c, state) : WaterAccess.Sea;
+        if (access == WaterAccess.None)
+        {
+            var dry = Loc.Get("works.yard.dry");
+            return ("", "", dry, dry);
+        }
+        var share = Waterfront.Yield(c, access);
+        var amount = Signed(full * share);
+        var output = Loc.Format("works.yard.slips", amount);
+        if (!needsWater) return (amount, output, output, output);
+        return access == WaterAccess.Inland
+            ? (amount, output, Loc.Format("works.yard.inland", output, Signed(full)),
+                Loc.Format("works.yard.inland_note", output, Fmt.Percent(share), Signed(full)))
+            : (amount, output, Loc.Format("works.yard.ocean", output),
+                Loc.Format("works.yard.ocean_note", output, Signed(full * Waterfront.Yield(c, WaterAccess.Inland))));
+    }
+
     public static string GoodName(Campaign c, Commodity good)
     {
         var raw = CommodityCatalog.Get(good).Name;

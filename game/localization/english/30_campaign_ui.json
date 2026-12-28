@@ -51,7 +51,7 @@
 
   // Water, and what a wharf away from it is worth.
   "{0}: this region has no coast, no lake and no navigable river.": "{0}: this region has no coast, no lake and no navigable river.",
-  "Needs a coast, a lake or a navigable river. On inland water it is worth less.": "Needs a coast, a lake or a navigable river. On inland water it is worth less.",
+  "Needs a coast, a lake or a navigable river. On inland water it is worth less.": "Requires a coast, lake or navigable river. Ocean access affects output.",
   "{0} begun in {1} · {2} over {3} days. Inland water: it will be worth {4} of a coastal one.": "{0} begun in {1} · {2} over {3} days. Inland water: it will be worth {4} of a coastal one.",
 
   // The way out, and the way back in.

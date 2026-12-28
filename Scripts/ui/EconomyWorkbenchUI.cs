@@ -261,7 +261,9 @@ public partial class DealOrForceGame
 
             // What it is for, in one line under the price, and in full under the cursor: the
             // goods it makes and the jobs it asks for, or its special effect when it makes none.
-            var outlook = where is null ? default : BuildingEffects(where, kind, outputFactor);
+            var outlook = where is null ? default : BuildingEffects(where, kind, outputFactor, yardInTitle: true);
+            // The title already clips to one line. Keep the wrapping jobs and return lines intact.
+            if (!string.IsNullOrEmpty(outlook.Yard)) name.Text += " · " + outlook.Yard;
             var outlookTip = Tr(definition.Description) + ConstructionRoiHelper.LocalWorks(quote) +
                              (string.IsNullOrEmpty(outlook.Text) ? "" : "\n\n" +
                               (hasRegion ? "" : Simulation.Loc.Format("In {0}, the capital:", where.DisplayName) + "\n") + outlook.Text);

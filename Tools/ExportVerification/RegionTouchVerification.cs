@@ -31,14 +31,16 @@ public partial class ExportVerification
             }), "province count uses the right noun, including 11 to 14");
         }
         var world = game.VerificationWorld;
-        var state = world.States.FirstOrDefault(s => s.Id == "hr_13");
+        bool caspian = HasIsolatedDocuments && System.Environment.GetEnvironmentVariable("DOF_REGION_CASPIAN") == "1";
+        string site = caspian ? "kz_man" : "hr_13";
+        var state = world.States.FirstOrDefault(s => s.Id == site);
         var owner = world.Nations.FirstOrDefault(n => n.MapIndex == state?.NationMapIndex);
         var map = world.ProvinceMap;
-        Check(state is not null && owner is not null && map is not null, "Zadar is present in the campaign");
+        Check(state is not null && owner is not null && map is not null, site + " is present in the campaign");
         if (state is null || owner is null || map is null) return;
         var province = Enumerable.Range(1, map.ProvinceCount).FirstOrDefault(p =>
             map.ProvinceToState[p] == state.MapIndex && map.ProvinceToNation[p] == owner.MapIndex && !map.IsWater(p));
-        Check(province > 0, "Zadar has a selectable land province");
+        Check(province > 0, site + " has a selectable land province");
         if (province == 0) return;
 
         CloseTourScreens(game);
@@ -65,6 +67,14 @@ public partial class ExportVerification
         Check(panel?.IsVisibleInTree() == true && scroll is not null && tabs?.GetChildCount() == 4 &&
             footer is not null && figures is not null, "province opens the four-tab region dossier");
         if (panel is null || scroll is null || tabs?.GetChildCount() != 4 || footer is null || figures is null) return;
+        if (caspian)
+        {
+            if (!await ClickCampaignIdentity(tabs.GetChild<Button>(2), "inspect the Caspian yard")) return;
+            if (touch) CheckRegionalBuildRows(scroll, 5, "Caspian");
+            await CheckRegionalShipyard(scroll, world, state, WaterAccess.Inland, touch);
+            Check(CampaignFingerprint.Of(world) == before, "previewing an inland shipyard did not place orders");
+            return;
+        }
         var bar = scroll.GetVScrollBar();
         var viewport = game.GetViewport();
         Button Find(string name) => panel.FindChild(name, true, false) as Button;
@@ -191,8 +201,13 @@ public partial class ExportVerification
                 categories.All(b => !touch || (b.IsVisibleInTree() && b.Size.Y >= 44 && !b.ClipText &&
                     scroll.GetGlobalRect().Grow(1).Encloses(b.GetGlobalRect()))), "all building categories fit");
             await Capture(touch ? "region-zadar-filter" : "region-zadar-build");
-            if (!touch) continue;
+            if (!touch)
+            {
+                await CheckRegionalShipyard(scroll, world, state, WaterAccess.Sea, touch);
+                continue;
+            }
             if (!await PressRegionFilter(Find("RegionBuildFilter"), "fold building categories")) return;
+            await CheckRegionalShipyard(scroll, world, state, WaterAccess.Sea, touch);
             var controls = scroll.FindChildren("RegionBuildControls", "HBoxContainer", true, false).OfType<Control>().ToArray();
             Check(controls.Length > 0 && controls.All(c => c.GetChildren().OfType<Button>().All(b =>
                 b.Size.X >= 44 && b.Size.Y >= 44 && c.GetGlobalRect().Grow(1).Encloses(b.GetGlobalRect()))),
@@ -220,6 +235,27 @@ public partial class ExportVerification
         if (touch) await VerifyRegionNavigation(game, pick, panel, scroll, tabs);
         if (HasIsolatedDocuments) await VerifyLiveRegion(game, pick, panel, scroll, tabs, footer);
         Check(CampaignFingerprint.Of(world) == before, "scrolling, paging and filtering did not issue orders");
+    }
+
+    private async Task CheckRegionalShipyard(ScrollContainer scroll, Campaign world, ScenarioState state,
+        WaterAccess access, bool touch)
+    {
+        var card = scroll.FindChild("RegionBuilding_Shipyard", true, false) as PanelContainer;
+        Check(card != null && Waterfront.OfRegion(world, state) == access, state.Id + " shipyard access");
+        if (card is null) return;
+        var start = scroll.ScrollVertical;
+        scroll.EnsureControlVisible(card);
+        await Wait(.25);
+        var preview = BuildingEraPresentation.ShipyardPreview(world, state, BuildingKind.Shipyard);
+        var labels = card.FindChildren("*", "Label", true, false).OfType<Label>().ToArray();
+        bool inline = labels.Any(l => l.Text.Contains(preview.Amount) && CourtVisible(l));
+        GD.Print($"YARD {state.Id} {access} inline={inline} amount={preview.Amount} text=" +
+            string.Join(" / ", labels.Select(l => l.Text.Replace('\n', ' '))));
+        Check(preview.Amount.Length > 0 && CourtVisible(card) && card.TooltipText.Contains(preview.Detail) &&
+            (!touch || inline), state.Id + " slipway yield can be read before ordering");
+        await Capture("region-shipyard-" + access);
+        scroll.ScrollVertical = start;
+        await Wait(.15);
     }
 
     private async Task<bool> PressRegionFilter(Button button, string name)
