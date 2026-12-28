@@ -44,18 +44,38 @@ public sealed partial class ScenarioHistoryDraft
         if (!ValidRow(key, row) || !Matches(kind, row, a, b))
             throw new InvalidDataException(Loc.Format("scenario.tie.pair", a, b));
         CheckTerms(kind, row);
+        if (kind == LinkKind.Alliance) CheckAllianceOpponents(row["members"].AsArray(), original);
+        if (kind == LinkKind.Subject) CheckOverlord(Value(row["overlord"]), Value(row["subject"]), original);
+        var archived = TruceDaysAtStart(kind, row) == 0;
         foreach (var other in Links(a, b))
         {
-            if (other == original || !Conflicts(kind, row, other)) continue;
+            if (other == original || !Conflicts(kind, row, other, archived)) continue;
             throw new InvalidDataException(Loc.Format("scenario.sheet.conflict_fmt", other.Path));
         }
-        var path = original?.Path ?? LinkTarget(kind);
+        var path = original?.Path ?? LinkTarget(kind, row);
         var next = original is null
             ? ScenarioJsonFields.Append(_documents.GetValueOrDefault(path, "{\n}\n"), key, [row])
             : ScenarioJsonFields.ReplaceItem(CheckSource(original), key, original.Index, text);
         ValidateText(path, next);
         _documents[path] = next;
         return path;
+    }
+
+    // The selected pair may exclude both sides of another war. Check all opening wars in one pass.
+    private void CheckAllianceOpponents(JsonArray roster, Link original)
+    {
+        if (roster.Count <= 2) return;
+        var members = roster.Select(Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        void Check(string attacker, string defender)
+        {
+            if (!members.Contains(attacker) || !members.Contains(defender) || original?.Covers(attacker, defender) == true) return;
+            throw new InvalidDataException($"{attacker} ↔ {defender}. " + Loc.Get("scenario.tie.enemies"));
+        }
+        foreach (var link in LinkRows())
+            if (link.Kind == LinkKind.War && link.Row is JsonObject war)
+                Check(Value(war["attacker"]), Value(war["defender"]));
+        foreach (var (_, actor) in OpeningFactions())
+            if (actor.Stance == "war") Check(actor.Tag, actor.Parent);
     }
 
     private static bool PeaceOnly(LinkKind kind) =>
@@ -65,8 +85,9 @@ public sealed partial class ScenarioHistoryDraft
         first == LinkKind.War && PeaceOnly(second) || second == LinkKind.War && PeaceOnly(first) ||
         first == LinkKind.Trade && second == LinkKind.Embargo || second == LinkKind.Trade && first == LinkKind.Embargo;
 
-    private static bool Conflicts(LinkKind kind, JsonNode row, Link other)
+    private static bool Conflicts(LinkKind kind, JsonNode row, Link other, bool archived)
     {
+        if (archived || other.TruceDays == 0) return kind == other.Kind && JsonNode.DeepEquals(row, other.Row);
         if (other.Kind != kind) return Incompatible(kind, other.Kind);
         return kind switch
         {

@@ -1,0 +1,20 @@
+{
+  "scenario.pair.missions": "Missions",
+  "scenario.pair.mission_help": "Snapshot day {0}. Each sender pays every 7 days. Insufficient funds end the mission. Tension and political differences affect the opinion gain.",
+  "scenario.pair.mission_history": "Started on day {0}. Paid weeks — {1}. Last settlement on day {2}.",
+  "scenario.pair.mission_absent": "Enable this direction to send a mission.",
+  "scenario.pair.mission_new": "New mission. Blank fields use the campaign rules. The starting budget stays unchanged.",
+  "scenario.pair.mission_recall": "Applying will recall the mission. Earned goodwill will fade gradually.",
+  "scenario.pair.mission_next": "Next payment on day {0}.",
+  "scenario.pair.mission_no_payment": "No payments remain before expiry.",
+  "scenario.pair.mission_days": "Days remaining",
+  "scenario.pair.mission_political": "Weekly political credit",
+  "scenario.pair.mission_cash": "Weekly cost in billions of dollars",
+  "scenario.pair.mission_goodwill": "Base weekly gain",
+  "scenario.pair.mission_cap": "Opinion gain limit",
+  "scenario.pair.mission_default": "Default",
+  "scenario.pair.mission_off": "This campaign has ongoing diplomatic missions disabled.",
+  "scenario.pair.mission_period": "Check the dates and paid weeks. Total duration must be 14 to 730 days from dispatch and include the snapshot day.",
+  "scenario.pair.mission_prices": "Weekly costs and gains must be nonnegative. The opinion gain limit must be between 0 and 50.",
+  "scenario.pair.mission_embargo": "{0} cannot send a mission while imposing an embargo. Recall the mission or lift the sender’s embargo."
+}

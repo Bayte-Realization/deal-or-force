@@ -94,6 +94,10 @@ public partial class ScenarioMapEditor
         var form = new PairSheet(pair.Terms);
         form.Build(tabs, pair.First, pair.Second, window.Size.X);
         var raw = BuildPairSource(tabs, pair.Json);
+        var trade = new SnapshotTradeSheet(Draft.ReadSnapshotTrade(pair));
+        trade.Build(tabs, form.Trade, pair.First, pair.Second, window.Size.X);
+        var missions = new SnapshotMissionSheet(Draft.ReadSnapshotMissions(pair));
+        missions.Build(tabs, pair.First, pair.Second, window.Size.X);
         // CodeEdit normalizes Windows newlines. Compare against what the widget
         // actually loaded so the untouched JSON tab never shadows the form.
         var initialText = raw.Text;
@@ -127,13 +131,15 @@ public partial class ScenarioMapEditor
             {
                 var draft = Draft;
                 var terms = form.Read();
+                var offer = terms.Trade ? trade.Changes() : null;
+                var assignments = missions.Changes();
                 var json = raw.Text;
-                if (json != initialText && terms != pair.Terms)
+                if (json != initialText && (terms != pair.Terms || offer is not null || assignments is not null))
                     throw new InvalidOperationException(PairLabel("mixed"));
                 await Task.Run(() =>
                 {
                     if (json != initialText) draft.EditSnapshotPair(pair, json);
-                    else draft.EditSnapshotPair(pair, terms);
+                    else draft.EditSnapshotPair(pair, terms, offer, assignments);
                 });
                 if (IsInstanceValid(view) && view.IsInsideTree()) Close();
             }
@@ -166,6 +172,7 @@ public partial class ScenarioMapEditor
 
     private sealed class PairSheet(ScenarioSnapshotTerms initial)
     {
+        internal CheckBox Trade => _switches["trade"];
         private readonly Dictionary<string, (LineEdit Field, float Value)> _values = new();
         private readonly Dictionary<string, CheckBox> _switches = new();
         private readonly OptionButton _stance = new()

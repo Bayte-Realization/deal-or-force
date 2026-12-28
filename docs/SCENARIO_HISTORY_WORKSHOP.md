@@ -22,6 +22,18 @@
 4. Для договора о торговле укажите срок и снижение пошлин двух сторон, например `0,25 / 0,75`. Пустой список импорта означает все товары. Срок 0 означает бессрочный договор. В стандартных правилах шаг равен 0,25.
 5. Если нужно изменить поля, которых нет в форме, откройте **К файлу**. В JSON редактор выделит нужную запись целиком. YAML редактируется в исходном виде. Предыдущая версия изменённого файла сохраняется рядом с расширением `.bak`.
 
+### Перемирие до конкретной даты
+
+В сценарии 1854 года выберите `GBR` и `PRU`, затем **Перемирие → Добавить**. Заполните обе даты, оставив срок по умолчанию. При подписании `1854-01-01` и окончании `1854-01-03` перемирие продлится два дня. В файл попадут `parties`, `start_date` и `end_date`. Для обычного срока в днях оставьте даты пустыми. Тогда используются `between` и `days`.
+
+Дата подписания входит в срок, дата окончания исключается. Если на первый день кампании срок уже истёк или ещё не начался, запись останется только в истории. Автоматического вступления в силу позднее нет. В сценарии 1619 года у `ESP` и `NLD` отдельно записан пакт о ненападении. Чтобы начать войну после истечения перемирия, снимите также этот пакт. Прошлые перемирия можно сохранить.
+
+### Как исправить противоречивые связи
+
+В 1854 году выберите `GBR` и `FRA`. В списке одной пары есть дружба, пакт и союз. При добавлении `RUS` в союз редактор укажет на войну `OTT` и `RUS`. Любого участника старой записи можно исключить, открыв союз от его имени.
+
+Чтобы сменить сюзерена `CAN`, откройте **Зависимость** для `GBR` и `CAN` и удалите прежнюю запись. Затем выберите нового сюзерена слева, а `CAN` справа. Если в моде уже записаны обе зависимости, форма покажет обе пары. Уберите только лишнюю запись. У фракции проверьте также поля **Тег сюзерена** и вида зависимости.
+
 ### Как задать отношения с движением или фракцией
 
 В обычном сценарии 2024 года на вкладке **Страна** введите слева `PSE`, справа `GZA`. Нажмите **Изменить** и выберите **Напряжённость**. Игра обновит строку в `history/factions/<id>/00_factions.json`. Для новой связи выберите, например, `HMS` и `QAT` и добавьте пакт. Тег движения можно указывать с любой стороны.
@@ -221,6 +233,18 @@ A file at `history/provinces/harbour/ownership.csv` uses standard IDs and the ga
 3. For **Military access** and **Embargo**, the arrow identifies who grants access or applies a restriction. Use a second entry for the opposite direction.
 4. Enter tariff cuts in country order, for example `0.25 / 0.75`. An empty import basket covers every good. A term of 0 is open-ended. The default tariff step is 0.25.
 5. **Open file** selects the relevant JSON row for edits beyond the form. YAML stays editable in the original document. The previous version of each replaced file is retained as a neighbouring `.bak`.
+
+### Set a truce by date
+
+In 1854 select `GBR` and `PRU`, then choose **Truce → Add**. Enter both dates and leave the duration at its default. Signing on `1854-01-01` and ending on `1854-01-03` gives two days. The file uses `parties`, `start_date` and `end_date`. For a duration in days, leave both dates blank. The file then uses `between` and `days`.
+
+The signing date counts and the end date does not. A truce that expired before the campaign or starts after the opening remains a historical record. It will not start automatically later. In 1619, `ESP` and `NLD` also have a separate non-aggression pact. Remove that pact too before starting a war after the truce expires. The expired truce can stay in history.
+
+### Repair inconsistent relations
+
+In 1854 select `GBR` and `FRA`. The pair has a friendship, a pact and an alliance. Adding `RUS` to the alliance flags the war between `OTT` and `RUS`. To remove one member from an existing group, open the alliance from that member’s side.
+
+To change the overlord of `CAN`, open the **Dependency** between `GBR` and `CAN` and remove the old entry. Put the new overlord on the left and `CAN` on the right. If a mod already contains both dependencies, the form identifies both pairs. Remove only the unwanted entry. For a faction, also check its **Overlord tag** and dependency type.
 
 ### Set a relationship with a movement or faction
 

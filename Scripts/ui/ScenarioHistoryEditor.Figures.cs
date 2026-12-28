@@ -133,7 +133,7 @@ public partial class DealOrForceGame
 
         private void DescribeLink()
         {
-            var list = _draft.Links(_tag, _partner).ToArray();
+            var list = _draft.Links(_tag, _partner).OrderBy(link => link.TruceDays == 0).ToArray();
             var active = list.FirstOrDefault(link => link.Kind == SelectedKind);
             var file = active ?? list.FirstOrDefault();
             _link = file;
@@ -142,9 +142,10 @@ public partial class DealOrForceGame
             if (DescribeFoundingPair(active)) return;
             _editTie.Disabled = file is null || !file.Editable;
             var several = SelectedKind is Kind.Organization or Kind.Sponsor or Kind.Guarantee or Kind.Arrangement or Kind.Access or Kind.Embargo;
-            _add.Disabled = active is not null && !several || list.Any(link => ScenarioHistoryDraft.Incompatible(link.Kind, SelectedKind));
+            _add.Disabled = SelectedKind != Kind.Truce && (active is not null && !several ||
+                list.Any(link => link.TruceDays != 0 && ScenarioHistoryDraft.Incompatible(link.Kind, SelectedKind)));
             _remove.Disabled = active is null || active.Group || !active.Editable || list.Count(l => l.Kind == SelectedKind) > 1;
-            var kinds = string.Join(", ", list.Select(item => Caption(item.Kind)).Distinct());
+            var kinds = string.Join(", ", list.Select(LinkCaption).Distinct());
             _relation.Text = file is null ? Sheet("no_link") :
                 Loc.Format("scenario.sheet.link_fmt", kinds, Path.GetFileName(file.Path));
             if (active?.Group == true) _relation.Text += " " + Sheet("group");

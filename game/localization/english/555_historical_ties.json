@@ -1,0 +1,14 @@
+{
+  "scenario.tie.history_only": "Truce · history only",
+  "scenario.tie.check_period": "Truce · check duration",
+  "scenario.tie.enemies": "These countries start at war. Change the alliance membership or remove their opening war.",
+  "scenario.tie.overlord_conflict": "A subject can have one overlord. The first link is in {0}. Remove the extra entry.",
+  "scenario.tie.days_left": "Truce · {0} day left",
+  "scenario.tie.days_left|few": "Truce · {0} days left",
+  "scenario.tie.days_left|many": "Truce · {0} days left",
+  "scenario.tie.period": "The campaign begins on {0}. The end date is exclusive. A truce outside the opening date stays in history only.",
+  "scenario.tie.archive_period": "These parties already have a war or a truce on {0}. You can add a historical record. Enter both dates and keep the opening date outside the interval.",
+  "scenario.tie.create_period": "The campaign begins on {0}. Enter a duration or leave it at the default and fill in both dates. The end date is exclusive. A truce outside this period stays in history only.",
+  "scenario.tie.choose_duration": "Enter a duration alone or clear it and fill in both dates.",
+  "scenario.tie.invalid_period": "Check both dates. The truce must end after it was signed."
+}

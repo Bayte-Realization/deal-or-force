@@ -21,14 +21,17 @@ public sealed partial class ScenarioHistoryDraft
         internal JsonNode Row { get; }
         public string Name => Row is JsonObject entry ? Value(entry["name"]) : "";
         public bool Editable => !StructuredData.IsYaml(Path);
+        // A dated row outside the opening is still editable history.
+        internal int? TruceDays { get; }
         private readonly string[] _members;
 
-        internal Link(LinkKind kind, string path, int index, JsonNode row)
+        internal Link(LinkKind kind, string path, int index, JsonNode row, int? truceDays)
         {
             Kind = kind;
             Path = path;
             Index = index;
             Row = row;
+            TruceDays = truceDays;
             _members = Participants(kind, row);
         }
 
@@ -73,6 +76,9 @@ public sealed partial class ScenarioHistoryDraft
 
     public IEnumerable<Link> LinksFor(string tag) => LinkRows().Where(link => link.Partner(tag).Length > 0);
 
+    internal bool HistoryOnlyTruce(string left, string right) => Links(left, right)
+        .Any(link => link.Kind == LinkKind.War || link.Kind == LinkKind.Truce && link.TruceDays != 0);
+
     private IEnumerable<Link> LinkRows()
     {
         foreach (var category in new[] { "diplomacy", "conflicts", "factions" })
@@ -85,6 +91,18 @@ public sealed partial class ScenarioHistoryDraft
         }
     }
 
+    internal HistoricalDate OpeningDate => _source.TryResolveStartDate(out var day, out _) ? day : new(2024, 1, 1);
+
+    private int? TruceDaysAtStart(LinkKind kind, JsonNode row)
+    {
+        if (kind != LinkKind.Truce || row is not JsonObject treaty) return null;
+        var start = OpeningDate;
+        // A bad imported period must still be selectable for repair. WriteLink
+        // validates any proposed replacement strictly before it reaches this step.
+        try { return OpeningTreaties.Days(treaty, new GameDate(start.Year, start.Month, start.Day)); }
+        catch (InvalidDataException) { return null; }
+    }
+
     private IEnumerable<Link> ParseRows(string category, string path)
     {
         var document = ReadDocument(path);
@@ -94,7 +112,7 @@ public sealed partial class ScenarioHistoryDraft
             if (!Supports(category, kind, document)) continue;
             if (node is not JsonArray list) throw new InvalidDataException(Loc.Format("scenario.sheet.repair_fmt", path));
             for (int i = 0; i < list.Count; i++)
-                if (list[i] is not null) yield return new Link(kind, path, i, list[i]);
+                if (list[i] is { } row) yield return new Link(kind, path, i, row, TruceDaysAtStart(kind, row));
         }
     }
 

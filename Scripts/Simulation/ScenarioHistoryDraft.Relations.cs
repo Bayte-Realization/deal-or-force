@@ -49,8 +49,15 @@ public sealed partial class ScenarioHistoryDraft
             throw new InvalidDataException(Loc.Get("scenario.sheet.same_tag"));
     }
 
-    private string LinkTarget(LinkKind kind)
+    private string LinkTarget(LinkKind kind, JsonNode row)
     {
+        // Keep calendar settlements beside the opening wars, never in the research seed.
+        if (kind == LinkKind.Truce && row["parties"] is JsonArray)
+        {
+            var history = OrderedFiles("conflicts").FirstOrDefault(name => !StructuredData.IsYaml(name) &&
+                ReadDocument(name)["opening_wars"] is JsonArray);
+            if (history is not null) return history;
+        }
         var path = LinkFiles(kind).FirstOrDefault(name => !StructuredData.IsYaml(name));
         if (path is not null) return path;
         var target = ScenarioHistorySource.Relative(Id, Category(kind) + "/zz_workshop.json");

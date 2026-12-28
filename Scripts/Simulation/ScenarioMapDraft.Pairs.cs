@@ -66,19 +66,24 @@ public sealed partial class ScenarioMapDraft
         return new(first, second, row is not null, ScenarioSnapshotTerms.Of(pair, a, SnapshotDay), json.ToJsonString(PairFormat));
     }
 
-    public void EditSnapshotPair(SavedPair source, ScenarioSnapshotTerms terms)
+    public void EditSnapshotPair(SavedPair source, ScenarioSnapshotTerms terms) => EditSnapshotPair(source, terms, null);
+
+    internal void EditSnapshotPair(SavedPair source, ScenarioSnapshotTerms terms, TradeEdit trade, MissionEdits missions = null)
     {
-        if (terms == source.Terms) return;
+        if (terms == source.Terms && trade is null && missions?.First is null && missions?.Second is null) return;
         terms.Validate(source.Terms);
+        if (trade is not null) RequireOpenTrade(terms);
         CommitPair(source, (world, pair, first) =>
         {
-            var before = SaveSystem.BlankScenarioNode(pair).AsObject();
-            terms.Apply(world, pair, first, source.Terms);
-            // Change only owned fields. Unknown mod extensions and all unrelated
-            // commitments retain their exact JSON representation.
             var result = ScenarioJsonFields.Object(source.Json);
-            foreach (var (key, value) in SaveSystem.BlankScenarioNode(pair).AsObject())
-                if (!JsonNode.DeepEquals(value, before[key])) result[key] = value?.DeepClone();
+            if (terms != source.Terms)
+            {
+                var before = SaveSystem.BlankScenarioNode(pair).AsObject();
+                terms.Apply(world, pair, first, source.Terms);
+                CopyPairChanges(result, before, SaveSystem.BlankScenarioNode(pair).AsObject());
+            }
+            if (trade is not null) ApplyTradeEdit(result, pair, first, trade, source.Terms.Trade);
+            if (missions is not null) ApplyMissions(world, pair, first, result, missions);
             return result;
         });
     }
@@ -92,14 +97,17 @@ public sealed partial class ScenarioMapDraft
             if (!raw.ContainsKey(key)) throw ScenarioSnapshotTerms.Invalid(key);
         foreach (var key in new[] { "A", "B", "Dormant" })
             if (!JsonNode.DeepEquals(raw[key], prior[key])) throw ScenarioSnapshotTerms.Invalid(key);
-        if (raw.Select(p => p.Key).Distinct(StringComparer.OrdinalIgnoreCase).Count() != raw.Count)
-            throw ScenarioSnapshotTerms.Invalid("scenario.pair.advanced");
+        RequireUniqueFields(raw);
+        var savedTrade = raw[StoredName(raw, "Trade")];
+        var tradeChanged = !JsonNode.DeepEquals(savedTrade, prior[StoredName(prior, "Trade")]);
+        if (tradeChanged && savedTrade is JsonObject trade) RequireUniqueFields(trade);
         var edited = SaveSystem.ScenarioPair(raw);
-        ValidateSavedFields(edited);
+        ValidateSavedFields(edited, tradeChanged);
         CommitPair(source, (world, original, first) =>
         {
             var terms = ScenarioSnapshotTerms.Of(edited, first, SnapshotDay);
             terms.Validate(source.Terms);
+            if (tradeChanged && terms.Trade) RequireOpenTrade(terms);
             if (edited.A != original.A || edited.B != original.B || edited.Dormant != original.Dormant)
                 throw ScenarioSnapshotTerms.Invalid("scenario.pair.stance");
             ScenarioSnapshotTerms.Reprice(world, edited, terms.Opinion != source.Terms.Opinion ? terms.Opinion : null);
@@ -109,7 +117,7 @@ public sealed partial class ScenarioMapDraft
         });
     }
 
-    private static void ValidateSavedFields(DiplomaticRelation edited)
+    private static void ValidateSavedFields(DiplomaticRelation edited, bool tradeChanged)
     {
         if (edited.Reasons.Any(r => r is null || string.IsNullOrEmpty(r.Id) || !float.IsFinite(r.Scale) || r.Scale < 0 || r.Stacks < 1))
             throw ScenarioSnapshotTerms.Invalid("Reasons");
@@ -121,9 +129,8 @@ public sealed partial class ScenarioMapDraft
             throw ScenarioSnapshotTerms.Invalid("Schedule");
         if (edited.LoanWeekly < 0 || !float.IsFinite(edited.LoanWeekly) || edited.LoanMissedWeeks < 0)
             throw ScenarioSnapshotTerms.Invalid("LoanWeekly");
-        if (edited.TradeAgreement != (edited.Trade is not null) ||
-            edited.Trade is not null && TradeTerms.Sanitize(edited.Trade, edited.A, edited.B).Length != 0)
-            throw ScenarioSnapshotTerms.Invalid("Trade");
+        if (edited.TradeAgreement != (edited.Trade is not null)) throw ScenarioSnapshotTerms.Invalid("scenario.pair.trade");
+        if (edited.Trade is not null) CheckTrade(edited.Trade, edited, tradeChanged);
     }
 
     private void CommitPair(SavedPair source, Func<Campaign, DiplomaticRelation, int, JsonObject> change)
@@ -140,6 +147,7 @@ public sealed partial class ScenarioMapDraft
         var before = _world["Relations"]?[key];
         var after = change(world, pair, first);
         if (JsonNode.DeepEquals(before, after)) return;
+        CheckMissions(world, before as JsonObject, after);
         PutRelation(key, after);
         RecordChange("Relations", before, after, key: key);
     }

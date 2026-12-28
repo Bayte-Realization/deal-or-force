@@ -1,0 +1,17 @@
+{
+  "scenario.pair.trade_tab": "Trade",
+  "scenario.pair.trade_enable": "Enable the agreement to set its duration and each country’s import terms.",
+  "scenario.pair.trade_remove": "Applying will end this agreement and remove its terms from the snapshot. You can turn it back on before applying.",
+  "scenario.pair.trade_years": "Years from signing",
+  "scenario.pair.trade_open": "No end date",
+  "scenario.pair.trade_clock": "Signed on campaign day {0}. The snapshot is on day {1}.",
+  "scenario.pair.trade_remaining": "Ends on day {0}. Days remaining — {1}.",
+  "scenario.pair.trade_expired": "The term does not cover the snapshot date. Choose a longer term or end the agreement.",
+  "scenario.pair.trade_supply": "{0} still guarantees a supply of {1} at {2} of its surplus.",
+  "scenario.pair.trade_step": "Each country cuts the tariff on its own imports in steps of {0}.",
+  "scenario.pair.trade_imports": "{0} imports from {1}",
+  "scenario.pair.trade_cut": "Tariff cut, %",
+  "scenario.pair.trade_all": "All goods",
+  "scenario.pair.trade_choose": "Choose at least one good or select All goods.",
+  "scenario.pair.trade_limits": "Check the terms. Tariff cuts use steps of {0}. List only known goods and select each one once."
+}

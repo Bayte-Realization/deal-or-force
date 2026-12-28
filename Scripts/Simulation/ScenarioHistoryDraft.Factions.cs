@@ -126,6 +126,7 @@ public sealed partial class ScenarioHistoryDraft
             CheckTags(changes["listed_by"], tag);
             CheckTags(changes["co_belligerent_against"], tag, Value(row["parent"]));
             if (changes.ContainsKey("overlord") || changes.ContainsKey("subject_type")) CheckSubject(row, tag);
+            if (Value(changes["overlord"]) is { Length: > 0 } owner) draft.CheckOverlord(owner, tag, fromFaction: true);
             if (!changes.ContainsKey("relation") && !changes.ContainsKey("co_belligerent_against")) return;
             if (Value(row["relation"]) != "peace" && row["co_belligerent_against"]?.AsArray().Count > 0)
                 throw new InvalidDataException(Loc.Get("scenario.faction.joint"));

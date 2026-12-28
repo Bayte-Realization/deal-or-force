@@ -36,6 +36,14 @@ public partial class DealOrForceGame
 
         private static string Tie(string key) => Loc.Get("scenario.tie." + key);
 
+        private static string LinkCaption(Link item) => item.TruceDays switch
+        {
+            0 => Tie("history_only"),
+            int days => Loc.Format(Simulation.Plural.Key("scenario.tie.days_left", days), days),
+            _ when item.Kind == Kind.Truce => Tie("check_period"),
+            _ => Caption(item.Kind)
+        };
+
         private void RefreshRelated()
         {
             _related.Clear();
@@ -46,7 +54,7 @@ public partial class DealOrForceGame
             foreach (var link in _countryTies)
             {
                 var title = link.Name.Length > 0 ? link.Name : _partnerLabels[link.Partner(_tag)];
-                _related.AddItem(Caption(link.Kind) + " · " + title);
+                _related.AddItem(LinkCaption(link) + " · " + title);
             }
             AddPartyRows();
         }
@@ -124,7 +132,7 @@ public partial class DealOrForceGame
         }
 
         private string TieTitle(Link item) =>
-            $"{Caption(item.Kind)} · {(item.Name.Length > 0 ? item.Name : Path.GetFileName(item.Path))} · {item.Index + 1}";
+            $"{LinkCaption(item)} · {(item.Name.Length > 0 ? item.Name : Path.GetFileName(item.Path))} · {item.Index + 1}";
 
         private void ChooseTie(int index)
         {
@@ -146,7 +154,7 @@ public partial class DealOrForceGame
             var current = ActiveTie;
             var kind = current?.Kind ?? SelectedKind;
             var text = _draft.LinkText(_tag, _partner, kind, current, _linkName.Text);
-            _terms = new ScenarioTieForm(text, kind, _tag, _partner);
+            _terms = new ScenarioTieForm(text, kind, _tag, _partner, creating: current is null);
             _tieList.Select(index < 0 ? _tiesForPair.Length : index);
             _tieScroll.ScrollVertical = 0;
             _tieSource.Disabled = _deleteTie.Disabled = current is null;
@@ -154,12 +162,21 @@ public partial class DealOrForceGame
             _leaveTie.Visible = current?.Group == true && (current.Kind != Kind.Organization ||
                 current.Row["members"] is System.Text.Json.Nodes.JsonArray { Count: > 2 });
             _reverseTie.Visible = _terms.CanReverse;
-            _tieDescription.Text = Tie("help." + kind.ToString().ToLowerInvariant());
+            var archive = current is null && kind == Kind.Truce && _draft.HistoryOnlyTruce(_tag, _partner);
+            _tieDescription.Text = TieHelp(kind, current, archive);
             ResetDelete();
             DrawTieNames();
             _tieInputs.Clear();
             foreach (var child in _tieFields.GetChildren()) { _tieFields.RemoveChild(child); child.QueueFree(); }
-            foreach (var key in _terms.Fields) AddTieInput(key);
+            foreach (var key in _terms.Fields)
+                if (!archive || key != "days") AddTieInput(key);
+        }
+
+        private string TieHelp(Kind kind, Link current, bool archive)
+        {
+            if (kind != Kind.Truce || !_terms.Fields.Contains("start_date")) return Tie("help." + kind.ToString().ToLowerInvariant());
+            var key = archive ? "archive_period" : current is null ? "create_period" : "period";
+            return Loc.Format("scenario.tie." + key, _draft.OpeningDate);
         }
 
         private void AddTieInput(string key)
@@ -191,6 +208,11 @@ public partial class DealOrForceGame
         {
             var first = _flip ? _terms.Second : _terms.First;
             var second = _flip ? _terms.First : _terms.Second;
+            if (_terms.Type == Kind.Subject)
+            {
+                var warning = _draft.OverlordWarning(first, second, ActiveTie);
+                _tieDescription.Text = warning.Length > 0 ? warning : Tie("help.subject");
+            }
             var directional = _terms.CanReverse || _terms.Type == Kind.Guarantee;
             _tieNames.Text = _partnerLabels.GetValueOrDefault(first, first) + (directional ? "  →  " : "  ·  ") + _partnerLabels.GetValueOrDefault(second, second);
         }

@@ -93,7 +93,8 @@ internal static class OpeningTreaties
         };
     }
 
-    private static int Days(JsonObject row, GameDate? opening)
+    // The scenario editor must use the same end-exclusive interval as the campaign.
+    internal static int Days(JsonObject row, GameDate? opening)
     {
         if (!row.ContainsKey("parties"))
             return row["days"] is JsonValue v && v.TryGetValue<int>(out var days) && days is > 0 and <= 365000

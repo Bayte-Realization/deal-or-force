@@ -45,6 +45,8 @@ public partial class ExportVerification
         await Wait(.3);
         var relations = (Window)editor.FindChild("ScenarioRelations", true, false);
         await EditSnapshotTerms(editor, relations);
+        await EditSnapshotTrade(editor, relations);
+        await EditSnapshotMissions(editor, relations);
         var neutral = (CheckButton)relations.FindChild("ScenarioNeutralStart", true, false);
         neutral.ButtonPressed = true;
         Check(editor.Draft.NeutralStart && editor.Draft.Dirty, "neutral start edits the draft");
@@ -76,6 +78,125 @@ public partial class ExportVerification
         Click(editor, "MapClose");
         await Wait(.4);
         Check(menu.FindChild("MenuMapWorkshop", true, false) is null, "saved scenario closes without a discard prompt");
+    }
+
+    private async Task EditSnapshotTrade(ScenarioMapEditor editor, Window relations)
+    {
+        T Find<T>(string key) where T : Node => relations.FindChild(key, true, false) as T;
+        static void Select(OptionButton picker, int index)
+        {
+            picker.Select(index);
+            picker.EmitSignal(OptionButton.SignalName.ItemSelected, index);
+        }
+        void Country(string key, string tag)
+        {
+            var picker = Find<OptionButton>(key);
+            Select(picker, Enumerable.Range(0, picker.ItemCount).Single(i => picker.GetItemText(i).EndsWith("(" + tag + ")")));
+        }
+        async Task Apply()
+        {
+            Find<Button>("ApplySnapshot").EmitSignal(BaseButton.SignalName.Pressed);
+            for (int i = 0; i < 300 && relations.HasMeta("draft_busy"); ++i) await Wait(.1);
+            await Wait(.18);
+        }
+        Country("RelationFirst", "CPV");
+        Country("RelationSecond", "URY");
+        var old = editor.Draft.ReadSnapshotPair("CPV", "URY");
+        Find<Button>("SnapshotPair").EmitSignal(BaseButton.SignalName.Pressed);
+        await Wait(.18);
+        Find<TabContainer>("SnapshotTabs").CurrentTab = 2;
+        Find<CheckBox>("SnapshotTradeEnabled").ButtonPressed = true;
+        var years = Find<OptionButton>("SnapshotTradeYears");
+        Select(years, Enumerable.Range(0, years.ItemCount).Single(i => years.GetItemId(i) == 2));
+        Find<LineEdit>("SnapshotTradeCut1").Text = "75";
+        Find<LineEdit>("SnapshotTradeCut2").Text = "25";
+        Find<CheckBox>("SnapshotTradeAll1").ButtonPressed = false;
+        Find<CheckBox>("SnapshotTradeAll2").ButtonPressed = true;
+        var goods = Find<HFlowContainer>("SnapshotTradeGoods1");
+        goods.GetChildren().OfType<Button>().Single(g => g.GetMeta("commodity").AsString() == "Oil").ButtonPressed = true;
+        await Wait(.25);
+        var box = new Rect2(Vector2.Zero, relations.Size);
+        Check(Find<CheckBox>("Snapshot_trade").ButtonPressed && years.IsVisibleInTree() &&
+            box.Encloses(years.GetGlobalRect()) && box.Encloses(Find<Button>("ApplySnapshot").GetGlobalRect()),
+            "trade tab, duration, linked switch and apply action");
+        await Capture("scenario-snapshot-trade");
+        var raw = Find<CodeEdit>("SnapshotJson");
+        var initial = raw.Text;
+        raw.Text = initial + "\n";
+        await Apply();
+        Check(!editor.Draft.Dirty && Find<Label>("SnapshotStatus")?.Text.Length > 0,
+            "concurrent JSON and trade form edits are rejected");
+        raw.Text = initial;
+        await Apply();
+        var swapped = editor.Draft.ReadSnapshotPair("URY", "CPV");
+        var terms = editor.Draft.ReadSnapshotTrade(swapped).Terms;
+        Check(swapped.Terms.Trade && terms.Years == 2 && terms.First.Cut == .25f && terms.First.Goods.Length == 0 &&
+            terms.Second.Cut == .75f && terms.Second.Goods.SequenceEqual(new[] { "Oil" }),
+            "trade controls write both importer directions");
+        editor.Draft.Undo();
+        Check(!editor.Draft.Dirty && editor.Draft.ReadSnapshotPair("CPV", "URY") == old, "trade controls undo together");
+    }
+
+    private async Task EditSnapshotMissions(ScenarioMapEditor editor, Window relations)
+    {
+        T Find<T>(string key) where T : Node => relations.FindChild(key, true, false) as T;
+        void Choose(string key, string tag)
+        {
+            var picker = Find<OptionButton>(key);
+            int item = Enumerable.Range(0, picker.ItemCount).Single(i => picker.GetItemText(i).EndsWith("(" + tag + ")"));
+            picker.Select(item);
+            picker.EmitSignal(OptionButton.SignalName.ItemSelected, item);
+        }
+        async Task Open(string from, string to)
+        {
+            Choose("RelationFirst", from);
+            Choose("RelationSecond", to);
+            Find<Button>("SnapshotPair").EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.15);
+            Find<TabContainer>("SnapshotTabs").CurrentTab = 3;
+            await Wait(.2);
+        }
+        async Task Apply()
+        {
+            Find<Button>("ApplySnapshot").EmitSignal(BaseButton.SignalName.Pressed);
+            for (int i = 0; i < 300 && relations.HasMeta("draft_busy"); ++i) await Wait(.1);
+            await Wait(.2);
+        }
+        var old = editor.Draft.ReadSnapshotPair("FRA", "JPN");
+        await Open("FRA", "JPN");
+        Find<CheckBox>("SnapshotMissionActive1").ButtonPressed = true;
+        Find<CheckBox>("SnapshotMissionActive2").ButtonPressed = true;
+        Find<LineEdit>("SnapshotMission_days1").Text = "56";
+        Find<LineEdit>("SnapshotMission_cash1").Text = "0,01";
+        Find<LineEdit>("SnapshotMission_political1").Text = "3";
+        Find<LineEdit>("SnapshotMission_goodwill1").Text = "2";
+        Find<LineEdit>("SnapshotMission_cap1").Text = "25";
+        Find<LineEdit>("SnapshotMission_days2").Text = "35";
+        await Wait(.3);
+        var bounds = new Rect2(Vector2.Zero, relations.Size);
+        foreach (var key in new[] { "SnapshotMissionActive1", "SnapshotMission_days1", "ApplySnapshot" })
+            Check(Find<Control>(key).IsVisibleInTree() && bounds.Encloses(Find<Control>(key).GetGlobalRect()),
+                "directional mission form fits " + key);
+        await Capture("scenario-snapshot-missions");
+        await Apply();
+        var reverse = editor.Draft.ReadSnapshotPair("JPN", "FRA");
+        var saved = editor.Draft.ReadSnapshotMissions(reverse);
+        Check(saved.First?.EndsDay == saved.Today + 35 && saved.Second?.EndsDay == saved.Today + 56 &&
+            saved.Second is { WeeklyCash: .01f, WeeklyPoliticalCost: 3, WeeklyOpinion: 2, OpinionCap: 25 },
+            "two missions stored under their real senders " + Find<Label>("SnapshotStatus")?.Text);
+        if (saved.First is null || saved.Second is null) return;
+        await Open("JPN", "FRA");
+        Check(Find<LineEdit>("SnapshotMission_days1").Text == "35" && Find<LineEdit>("SnapshotMission_days2").Text == "56",
+            "reopening the other way round preserves both clocks");
+        Find<CheckBox>("SnapshotMissionActive1").ButtonPressed = false;
+        await Wait(.2);
+        await Capture("scenario-snapshot-missions-recall");
+        await Apply();
+        var now = editor.Draft.ReadSnapshotMissions(editor.Draft.ReadSnapshotPair("JPN", "FRA"));
+        Check(now.First is null && now.Second?.WeeklyCash == .01f, "a unilateral recall leaves the opposite assignment intact");
+        editor.Draft.Undo();
+        editor.Draft.Undo();
+        Check(!editor.Draft.Dirty && editor.Draft.ReadSnapshotPair("FRA", "JPN") == old, "both edits undo cleanly");
     }
 
     private async Task EditWorldRecord(ScenarioMapEditor editor)

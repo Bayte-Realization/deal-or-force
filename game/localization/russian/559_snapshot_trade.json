@@ -1,0 +1,17 @@
+{
+  "scenario.pair.trade_tab": "Торговля",
+  "scenario.pair.trade_enable": "Включите договор, чтобы задать срок и условия ввоза для каждой страны.",
+  "scenario.pair.trade_remove": "Применение закроет договор и уберёт его условия из снимка. Можно включить его снова до применения.",
+  "scenario.pair.trade_years": "Срок от подписания, лет",
+  "scenario.pair.trade_open": "Бессрочно",
+  "scenario.pair.trade_clock": "Подписан в день {0} кампании. День снимка — {1}.",
+  "scenario.pair.trade_remaining": "Окончание в день {0}. Осталось дней — {1}.",
+  "scenario.pair.trade_expired": "Срок не охватывает день снимка. Выберите более долгий срок или закройте договор.",
+  "scenario.pair.trade_supply": "Поставка от {0} сохраняется. Товар — {1}, доля излишка — {2}.",
+  "scenario.pair.trade_step": "Каждая страна снижает пошлину на свой импорт. Шаг снижения — {0}.",
+  "scenario.pair.trade_imports": "{0} ввозит из {1}",
+  "scenario.pair.trade_cut": "Снижение пошлины, %",
+  "scenario.pair.trade_all": "Все товары",
+  "scenario.pair.trade_choose": "Выберите хотя бы один товар или включите «Все товары».",
+  "scenario.pair.trade_limits": "Проверьте условия. Шаг снижения пошлины — {0}. Укажите только известные товары без повторов."
+}
