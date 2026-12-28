@@ -863,6 +863,7 @@ public sealed partial class GlobePresentation
         if (MustWriteViewportMode(_viewport.RenderTargetUpdateMode, targetMode))
             _viewport.RenderTargetUpdateMode = targetMode;
 
+        if (directive != TurboViewportDirective.Disabled) MapRedrawsRequested++;
         return directive != TurboViewportDirective.Disabled;
     }
 

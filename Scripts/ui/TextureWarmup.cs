@@ -12,9 +12,9 @@ namespace DealOrForce;
 /// measurement put almost all of it on one line: GD.Load of thirty-nine commodity icons, 44 ms
 /// each for a picture of 128 pixels - the cost of opening a file, not of drawing it. Every
 /// screen that shows icons paid the same the first time (state affairs, science, diplomacy).
-/// Once the campaign is built, every picture under the interface folders is requested from the
-/// engine's loader threads, a few at a time, and kept, so the screens find them in the cache.
-/// The main thread only polls; nothing here blocks a frame.
+/// Desktop warms the interface catalogue. On a constrained phone only prepare the
+/// first trade rows. Loading full-size panels and immediately dropping them costs both
+/// uploads and garbage collections during the first days of a campaign.
 /// </summary>
 public partial class TextureWarmup : Node
 {
@@ -26,12 +26,12 @@ public partial class TextureWarmup : Node
     private const int DesktopInFlight = 6;
     private const int MobileInFlight = 2;
     private const int MobileKeptLimit = 48;
+    internal const int CompactTradeRows = 36;
 
     private readonly Queue<string> _waiting = new();
     private readonly List<string> _loading = new();
     /// <summary>
-    /// Held so desktop keeps warmed textures in cache; on mobile/touch bounded to a small FIFO ring
-    /// (and released on low-memory compact budgets once warmup finishes) so RAM is never pinned.
+    /// Keep a bounded set on touch devices so the next open can actually reuse it.
     /// </summary>
     private readonly Queue<Resource> _kept = new();
     private ulong _started;
@@ -58,15 +58,38 @@ public partial class TextureWarmup : Node
             _compactBudget = profile?.ShouldUseCompactTextureBudget == true,
             _delayRemaining = Math.Max(0.0, isMobile ? Math.Max(delaySeconds, 1.0) : delaySeconds)
         };
+        if (warmup._compactBudget)
+            warmup.PrepareFirstGoods();
+        else
+            warmup.PrepareCatalogue();
+        if (warmup._waiting.Count == 0) { warmup.QueueFree(); return; }
+        owner.AddChild(warmup);
+    }
+
+    private void PrepareFirstGoods()
+    {
+        var goods = CommodityCatalog.Snapshot.AllGoods;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < Math.Min(CompactTradeRows, goods.Length); i++)
+        {
+            string sprite = "icon_" + CommodityCatalog.IconNameOf(goods[i]);
+            string shipped = "res://game/gfx/interface/icons/" + sprite + ".png";
+            // External mod art is still resolved on demand by the real trade rows.
+            if (SpriteCatalog.TextureOf(sprite, shipped) == shipped && seen.Add(shipped))
+                _waiting.Enqueue(shipped);
+        }
+    }
+
+    private void PrepareCatalogue()
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var name in SpriteCatalog.Names)
         {
             var path = SpriteCatalog.TextureOf(name);
             if (string.IsNullOrEmpty(path) || !path.StartsWith("res://", StringComparison.Ordinal)) continue;
             foreach (var folder in Folders)
-                if (path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)) { warmup._waiting.Enqueue(path); break; }
+                if (path.StartsWith(folder, StringComparison.OrdinalIgnoreCase) && seen.Add(path)) { _waiting.Enqueue(path); break; }
         }
-        if (warmup._waiting.Count == 0) { warmup.QueueFree(); return; }
-        owner.AddChild(warmup);
     }
 
     public static void Stop(Node owner)
@@ -145,6 +168,7 @@ public partial class TextureWarmup : Node
             _started = Time.GetTicksMsec();
         }
 
+        using var step = new FrameSeams.Step("texture_warmup");
         for (var index = _loading.Count - 1; index >= 0; index--)
         {
             var path = _loading[index];
@@ -153,16 +177,12 @@ public partial class TextureWarmup : Node
             if (status == ResourceLoader.ThreadLoadStatus.Loaded && ResourceLoader.LoadThreadedGet(path) is { } resource)
             {
                 _loadedCount++;
-                if (!_compactBudget)
-                {
-                    _kept.Enqueue(resource);
-                    if (_isMobile && _kept.Count > MobileKeptLimit)
-                        _kept.Dequeue();
-                }
+                _kept.Enqueue(resource);
+                if (_isMobile && _kept.Count > MobileKeptLimit) _kept.Dequeue();
             }
             _loading.RemoveAt(index);
         }
-        var maxInFlight = _isMobile ? MobileInFlight : DesktopInFlight;
+        var maxInFlight = _compactBudget ? 1 : _isMobile ? MobileInFlight : DesktopInFlight;
         while (_loading.Count < maxInFlight && _waiting.Count > 0)
         {
             var path = _waiting.Dequeue();
@@ -171,8 +191,7 @@ public partial class TextureWarmup : Node
             if (ResourceLoader.LoadThreadedRequest(path, "Texture2D") == Error.Ok) _loading.Add(path);
         }
         if (_loading.Count > 0 || _waiting.Count > 0) return;
-        if (_compactBudget) _kept.Clear();
-        DiagnosticLogs.Write("performance", $"TEXTURE_WARMUP pictures={_loadedCount} kept={_kept.Count} mobile={_isMobile} ms={Time.GetTicksMsec() - _started}");
+        DiagnosticLogs.Write("performance", $"TEXTURE_WARMUP pictures={_loadedCount} kept={_kept.Count} mobile={_isMobile} compact={_compactBudget} ms={Time.GetTicksMsec() - _started}");
         SetProcess(false);
     }
 }

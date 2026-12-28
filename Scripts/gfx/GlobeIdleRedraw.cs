@@ -12,6 +12,7 @@ public sealed partial class GlobePresentation
 {
     // How long an untouched map may wait for its next redraw, learned from the frames it costs.
     private double _idleRedrawIntervalSeconds = TurboSimRedrawIntervalSeconds;
+    internal ulong MapRedrawsRequested { get; private set; }
 
     /// <summary>
     /// How often a map nobody touches is redrawn: as often as thirty times a second where the machine

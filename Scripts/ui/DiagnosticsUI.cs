@@ -10,6 +10,8 @@ public partial class DealOrForceGame
 {
     private GameDiagnosticLogger _engineLog;
     private readonly List<double> _frameDurations = new(600);
+    private readonly WeakReference<Campaign> _timedCampaign = new(null);
+    private ulong _redrawsAtWindowStart;
     private readonly Dictionary<string, (double Time, long Allocations, int Runs)> _lastProfiles = new();
 
     private long _lastProcessEndTicks, _gapStartedTicks, _gapEndedTicks;
@@ -100,6 +102,20 @@ public partial class DealOrForceGame
         // Wall time, not delta: the engine caps delta, so every stall longer than 150 ms was
         // written as 150 and the worst hitches - the ones a player calls a freeze - looked alike.
         var now = Time.GetTicksUsec();
+        if (!_timedCampaign.TryGetTarget(out var timed) || !ReferenceEquals(timed, _campaign))
+        {
+            // Loading day 4356 is not simulating 4356 days during one frame window.
+            _timedCampaign.SetTarget(_campaign);
+            _lastFrameUsec = now;
+            _frameReportDay = _campaign.ElapsedDays;
+            _windowProcessCpu = default;
+            _windowMainThreadCpuMs = -1;
+            _lastProfiles.Clear();
+            _gcBaselineTaken = false;
+            ResetFrameWindow(GC.GetTotalPauseDuration());
+            FrameSeams.ForgetSteps();
+            return;
+        }
         var wall = _lastFrameUsec == 0 ? delta * 1000 : (now - _lastFrameUsec) / 1000.0;
         _lastFrameUsec = now;
         int gc0 = GC.CollectionCount(0), gc1 = GC.CollectionCount(1), gc2 = GC.CollectionCount(2);
@@ -149,15 +165,8 @@ public partial class DealOrForceGame
         DiagnosticLogs.Write("performance", $"FRAME_WINDOW seconds={DiagnosticLogs.N(seconds)} frames={_frameReportFrames} fps={DiagnosticLogs.N(_frameReportFrames/seconds)} p95_ms={DiagnosticLogs.N(p95)} max_ms={DiagnosticLogs.N(maximum)} speed={_speed} paused={_campaign.IsPaused} background_paced={_isBackgroundFramePaced} network_client={IsNetworkClient} days_per_second={DiagnosticLogs.N(days/seconds)} pending_seconds={DiagnosticLogs.N(_frameClock.Pending)} managed_heap_bytes={GC.GetTotalMemory(false)} engine_bytes={OS.GetStaticMemoryUsage()} video_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed)} texture_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed)} buffer_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderBufferMemUsed)} objects={(long)Performance.GetMonitor(Performance.Monitor.ObjectCount)} resources={(long)Performance.GetMonitor(Performance.Monitor.ObjectResourceCount)} nodes={(long)Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)} orphans={(long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount)} process_bytes={PrivateBytes()} gc_counts={GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} borders_rebuilt={CampaignDiplomacy.Rebuilds-_frameReportRebuilds} map_revisions={_campaign.MapRevision-_frameReportRevision} gc_pause_ms={DiagnosticLogs.N((gcPause - _windowGcPause).TotalMilliseconds)} main_allocated_bytes={GC.GetAllocatedBytesForCurrentThread() - _windowMainAllocated} " +
             $"gpu_ms_per_frame={DiagnosticLogs.N(_frameReportFrames > 0 ? _windowGpuMs / _frameReportFrames : 0)} engine_process_ms={DiagnosticLogs.N(_windowEngineProcessMs)} render_setup_ms={DiagnosticLogs.N(_windowRenderSetupMs)} globe_render_cpu_ms={DiagnosticLogs.N(_windowGlobeRenderCpuMs)} root_render_cpu_ms={DiagnosticLogs.N(_windowRootRenderCpuMs)} last_drag_scale={DiagnosticLogs.N(_globe?.LastTouchDragScale ?? 0f)} " +
             $"{ProcessorUse(seconds)} allocated_by_part=drain={_windowAllocatedDrain}/lf={_windowAllocatedLockFree}/hud={_windowAllocatedHud}/shell={_windowAllocatedShell}/globe={_windowAllocatedGlobe} " +
-            $"lf_by_part={LockFreeAllocations()} army_by_part={ArmyAllocations()} {SimulationThreadUse()}");
-        (_windowAllocatedDrain, _windowAllocatedLockFree, _windowAllocatedHud, _windowAllocatedShell, _windowAllocatedGlobe) = (0, 0, 0, 0, 0);
-        MapCpuTiming.Flush();
-        _windowGpuMs = 0;
-        (_windowEngineProcessMs, _windowRenderSetupMs, _windowGlobeRenderCpuMs, _windowRootRenderCpuMs) = (0, 0, 0, 0);
-        _windowGcPause = gcPause;
-        _windowMainAllocated = GC.GetAllocatedBytesForCurrentThread();
-        _frameReportRebuilds = CampaignDiplomacy.Rebuilds;
-        _frameReportRevision = _campaign.MapRevision;
+            $"map_redraws={MapRedrawsInWindow()} lf_by_part={LockFreeAllocations()} army_by_part={ArmyAllocations()} {SimulationThreadUse()}");
+        ResetFrameWindow(gcPause);
         foreach (var sample in SimProfiler.All.OrderBy(s => s.Name))
         {
             var last = _lastProfiles.GetValueOrDefault(sample.Name);
@@ -166,6 +175,25 @@ public partial class DealOrForceGame
             if (calls > 0) DiagnosticLogs.Write("performance", $"CALC_WINDOW name={sample.Name} calls={calls} total_ms={DiagnosticLogs.N(elapsed)} mean_ms={DiagnosticLogs.N(elapsed/calls)} last_ms={DiagnosticLogs.N(sample.LastMilliseconds)} allocated_bytes={sample.AllocatedBytes-last.Allocations}");
             _lastProfiles[sample.Name] = (sample.TotalMilliseconds, sample.AllocatedBytes, sample.Runs);
         }
+    }
+
+    private ulong MapRedrawsInWindow()
+    {
+        var current = _globe?.MapRedrawsRequested ?? 0;
+        return current >= _redrawsAtWindowStart ? current - _redrawsAtWindowStart : current;
+    }
+
+    private void ResetFrameWindow(TimeSpan gcPause)
+    {
+        _redrawsAtWindowStart = _globe?.MapRedrawsRequested ?? 0;
+        (_windowAllocatedDrain, _windowAllocatedLockFree, _windowAllocatedHud, _windowAllocatedShell, _windowAllocatedGlobe) = (0, 0, 0, 0, 0);
+        MapCpuTiming.Flush();
+        _windowGpuMs = 0;
+        (_windowEngineProcessMs, _windowRenderSetupMs, _windowGlobeRenderCpuMs, _windowRootRenderCpuMs) = (0, 0, 0, 0);
+        _windowGcPause = gcPause;
+        _windowMainAllocated = GC.GetAllocatedBytesForCurrentThread();
+        _frameReportRebuilds = CampaignDiplomacy.Rebuilds;
+        _frameReportRevision = _campaign.MapRevision;
         _frameReportAccumulator = 0;
         _frameReportFrames = 0;
         _frameDurations.Clear();
