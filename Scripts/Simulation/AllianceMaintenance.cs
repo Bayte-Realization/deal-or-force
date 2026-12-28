@@ -95,10 +95,11 @@ public static class AllianceMaintenance
         // relationship's opinion. Take the decision inputs after it settles.
         if (batch?.Current == true) AlliancePrograms.Tick(c, batch.Programs);
         else AlliancePrograms.Tick(c);
-        int count = batch?.Current == true ? batch.Kernel.Assess(c, batch.Security) : -1;
+        var security = batch?.Current == true ? batch.Security : null;
+        int count = security is not null && batch.UseKernel ? batch.Kernel.Assess(c, security) : -1;
         if (count < 0)
         {
-            foreach (var step in ReviewManaged(c)) yield return step;
+            foreach (var step in ReviewManaged(c, security)) yield return step;
             yield break;
         }
         for (int i = 0; i < count; i++)
@@ -112,11 +113,11 @@ public static class AllianceMaintenance
         if (count != 0) yield return 0;
     }
 
-    private static IEnumerable<int> ReviewManaged(Campaign c)
+    private static IEnumerable<int> ReviewManaged(Campaign c, List<DiplomaticRelation> security)
     {
         int interval = Math.Max(1, c.Defines.AllianceReviewDays);
         var graph = ReviewGraphs.GetOrCreateValue(c);
-        graph.Rebuild(c, interval);
+        graph.Rebuild(c, interval, security);
         var due = graph.Due;
         if (due.Count == 0) yield break;
         if (due.Count > 1) due.Sort(static (x, y) => x.Key.CompareTo(y.Key));

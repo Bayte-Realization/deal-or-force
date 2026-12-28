@@ -292,15 +292,10 @@ public static class RelationDormancy
         foreach (var _ in SweepStages(c, allowYield: false)) { }
     }
 
-    internal static IEnumerable<int> SweepStages(Campaign c, bool allowYield = true)
+    // Build both arrays from the same world before the first yield. This
+    // loop over every country needs none of the sweep iterator's state.
+    private static void PrepareCountries(Campaign c, SweepScratch scratch)
     {
-        // Weekly: the flag is saved, so a load restores exactly what the running game had; and
-        // anything that writes to a sleeping relation wakes it at once (CampaignDiplomacy.Get).
-        if (c?.Defines is not { RelationDormancyEnabled: true } || c.ElapsedDays % 7 != 0) yield break;
-        if (c.ElapsedDays % 364 == 0) ForgetSpentCooldowns(c);
-        var checkBudget = allowYield && !Campaign.IsUnboundedStep;
-        var scratch = c.Caches.RelationSweep;
-        scratch.BeginSlice(c);
         var nations = c.Nations;
         var nationCount = nations.Count;
         scratch.NationCount = nationCount;
@@ -319,6 +314,18 @@ public static class RelationDormancy
             gone[id] = n.Population <= 0 && n.Movement is not { Dissolved: false };
             landless[id] = n.Population <= 0 && n.Movement is { Dissolved: false, Landless: true };
         }
+    }
+
+    internal static IEnumerable<int> SweepStages(Campaign c, bool allowYield = true)
+    {
+        // Weekly: the flag is saved, so a load restores exactly what the running game had; and
+        // anything that writes to a sleeping relation wakes it at once (CampaignDiplomacy.Get).
+        if (c?.Defines is not { RelationDormancyEnabled: true } || c.ElapsedDays % 7 != 0) yield break;
+        if (c.ElapsedDays % 364 == 0) ForgetSpentCooldowns(c);
+        var checkBudget = allowYield && !Campaign.IsUnboundedStep;
+        var scratch = c.Caches.RelationSweep;
+        scratch.BeginSlice(c);
+        PrepareCountries(c, scratch);
         var monthlyPrune = c.ElapsedDays > 0 && c.ElapsedDays % 28 == 0;
         var movingPairs = scratch.Moving;
         movingPairs.Clear();

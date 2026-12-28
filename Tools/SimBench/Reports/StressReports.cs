@@ -215,13 +215,16 @@ internal static class StressReports
             var chunks = new List<double>();
             var chunkClock = Stopwatch.StartNew();
             var stopAt = campaign.ElapsedDays + chunkDays;
-            while (campaign.ElapsedDays < stopAt)
+            // The date advances before the last day's passes. Keep timing
+            // that step until it finishes under the same budget as the others.
+            bool complete = true;
+            while (campaign.ElapsedDays < stopAt || !complete)
             {
                 chunkClock.Restart();
-                campaign.StepFor(1.0);
+                complete = campaign.StepFor(1.0);
                 chunks.Add(chunkClock.Elapsed.TotalMilliseconds);
+                if (campaign.SimulationFault.Length > 0) throw new InvalidOperationException(campaign.SimulationFault);
             }
-            campaign.FinishStep();
             chunks.Sort();
             double ChunkAt(double share) => chunks[Math.Min(chunks.Count - 1, (int)(chunks.Count * share))];
             Console.WriteLine($"STRESSCHUNK days={chunkDays} pieces={chunks.Count} p50={ChunkAt(0.5):0.00} p99={ChunkAt(0.99):0.00} " +

@@ -14,22 +14,32 @@ internal sealed class AllianceReviewGraph
 
     private long _proposal = -1;
 
-    internal void Rebuild(Campaign c, int interval = 0)
+    internal void Rebuild(Campaign c, int interval = 0, List<DiplomaticRelation> security = null)
     {
         _proposal = -1;
         Due.Clear(); Wars.Clear();
         foreach (var allies in _allies.Values) allies.Clear();
         foreach (var hostile in _hostile.Values) hostile.Clear();
         foreach (var war in Warfare.OpenWars(c)) if (!war.Ended) Wars.Add(war);
-        foreach (var pair in c.Relations)
+        // The shared scan validates all keys. For standalone or malformed
+        // worlds keep the original dictionary keys and traversal order.
+        if (security is null)
         {
-            var r = pair.Value;
+            foreach (var pair in c.Relations) Include(pair.Key, pair.Value);
+        }
+        else
+        {
+            foreach (var r in security) Include(CampaignDiplomacy.PairKey(r.A, r.B), r);
+        }
+
+        void Include(long key, DiplomaticRelation r)
+        {
             if (r.Stance == DiplomaticStance.Allied)
             {
                 Add(r.A, r.B); Add(r.B, r.A);
                 if (interval > 0 && (r.AllianceAssessmentDay < 0 || c.ElapsedDays - r.AllianceAssessmentDay >= interval))
                 {
-                    Due.Add((pair.Key, r));
+                    Due.Add((key, r));
                 }
             }
             else if (r.Stance == DiplomaticStance.Rival)

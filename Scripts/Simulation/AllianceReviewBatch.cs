@@ -13,7 +13,12 @@ internal sealed class AllianceReviewBatch(Campaign world) : IDisposable
 {
     private static readonly ConditionalWeakTable<Campaign, AllianceReviewBatch> Scratch = new();
 
+    // Even without native kernels it pays to share one scan in large worlds.
+    // Small worlds avoid the extra work of building candidate lists.
+    private const int SharedScanThreshold = 8192;
     internal readonly NativeAllianceReview Kernel = new();
+    internal bool UseKernel { get; private set; }
+    internal AllyRivalShift.ShiftBoard Shifts;
     internal readonly List<(long Key, DiplomaticRelation Relation)> Programs = new();
     internal readonly List<DiplomaticRelation> Security = new();
     internal readonly List<DiplomaticRelation> Partnerships = new();
@@ -23,29 +28,41 @@ internal sealed class AllianceReviewBatch(Campaign world) : IDisposable
 
     private bool _inUse;
     private bool _ready;
-    private int _day, _moves, _count;
+    private int _day, _revision, _count;
 
     internal static AllianceReviewBatch Open(Campaign c)
     {
-        if (c.Relations.Count < 512 || !NativeAllianceReview.Available) return null;
+        if (c.Relations.Count < 512) return null;
+        bool available = NativeAllianceReview.Available;
+        if (!available && c.Relations.Count < SharedScanThreshold) return null;
         var batch = Scratch.GetValue(c, static campaign => new AllianceReviewBatch(campaign));
         if (batch._inUse) return null;
         batch._inUse = true;
+        batch.UseKernel = available;
         return batch;
     }
 
-    internal bool Current => _ready && _day == world.ElapsedDays &&
-        _count == world.Relations.Count && _moves == world.RelationMoveRevision;
+    private bool SameTable => _day == world.ElapsedDays && _count == world.Relations.Count &&
+        _revision == world.RelationTableRevision;
+
+    internal bool Current => _ready && SameTable;
 
     internal IEnumerable<int> Gather()
     {
         _day = world.ElapsedDays;
-        _moves = world.RelationMoveRevision;
+        _revision = world.RelationTableRevision;
+        _count = world.Relations.Count;
         bool weekly = _day % Math.Max(1, world.Defines.AllianceReviewDays) == 0;
         int scanned = 0;
         foreach (var (key, relation) in world.Relations)
         {
-            if (++scanned % 512 == 0 && Campaign.StageOverdue()) yield return 0;
+            if (++scanned % 512 == 0 && Campaign.StageOverdue())
+            {
+                yield return 0;
+                // A reader may wake a relation between slices. Abandon the
+                // partial lists before resuming an invalid dictionary iterator.
+                if (!SameTable) yield break;
+            }
             if (AlliancePrograms.Active(relation)) Programs.Add((key, relation));
             if (relation.RivalShiftPaperBy >= 0 && relation.RivalShiftPaperDay >= 0) Papers.Add(relation);
             if (relation.GuaranteeRequestedBy >= 0) _requests.Add((scanned, relation));
@@ -53,8 +70,7 @@ internal sealed class AllianceReviewBatch(Campaign world) : IDisposable
                 Agreements.Add(relation);
             if (!Include(key, relation, weekly)) yield break;
         }
-        _count = scanned;
-        _ready = true;
+        _ready = scanned == _count;
     }
 
     private bool Include(long key, DiplomaticRelation relation, bool weekly)
@@ -106,6 +122,7 @@ internal sealed class AllianceReviewBatch(Campaign world) : IDisposable
         Programs.Clear();
         Security.Clear();
         Partnerships.Clear();
+        Shifts?.Due.Clear();
         Papers.Clear();
         Agreements.Clear();
         _requests.Clear();

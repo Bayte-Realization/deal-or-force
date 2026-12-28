@@ -42,8 +42,8 @@ internal sealed partial class NativeAllianceReview
             _last = relation.RivalShiftDay;
             _brokenBy = relation.GuaranteeBrokenBy;
             if (relation.Stance == DiplomaticStance.Allied) _pair.Flags |= Allied;
-            if (relation.GuaranteeByA) _pair.Flags |= ProtectsA;
-            if (relation.GuaranteeByB) _pair.Flags |= ProtectsB;
+            if (AllyRivalShift.ActiveGuarantee(relation, relation.A)) _pair.Flags |= ProtectsA;
+            if (AllyRivalShift.ActiveGuarantee(relation, relation.B)) _pair.Flags |= ProtectsB;
             if (a.Population > 0) _pair.Flags |= LivingA;
             if (b.Population > 0) _pair.Flags |= LivingB;
 

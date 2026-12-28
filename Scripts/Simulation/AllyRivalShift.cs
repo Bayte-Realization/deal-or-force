@@ -111,10 +111,10 @@ public static class AllyRivalShift
         var interval = Math.Max(1, campaign.Defines.AllianceReviewDays);
         if (campaign.ElapsedDays % interval != 0) yield break;
 
-        int count = prepared ? batch.Kernel.PlanShifts(campaign, batch.Partnerships) : -1;
+        int count = prepared && batch.UseKernel ? batch.Kernel.PlanShifts(campaign, batch.Partnerships) : -1;
         if (count < 0)
         {
-            foreach (var step in ReviewManaged(campaign)) yield return step;
+            foreach (var step in ReviewManaged(campaign, prepared ? batch : null)) yield return step;
             yield break;
         }
         for (int i = 0; i < count; i++)
@@ -145,13 +145,15 @@ public static class AllyRivalShift
         else Commit(c, relation, code, decision.Actor, relation.Other(decision.Actor));
     }
 
-    private static IEnumerable<int> ReviewManaged(Campaign campaign)
+    private static IEnumerable<int> ReviewManaged(Campaign campaign, AllianceReviewBatch batch)
     {
-        var due = new List<DiplomaticRelation>();
-        foreach (var relation in campaign.Relations.Values)
-            if (Due(campaign, relation)) due.Add(relation);
+        // Re-read live fields after maintenance. Every former ally and every
+        // guarantee (even a pair on cooldown) is still represented here.
+        var board = batch is null ? new ShiftBoard() : batch.Shifts ??= new ShiftBoard();
+        IEnumerable<DiplomaticRelation> candidates = batch is null ? campaign.Relations.Values : batch.Partnerships;
+        board.Rebuild(campaign, candidates);
+        var due = board.Due;
         if (due.Count > 1) due.Sort((x, y) => x.A != y.A ? x.A.CompareTo(y.A) : x.B.CompareTo(y.B));
-        var board = new ShiftBoard(campaign);
         for (var index = 0; index < due.Count; index++)
         {
             yield return 0;
@@ -318,6 +320,11 @@ public static class AllyRivalShift
         return false;
     }
 
+    // Joining opposite sides suspends protection for this review. A saved promise to
+    // one's own enemy is no reason to blame an ally fighting that same enemy.
+    internal static bool ActiveGuarantee(DiplomaticRelation relation, int patron) =>
+        relation.Stance != DiplomaticStance.AtWar && relation.GuaranteedBy(patron);
+
     private static bool FightingPartner(Campaign c, StrategicWar war, int combatant, int other)
     {
         if (!war.Involves(combatant)) return false;
@@ -325,7 +332,7 @@ public static class AllyRivalShift
         {
             if (id == other || id == combatant || c.NationById(id) is not { Population: > 0 }) continue;
             var pledge = CampaignDiplomacy.Peek(c, other, id);
-            if (pledge is not null && (pledge.Stance == DiplomaticStance.Allied || pledge.GuaranteedBy(other))) return true;
+            if (pledge is not null && (pledge.Stance == DiplomaticStance.Allied || ActiveGuarantee(pledge, other))) return true;
         }
         return false;
     }
@@ -348,14 +355,19 @@ public static class AllyRivalShift
     /// on a long campaign that was most of the alliance pass. A rupture removes its pair at once,
     /// so later reviews in the same sorted pass still see the same world as the old scan.
     /// </summary>
-    private sealed class ShiftBoard
+    internal sealed class ShiftBoard
     {
         private readonly Dictionary<int, HashSet<int>> _protected = new();
         private readonly Dictionary<int, HashSet<int>> _enemies = new();
-        internal readonly bool Fighting;
+        internal readonly List<DiplomaticRelation> Due = new();
+        internal bool Fighting { get; private set; }
 
-        internal ShiftBoard(Campaign campaign)
+        internal void Rebuild(Campaign campaign, IEnumerable<DiplomaticRelation> candidates)
         {
+            Due.Clear();
+            Fighting = false;
+            foreach (var group in _protected.Values) group.Clear();
+            foreach (var group in _enemies.Values) group.Clear();
             var wars = Warfare.LiveWars(campaign);
             for (var index = 0; index < wars.Count; index++)
             {
@@ -369,16 +381,17 @@ public static class AllyRivalShift
                         Add(_enemies, defender, attacker);
                     }
             }
-            foreach (var relation in campaign.Relations.Values)
+            foreach (var relation in candidates)
             {
+                if (AllyRivalShift.Due(campaign, relation)) Due.Add(relation);
                 if (relation.Stance == DiplomaticStance.Allied)
                 {
                     Add(_protected, relation.A, relation.B);
                     Add(_protected, relation.B, relation.A);
                     continue;
                 }
-                if (relation.GuaranteedBy(relation.A)) Add(_protected, relation.A, relation.B);
-                if (relation.GuaranteedBy(relation.B)) Add(_protected, relation.B, relation.A);
+                if (ActiveGuarantee(relation, relation.A)) Add(_protected, relation.A, relation.B);
+                if (ActiveGuarantee(relation, relation.B)) Add(_protected, relation.B, relation.A);
             }
         }
 
