@@ -1608,7 +1608,7 @@ public sealed partial class Campaign
             }
             yield return 0;
             // And every fourth week the long dead are retired and what they left behind is struck (LongCampaign).
-            using (SimProfiler.Measure("long campaign")) LongCampaign.Sweep(this);
+            foreach (var _ in LongCampaign.SweepStages(this)) yield return 0;
             yield return 0;
             // The chronicle closes a chapter when one is due (ChronicleChapters). It reads the world and
             // writes only to the book, so where in the day it stands changes nothing but what it sees.

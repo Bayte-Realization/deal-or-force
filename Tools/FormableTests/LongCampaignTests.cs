@@ -39,6 +39,8 @@ static class LongCampaignTests
         SaveRoundTrip();
         NotWalked();
         Deterministic();
+        RetirementEndpoints();
+        InterruptedSweep();
         FingerprintSeesTheClock();
         Folding();
         FoldingKeepsTheLargestHome();
@@ -1227,5 +1229,75 @@ static class LongCampaignTests
         Check(on.C.States.All(s => s.PopulationGroups.All(g => g.Size > 0)), "and leaves no emptied group behind");
         var share = on.C.FoldedCulturePeople / (double)Math.Max(1, on.C.States.Sum(s => (long)s.Population));
         Check(share < 0.0005, $"those counted under another people in three weeks are a sliver of the world themselves ({share:P4})");
+    }
+
+    static void RetirementEndpoints()
+    {
+        void Pair(long key, int a, int b, bool busy, bool close, string note)
+        {
+            var c = new Campaign(61130, new Defines { RetireDeadAfterDays = 10 });
+            for (int id = 0; id < 3; id++)
+                c.AddNation(new Nation
+                {
+                    Tag = $"Z{id}", MapIndex = id + 1, Population = id == 2 ? 0 : 1_000,
+                    GoneSinceDay = id == 2 ? 1 : -1, IsHuman = id == 0
+                });
+            c.Fallen.Add(2);
+            SetDay(c, 84);
+            var row = new DiplomaticRelation { A = a, B = b, Stance = DiplomaticStance.AtWar };
+            c.Relations.Add(key, row);
+            var rng = c.Random.State;
+            var report = LongCampaign.Run(c);
+            Check(report.Gone == 1 && report.Busy == (busy ? 1 : 0) && report.Retired == (busy ? 0 : 1) &&
+                  report.StaleWarsClosed == (close ? 1 : 0) && c.Random.State == rng &&
+                  row.Stance == (close ? DiplomaticStance.Neutral : DiplomaticStance.AtWar), note);
+        }
+
+        long live = CampaignDiplomacy.PairKey(0, 1);
+        long dead = CampaignDiplomacy.PairKey(0, 2);
+        Pair(live, 0, 1, false, false, "an unrelated retirement leaves two living countries at war");
+        Pair(dead, 0, 2, true, true, "an old war with a gone country closes before its retirement");
+        Pair(live, 0, 2, true, true, "a key for two living countries cannot hide a gone endpoint");
+        Pair(dead, 0, 1, false, false, "a stale key cannot close a war between living countries");
+        Pair(-1, 0, 2, true, true, "a negative dictionary key does not identify a country");
+        Pair(999999L << 32, 0, 2, true, true, "an oversized high half is ignored");
+        Pair(999999, 0, 2, true, true, "an oversized low half is ignored");
+        Pair(dead, -1, 2, true, false, "a missing left end keeps the known candidate busy");
+        Pair(dead, 2, 999999, true, false, "a missing right end cannot prove a war stale");
+        Pair(dead, 0, -1, false, false, "an incomplete unrelated row leaves retirement alone");
+    }
+
+    static void InterruptedSweep()
+    {
+        var direct = Build();
+        var staged = Build();
+        var other = Build();
+        var rng = staged.C.Random.State;
+        LongCampaign.Sweep(direct.C);
+        var expected = LongCampaign.Last;
+        using var pass = LongCampaign.SweepStages(staged.C).GetEnumerator();
+        Check(pass.MoveNext() && staged.LongDead.RetiredDay == Today &&
+              staged.C.DormantRelations.Values.All(r => r.A != staged.LongDead.Id && r.B != staged.LongDead.Id),
+            "a pause after retirement exposes no orphaned sleeping relation");
+        var first = LongCampaign.Last;
+        other.C.Defines.RetireDeadAfterDays = 0;
+        var second = LongCampaign.Run(other.C);
+        var otherPrint = CampaignFingerprint.Of(other.C);
+        Check(!ReferenceEquals(first, second) && second.Retired == 0,
+            "a second world completes a different sweep during a pause");
+        Check(pass.MoveNext() && ReferenceEquals(LongCampaign.Last, first),
+            "pruning resumes the first world's report");
+        LongCampaign.Run(other.C);
+        Check(!pass.MoveNext() && ReferenceEquals(LongCampaign.Last, first) &&
+              first.ToString() == expected.ToString() && staged.C.Random.State == rng &&
+              staged.C.DormantRelations.Keys.SequenceEqual(direct.C.DormantRelations.Keys) &&
+              CampaignFingerprint.Of(staged.C) == CampaignFingerprint.Of(direct.C) &&
+              CampaignFingerprint.Of(other.C) == otherPrint,
+            "interleaved and direct sweeps agree in every decision, table order, world and RNG");
+        SetDay(staged.C, Today + 7);
+        Check(!LongCampaign.SweepStages(staged.C).Any(), "an ordinary week does no monthly work");
+        SetDay(staged.C, Today + 28);
+        staged.C.Defines.LongCampaignEnabled = false;
+        Check(!LongCampaign.SweepStages(staged.C).Any(), "a disabled monthly sweep stays disabled");
     }
 }

@@ -204,7 +204,7 @@ public sealed partial class Campaign
 /// treasuries. What it moves on a real save is measured in
 /// docs/PERFORMANCE_LONG_CAMPAIGN_2026_11_16_RU.md.
 /// </summary>
-public static class LongCampaign
+public static partial class LongCampaign
 {
     /// <summary>What the last sweep did, for the bench and the tests.</summary>
     public sealed class Report
@@ -337,20 +337,6 @@ public static class LongCampaign
     [ThreadStatic] private static HashSet<string> _imageKeys;
     [ThreadStatic] private static List<KeyValuePair<long, DiplomaticRelation>> _kept;
 
-    /// <summary>Once every LongCampaignSweepDays, after the weekly dormancy sweep: see <see cref="Run"/>.</summary>
-    public static void Sweep(Campaign c)
-    {
-        if (c is null) return;
-        // Every day, whatever the defines say: a retired country something has brought back is a
-        // country again (a save may carry records from a campaign that had the diet on).
-        c.WakeTheReturned();
-        GiveQuotes(c);
-        if (c.Defines is not { LongCampaignEnabled: true } rules) return;
-        var every = Math.Max(7, rules.LongCampaignSweepDays / 7 * 7);
-        if (c.ElapsedDays <= 0 || c.ElapsedDays % every != 0) return;
-        Run(c);
-    }
-
     /// <summary>
     /// A country woken today gets the quotes every country starts a campaign with (base price,
     /// nothing made or wanted yet), the same ones its first weekly balance would give it. A
@@ -372,95 +358,6 @@ public static class LongCampaign
                     n.Market[commodity] = new MarketQuote { Commodity = commodity, Price = CommodityCatalog.Get(commodity).BasePrice };
         }
         woken.Clear();
-    }
-
-    /// <summary>
-    /// The sweep itself, whatever the day. Deterministic: it reads only the campaign, walks every
-    /// list in its own order, and leaves the sleeping-relation table laid out as a load of the
-    /// same world would lay it - so a host that swept and a guest that loaded its save hold the
-    /// same tables in the same order.
-    /// </summary>
-    public static Report Run(Campaign c)
-    {
-        var report = _last = new Report();
-        if (c is null) return report;
-        var rules = c.Defines;
-        var count = c.Nations.Count;
-        var today = c.ElapsedDays;
-        // Whoever came back since the list was last read is awake before anything is decided.
-        c.RefreshActiveNations();
-
-        var candidate = Flags(ref _candidate, count);
-        var busy = Flags(ref _busy, count);
-        var any = false;
-        for (var id = 0; id < count; id++)
-        {
-            var n = c.Nations[id];
-            if (n.RetiredDay >= 0) continue;
-            if (Gone(c, n)) { candidate[id] = true; any = true; }
-            // Not gone after all: the clock starts again the next time it is.
-            else n.GoneSinceDay = -1;
-        }
-
-        var retiring = _retiring ??= new List<Nation>();
-        retiring.Clear();
-        if (any && rules.RetireDeadAfterDays > 0)
-        {
-            for (var id = 0; id < count; id++)
-                if (candidate[id] && c.Nations[id].GoneSinceDay < 0)
-                    c.Nations[id].GoneSinceDay = Math.Clamp(GoneDay(c, c.Nations[id]), 0, today);
-            MarkBusy(c, candidate, busy);
-            for (var id = 0; id < count; id++)
-            {
-                if (!candidate[id]) continue;
-                var n = c.Nations[id];
-                report.Gone++;
-                if (busy[id]) report.Busy++;
-                else if (today - n.GoneSinceDay >= rules.RetireDeadAfterDays) retiring.Add(n);
-                else report.Waiting++;
-            }
-        }
-
-        var retiredNow = Flags(ref _retiredNow, count);
-        if (retiring.Count > 0)
-        {
-            var keys = _imageKeys ??= new HashSet<string>(StringComparer.Ordinal);
-            keys.Clear();
-            foreach (var n in retiring)
-            {
-                retiredNow[n.Id] = true;
-                keys.Add(SocialMemory.NationKey(n));
-            }
-            // The estate first: an organisation wound up hands its fund back through the members'
-            // books, and those books are what Retire then closes.
-            StrikeEstates(c, retiredNow, report);
-            foreach (var n in retiring) Retire(c, n, report);
-            // What the living think of them goes with them: nothing asks about a country nothing
-            // can deal with, and one that returns is judged as it is then.
-            var activeForKeys = c.ActiveNations;
-            for (var ai = 0; ai < activeForKeys.Count; ai++)
-            {
-                var audience = activeForKeys[ai];
-                if (audience.PublicImages.Count == 0) continue;
-                foreach (var key in keys)
-                    if (audience.PublicImages.Remove(key)) report.ImagesDropped++;
-            }
-            c.RetirementRevision++;
-            c.RefreshActiveNations();
-            c.MarkStrategicChange();
-        }
-
-        DropRelations(c, report);
-        PrunePublicImages(c, report);
-        TrimEndedWars(c, report);
-        // The ledgers by age, here as well as at the year's turn: a campaign begun before the
-        // landless were sampled monthly comes down to that the first time it is swept, not at
-        // its next new year. Thinning is by fixed spans of days, so doing it more often keeps
-        // the same samples (CampaignHistory.Thin).
-        c.History.ThinAll(c);
-        if (report.Retired > 0 || report.RelationsDropped + report.EmptyRelationsDropped > 0)
-            DiagnosticLogs.Write("simulation", $"LONG_CAMPAIGN day={today} {report}");
-        return report;
     }
 
     private static bool[] Flags(ref bool[] flags, int count)
@@ -503,8 +400,18 @@ public static class LongCampaign
                 ArrayPool<bool>.Shared.Return(holds);
             }
         }
+        // Old or modded tables need not be keyed by the two ids in the row.
+        // Only a valid pair can close a war. Keep a known endpoint busy even
+        // when the other id is missing, without indexing either flag array by it.
+        int count = c.Nations.Count;
         foreach (var relation in c.Relations.Values)
         {
+            if ((uint)relation.A >= (uint)count || (uint)relation.B >= (uint)count)
+            {
+                Mark(relation.A);
+                Mark(relation.B);
+                continue;
+            }
             if (!(candidate[relation.A] || candidate[relation.B])) continue;
             // A relation still reading "at war" with a country that has been gone for years and is
             // in no war: the war ended with the country and nobody told the relation. That one
