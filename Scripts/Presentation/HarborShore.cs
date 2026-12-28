@@ -130,15 +130,44 @@ public static class HarborShore
         Berth Evaluate(Ray dir, float east, float north, out float merit)
         {
             float lat = site.Latitude + north, lon = site.Longitude + east / lonScale;
-            float At(float x, float sea) => Land(map, lat + span * (sea * dir.North + x * dir.East),
-                lon + span * (sea * dir.East - x * dir.North) / lonScale, smooth);
-            float a = At(-.39f, .67f), b = At(-.33f, .76f), c = At(.315f,.64f), d = At(.29f,.65f);
-            int wet = (a < .5f ? 1 : 0) + (b < .5f ? 1 : 0) + (c < .5f ? 1 : 0) + (d < .5f ? 1 : 0);
-            int dry = (At(-.48f,-.2f) >= .5f ? 1 : 0) + (At(.48f,-.2f) >= .5f ? 1 : 0)
-                + (At(-.48f,.16f) >= .5f ? 1 : 0) + (At(.48f,.16f) >= .5f ? 1 : 0) + (At(0,0) >= .5f ? 1 : 0);
-            merit = 40 * dry + 8 * wet - a - b - c - d - 2f * MathF.Sqrt(east*east + north*north)
-                - MathF.Abs(At(0,.32f) - .5f);
+            var (wet, dry) = Contacts(map, smooth, dir, lat, lon, span, lonScale, east * east + north * north, out merit);
             return new(lat, ((lon + 540f) % 360f) - 180f, MathF.Atan2(dir.North, dir.East) + MathF.PI * .5f, wet, dry);
         }
+    }
+
+    // Reuse the berth tests on the worker. A narrower quay must still reach the sea
+    // and keep its warehouses on land. Neither its centre nor its heading moves.
+    internal static float MinimumDetailScale(ProvinceTopology map, Site site, Berth berth, bool smooth)
+    {
+        if (site.LongitudeScale <= 0f || map.Width == 0 || map.Height == 0) return 1f;
+        var dir = new Ray(MathF.Sin(berth.Bearing), -MathF.Cos(berth.Bearing));
+        float span = site.FootprintDeg * FootprintScale * ModelScale;
+        float minimum = 1f;
+        // A raw coast is a cheap cell lookup but may change twice over a short
+        // diagonal near a corner. Sample every 1% there and every 5% on smooth shores.
+        int steps = smooth ? 9 : 45;
+        for (int step = 1; step <= steps; ++step)
+        {
+            float scale = 1f - .45f * step / steps;
+            var (wet, dry) = Contacts(map, smooth, dir, berth.Latitude, berth.Longitude, span * scale,
+                site.LongitudeScale, 0, out _);
+            if (wet < berth.WetEnds || dry < berth.DryPads) break;
+            minimum = scale;
+        }
+        return minimum;
+    }
+
+    private static (int Wet, int Dry) Contacts(ProvinceTopology map, bool smooth, Ray dir, float lat, float lon,
+        float span, float lonScale, float offsetSquared, out float merit)
+    {
+        float At(float x, float sea) => Land(map, lat + span * (sea * dir.North + x * dir.East),
+            lon + span * (sea * dir.East - x * dir.North) / lonScale, smooth);
+        float a = At(-.39f, .67f), b = At(-.33f, .76f), c = At(.315f,.64f), d = At(.29f,.65f);
+        int wet = (a < .5f ? 1 : 0) + (b < .5f ? 1 : 0) + (c < .5f ? 1 : 0) + (d < .5f ? 1 : 0);
+        int dry = (At(-.48f,-.2f) >= .5f ? 1 : 0) + (At(.48f,-.2f) >= .5f ? 1 : 0)
+            + (At(-.48f,.16f) >= .5f ? 1 : 0) + (At(.48f,.16f) >= .5f ? 1 : 0) + (At(0,0) >= .5f ? 1 : 0);
+        merit = 40 * dry + 8 * wet - a - b - c - d - 2f * MathF.Sqrt(offsetSquared)
+            - MathF.Abs(At(0,.32f) - .5f);
+        return (wet, dry);
     }
 }

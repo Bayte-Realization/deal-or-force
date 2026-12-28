@@ -1329,7 +1329,7 @@ void fragment() {
         political.a > 0.001 && near_nation > 0.5 && near_nation < 65534.5) {
         orbital_ink = orbital_political_ink;
         float value = dot(political.rgb, vec3(0.2126, 0.7152, 0.0722));
-        political.rgb = clamp(mix(vec3(value), political.rgb, 1.0 + 0.28 * orbital_ink)
+        political.rgb = clamp(mix(vec3(value), political.rgb, 1.0 + 0.12 * orbital_ink)
             * (1.0 - 0.035 * orbital_ink), vec3(0.0), vec3(1.0));
     }
     vec3 water = vec3(0.0);
@@ -1374,8 +1374,8 @@ void fragment() {
             if (realistic_look > 0.5) {
                 float water_col_depth = pow(clamp(1.0 - sea_floor, 0.0, 1.0), 0.68) * 4.4;
                 vec3 beer_transmittance = exp(-vec3(0.72, 0.24, 0.11) * water_col_depth);
-                vec3 shoal_floor = vec3(0.086, 0.194, 0.204) * beer_transmittance;
-                vec3 abyss_scatter = mix(vec3(0.008, 0.025, 0.052), vec3(0.019, 0.068, 0.102), slope_rise);
+                vec3 shoal_floor = vec3(0.038, 0.121, 0.139) * beer_transmittance;
+                vec3 abyss_scatter = mix(vec3(0.008, 0.026, 0.050), vec3(0.022, 0.064, 0.113), slope_rise);
                 vec3 physical_sea = abyss_scatter + shoal_floor * (0.10 + 0.56 * shelf + 0.28 * littoral);
                 atlas_sea = mix(atlas_sea, physical_sea, (1.0 - paper_mix) * 0.86);
             }
@@ -1410,7 +1410,7 @@ void fragment() {
         }
         water = sea * (0.74 + rim * 0.26);
         float ocean_motion_gate = 1.0 - paper_mix * step(0.5, atlas_look);
-        water *= 1.0 + waves * 0.085 * swell_fade * ocean_motion_gate;
+        water *= 1.0 + waves * mix(0.085, 0.145, realistic_look) * swell_fade * ocean_motion_gate;
         float glint = quality_tier < 1.5 ? pow(clamp(crest * 0.5 + 0.5, 0.0, 1.0), 6.0) * ocean_motion_gate : 0.0;
         water += mix(vec3(0.58, 0.75, 0.84), look_foam, step(0.5, atlas_look)) * glint * mix(0.18, 0.065, realistic_look) * swell_fade;
         if (realistic_look > 0.5 && PROJECTION_MATRIX[3][3] < 0.5 && paper_mix < 0.999) {
@@ -1421,9 +1421,12 @@ void fragment() {
             vec3 sky_reflect = vec3(0.14, 0.28, 0.48) * schlick_fresnel * 0.20;
             water += sky_reflect * (1.0 - paper_mix);
         }
+        // Alpha is bounded. An ever larger footprint used to tint the open ocean
+        // as a reef on the globe, even at alpha zero. Leave classic unchanged.
         float shore_band = max(id_span * 0.55, 0.022);
+        if (atlas_look > 0.5) shore_band = min(shore_band, 0.13);
         float shore_edge = smoothstep(shore_band, 0.0, abs(political.a - 0.5));
-        float reef_halo = smoothstep(shore_band * 3.8, 0.0, abs(political.a - 0.5)) * (1.0 - political.a);
+        float reef_halo = (1.0 - smoothstep(0.0, shore_band * 3.8, abs(political.a - 0.5))) * (1.0 - political.a);
         vec3 reef_color = ocean_shelf_color * 1.38 + vec3(0.03, 0.09, 0.11);
         vec3 surf_color = vec3(0.84, 0.91, 0.95);
         float surf_edge = shore_edge;
@@ -1446,12 +1449,12 @@ void fragment() {
             float outer_bank = textureLod(political_map, chart_uv, chart_lod + 2.2).a;
             float inner_bank = textureLod(political_map, chart_uv, chart_lod).a;
             float wash = smoothstep(0.0, 0.54, outer_bank);
-            float shoal = smoothstep(0.01, 0.58, inner_bank);
-            float chart_weight = (1.0 - paper_mix) * sea_side;
-            vec3 ink_sea = water * vec3(0.58, 0.76, 1.03);
-            ink_sea = mix(ink_sea, look_sea_shelf * vec3(0.54, 0.93, 1.09), wash * 0.62);
-            ink_sea = mix(ink_sea, look_sea_coast * vec3(0.62, 1.08, 1.03), shoal * 0.65);
-            water = mix(water, ink_sea, chart_weight * (1.0 - 0.46 * ocean_depth_ready));
+            float shoal = smoothstep(0.0, 0.84, inner_bank);
+            float chart_weight = (1.0 - 0.44 * paper_mix) * sea_side;
+            vec3 ink_sea = water * vec3(0.62, 0.76, 1.02);
+            ink_sea = mix(ink_sea, look_sea_shelf * vec3(0.54, 0.83, 1.05), wash * 0.37);
+            ink_sea = mix(ink_sea, look_sea_coast * vec3(0.83, 1.14, 1.12), shoal * 0.30);
+            water = mix(water, ink_sea, chart_weight * (1.0 - 0.23 * ocean_depth_ready));
             float coast_drop = smoothstep(shore_band * 2.2, 0.0, abs(political.a - 0.5)) * sea_side;
             water = mix(water, look_coast_ink * 1.15, coast_drop * 0.24 * (1.0 - paper_mix * 0.5));
             float foam_fade = clamp(1.0 - id_span, 0.0, 1.0);
@@ -1696,11 +1699,11 @@ void fragment() {
             ground_open = smoothstep(0.42, 1.24, ground_rel);
             // The country's hue at the ground's own value, so a pale state does not glow nor a dark one sink.
             float state_lum = max(dot(political.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.004);
-            vec3 state_hue = max(mix(vec3(state_lum), political.rgb, 1.14), vec3(0.0)) * mix(1.0, 0.170 / state_lum, 0.40);
-            vec3 ground_tint = min(state_hue, vec3(0.56)) * (0.36 + 0.64 * ground_rel) * 0.98;
+            vec3 state_hue = max(mix(vec3(state_lum), political.rgb, 1.08), vec3(0.0)) * mix(1.0, 0.170 / state_lum, 0.40);
+            vec3 ground_tint = min(state_hue, vec3(0.56)) * (0.49 + 0.51 * ground_rel) * 0.98;
             vec3 ground_land = mix(ground, ground_tint, ground_cover);
             // Warm where the sun lands, cool in the valleys; never black, never burnt.
-            float lit = 1.0 + ((ground_lit - 1.0) * mix(mix(2.0, 1.45, province_detail), 0.80, paper_mix) + ground_body * (1.0 - 0.4 * paper_mix)) * clamp(relief_shading / 0.55, 0.0, 2.4);
+            float lit = 1.0 + ((ground_lit - 1.0) * mix(mix(1.65, 1.25, province_detail), 0.58, paper_mix) + ground_body * (1.0 - 0.4 * paper_mix)) * clamp(relief_shading / 0.55, 0.0, 2.4);
             // Shade eases towards 0.38 and never reaches it: a country lying on a dark flank keeps its tint.
             lit = 1.0 - 0.62 * tanh(max(1.0 - lit, 0.0) / 0.62) + max(lit - 1.0, 0.0);
             float lean = clamp((lit - 1.0) * 2.5, -1.0, 1.0);
@@ -2179,6 +2182,10 @@ void fragment() {
     // over about four cells by its mipmaps: under one wherever the sea is within about two cells.
     // A frontier running down to a coast takes the coast's ink for its last few cells, which is
     // where the two lines meet anyway.
+    // When the mobile sampler limit rules out the distance field keep
+    // distant political borders legible on the filtered plate.
+    float print_fade = smoothstep(0.94, 2.70, pixel_texels) * (1.0 - frontier_ready)
+        * atlas_look * (1.0 - step(0.5, max(terrain_mode, max(map_mode, resource_mode))));
     float coast_edge = 0.0;
     float coast_far = 0.0;
     if (atlas_look > 0.5 && country_edge > 0.001) {
@@ -2252,10 +2259,10 @@ void fragment() {
     if (atlas_look > 0.5 && terrain_mode < 0.5 && map_mode < 0.5 && resource_mode < 0.5) {
         float tone = dot(base, vec3(0.2126, 0.7152, 0.0722));
         float sunlit = smoothstep(0.062, 0.36, tone);
-        vec3 pigment = mix(vec3(tone), base, 1.075);
-        pigment *= mix(vec3(0.99, 1.04, 1.16), vec3(1.18, 1.12, 1.03), sunlit);
-        pigment += vec3(0.012, 0.014, 0.016) + sunlit * vec3(0.028, 0.019, 0.008);
-        base = mix(base, max(pigment, vec3(0.0)), political.a * (1.0 - paper_mix));
+        vec3 pigment = mix(vec3(tone), base, mix(0.94, 0.88, orbital_ink));
+        pigment *= mix(vec3(0.91, 1.00, 1.12), vec3(1.11, 1.07, 0.98), sunlit);
+        pigment += vec3(0.010, 0.013, 0.017) + sunlit * vec3(0.018, 0.013, 0.006);
+        base = mix(base, max(pigment, vec3(0.0)), political.a * (1.0 - 0.66 * paper_mix));
     }
     vec3 cushioned = mix(base * 0.84, base * 0.34 + saturated_nation * 0.56, 0.62);
     base = mix(base, cushioned, country_cushion * max(detail_mix, 0.48) * political.a * 0.58);
@@ -2299,6 +2306,16 @@ void fragment() {
     if (atlas_look > 0.5 && terrain_mode < 0.5 && map_mode < 0.5 && resource_mode < 0.5) {
         float bevel = country_inner_rim * political.a * (1.0 - paper_mix) * country_border_opacity;
         base = mix(base, vec3(0.95, 0.85, 0.67), bevel * 0.14);
+    }
+    if (print_fade > 0.001 && political.a > 0.02) {
+        // Plate country strokes are darker than the live palette. Retain the
+        // locally shaded line rather than taking the gradient of its two sides.
+        float paint_luma = max(dot(political_crisp.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.004);
+        float plate_luma = dot(political_smooth.rgb, vec3(0.2126, 0.7152, 0.0722));
+        float pressure = 1.0 - smoothstep(0.12, 0.50, plate_luma / paint_luma);
+        float coast_print = 1.0 - smoothstep(0.36, 0.96, political_smooth.a);
+        country_edge = max(country_edge, print_fade * pressure * (1.0 - coast_print) * 0.68);
+        coast_edge = max(coast_edge, print_fade * coast_print * 0.62);
     }
     base = mix(base, country_border_color,
         country_edge * max(detail_mix, country_border_far_weight) * political.a * country_border_opacity);

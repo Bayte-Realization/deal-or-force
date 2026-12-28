@@ -78,7 +78,7 @@ public sealed partial class CityMiniatureRenderer
         public Dictionary<CityDistricts.Key, CityMiniatureLayout.ObjMeshData> Districts;
         public CityMiniatureLayout.Placement[] AllPlacements;
         public ChunkSlice[] Chunks;
-        public List<(int Province, int Chunk, int Slot)> Ports;
+        public List<(int Province, int Chunk, int Slot, float MinimumScale)> Ports;
         public Dictionary<HarborPeriod, CityMiniatureLayout.ObjMeshData> CloseHarbors;
         public Dictionary<HarborPeriod, CityMiniatureLayout.ObjMeshData> Harbors;
     }
@@ -350,7 +350,7 @@ public sealed partial class CityMiniatureRenderer
 
         var placements = CityMiniatureLayout.BuildPlacements(cities, anchors, caps, urbanByState, map, destroyed,
             HarborArchitecture.MinimumPortPopulation(period), CityDistricts.TownThreshold(period));
-        var ports = new List<(int Province, int Chunk, int Slot)>();
+        var ports = new List<(int Province, int Chunk, int Slot, float MinimumScale)>();
         var portProvinces = new HashSet<int>();
         var perChunk = new List<CityMiniatureLayout.Placement>[CityMiniatureLayout.ChunkCount];
         for (var c = 0; c < CityMiniatureLayout.ChunkCount; c++) perChunk[c] = new List<CityMiniatureLayout.Placement>();
@@ -390,7 +390,8 @@ public sealed partial class CityMiniatureRenderer
                     // Placement and all gameplay coordinates stay on the original anchor.
                     // Only the visual transform follows the measured quay.
                     p = p with { Latitude = fit.Latitude, Longitude = fit.Longitude, BearingRad = fit.Bearing };
-                    ports.Add((portProvinces.Add(pid) ? pid : 0, c, byKindGlobe[k].Count));
+                    float minimum = detailed ? HarborShore.MinimumDetailScale(map, p, fit, smooth) : 1f;
+                    ports.Add((portProvinces.Add(pid) ? pid : 0, c, byKindGlobe[k].Count, minimum));
                 }
                 var cb = MathF.Cos(p.BearingRad);
                 var sb = MathF.Sin(p.BearingRad);
@@ -464,9 +465,9 @@ public sealed partial class CityMiniatureRenderer
                 _districts[key] = BuildGodotMesh(data);
             if (batch.CloseHarbors is not null)
                 foreach (var (period, model) in batch.CloseHarbors)
-                    _closeHarbors[period] = BuildGodotMesh(model);
+                    _closeHarbors[period] = BuildGodotMesh(model, harbor: true);
             foreach (var (period, model) in batch.Harbors)
-                _harborMeshes[period] = BuildGodotMesh(model);
+                _harborMeshes[period] = BuildGodotMesh(model, harbor: true);
             _meshes = new ArrayMesh[KindCount];
             for (var k = 0; k < KindCount; k++)
                 _meshes[k] = BuildGodotMesh(batch.MeshData[k]);
@@ -504,7 +505,7 @@ public sealed partial class CityMiniatureRenderer
         _closePorts.Multimesh.VisibleInstanceCount = 0;
         _nearby.Clear();
         _refreshClose = true;
-        foreach (var (province, chunk, slot) in _activeBatch.Ports)
+        foreach (var (province, chunk, slot, _) in _activeBatch.Ports)
         {
             float load = _loads is not null && _loads.TryGetValue(province, out var share) ? share : 0f;
             _batches[chunk, Harbor].Multimesh.SetInstanceCustomData(slot, new Color(load, 0, 0, 0));
@@ -541,7 +542,7 @@ public sealed partial class CityMiniatureRenderer
             var localView = view.AffineInverse();
             float limit = input.FlatMap ? input.FlatZoom : MathF.Tan(input.Camera.Fov * MathF.PI / 360f);
             float aspect = viewport.Y > 0 ? viewport.X / viewport.Y : 1f;
-            foreach (var (pid, chunk, slot) in _activeBatch.Ports)
+            foreach (var (pid, chunk, slot, minimum) in _activeBatch.Ports)
             {
                 var slice = _activeBatch.Chunks[chunk];
                 var transform = (input.FlatMap ? slice.FlatTransforms : slice.GlobeTransforms)[Harbor][slot];
@@ -553,7 +554,8 @@ public sealed partial class CityMiniatureRenderer
                 float load = _loads is not null && _loads.TryGetValue(pid, out var share) ? share : 0f;
                 _batches[chunk, Harbor].Multimesh.SetInstanceCustomData(slot, new Color(load, 1, 0, 0));
                 var i = _nearby.Count;
-                layer.SetInstanceTransform(i, transform);
+                float viewHeight = input.FlatMap ? input.FlatZoom : 2f * hh;
+                layer.SetInstanceTransform(i, DetailPortTransform(transform, viewHeight, minimum));
                 layer.SetInstanceColor(i, slice.Colors[Harbor][slot]);
                 layer.SetInstanceCustomData(i, new Color(load, 0, 0, 0));
                 _nearby.Add((chunk, slot, load));
@@ -561,6 +563,21 @@ public sealed partial class CityMiniatureRenderer
             }
         }
         layer.VisibleInstanceCount = _nearby.Count;
+    }
+
+    // Ease the apparent quay width once a model unit spans 2.8% of the screen
+    // height. Scale every axis together and leave the fitted centre in place.
+    private static Transform3D DetailPortTransform(Transform3D transform, float viewHeight, float minimum)
+    {
+        if (minimum >= 1f || viewHeight <= 0f) return transform;
+        const float start = .028f, shoulder = .0145f;
+        float fraction = transform.Basis.X.Length() * HarborShore.ModelScale / viewHeight;
+        if (fraction <= start) return transform;
+        float excess = fraction - start;
+        float target = start + shoulder * excess / (shoulder + excess);
+        float scale = MathF.Max(minimum, target / fraction);
+        transform.Basis = transform.Basis.Scaled(Vector3.One * scale);
+        return transform;
     }
 
     private void ApplyProjectionTransforms(PreparedBatch batch, bool flatMap)
@@ -603,7 +620,17 @@ public sealed partial class CityMiniatureRenderer
         }
     }
 
-    private static ArrayMesh BuildGodotMesh(CityMiniatureLayout.ObjMeshData data)
+    // Unshaded quays have no reflected daylight. Lift asphalt and steel toward
+    // weathered stone and soften signal paint on both levels of detail. Alpha
+    // encodes the cargo threshold and must pass through unchanged.
+    private static Color HarborPaint(Color paint)
+    {
+        float grey = .30f * paint.R + .59f * paint.G + .11f * paint.B;
+        float light = .29f + .18f * grey;
+        return new Color(light + .50f * paint.R, light + .50f * paint.G, light + .48f * paint.B, paint.A);
+    }
+
+    private static ArrayMesh BuildGodotMesh(CityMiniatureLayout.ObjMeshData data, bool harbor = false)
     {
         var mesh = new ArrayMesh();
         if (data.TriangleCount <= 0) return mesh;
@@ -617,7 +644,8 @@ public sealed partial class CityMiniatureRenderer
             var c4 = i * 4;
             verts[i] = new Vector3(data.Positions[p3], data.Positions[p3 + 1], data.Positions[p3 + 2]);
             norms[i] = new Vector3(data.Normals[p3], data.Normals[p3 + 1], data.Normals[p3 + 2]);
-            cols[i] = new Color(data.ColorsRgba[c4], data.ColorsRgba[c4 + 1], data.ColorsRgba[c4 + 2], data.ColorsRgba[c4 + 3]);
+            var color = new Color(data.ColorsRgba[c4], data.ColorsRgba[c4 + 1], data.ColorsRgba[c4 + 2], data.ColorsRgba[c4 + 3]);
+            cols[i] = harbor ? HarborPaint(color) : color;
         }
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
