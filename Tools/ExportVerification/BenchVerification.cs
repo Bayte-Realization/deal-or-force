@@ -254,6 +254,9 @@ public partial class ExportVerification
                 var elapsedUs = Time.GetTicksUsec() - began;
                 if (elapsedUs > slowestFileUs) (slowestFileUs, slowestSprite) = (elapsedUs, sprite);
             };
+            // The interval includes all process threads. File latency and foreground peaks are measured separately.
+            using var process = OperatingSystem.IsWindows() ? System.Diagnostics.Process.GetCurrentProcess() : null;
+            var cpuStart = process?.TotalProcessorTime ?? TimeSpan.Zero;
             var start = Time.GetTicksUsec();
             var queued = globe.VerificationCounterRequests(tags);
             var queuedUs = Time.GetTicksUsec() - start;
@@ -281,6 +284,9 @@ public partial class ExportVerification
             var finished = await Ready(tags);
             DealOrForceGame.ObserveFlagFile = null;
             var elapsed = Time.GetTicksUsec() - start;
+            process?.Refresh();
+            long cpuMs = process is null ? -1 : (long)(process.TotalProcessorTime - cpuStart).TotalMilliseconds;
+            GD.Print($"COUNTER_CPU window_us={elapsed} process_ms={cpuMs}");
             Check(finished, "cold counter requests settle without the armies moving");
             var outside = tags.Select(DealOrForceGame.FlagSpriteFor).Where(sprite => !imported.Contains(sprite)).ToArray();
             GD.Print($"COUNTER_IMPORTS collected={files} unobserved={string.Join(",", outside)} slowest_sprite={slowestSprite} request_to_collect_us={slowestFileUs}");
@@ -377,6 +383,11 @@ public partial class DealOrForceGame
 
     internal static (int Small, long Bytes, bool Full, bool Pixels) VerificationFlagThumbnails(string[] tags)
     {
+        // Take this before the editor-original check itself fills the full-size cache.
+        var large = FlagCache.Values.Where(t => t is not null).Distinct().ToArray();
+        long bytesSmall = FlagThumbnails.Values.Sum(t => (long)t.GetWidth() * t.GetHeight() * 4);
+        long bytesLarge = large.Sum(t => (long)t.GetWidth() * t.GetHeight() * 4);
+        GD.Print($"COUNTER_CACHE thumbnails={FlagThumbnails.Count} thumb_rgba={bytesSmall} other={large.Length} other_rgba={bytesLarge}");
         var small = 0;
         var full = false;
         var pixels = false;
