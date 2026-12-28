@@ -94,15 +94,16 @@ public static partial class PoliticalMandates
         return float.NaN;
     }
 
-    // NonBuildingJobs is negative until the household pass measures an actual
-    // labour market. A partial set of regions would change the denominator.
+    // A method change can record outside work before the first household
+    // review. Count only reviewed regions, never a partial denominator.
     internal static float MeasuredUnemployment(ScenarioState[] states)
     {
         double residents = 0, employed = 0;
         foreach (var s in states)
         {
             if (s.Population <= 0) continue;
-            if (!(s.NonBuildingJobs >= 0f) || !float.IsFinite(s.EmploymentTarget)) return float.NaN;
+            if (s.LastHouseholdReviewDay < 0 || !(s.NonBuildingJobs >= 0f) || !float.IsFinite(s.EmploymentTarget))
+                return float.NaN;
             residents += s.Population;
             employed += s.Population * (double)M.Clamp01(s.EmploymentTarget);
         }

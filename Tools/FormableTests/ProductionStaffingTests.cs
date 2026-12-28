@@ -150,9 +150,72 @@ internal static class ProductionStaffingTests
         Check(legacy.NationByTag("USA")!.EmployedShare == .25f,
             "the original market still applies its recorded vacancy convention to old campaigns");
 
+        OpeningMethodChanges();
         LegacyEmployment();
         if (Environment.GetEnvironmentVariable("DOF_PRODUCTION_STAFFING_SAVE") is { Length: > 0 } path)
             AuditStaffing(Path.GetFullPath(path));
+    }
+
+    private static void OpeningMethodChanges()
+    {
+        var player = OpeningShifts(player: true);
+        var computer = OpeningShifts(player: false);
+        Check(player == computer, "the minister and the player retain the same opening workforce");
+    }
+
+    private static (float Outside, float Required, float Employed) OpeningShifts(bool player)
+    {
+        var c = new Campaign(470);
+        var n = c.AddNation(new Nation { Tag = "TST", MapIndex = 1, Population = 3_010_000,
+            Literacy = .70f, Productivity = .8f, EmployedShare = .8f, Gdp = 10f }, player);
+        foreach (var good in CommodityCatalog.All)
+            n.Market[good] = new MarketQuote { Commodity = good, Price = CommodityCatalog.Get(good).BasePrice, Satisfaction = 1f };
+        const BuildingKind kind = BuildingKind.CivilianIndustry;
+        ScenarioState District(int index, int population, int levels)
+        {
+            var s = new ScenarioState { Id = "opening" + index, MapIndex = index, NationMapIndex = n.MapIndex,
+                Population = population, YoungShare = .25f, OldShare = .15f };
+            s.PopulationGroups.Add(new PopulationGroup { Class = SocialClass.Middle, Sector = Sector.Services,
+                Size = population, Employment = .8f });
+            if (levels > 0) s.Buildings[kind] = levels;
+            c.States.Add(s);
+            return s;
+        }
+
+        var full = District(1, 1_000_000, 1);
+        var scarce = District(2, 10_000, 5);
+        var reviewed = District(3, 1_000_000, 1);
+        reviewed.NonBuildingJobs = .1f;
+        var empty = District(4, 1_000_000, 0);
+        c.InvalidateStateIndex();
+        DomesticCrisesTests.Day(c, 28);
+        void Select(string id) => new SetProductionMethodCommand
+            { IssuerId = n.Id, BuildingId = BuildingCatalog.IdOf(kind), MethodId = id }.Apply(c);
+        Select("pm_civilian_automated");
+        Check(full.NonBuildingJobs < 0 && scarce.NonBuildingJobs < 0, "a refused order leaves opening jobs unmeasured");
+
+        var before = MarketSystem.StaffRegion(c, full);
+        var limited = MarketSystem.StaffRegion(c, scarce);
+        if (player) Select("pm_civilian_mechanized");
+        else ProductionMethods.EvaluateAi(c, n);
+        var after = MarketSystem.StaffRegion(c, full);
+        var now = MarketSystem.StaffRegion(c, scarce);
+        Check(ProductionMethods.ActiveFor(n, kind)?.Id == "pm_civilian_mechanized" &&
+            before.OutsideJobs > 0f && full.NonBuildingJobs == before.OutsideJobs && after.PlantJobs < before.PlantJobs &&
+            after.Employed == before.Employed, "the method changes posts before residents change jobs");
+        Check(float.IsNaN(PoliticalMandates.MeasuredUnemployment(new[] { full })),
+            "the opening count is not a household survey, even in a one-region country");
+        Check(limited.PlantJobs > now.PlantJobs && now.PlantJobs > now.Employed && now.OutsideJobs == 0f &&
+            now.PlantWorkers == limited.PlantWorkers, "losing vacancies alone does not dismiss workers");
+        Check(empty.NonBuildingJobs < 0 && reviewed.NonBuildingJobs == .1f,
+            "other regions and established household accounts are untouched");
+        Select("pm_civilian_baseline");
+        Check(full.NonBuildingJobs == before.OutsideJobs, "a second order cannot recalculate outside work");
+        c.HouseholdStaffingEnabled = false;
+        empty.Buildings[kind] = 1;
+        Select("pm_civilian_mechanized");
+        Check(empty.NonBuildingJobs < 0, "legacy households keep their original staffing rules");
+        return (after.OutsideJobs, after.PlantJobs, after.Employed);
     }
 
     private static void LegacyEmployment()

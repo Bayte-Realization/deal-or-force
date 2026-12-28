@@ -251,6 +251,7 @@ internal static class JobsExampleTests
         foreach (var s in states)
         {
             s.NonBuildingJobs = 0;
+            s.LastHouseholdReviewDay = c.ElapsedDays;
             s.EmploymentTarget = s == local ? .25f : 1f;
         }
         Workers(local, .25f);

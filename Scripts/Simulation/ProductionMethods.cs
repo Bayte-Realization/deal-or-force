@@ -539,6 +539,19 @@ public sealed class SetProductionMethodCommand : ICampaignCommand
     public string BuildingId { get; init; } = "";
     public string MethodId { get; init; } = "";
 
+    // Before the first household review, outside work is inferred from
+    // existing shifts. Keep that opening count before changing the shifts.
+    private static void PreserveOpeningJobs(Campaign campaign, Nation nation, BuildingKind building)
+    {
+        if (!campaign.HouseholdStaffingEnabled || BuildingCatalog.Get(building).Jobs <= 0f) return;
+        foreach (var state in campaign.StatesOf(nation))
+        {
+            if (state.NonBuildingJobs >= 0f || state.Buildings.GetValueOrDefault(building) <= 0 ||
+                !MarketSystem.HasHouseholdJobs(campaign, state)) continue;
+            state.NonBuildingJobs = MarketSystem.StaffRegion(campaign, state, nation: nation).OutsideJobs;
+        }
+    }
+
     public void Apply(Campaign campaign)
     {
         if (campaign is null || !MechanicFeatures.Allows(campaign, this)) return;
@@ -554,6 +567,11 @@ public sealed class SetProductionMethodCommand : ICampaignCommand
         var current = ProductionMethods.ActiveFor(nation, building);
         if (current is not null && string.Equals(current.Id, method.Id, StringComparison.OrdinalIgnoreCase))
             return;
+
+        var nextStaffing = method.IsDefault && nation.ActiveProductionMethods.Count == 1
+            ? 1f : method.JobsMultiplier;
+        if (ProductionMethods.StaffingMultiplier(nation, building) != nextStaffing)
+            PreserveOpeningJobs(campaign, nation, building);
 
         if (method.IsDefault)
             nation.ActiveProductionMethods.Remove(canonicalBuilding);

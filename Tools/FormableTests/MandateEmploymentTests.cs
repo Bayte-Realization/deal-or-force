@@ -31,6 +31,15 @@ internal static class MandateEmploymentTests
         foreach (var s in states)
         {
             s.NonBuildingJobs = 0f;
+            s.LastHouseholdReviewDay = -1;
+        }
+        command.Apply(c);
+        RegionalPolitics.Review(c, n);
+        Check(PoliticalCareers.Mandate(c, n) is null && party.Organisation == .8f && desk.LastSurvey == -1,
+            "opening work counts alone cannot authorise a pledge or a political survey");
+        foreach (var s in states)
+        {
+            s.LastHouseholdReviewDay = c.ElapsedDays;
             s.EmploymentTarget = s == local ? .3f : 1f;
         }
         RegionalPolitics.Review(c, n);

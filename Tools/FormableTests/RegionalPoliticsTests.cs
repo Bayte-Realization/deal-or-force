@@ -18,6 +18,7 @@ internal static class RegionalPoliticsTests
         foreach (var state in country)
         {
             state.NonBuildingJobs = 0f;
+            state.LastHouseholdReviewDay = c.ElapsedDays;
             state.EmploymentTarget = .9f;
         }
         n.Treasury = 100;
@@ -104,6 +105,7 @@ internal static class RegionalPoliticsTests
         s.EmploymentTarget = desk.Current.Target + .01f;
         At(desk.Current.Deadline);
         Check(desk.Kept == 1 && desk.Current is null && partner.Role == PartyRole.Partner, "recovery honours the bargain");
+        MissingReviewDate(c, n, s);
         var local = desk.Regions[s.MapIndex];
         var prior = local.Memory;
         var other = country.First(x => x.MapIndex != originalState);
@@ -135,6 +137,29 @@ internal static class RegionalPoliticsTests
         At(desk.Current.Deadline - 7);
         Check(n.Treasury == cash && desk.Current is null && desk.Rejected == 2, "delegated cabinet respects manual budget and works");
         Check(RegionalPolitics.Views(c,n).All(v => v.EmploymentHistory.Length <= 6), "history storage bounded");
+    }
+
+    private static void MissingReviewDate(Campaign c, Nation n, ScenarioState state)
+    {
+        int date = state.LastHouseholdReviewDay;
+        state.LastHouseholdReviewDay = -1;
+        var save = SaveSystem.ExportNetworkSnapshot(c, "");
+        state.LastHouseholdReviewDay = date;
+        var result = SaveSystem.ImportNetworkSnapshot(save, "");
+        Check(result.Success, "a save without the household date can still be read");
+        var loaded = result.Campaign;
+        var owner = loaded.NationById(n.Id);
+        var region = loaded.StateByMapIndex(state.MapIndex);
+        var regions = loaded.StatesOf(owner);
+        var desk = loaded.PoliticalRosters[n.Id].Regional;
+        Check(region.NonBuildingJobs >= 0f && region.LastHouseholdReviewDay < 0 &&
+            float.IsNaN(PoliticalMandates.MeasuredUnemployment(regions)),
+            "one undated region prevents a partial employment baseline");
+        HouseholdEconomy.Review(loaded, owner, region, 0f);
+        Check(region.LastHouseholdReviewDay == loaded.ElapsedDays &&
+            float.IsFinite(PoliticalMandates.MeasuredUnemployment(regions)) &&
+            desk.Kept == 1 && desk.Relief == 1 && desk.Current is null,
+            "the next household review restores measurement without reopening settled cases");
     }
 
     private static void Check(bool success, string message)
