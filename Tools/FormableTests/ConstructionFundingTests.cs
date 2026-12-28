@@ -100,6 +100,61 @@ static class ConstructionFundingTests
         ConstructionSystem.Tick(c);
         Check(n.Treasury == 10 && project.ProgressDays == 0,
             "non-finite project accounting does not poison the national cash account");
+        // A large float balance rounds each daily debit. The two prices round
+        // in opposite directions and both are exactly representable in total.
+        foreach (float price in new[] { 2f, 3f })
+        {
+            (c, n, project) = Fixture(1, 2048f, price);
+            for (int day = 0; day < 20; day++) ConstructionSystem.Tick(c);
+            Check(c.Construction.Count == 0 && n.Treasury == 2048f - price && project.Paid == price,
+                $"a standard site collects its actual {price} in a large treasury");
+        }
+
+        (c, n, project) = Fixture(1, 10000f, .28065f);
+        for (int day = 0; day < 20; day++) ConstructionSystem.Tick(c);
+        double actual = 10000d - n.Treasury;
+        Check(c.Construction.Count == 0 && project.Paid == project.Cost && actual > 0d &&
+            actual == project.Paid + (double)project.WorkshopPaymentRemainder,
+            "a final debit below the treasury precision is not billed endlessly");
+
+        (c, n, project) = Fixture(1, 10000f, .0001f);
+        ConstructionSystem.Tick(c);
+        Check(c.Construction.Count == 1 && project.Paid == 0 && project.ProgressDays == 0 &&
+            project.Waiting == ConstructionQueue.Invalid && n.Treasury == 10000f,
+            "an unrepresentable price cannot deliver a free project");
+        n.Treasury = 1f;
+        for (int day = 0; day < 20; day++) ConstructionSystem.Tick(c);
+        Check(c.Construction.Count == 0 && n.Treasury < 1f && project.Paid == project.Cost,
+            "work resumes when the price can be debited");
+
+        (c, n, project) = Fixture(1, 1, 2);
+        project.ProgressDays = 18.99f;
+        project.Paid = 1.899f;
+        ConstructionSystem.Tick(c);
+        Check(c.Construction.Count == 0 && MathF.Abs(n.Treasury - .899f) < .000001f && project.Paid == 2,
+            "the last fraction of work does not forgive the last fraction of the bill");
+        (c, n, project) = Fixture(1, 10);
+        project.WorkshopPaymentRemainder = float.NaN;
+        ConstructionSystem.Tick(c);
+        Check(n.Treasury == 10 && project.Paid == 0 && project.ProgressDays == 0,
+            "a non-finite saved payment remainder cannot poison the treasury");
+        (c, n, project) = Fixture(1, 2048f, 4f);
+        c.Defines.ConstructionBudgetShare = .5f;
+        c.Defines.ConstructionTreasuryDrawWeeks = 0f;
+        c.Defines.ConstructionSitesInParallel = true;
+        c.Defines.ConstructionSitesBase = 2;
+        n.LedgerBudgetLastWeek = new float[BudgetCore.All.Count];
+        n.LedgerBudgetLastWeek[0] = .7f;
+        project.DurationDays = 100;
+        var second = new ConstructionProject { Id = 2, NationId = n.Id, StateMapIndex = 3001,
+            Building = BuildingKind.ArmsIndustry, Cost = 4f, DurationDays = 100 };
+        c.Construction.Add(second);
+        double daily = ConstructionQueue.WeeklyCeiling(c, n) / 7d;
+        ConstructionSystem.Tick(c);
+        double debit = 2048d - n.Treasury;
+        Check(project.Paid > 0 && second.Paid > 0 && debit > 0 && debit <= daily &&
+            debit == (double)project.Paid + second.Paid,
+            "the combined real debits of two sites never exceed the daily budget");
         if (failures > 0) throw new Exception($"construction funding: {failures} failed checks");
     }
 }
