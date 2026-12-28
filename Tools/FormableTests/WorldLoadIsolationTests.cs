@@ -31,6 +31,7 @@ internal static class WorldLoadIsolationTests
         {
             Check(MapCatalog.SetActiveMap(MapCatalog.StandardId), "standard map");
             Check(MapCatalog.TryGet(MapCatalog.CompactId, out var compact) && compact.IsPlayable, "other map available");
+            CheckPrimaryMapRoot(sandbox.Folder, compact);
             var live = ExclaveSupplyTests.Rack();
             var before = CampaignFingerprint.Of(live);
             var baseline = JsonNode.Parse(SaveSystem.ExportScenarioJson(live, "isolation"));
@@ -123,6 +124,28 @@ internal static class WorldLoadIsolationTests
             var loaded = SaveSystem.ImportNetworkSnapshot(Encode(bytes, kind), "");
             Check(loaded.Success && MapCatalog.ActiveMapId == MapCatalog.CompactId && ScenarioHistory.Folder == "1854"
                 && loaded.Campaign.Nations.Count == 2 && loaded.Campaign.Armies.Count == 1, "successful host switch " + kind + " " + loaded.Warning);
+        }
+    }
+
+    private static void CheckPrimaryMapRoot(string folder, MapPackEntry shipped)
+    {
+        var saved = Directory.GetCurrentDirectory();
+        var pack = Path.Combine(folder, "game", "maps", shipped.Id);
+        Directory.CreateDirectory(pack);
+        try
+        {
+            foreach (var src in new[] { Path.Combine(shipped.Directory, "map.json"), shipped.ProvincesPath, shipped.DefinitionPath })
+                File.Copy(src, Path.Combine(pack, Path.GetFileName(src)));
+            Directory.SetCurrentDirectory(folder);
+            MapCatalog.RefreshCatalog();
+            Check(MapCatalog.TryGet(shipped.Id, out var first) && first.IsPlayable &&
+                    Path.GetFullPath(first.Directory) == Path.GetFullPath(pack),
+                "selected data root keeps both its region and province layers beside another installation");
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(saved);
+            MapCatalog.RefreshCatalog();
         }
     }
 

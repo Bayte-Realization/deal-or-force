@@ -415,7 +415,7 @@ public static class MapCatalog
             Id: StandardId, Name: "Standard World", NameEn: "Standard World", NameRu: "Стандартный мир",
             Description: "Standard high-detail 34,140-province world map.",
             DescriptionEn: "Standard high-detail 34,140-province world map.",
-            DescriptionRu: "Стандартная детализированная карта мира (34 138 провинций).",
+            DescriptionRu: "Стандартная детализированная карта мира (34 140 провинций).",
             Author: "Bayte Realization", Directory: "", ProvincesPath: "", DefinitionPath: "", OwnershipPath: "",
             RegionFingerprintPath: "", CompiledStampPath: "", CompiledProvinceCount: 34_140,
             Profile: ProvinceBuildProfile.Standard, InheritsBaseHydrology: true, IsBuiltIn: true, IsMod: false);
@@ -523,8 +523,10 @@ public static class MapCatalog
     {
         if (ById.TryGetValue(entry.Id, out var existing))
         {
-            // Keep StandardId authoritative for vanilla, allow later/mod overlays to override custom packs.
-            if (string.Equals(entry.Id, StandardId, StringComparison.Ordinal)) return;
+            // Built-in roots are ordered like GameDataLoader. A second install
+            // beside the executable must not replace the first root's provinces
+            // while its regions still come from the selected data directory.
+            if (entry.Id == StandardId || !entry.IsMod) return;
             var idx = Maps.IndexOf(existing);
             if (idx >= 0) Maps[idx] = entry;
             ById[entry.Id] = entry;
