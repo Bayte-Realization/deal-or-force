@@ -58,6 +58,54 @@ static class DiplomaticSymmetryTests
     }
 
 
+    [TestSuite("--shelter-projection-only", IncludeInDefaultRun = false,
+        Description = "A paid guarantee sees the same shared rivals as a direct question, including sleeping ties.")]
+    public static void ShelterProjection()
+    {
+        static void Sleep(Campaign c, int left, int right)
+        {
+            long key = CampaignDiplomacy.PairKey(left, right);
+            if (!c.ActiveOrder.Remove(c.Relations, key, out var r)) throw new Exception("Missing fixture tie");
+            r.Dormant = true;
+            c.DormantOrder.Insert(c.DormantRelations, key, r);
+            c.RelationTableRevision++;
+            c.RelationMoveRevision++;
+        }
+
+        static void Match(Campaign c, int patronId, int askerId, int expected, string label)
+        {
+            var patron = c.Nations[patronId];
+            var asker = c.Nations[askerId];
+            var rng = c.Random.State;
+            var before = CampaignFingerprint.Of(c);
+            var ids = new int[c.Nations.Count];
+            int count = Guarantee.GatherShelterRivals(c, asker, ids);
+            float actual = Guarantee.ShelterWillingness(c, patron, asker, ids.AsSpan(0, count));
+            float direct = Guarantee.Willingness(c, patron, asker);
+            Check((Guarantee.SharedRival(c, patron, asker)?.Id ?? -1) == expected &&
+                  BitConverter.SingleToInt32Bits(actual) == BitConverter.SingleToInt32Bits(direct) &&
+                  before == CampaignFingerprint.Of(c) && rng == c.Random.State, label);
+        }
+
+        var first = World(3);
+        var second = World(2);
+        foreach (var n in new[] { 0, 1 })
+            CampaignDiplomacy.Get(first, n, 2).Opinion = first.Defines.AiRivalryThreshold;
+        Match(first, 1, 0, 2, "threshold is inclusive");
+        Sleep(first, 0, 2);
+        Match(first, 1, 0, 2, "the asker's dormant tie still counts");
+        Match(first, 0, 1, -1, "the patron's dormant tie is excluded");
+        Match(second, 1, 0, -1, "another world at the same date");
+        first.Nations[2].SubjectType = "puppet";
+        Match(first, 1, 0, -1, "a subject cannot be the shared rival");
+        first.Nations[2].SubjectType = "";
+        CampaignDiplomacy.Get(first, 0, 2);
+        CampaignDiplomacy.Get(first, 0, 1).Opinion = -100;
+        Match(first, 1, 2, 0, "country zero can be the shared rival");
+        CampaignDiplomacy.Get(first, 0, 1).Opinion = 100;
+        Match(first, 1, 2, -1, "an opinion edit needs no date change");
+    }
+
     static void GuaranteeSymmetry()
     {
         // The player asks a computer and is answered on the spot.

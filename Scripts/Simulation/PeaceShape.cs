@@ -43,7 +43,7 @@ public sealed partial class Defines
 /// is either taken as well, when it is small, or the treaty gives back the regions that cut
 /// it off. A peace leaves neither side in pieces it was not in before.
 /// </summary>
-public static class PeaceShape
+public static partial class PeaceShape
 {
     /// <summary>The argument a winner makes for what it takes, one per war.</summary>
     public enum Aim { People, Sea, Buffer, Wealth }
@@ -258,30 +258,7 @@ public static class PeaceShape
             }
             anchors.Add(region);
         }
-        var states = campaign.States;
-        if (winner is null) return;
-        campaign.Homelands.TryGetValue(winner.Id, out var home);
-        for (var si = 0; si < states.Count; si++)
-        {
-            var state = states[si];
-            if (survey is not null)
-            {
-                // Region zero is absent from Graph, even when it has controlled provinces.
-                if (state is not null && state.MapIndex > 0 && (uint)state.MapIndex < (uint)survey.Held.Length &&
-                    survey.Held[state.MapIndex] > 0 &&
-                    TerritorialClaims.TitleWithHomelands(winner, state, home) == TerritorialTitle.Homeland)
-                    anchors.Add(state.MapIndex);
-                continue;
-            }
-            if (TerritorialClaims.TitleWithHomelands(winner, state, home) != TerritorialTitle.Homeland ||
-                !graph.Provinces.TryGetValue(state.MapIndex, out var provs)) continue;
-            for (var pi = 0; pi < provs.Count; pi++)
-                if (control[provs[pi]] == (ushort)winner.MapIndex)
-                {
-                    anchors.Add(state.MapIndex);
-                    break;
-                }
-        }
+        AddHeldHomelands(campaign, graph, winner, anchors, survey, control);
     }
 
     [ThreadStatic] private static HashSet<int> _canAnchorWinnerRegionsScratch;
@@ -950,11 +927,6 @@ public static class PeaceShape
 
     // ------------------------------------------------------------------ settling a border ---
 
-    [ThreadStatic] private static Dictionary<int, ScenarioState> _settleByIndexScratch;
-    [ThreadStatic] private static Dictionary<int, Nation> _settleNationsByMapScratch;
-    [ThreadStatic] private static Dictionary<int, List<int>> _settleLoserStatesScratch;
-    [ThreadStatic] private static Stack<List<int>> _settleListPool;
-    [ThreadStatic] private static HashSet<int> _settleWinnerRegionsScratch;
     [ThreadStatic] private static HashSet<int> _settleAnchorsScratch;
     [ThreadStatic] private static HashSet<int> _settleReachedScratch;
     [ThreadStatic] private static Queue<int> _settleQueueScratch;
@@ -998,46 +970,8 @@ public static class PeaceShape
     {
         if (campaign.ProvinceMap is null || chosen.Count == 0) return;
         var graph = Graph(campaign);
-        var byIndex = _settleByIndexScratch ??= new Dictionary<int, ScenarioState>();
-        byIndex.Clear();
-        var winnerRegions = _settleWinnerRegionsScratch ??= new HashSet<int>();
-        winnerRegions.Clear();
-        var loserStates = _settleLoserStatesScratch ??= new Dictionary<int, List<int>>();
-        var listPool = _settleListPool ??= new Stack<List<int>>();
-        foreach (var existing in loserStates.Values)
-        {
-            existing.Clear();
-            listPool.Push(existing);
-        }
-        loserStates.Clear();
-
-        var winnerMap = winner is null ? int.MinValue : winner.MapIndex;
-        var allStates = campaign.States;
-        for (var si = 0; si < allStates.Count; si++)
-        {
-            var state = allStates[si];
-            byIndex[state.MapIndex] = state;
-            if (state.NationMapIndex == winnerMap) winnerRegions.Add(state.MapIndex);
-            if (loserIndices.Contains(state.NationMapIndex))
-            {
-                if (!loserStates.TryGetValue(state.NationMapIndex, out var list))
-                {
-                    list = listPool.Count > 0 ? listPool.Pop() : new List<int>(8);
-                    loserStates[state.NationMapIndex] = list;
-                }
-                list.Add(state.MapIndex);
-            }
-        }
-
-        var nationsByMap = _settleNationsByMapScratch ??= new Dictionary<int, Nation>();
-        nationsByMap.Clear();
-        var nations = campaign.Nations;
-        for (var ni = 0; ni < nations.Count; ni++)
-        {
-            var n = nations[ni];
-            if (loserIndices.Contains(n.MapIndex)) nationsByMap.TryAdd(n.MapIndex, n);
-        }
-
+        var (byIndex, winnerRegions, loserStates) = IndexSettlementRegions(campaign, winner, loserIndices);
+        var nationsByMap = IndexDefeatedNations(campaign, loserIndices);
         var anchors = _settleAnchorsScratch ??= new HashSet<int>();
         FillAnchors(campaign, graph, winner, winnerRegions, anchors);
         var goal = war?.ClaimedStateMapIndex ?? -1;

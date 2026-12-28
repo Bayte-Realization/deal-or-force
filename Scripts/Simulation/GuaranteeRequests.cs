@@ -155,7 +155,16 @@ public static class Guarantee
     /// not shelter a small country because it is fond of it - and what the shelter is against
     /// counts for most of it. One arithmetic, whichever side of the table is being played.
     /// </summary>
-    public static float Willingness(Campaign campaign, Nation patron, Nation asker, Breakdown why = null)
+    public static float Willingness(Campaign campaign, Nation patron, Nation asker, Breakdown why = null) =>
+        Evaluate(campaign, patron, asker, why, default, false);
+
+    // Numeric estimates do not display a name. The public route still picks
+    // the first shared rival in relation order for the player's explanation.
+    internal static float ShelterWillingness(Campaign c, Nation patron, Nation asker, ReadOnlySpan<int> rivals) =>
+        Evaluate(c, patron, asker, null, rivals, true);
+
+    private static float Evaluate(Campaign campaign, Nation patron, Nation asker, Breakdown why,
+        ReadOnlySpan<int> rivals, bool prepared)
     {
         why?.Begin("Whether they would promise", "share");
         if (campaign is null || patron is null || asker is null || patron == asker) return 0f;
@@ -168,7 +177,7 @@ public static class Guarantee
         why?.Add("How they regard us", opinion);
         why?.Add("How steady they are", steady);
 
-        var shared = SharedRival(campaign, patron, asker);
+        var shared = prepared ? SharedShelterRival(campaign, patron, rivals) : SharedRival(campaign, patron, asker);
         if (shared is not null)
         {
             willingness += defines.AiShelterSharedRival;
@@ -197,6 +206,31 @@ public static class Guarantee
         foreach (var war in Warfare.OpenWars(campaign))
             if (!war.Ended && war.Involves(nationId)) return true;
         return false;
+    }
+
+    // SharedRival reads the patron's active ties but also sees dormant
+    // ties of the asker via Peek. Respect that distinction in both passes.
+    internal static int GatherShelterRivals(Campaign c, Nation asker, Span<int> rivals)
+    {
+        int count = 0;
+        for (int id = 0; id < c.Nations.Count; id++)
+        {
+            var tie = CampaignDiplomacy.Peek(c, asker.Id, id);
+            if (tie is null || tie.Opinion > c.Defines.AiRivalryThreshold) continue;
+            if (c.NationById(id) is { IsSubject: false }) rivals[count++] = id;
+        }
+        return count;
+    }
+
+    private static Nation SharedShelterRival(Campaign c, Nation patron, ReadOnlySpan<int> rivals)
+    {
+        foreach (int id in rivals)
+        {
+            if (!c.Relations.TryGetValue(CampaignDiplomacy.PairKey(patron.Id, id), out var tie) ||
+                tie.Opinion > c.Defines.AiRivalryThreshold) continue;
+            return c.NationById(id);
+        }
+        return null;
     }
 
     /// <summary>The powerful country both of them are wary of, or null.</summary>

@@ -418,10 +418,17 @@ public static class DealTermsTests
         foreach (var tie in shelter.Relations.Values.Where(r => r.A == afg.Id || r.B == afg.Id))
             if (tie.GuaranteedBy(tie.Other(afg.Id))) new GuaranteeCommand { IssuerId = tie.Other(afg.Id), TargetId = afg.Id, Guarantee = false }.Apply(shelter);
         afg.Treasury = 100000f;
+        foreach (var country in shelter.Nations)
+            afg.DecisionAvailableDay["buy_shelter/" + country.Id] = shelter.ElapsedDays + 1;
+        Check(!AiStatecraft.TryBuyShelter(shelter, afg, ind, out var waiting) && waiting == -1 &&
+              afg.Treasury == 100000f, "a saved patron cooldown blocks a new offer without charging it");
+        foreach (var country in shelter.Nations)
+            afg.DecisionAvailableDay["buy_shelter/" + country.Id] = shelter.ElapsedDays;
         Check(AiStatecraft.TryBuyShelter(shelter, afg, ind, out var patronId) && patronId >= 0 &&
               CampaignDiplomacy.Peek(shelter, afg.Id, patronId)?.GuaranteedBy(patronId) == true,
             "a frightened government buys a guarantee from a computer patron (" + shelter.NationById(patronId)?.Tag + ")");
-        Check(afg.Treasury < 100000f, "and pays for it");
+        Check(afg.Treasury < 100000f && afg.DecisionAvailableDay["buy_shelter/" + patronId] > shelter.ElapsedDays,
+            "the patron is available on the expiry date and the paid offer restarts its cooldown");
     }
 
     static void PlayerPapersTravel()

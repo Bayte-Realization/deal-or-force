@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 
 namespace DealOrForce.Simulation;
@@ -51,6 +52,26 @@ public static partial class AiStatecraft
 
     static bool PactWaiting(Campaign c, Nation nation, string key) =>
         nation.DecisionAvailableDay.Count > 0 && nation.DecisionAvailableDay.GetValueOrDefault(key) > c.ElapsedDays;
+
+    // The saved cooldown key stays identical. Only a selected patron
+    // needs a new key string to record an offer.
+    private static bool ShelterWaiting(Campaign c, Nation nation, int patronId)
+    {
+        var days = nation.DecisionAvailableDay;
+        if (days.Count == 0) return false;
+#if NET9_0_OR_GREATER
+        const string prefix = "buy_shelter/";
+        Span<char> key = stackalloc char[prefix.Length + 11];
+        if (days.TryGetAlternateLookup<ReadOnlySpan<char>>(out var lookup) &&
+            patronId.TryFormat(key[prefix.Length..], out int written))
+        {
+            prefix.AsSpan().CopyTo(key);
+            lookup.TryGetValue(key[..(prefix.Length + written)], out var until);
+            return until > c.ElapsedDays;
+        }
+#endif
+        return PactWaiting(c, nation, PactKey("buy_shelter", patronId));
+    }
 
     static void PactWait(Campaign c, Nation nation, string key, int days) =>
         nation.DecisionAvailableDay[key] = c.ElapsedDays + Math.Max(30, days);
@@ -178,18 +199,35 @@ public static partial class AiStatecraft
         if (budget < 0.01f) return false;
         Nation best = null;
         var bestAnswer = float.MinValue;
-        foreach (var other in c.Nations)
+        // A search reads one world and makes no offers until the best answer
+        // is known. Keep only this asker's rivals for the duration of the search.
+        int[] rivals = null;
+        int rivalCount = 0;
+        try
         {
-            if (other.Id == nation.Id || other.Id == rival.Id || other.IsSubject || other.Population <= 0) continue;
-            if (PactWaiting(c, nation, PactKey("buy_shelter", other.Id))) continue;
-            var ours = CampaignDiplomacy.Peek(c, nation.Id, other.Id);
-            if (ours is { Stance: DiplomaticStance.AtWar or DiplomaticStance.Rival } || ours?.GuaranteedBy(other.Id) == true) continue;
-            if (CampaignDiplomacy.Peek(c, other.Id, rival.Id) is { Stance: DiplomaticStance.Allied }) continue;
-            if (CampaignIntel.EstimatedStrength(c, nation.Id, other, false) <= rivalStrength) continue;
-            var answer = Guarantee.Willingness(c, other, nation);
-            if (answer <= bestAnswer) continue;
-            bestAnswer = answer;
-            best = other;
+            foreach (var other in c.Nations)
+            {
+                if (other.Id == nation.Id || other.Id == rival.Id || other.IsSubject || other.Population <= 0) continue;
+                if (ShelterWaiting(c, nation, other.Id)) continue;
+                var ours = CampaignDiplomacy.Peek(c, nation.Id, other.Id);
+                if (ours is { Stance: DiplomaticStance.AtWar or DiplomaticStance.Rival } || ours?.GuaranteedBy(other.Id) == true) continue;
+                if (CampaignDiplomacy.Peek(c, other.Id, rival.Id) is { Stance: DiplomaticStance.Allied }) continue;
+                if (CampaignIntel.EstimatedStrength(c, nation.Id, other, false) <= rivalStrength) continue;
+                if (rivals is null && c.Relations.Count > c.Nations.Count)
+                {
+                    rivals = ArrayPool<int>.Shared.Rent(c.Nations.Count);
+                    rivalCount = Guarantee.GatherShelterRivals(c, nation, rivals);
+                }
+                var answer = rivals is null ? Guarantee.Willingness(c, other, nation) :
+                    Guarantee.ShelterWillingness(c, other, nation, rivals.AsSpan(0, rivalCount));
+                if (answer <= bestAnswer) continue;
+                bestAnswer = answer;
+                best = other;
+            }
+        }
+        finally
+        {
+            if (rivals is not null) ArrayPool<int>.Shared.Return(rivals);
         }
         if (best is null || !Ultimatum.CanNegotiateDeal(c, nation, best, out _)) return false;
         var ask = new Ultimatum.Deal(new Ultimatum.Side(), new Ultimatum.Side { GuaranteeIndependence = true });

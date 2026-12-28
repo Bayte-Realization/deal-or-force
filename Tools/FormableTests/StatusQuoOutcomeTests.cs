@@ -25,6 +25,7 @@ internal static class StatusQuoOutcomeTests
                 WrittenRival(attackerSigns, separate: false);
                 WrittenRival(attackerSigns, separate: true);
             }
+            AlternatingReviews();
             SideWarTakeover();
             RepricedRemainder();
             UnrelatedReturns();
@@ -182,6 +183,31 @@ internal static class StatusQuoOutcomeTests
         war.OriginalController.TryAdd(province, c.ProvinceController[province]);
         c.SetProvinceController(province, code);
         c.ProvinceOccupation[province] = 1f;
+    }
+
+    private static void AlternatingReviews()
+    {
+        var west = Fixture();
+        var east = Fixture(5);
+        var a = west.Wars[0];
+        var b = east.Wars[0];
+        for (int p = 4; p <= 6; p++) Occupy(west, a, p, 1);
+        for (int p = 1; p <= 3; p++) Occupy(east, b, p, 2);
+        var first = CampaignFingerprint.Of(west);
+        var second = CampaignFingerprint.Of(east);
+        var rng = west.Random.State;
+        for (int i = 0; i < 3; i++)
+        {
+            Check(PeaceNegotiation.StatusQuoLeavesNothing(west, a, west.Nations[1]) &&
+                  !PeaceNegotiation.StatusQuoLeavesNothing(west, a, west.Nations[0]), "west keeps its ground");
+            Check(PeaceNegotiation.StatusQuoLeavesNothing(east, b, east.Nations[0]) &&
+                  !PeaceNegotiation.StatusQuoLeavesNothing(east, b, east.Nations[1]), "east keeps its ground");
+        }
+        Check(first == CampaignFingerprint.Of(west) && second == CampaignFingerprint.Of(east) &&
+              rng == west.Random.State, "alternating reviews preserve both campaigns");
+        for (int p = 4; p <= 6; p++) west.SetProvinceController(p, 2);
+        Check(!PeaceNegotiation.StatusQuoLeavesNothing(west, a, west.Nations[1]),
+            "a changed front on the same day replaces the previous forecast");
     }
 
     private static void BothRemain(bool attackerSigns)
