@@ -811,7 +811,7 @@ public partial class MainMenuScene : Control
         }
         if (category == SettingsSections.ModsId)
         {
-            ModManagerRows.Build(_settingsRows, false, RefreshModFrontendMenu);
+            ModManagerRows.Build(_settingsRows, false, RefreshModFrontendMenu, runtime: _menuMods);
             return;
         }
         SettingsRows.BuildSectionHead(category, _settingsRows);

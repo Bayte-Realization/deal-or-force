@@ -1,0 +1,7 @@
+{
+  "MOD_RECOVERY_LOAD_WARNING": "{0} · Load warning",
+  "MOD_RECOVERY_LOAD_FIELD": "The game skipped “{0}” in {1}. Check this setting or turn off the mod and restart.",
+  "MOD_RECOVERY_LOAD_FILE": "Some data from {0} could not be loaded. Restore the file or turn off the mod and restart.",
+  "MOD_RECOVERY_LOAD_ASSEMBLY": "The code file {0} is missing. Reinstall a trusted copy of the mod or turn it off and restart.",
+  "MOD_RECOVERY_LOAD_UNKNOWN": "The mod reported an error. Check for an update or turn it off and restart the game."
+}

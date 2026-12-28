@@ -64,6 +64,7 @@ public partial class ExportVerification
                 Loc.Language = language;
                 game.Call("RefreshLocalisedText");
                 await VerifyRecoveryPage(game, root, language);
+                await VerifyPackageLoadWarnings(game, root, language);
             }
             Check(CampaignFingerprint.Of(world) == stamp, "opening and refreshing both manager translations preserves the active world");
         }
@@ -170,6 +171,90 @@ public partial class ExportVerification
                 label + " only the failed runtime is cleared, with save data intact");
             await Capture(label + "-off");
             if (phone) await VerifyTouchPackages(game, scroll, profile, label);
+        }
+        finally
+        {
+            runtime.StopCode();
+            game.VerificationCloseModRecovery();
+        }
+    }
+
+    private async Task VerifyPackageLoadWarnings(DealOrForceGame game, string root, string language)
+    {
+        var phone = Platform.GodotPlatformBridge.EmulatedPhone;
+        var label = "mod-load-" + language + (phone ? "-phone" : "-desktop");
+        var mods = Path.Combine(root, label);
+        var profile = Path.Combine(root, label + ".json");
+        var rules = language == "russian" ? "Портовые правила" : "Harbour rules";
+        var code = language == "russian" ? "Портовая служба" : "Harbour service";
+        const string assembly = "corecode/Harbour.dll";
+        const string file = "common/defines/10_arrival.yaml";
+        const string data = "AutosaveIntervalDays: not_an_integer";
+        var source = Path.Combine(mods, "rules", file);
+        Directory.CreateDirectory(Path.GetDirectoryName(source)!);
+        Directory.CreateDirectory(Path.Combine(mods, "service"));
+        File.WriteAllText(source, data);
+        File.WriteAllText(Path.Combine(mods, "rules", "manifest.json"),
+            JsonSerializer.Serialize(new { id = "rules", name = rules }));
+        File.WriteAllText(Path.Combine(mods, "service", "manifest.json"),
+            JsonSerializer.Serialize(new { id = "service", name = code, corecode_assembly = assembly }));
+        if (phone) PackageListFixtures(mods, language);
+        var choices = new ContentSelection();
+        choices.ModOrder.AddRange(["rules", "service"]);
+        choices.Mods["rules"] = choices.Mods["service"] = true;
+        choices.Save(profile);
+        var original = File.ReadAllText(profile);
+        var runtime = ModLoader.Preview(choices, [mods]);
+        var sandbox = new Campaign(42);
+        sandbox.ModState.Set("rules", "prior", "retained");
+        try
+        {
+            // Read only this package's settings. Applying the full overlay here
+            // would replace the live campaign's shared catalogues.
+            runtime.ApplyDefines(runtime.Packages.Single(p => p.Manifest.Id == "rules"), sandbox.Defines);
+            runtime.StartCode(null, sandbox);
+            var before = CampaignFingerprint.Of(sandbox);
+            var changes = 0;
+            var scroll = game.VerificationShowModRecovery(runtime, profile, mods, () => changes++);
+            await Wait(.35);
+            foreach (var id in new[] { "rules", "service" })
+            {
+                scroll.ScrollVertical = 0;
+                await Wait(.2);
+                var button = scroll.FindChildren("ModRecoveryDisable", "Button", true, false).OfType<Button>()
+                    .Single(b => b.GetMeta("mod_id").AsString() == id);
+                var reason = scroll.FindChildren("ModLoadReason", "Label", true, false).OfType<Label>()
+                    .Single(r => r.GetMeta("mod_id").AsString() == id);
+                var title = reason.GetParent().FindChild("ModRecoveryTitle", true, false) as Label;
+                var expected = id == "rules" ? Loc.Format("MOD_RECOVERY_LOAD_FIELD", "AutosaveIntervalDays", file)
+                    : Loc.Format("MOD_RECOVERY_LOAD_ASSEMBLY", assembly);
+                var visible = scroll.GetGlobalRect().Grow(2);
+                Check(title?.Text == Loc.Format("MOD_RECOVERY_LOAD_WARNING", id == "rules" ? rules : code) &&
+                      reason.Text == expected && !reason.Text.Contains("MOD_RECOVERY_") && !reason.Text.Contains(root) &&
+                      visible.Encloses(title.GetGlobalRect()) && visible.Encloses(reason.GetGlobalRect()) &&
+                      visible.Encloses(button.GetGlobalRect()) && button.Size.Y >= 47 &&
+                      reason.GetThemeFontSize("font_size") * Ui.PixelScale(reason) >= (phone ? 15.9f : 13.9f),
+                    label + " visible package, safe location, remedy and action " + id);
+                await Capture(label + "-" + id);
+                if (phone && id == "rules")
+                {
+                    PressEventControl(game, button, -96);
+                    await Wait(.4);
+                    Check(scroll.ScrollVertical > 0 && changes == 0 && File.ReadAllText(profile) == original,
+                        label + " swipe over a load warning preserves both switches");
+                    scroll.ScrollVertical = 0;
+                    await Wait(.25);
+                }
+                PressEventControl(game, button);
+                await Wait(.35);
+                var after = ContentSelection.Load(profile);
+                Check(!after.Mods[id] && after.Mods["service"] == (id == "rules") &&
+                      changes == (id == "rules" ? 1 : 2) && after.ModOrder.SequenceEqual(choices.ModOrder) &&
+                      scroll.FindChildren("ModLoadReason", "Label", true, false).Count == (id == "rules" ? 1 : 0),
+                    label + " one tap clears exactly the selected warning " + id);
+            }
+            Check(File.ReadAllText(source) == data && CampaignFingerprint.Of(sandbox) == before &&
+                  sandbox.ModState.Get("rules", "prior") == "retained", label + " package files and save data survive");
         }
         finally
         {

@@ -27,12 +27,18 @@ public static partial class ModManagerRows
         private void ShowDiagnostics()
         {
             IReadOnlyDictionary<string, WasmDiagnostics> reports = null;
-            var busy = _runtime is not null && !_runtime.TryReadWasmDiagnostics(out reports);
+            IReadOnlyDictionary<string, ModLoadProblem> problems = null;
+            var busy = _runtime is not null &&
+                (!_runtime.TryReadWasmDiagnostics(out reports) || !_runtime.TryReadLoadProblems(out problems));
             ClearRows(_diagnostics);
             var blocked = _preview.AvailableMods.Where(p =>
                 _selection.IsEnabled(p.Manifest.Id, false, p.Manifest.Enabled) && !_selected.Contains(p.Manifest.Id)).ToList();
             var rejected = _preview.RejectedManifests;
-            _diagnostics.Visible = busy || reports is { Count: > 0 } || blocked.Count > 0 || rejected.Count > 0;
+            // Only offer the switch for a package still enabled in this profile.
+            // A missing dependency has its own recovery action below.
+            var warnings = _preview.Packages.Where(p => problems?.ContainsKey(p.Manifest.Id) == true).ToArray();
+            _diagnostics.Visible = busy || reports is { Count: > 0 } || warnings.Length > 0 ||
+                blocked.Count > 0 || rejected.Count > 0;
             if (!_diagnostics.Visible) return;
 
             var top = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -54,6 +60,8 @@ public static partial class ModManagerRows
             if (reports is not null)
                 foreach (var report in reports.Values.Where(r => r.Failed))
                     AddReport(report);
+            foreach (var package in warnings)
+                AddLoadProblem(package, problems[package.Manifest.Id]);
             foreach (var package in blocked)
                 if (reports is null || !reports.TryGetValue(package.Manifest.Id, out var stopped) || !stopped.Failed)
                     AddBlocked(package);
@@ -100,6 +108,23 @@ public static partial class ModManagerRows
             };
             actions.AddChild(more);
             rows.AddChild(details);
+        }
+
+        private void AddLoadProblem(ModPackage package, ModLoadProblem problem)
+        {
+            var rows = ReportCard(package.Manifest.Name, "MOD_RECOVERY_LOAD_WARNING", warning: true);
+            var text = problem switch
+            {
+                { MissingAssembly: true } => Loc.Format("MOD_RECOVERY_LOAD_ASSEMBLY", problem.File),
+                { Field.Length: > 0 } => Loc.Format("MOD_RECOVERY_LOAD_FIELD", problem.Field, problem.File),
+                { File.Length: > 0 } => Loc.Format("MOD_RECOVERY_LOAD_FILE", problem.File),
+                _ => Loc.Get("MOD_RECOVERY_LOAD_UNKNOWN")
+            };
+            var reason = RecoveryText(text, Ui.Colour("text.body"));
+            reason.Name = "ModLoadReason";
+            reason.SetMeta("mod_id", package.Manifest.Id);
+            rows.AddChild(reason);
+            AddRecoveryButton(Buttons(rows), package);
         }
 
         private void AddBlocked(ModPackage package)

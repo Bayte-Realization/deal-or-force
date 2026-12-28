@@ -308,7 +308,7 @@ public static partial class ModManagerRows
                 }
             }
             catch (Exception) { Notice(Loc.Get("MOD_RECOVERY_WRITE_ERROR")); return; }
-            if (!enabled) _runtime?.KeepFailedWasmOff(id);
+            if (!enabled && package.Manifest.DeclaresWasm) _runtime?.KeepFailedWasmOff(id);
             _saved?.Invoke();
             if (recovery) Rebuild(Loc.Format("MOD_RECOVERY_OFF", package.Manifest.Name));
             else ReturnToPackage(id);

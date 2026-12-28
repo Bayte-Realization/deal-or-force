@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 using DealOrForce.Modding.Wasm;
 using DealOrForce.Simulation;
 
@@ -67,6 +68,23 @@ public sealed class ModPackage
     public bool IsContentPack { get; init; }
 
     public List<string> Errors { get; } = new();
+    internal int DiscoveryErrors { get; set; }
+    internal ModLoadProblem? FirstProblem { get; set; }
+}
+
+// Do not forward exception text, profile paths or arbitrary values from mod
+// code to Settings. Keep the first useful location relative to this package.
+internal readonly record struct ModLoadProblem(string File, string Field, bool MissingAssembly = false)
+{
+    internal static ModLoadProblem At(string file, string field = "", bool missingAssembly = false)
+    {
+        if (file is not { Length: > 0 and <= 160 } || file.Any(char.IsControl) ||
+            file.Contains(':') || file.Contains('\\') || file.Split('/').Any(s => s is "" or "." or ".."))
+            return default;
+        if (field.Length > 80 || field.Any(c => !char.IsLetterOrDigit(c) && c is not ('_' or '-' or '.')))
+            field = "";
+        return new(file, field, missingAssembly);
+    }
 }
 
 internal enum ManifestProblem { MissingId, MixedCode, InvalidJson, Unreadable }
@@ -148,6 +166,25 @@ public sealed partial class ModLoader
     public int EnabledCount => _packages.Count(package => !package.IsContentPack);
     public int ContentPackCount => _packages.Count(package => package.IsContentPack);
     public int ErrorCount => _packages.Sum(package => package.Errors.Count);
+
+    // The preview has already reported manifest and dependency problems.
+    // A mod's day may append an error. Never hold up the settings screen for it.
+    internal bool TryReadLoadProblems(out IReadOnlyDictionary<string, ModLoadProblem> problems)
+    {
+        problems = null;
+        if (!Monitor.TryEnter(_codeLock)) return false;
+        try
+        {
+            var copy = new Dictionary<string, ModLoadProblem>(StringComparer.OrdinalIgnoreCase);
+            foreach (var package in _packages)
+                if (!package.IsContentPack && !package.Manifest.DeclaresWasm && package.Errors.Count > package.DiscoveryErrors)
+                    copy[package.Manifest.Id] = package.FirstProblem ?? default;
+            problems = copy;
+            return true;
+        }
+        finally { Monitor.Exit(_codeLock); }
+    }
+
     public string StatusLine
     {
         get
@@ -272,6 +309,7 @@ public sealed partial class ModLoader
         _panels.ResetDeclarations(_packages.Where(p => !p.IsContentPack)
             .Select(p => (p.Manifest.Id, (IEnumerable<ModPanelDeclaration>)p.Manifest.Panels)),
             (id, error) => _packages.FirstOrDefault(p => !p.IsContentPack && string.Equals(p.Manifest.Id, id, StringComparison.OrdinalIgnoreCase))?.Errors.Add(error));
+        foreach (var package in _packages) package.DiscoveryErrors = package.Errors.Count;
         Write($"Discovery complete: {ContentPackCount} content pack(s), {EnabledCount} enabled mod(s).");
     }
 
@@ -1098,7 +1136,7 @@ public sealed partial class ModLoader
     /// why a balance mod lists three numbers and does not fork the folder.
     /// Later files in name order, and later packages, win.
     /// </summary>
-    private void ApplyDefines(ModPackage package, Defines defines)
+    internal void ApplyDefines(ModPackage package, Defines defines)
     {
         foreach (var path in DataFiles(package, "common", "defines"))
         {
@@ -1111,7 +1149,7 @@ public sealed partial class ModLoader
                         .FirstOrDefault(candidate => Normalize(candidate.Name) == Normalize(entry.Name));
                     if (property is null || !property.CanWrite || !TryConvert(entry.Value, property.PropertyType, out var value))
                     {
-                        package.Errors.Add($"{Where(package, path)}: unknown or invalid define '{entry.Name}'" +
+                        package.Errors.Add($"{Where(package, path, entry.Name)}: unknown or invalid define '{entry.Name}'" +
                                            (property is { CanWrite: true } ? $" ({Shown(entry.Value)} is not a {property.PropertyType.Name})" : ""));
                         continue;
                     }
@@ -1156,7 +1194,7 @@ public sealed partial class ModLoader
                     if (nation is null) continue;
                     foreach (var entry in country.Value.EnumerateObject())
                         if (!ApplyNationValue(nation, entry.Name, entry.Value))
-                            package.Errors.Add($"{Where(package, path)}: unknown or invalid country field " +
+                            package.Errors.Add($"{Where(package, path, country.Name + "." + entry.Name)}: unknown or invalid country field " +
                                                $"'{country.Name}.{entry.Name}' ({Shown(entry.Value)})");
                 }
             }
@@ -1301,11 +1339,18 @@ public sealed partial class ModLoader
     {
         string relative;
         try { relative = ModCodePaths.AssemblyPath(package.Manifest.CorecodeAssembly, package.Manifest.CsharpAssembly); }
-        catch (InvalidDataException e) { package.Errors.Add(e.Message); return; }
+        catch (InvalidDataException e)
+        {
+            package.FirstProblem ??= ModLoadProblem.At("manifest.json",
+                string.IsNullOrWhiteSpace(package.Manifest.CorecodeAssembly) ? "csharp_assembly" : "corecode_assembly");
+            package.Errors.Add(e.Message);
+            return;
+        }
         if (relative.Length == 0) return;
         var path = SafePath(package, relative);
         if (path is null || !File.Exists(path))
         {
+            package.FirstProblem ??= ModLoadProblem.At(relative, missingAssembly: true);
             package.Errors.Add($"Code assembly not found: {relative}");
             return;
         }
@@ -1391,8 +1436,12 @@ public sealed partial class ModLoader
     /// path inside the mod, "my_mod/common/buildings/90_works.json". A bare file name was not
     /// enough - most mods have a 00_*.json in a dozen folders.
     /// </summary>
-    private static string Where(ModPackage package, string path) =>
-        $"{package.Manifest?.Id ?? "mod"}/{Path.GetRelativePath(package.PhysicalRoot, path).Replace('\\', '/')}";
+    private static string Where(ModPackage package, string path, string field = "")
+    {
+        var relative = Path.GetRelativePath(package.PhysicalRoot, path).Replace('\\', '/');
+        package.FirstProblem ??= ModLoadProblem.At(relative, field);
+        return $"{package.Manifest?.Id ?? "mod"}/{relative}";
+    }
 
     /// <summary>
     /// Read one of a mod's files with every complaint about it filed under its name: the
