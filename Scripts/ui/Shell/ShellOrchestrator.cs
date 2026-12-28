@@ -290,7 +290,11 @@ internal sealed class ShellOrchestrator
         {
             using var resourceTiming = FrameSeams.Hud("shell_resources");
             _lastResourceRefreshMsec = nowMsec;
-            Corner.RefreshResources(Context.IsWatchingWorld?.Invoke() == true ? null : world.Player);
+            var player = Context.IsWatchingWorld?.Invoke() == true ? null : world.Player;
+            // A non-fast drain always takes Corner first, even over budget.
+            // Its observer branch already reads and paints all world totals.
+            var cornerGuaranteed = !fastForward && (heavyDue || (_pendingHeavy & PendingView.Corner) != 0);
+            if (player is not null || !cornerGuaranteed) Corner.RefreshResources(player);
         }
         if (heavyDue)
         {
@@ -354,7 +358,10 @@ internal sealed class ShellOrchestrator
         if (allowLiveReads && !didHeavyInTick && ConstructionWorkspace.ContinueCatalog())
             _heavyFrameStamp = Engine.GetProcessFrames();
         if (allowLiveReads)
+        {
+            using var timing = FrameSeams.Hud("shell_news");
             Alerts.TickNews(delta);
+        }
         else
             Alerts.TickNewsCardOnly(delta);
         AwayCard.Tick(delta);

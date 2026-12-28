@@ -495,9 +495,15 @@ internal sealed partial class ShellAlertColumnView
         var nextHints = SettingsCatalog.Flag("ui_shell_next_hints");
         if (!NeedsMatterRefresh(world, player, isObs, nextHints, inboxChanged)) return;
 
-        var snap = isObs
-            ? ObserverUiRules.BuildWorldObserverSnapshot(world, _outlinerOpen)
-            : ShellAlerts.BuildSnapshot(
+        ShellAlertSnapshot snap;
+        if (isObs)
+        {
+            using var timing = FrameSeams.Hud("shell_world_alerts");
+            // ToggleBriefing invalidates the hashes before opening. Use its
+            // current state, since the sheet's visibility is applied below.
+            snap = ObserverUiRules.BuildWorldObserverSnapshot(world, _profile?.TouchMode != true || _briefingOpen);
+        }
+        else snap = ShellAlerts.BuildSnapshot(
                 world, player, _outlinerOpen, nextHints,
                 false, _viewedAlerts, _snoozes, _watchedGoods, _profile?.TouchMode == true);
 
@@ -534,7 +540,7 @@ internal sealed partial class ShellAlertColumnView
 
     private bool NeedsMatterRefresh(Campaign world, Nation player, bool isObs, bool nextHints, bool inboxChanged)
     {
-        var movCount = isObs ? ObserverUiRules.ObservedLandlessMovements(world).Count : 0;
+        var movCount = isObs ? ObserverUiRules.CountObservedLandlessMovements(world) : 0;
         var promptHash = HashCode.Combine(
             HashCode.Combine(player?.Id ?? -1, isObs, _outlinerOpen, nextHints, Loc.Language, _profile?.Compact ?? false, _profile?.TouchMode ?? false, _inboxBar.Notice),
             HashCode.Combine(world.ElapsedDays, world.WarRevision, world.PendingEvents.Count, _viewedAlerts.Count, _localMutationRev));

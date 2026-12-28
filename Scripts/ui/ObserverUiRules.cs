@@ -104,17 +104,20 @@ internal static class ObserverUiRules
                ?? campaign.States.FirstOrDefault();
     }
 
-    internal static List<Nation> ObservedLandlessMovements(Campaign campaign)
-    {
-        if (campaign is null) return new List<Nation>();
-        return Movements.Active(campaign)
+    // The total does not need a sorted list or a translated name for every movement.
+    internal static int CountObservedLandlessMovements(Campaign campaign) =>
+        campaign is null ? 0 : Movements.Active(campaign).Count(n => n.Movement.Landless);
+
+    private static IOrderedEnumerable<Nation> RankedLandlessMovements(Campaign campaign) =>
+        Movements.Active(campaign)
             .Where(n => n?.Movement is { Dissolved: false, Landless: true })
             .OrderByDescending(n => n.Movement.Legitimacy)
             .ThenByDescending(n => n.Movement.Cadres)
             .ThenBy(n => n.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(n => n.Id)
-            .ToList();
-    }
+            .ThenBy(n => n.Id);
+
+    internal static List<Nation> ObservedLandlessMovements(Campaign campaign) =>
+        campaign is null ? new List<Nation>() : RankedLandlessMovements(campaign).ToList();
 
     internal static Nation PickMovementForPanel(Campaign campaign, Nation currentShown, bool observing)
     {
@@ -155,8 +158,8 @@ internal static class ObserverUiRules
         }
         var avgStab = countries > 0 ? (float)(stabSum / countries) : 0f;
         var openWars = Warfare.OpenWars(campaign).Count;
-        var flashpoints = Escalation.Hottest(campaign, 25f).Count();
-        var movements = ObservedLandlessMovements(campaign).Count;
+        var flashpoints = Escalation.CountFlashpoints(campaign, 25f);
+        var movements = CountObservedLandlessMovements(campaign);
         float divs = 0f;
         for (var i = 0; i < campaign.Armies.Count; i++)
             divs += campaign.Armies[i].Divisions;
@@ -175,14 +178,15 @@ internal static class ObserverUiRules
         foreach (var matter in WorldMatters.Read(campaign))
             (alerts.Count < top ? alerts : rest).Add(ShellAlerts.WorldRow(matter));
 
-        var movements = ObservedLandlessMovements(campaign);
-        if (movements.Count > 0)
+        var movements = outlinerOpen ? ObservedLandlessMovements(campaign) : null;
+        var movementCount = movements?.Count ?? CountObservedLandlessMovements(campaign);
+        if (movementCount > 0)
         {
-            var lead = movements[0];
+            var lead = movements is null ? RankedLandlessMovements(campaign).First() : movements[0];
             (alerts.Count < top ? alerts : rest).Add(new ShellAlertEntry(
                 "obs_movements",
                 "obs_movements",
-                Loc.Format("obs.ui.alert.movements_fmt", movements.Count),
+                Loc.Format("obs.ui.alert.movements_fmt", movementCount),
                 Loc.Format("obs.ui.alert.movements_lead_fmt", lead.DisplayName, Fmt.Percent(lead.Movement.Legitimacy)),
                 ShellAlertSeverity.Opportunity,
                 CampaignAlertRoute.Situation,
@@ -195,6 +199,10 @@ internal static class ObserverUiRules
                 Loc.Format("obs.ui.alert.movements_lead_fmt", lead.DisplayName, Fmt.Percent(lead.Movement.Legitimacy)),
                 "Movements"));
         }
+
+        // Only a folded touch briefing has no Watching row. Even a closed
+        // desktop outliner needs its complete row count.
+        if (!outlinerOpen) return new(alerts, rest.Count, Array.Empty<ShellOutlinerGroup>(), false, rest);
 
         // A war that stands on the sheet above is not repeated under "Watching".
         var shown = new HashSet<string>(alerts.Select(a => a.TopicKey), StringComparer.Ordinal);

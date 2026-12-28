@@ -442,7 +442,7 @@ internal sealed partial class ShellCornerView
             }
             if (_rankActiveUnderline.Visible) _rankActiveUnderline.Visible = false;
             if (Loc.Get("shell.obs.corner") is var watched && _rankNumLabel.Text != watched) _rankNumLabel.Text = watched;
-            var summary = ObserverUiRules.ComputeWorldSummary(world);
+            var summary = ReadWorldSummary(world);
             var wStamp = (-1, summary.CountryCount, summary.OpenWarCount, summary.LandlessMovementCount, Loc.Language);
             if (!_flagTipStamp.Equals(wStamp)) { _flagTipStamp = wStamp; var wt = Ui.Tip(ShellCornerTelemetry.BuildWorldFlagTooltip(summary)); _flagButton.TooltipText = wt; _rankHost.TooltipText = wt; }
             RefreshWorldResources(world, summary, openScreen);
@@ -507,6 +507,12 @@ internal sealed partial class ShellCornerView
         SyncKeycapVisibility();
     }
 
+    private static ObserverWorldSummary ReadWorldSummary(Campaign world)
+    {
+        using var timing = FrameSeams.Hud("shell_world_sum");
+        return ObserverUiRules.ComputeWorldSummary(world);
+    }
+
     private void RefreshWorldResources(Campaign world, ObserverWorldSummary summary, string openScreen)
     {
         var lang = Loc.Language;
@@ -537,7 +543,7 @@ internal sealed partial class ShellCornerView
     {
         if (_ctx.World is { } w && ((_ctx.IsWatchingWorld?.Invoke() ?? false) || player is null))
         {
-            RefreshWorldResources(w, ObserverUiRules.ComputeWorldSummary(w), _ctx.GetOpenScreen?.Invoke() ?? "");
+            RefreshWorldResources(w, ReadWorldSummary(w), _ctx.GetOpenScreen?.Invoke() ?? "");
             return;
         }
         if (player is null) return;

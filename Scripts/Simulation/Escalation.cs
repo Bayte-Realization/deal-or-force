@@ -1584,13 +1584,28 @@ public static partial class Escalation
         return power.TradeDependenceOn(party.Id) >= c.Defines.CrisisInterestTradeShare;
     }
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static bool IsFlashpoint(Campaign c, DiplomaticRelation relation, float above) =>
+        relation.Tension > above && relation.TensionStage < (int)TensionStage.War &&
+        c.NationById(relation.A) is { Population: > 0, Movement: null } &&
+        c.NationById(relation.B) is { Population: > 0, Movement: null };
+
+    // The observer's counter needs the same set as Hottest. Walk the live
+    // table directly and reserve the ordered query for callers showing rows.
+    internal static int CountFlashpoints(Campaign c, float above)
+    {
+        if (c is null) return 0;
+        var count = 0;
+        foreach (var relation in c.Relations.Values)
+            if (IsFlashpoint(c, relation, above)) count++;
+        return count;
+    }
+
     public static IEnumerable<DiplomaticRelation> Hottest(Campaign c, float above = 0f)
     {
         if (c is null) return Array.Empty<DiplomaticRelation>();
         return c.Relations.Values
-            .Where(relation => relation.Tension > above && relation.TensionStage < (int)TensionStage.War &&
-                               c.NationById(relation.A) is { Population: > 0, Movement: null } &&
-                               c.NationById(relation.B) is { Population: > 0, Movement: null })
+            .Where(relation => IsFlashpoint(c, relation, above))
             .OrderByDescending(relation => relation.Tension)
             .ThenBy(relation => relation.A).ThenBy(relation => relation.B);
     }

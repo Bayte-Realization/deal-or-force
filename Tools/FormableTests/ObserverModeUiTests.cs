@@ -24,6 +24,7 @@ public static class ObserverModeUiTests
     {
         RulesInStep();
         TestLandlessMovementsInObserver();
+        TestFlashpointCount();
         TestWorldObserverSummaryAndOutliner();
         TestAuditedUiContracts();
         TestLocalizationParity();
@@ -121,17 +122,20 @@ public static class ObserverModeUiTests
                ?? campaign.States.FirstOrDefault();
     }
 
-    internal static List<Nation> ObservedLandlessMovements(Campaign campaign)
-    {
-        if (campaign is null) return new List<Nation>();
-        return Movements.Active(campaign)
+    // The total does not need a sorted list or a translated name for every movement.
+    internal static int CountObservedLandlessMovements(Campaign campaign) =>
+        campaign is null ? 0 : Movements.Active(campaign).Count(n => n.Movement.Landless);
+
+    private static IOrderedEnumerable<Nation> RankedLandlessMovements(Campaign campaign) =>
+        Movements.Active(campaign)
             .Where(n => n?.Movement is { Dissolved: false, Landless: true })
             .OrderByDescending(n => n.Movement.Legitimacy)
             .ThenByDescending(n => n.Movement.Cadres)
             .ThenBy(n => n.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(n => n.Id)
-            .ToList();
-    }
+            .ThenBy(n => n.Id);
+
+    internal static List<Nation> ObservedLandlessMovements(Campaign campaign) =>
+        campaign is null ? new List<Nation>() : RankedLandlessMovements(campaign).ToList();
 
     internal static Nation PickMovementForPanel(Campaign campaign, Nation currentShown, bool observing)
     {
@@ -172,8 +176,8 @@ public static class ObserverModeUiTests
         }
         var avgStab = countries > 0 ? (float)(stabSum / countries) : 0f;
         var openWars = Warfare.OpenWars(campaign).Count;
-        var flashpoints = Escalation.Hottest(campaign, 25f).Count();
-        var movements = ObservedLandlessMovements(campaign).Count;
+        var flashpoints = Escalation.CountFlashpoints(campaign, 25f);
+        var movements = CountObservedLandlessMovements(campaign);
         float divs = 0f;
         for (var i = 0; i < campaign.Armies.Count; i++)
             divs += campaign.Armies[i].Divisions;
@@ -192,14 +196,15 @@ public static class ObserverModeUiTests
         foreach (var matter in WorldMatters.Read(campaign))
             (alerts.Count < top ? alerts : rest).Add(ShellAlerts.WorldRow(matter));
 
-        var movements = ObservedLandlessMovements(campaign);
-        if (movements.Count > 0)
+        var movements = outlinerOpen ? ObservedLandlessMovements(campaign) : null;
+        var movementCount = movements?.Count ?? CountObservedLandlessMovements(campaign);
+        if (movementCount > 0)
         {
-            var lead = movements[0];
+            var lead = movements is null ? RankedLandlessMovements(campaign).First() : movements[0];
             (alerts.Count < top ? alerts : rest).Add(new ShellAlertEntry(
                 "obs_movements",
                 "obs_movements",
-                Loc.Format("obs.ui.alert.movements_fmt", movements.Count),
+                Loc.Format("obs.ui.alert.movements_fmt", movementCount),
                 Loc.Format("obs.ui.alert.movements_lead_fmt", lead.DisplayName, Fmt.Percent(lead.Movement.Legitimacy)),
                 ShellAlertSeverity.Opportunity,
                 CampaignAlertRoute.Situation,
@@ -212,6 +217,10 @@ public static class ObserverModeUiTests
                 Loc.Format("obs.ui.alert.movements_lead_fmt", lead.DisplayName, Fmt.Percent(lead.Movement.Legitimacy)),
                 "Movements"));
         }
+
+        // Only a folded touch briefing has no Watching row. Even a closed
+        // desktop outliner needs its complete row count.
+        if (!outlinerOpen) return new(alerts, rest.Count, Array.Empty<ShellOutlinerGroup>(), false, rest);
 
         // A war that stands on the sheet above is not repeated under "Watching".
         var shown = new HashSet<string>(alerts.Select(a => a.TopicKey), StringComparer.Ordinal);
@@ -329,6 +338,8 @@ public static class ObserverModeUiTests
             "Nation DefaultObservedNation(",
             "Nation ResolveInspectedNation(",
             "ScenarioState DefaultObservedState(",
+            "int CountObservedLandlessMovements(",
+            "IOrderedEnumerable<Nation> RankedLandlessMovements(",
             "List<Nation> ObservedLandlessMovements(",
             "Nation PickMovementForPanel(",
             "ObserverWorldSummary ComputeWorldSummary(",
@@ -420,6 +431,27 @@ public static class ObserverModeUiTests
         Check(fpBefore == CampaignFingerprint.Of(c), "Observer movement UI queries never mutate CampaignFingerprint");
     }
 
+    private static void TestFlashpointCount()
+    {
+        var c = new Campaign(375);
+        for (int id = 0; id < 6; id++)
+            c.Nations.Add(new Nation { Id = id, Population = id == 3 ? 0 : 100,
+                Movement = id == 4 ? new MovementState { Id = "watch" } : null });
+        void Pair(int a, int b, float heat, TensionStage stage = TensionStage.Calm) =>
+            c.Relations[((long)a << 32) | (uint)b] = new DiplomaticRelation { A = a, B = b, Tension = heat, TensionStage = (int)stage };
+        Pair(0, 1, 25); Pair(2, 5, 26); Pair(1, 2, 61);
+        Pair(0, 5, 61); Pair(0, 2, 61); Pair(1, 5, 90, TensionStage.War);
+        Pair(0, 3, 80); Pair(3, 5, 80); Pair(0, 4, 80); Pair(4, 5, 80); Pair(0, 99, 80);
+        Check(Escalation.Hottest(c, 25f).Select(r => (r.A, r.B)).SequenceEqual(
+            new[] { (0, 2), (0, 5), (1, 2), (2, 5) }), "strict heat threshold, eligible nations and stable tie order");
+        foreach (var above in new[] { 0f, 25f, 26f, 45f, 61f, float.NaN })
+            Check(Escalation.CountFlashpoints(c, above) == Escalation.Hottest(c, above).Count(),
+                $"observer flashpoint count agrees with the full list above {above}");
+        c.Nations[0].Population = 0;
+        Check(Escalation.CountFlashpoints(c, 25) == 2 && Escalation.CountFlashpoints(null, 25) == 0,
+            "same-day changes are visible immediately and a missing world has no flashpoints");
+    }
+
     private static void TestWorldObserverSummaryAndOutliner()
     {
         var c = Campaign.CreateBootstrap(20261126);
@@ -437,6 +469,13 @@ public static class ObserverModeUiTests
         Check(summary.TotalDivisions > 0 && float.IsFinite(summary.TotalDivisions), "WorldSummary TotalDivisions positive & finite");
 
         var snap = BuildWorldObserverSnapshot(c, outlinerOpen: true);
+        var folded = BuildWorldObserverSnapshot(c, outlinerOpen: false);
+        Check(folded.Alerts.SequenceEqual(snap.Alerts) && folded.Rest.SequenceEqual(snap.Rest) &&
+              folded.HiddenAlertCount == snap.HiddenAlertCount && folded.OutlinerGroups.Count == 0,
+            "folded touch briefing keeps every alert and hidden count without preparing unused rows");
+        var opened = BuildWorldObserverSnapshot(c);
+        Check(opened.OutlinerGroups.SelectMany(group => group.Rows).SequenceEqual(
+                  snap.OutlinerGroups.SelectMany(group => group.Rows)), "opening the briefing restores every outliner row");
         Check(snap.OutlinerGroups.Any(g => g.TopicKey == "obs_movements" && g.Rows.Count > 0 && g.Rows[0].RouteKind == "Movements"),
             "World Observer outliner exposes active Landless Movements routed to Movements panel");
         Check(snap.Alerts.Any(a => a.Id == "obs_movements") || snap.Alerts.Count > 0,
@@ -518,13 +557,19 @@ public static class ObserverModeUiTests
         Check(Source("Scripts/ui/Shell/ShellXpStripView.cs").Contains("RefreshObserverBadge") &&
               Source("Scripts/ui/Shell/ShellXpStripView.cs").Contains("player?.Id ?? -1"),
             "ShellXpStripView safely renders observer badge when Player is null");
-        Check(Source("Scripts/ui/SaveLoadUI.cs").Contains("obs.ui.save.world_name") &&
-              !Source("Scripts/ui/SaveLoadUI.cs").Contains("if (_campaign?.Player is null) return;"),
+        var archive = Source("Scripts/ui/SaveLoadUI.cs");
+        var caption = Source("Scripts/Simulation/SaveMetadata.Caption.cs");
+        Check(archive.Contains("SaveMetadata.Suggest(_campaign, WatchingWorld)") &&
+              !archive.Contains("if (_campaign?.Player is null) return;") &&
+              caption.Contains("var player = world ? null : campaign.Player;") &&
+              caption.Contains("obs.ui.save.world_name") &&
+              Source("Scripts/Simulation/SaveSystem.cs").Contains("player?.DisplayName ?? Loc.Get(\"obs.ui.save.world_name\")"),
             "SaveLoadUI supports saving Observer campaigns without Player");
         Check(Source("Scripts/ui/MapSelectionUI.cs").Contains("if (_campaign is null || pick.Nation is null) return;"),
             "MapSelectionUI permits clicking countries/regions in Observer mode when Player is null");
-        Check(Source("Scripts/ui/DealInboxUI.cs").Contains("var playerId = _campaign?.Player?.Id ?? -1;") &&
-              Source("Scripts/ui/DealInboxUI.cs").Contains("obs.ui.inbox.no_player"),
+        var inbox = ExtractMember(Source("Scripts/ui/DealInboxUI.cs"), "void RefreshDealInbox(");
+        Check(inbox.Contains("var player = _campaign?.Player;") && inbox.Contains("var playerId = player?.Id ?? -1;") &&
+              inbox.Contains("if (player is null)") && inbox.Contains("obs.ui.inbox.no_player"),
             "DealInboxUI avoids per-frame NRE and shows clear observer message when Player is null");
         Check(Source("Scripts/ui/BattleDossierUI.cs").Contains("CanSeeBattleAsViewer"),
             "BattleDossierUI uses ObserverUiRules.CanSeeBattleAsViewer");
