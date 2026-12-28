@@ -28,7 +28,11 @@ public sealed class Breakdown
     /// <summary>One named contribution. Negative values are costs; the renderer colours them.</summary>
     public readonly record struct Entry(string Source, float Value);
 
-    private readonly List<Entry> _entries = new();
+    // A restored pair may never need an explanation. The first reader still
+    // receives a live list, and later Begin calls refill that same instance.
+    private List<Entry> _entries;
+    private List<Entry> Rows => _entries ?? System.Threading.LazyInitializer.EnsureInitialized(
+        ref _entries, static () => new List<Entry>());
 
     /// <summary>What the number is called, for the heading of the tooltip.</summary>
     public string Title { get; private set; } = "";
@@ -36,28 +40,28 @@ public sealed class Breakdown
     /// <summary>The unit the parts are in, so the renderer can format them: "money", "share", "people".</summary>
     public string Unit { get; private set; } = "";
 
-    public IReadOnlyList<Entry> Entries => _entries;
+    public IReadOnlyList<Entry> Entries => Rows;
 
     /// <summary>The sum of every part. What the screen shows must equal this.</summary>
     public float Total { get; private set; }
 
     /// <summary>Whether anything has been recorded yet, so the UI can stay quiet until it has.</summary>
-    public bool HasEntries => _entries.Count > 0;
+    public bool HasEntries => _entries is { Count: > 0 };
 
     internal void Restore(string title, string unit, float total, IEnumerable<Entry> entries)
     {
         Title = title ?? "";
         Unit = unit ?? "";
         Total = total;
-        _entries.Clear();
-        if (entries is not null) _entries.AddRange(entries);
+        _entries?.Clear();
+        if (entries is not null) Rows.AddRange(entries);
     }
 
     public void Begin(string title, string unit)
     {
         Title = title;
         Unit = unit;
-        _entries.Clear();
+        _entries?.Clear();
         Total = 0f;
     }
 
@@ -69,14 +73,14 @@ public sealed class Breakdown
     {
         Total += value;
         if (MathF.Abs(value) < 0.0000005f) return;
-        _entries.Add(new Entry(source, value));
+        Rows.Add(new Entry(source, value));
     }
 
     /// <summary>
     /// Record a part that is already counted in the total but is worth naming - the base a
     /// clamp started from, say. Use sparingly; it is the one way a breakdown can lie.
     /// </summary>
-    public void Note(string source, float value) => _entries.Add(new Entry(source, value));
+    public void Note(string source, float value) => Rows.Add(new Entry(source, value));
 
     /// <summary>
     /// Fix the total to what actually happened. Clamps and floors mean the parts do not
@@ -87,7 +91,7 @@ public sealed class Breakdown
     public void Settle(float actual, string limitedBy = "held at its limit")
     {
         var difference = actual - Total;
-        if (MathF.Abs(difference) > 0.0000005f) _entries.Add(new Entry(limitedBy, difference));
+        if (MathF.Abs(difference) > 0.0000005f) Rows.Add(new Entry(limitedBy, difference));
         Total = actual;
     }
 }

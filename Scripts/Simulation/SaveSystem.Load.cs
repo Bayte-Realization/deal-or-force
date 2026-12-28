@@ -79,7 +79,9 @@ public static partial class SaveSystem
 
     private static Campaign RestoreFromDisk(CampaignSave payload)
     {
-        var campaign = payload.Restore(declarePeoples: true, restoreScenarioLayer: true);
+        // Keep the saved score and reasons. The map and diplomacy panels ask
+        // Explain for the pair they show, after migrations and in the current language.
+        var campaign = payload.Restore(declarePeoples: true, restoreScenarioLayer: true, explainOpinions: false);
         ScenarioWorldBuilder.ReapplyDemography(campaign);
         SecessionColours.MigrateLegacy(campaign);
         NationNaming.MigrateSaved(campaign, payload.GameVersion);

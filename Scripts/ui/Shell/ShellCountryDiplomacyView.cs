@@ -556,8 +556,9 @@ internal static class ShellCountryDiplomacyView
         Campaign world, Nation player, Nation nation, DiplomaticRelation rel)
     {
         var list = new List<(string Name, float Value)>();
-        if (rel.OpinionDrivers is not { HasEntries: true })
-            OpinionSystem.Explain(world, rel);
+        // The labels depend on the active language and opinion modifiers.
+        // Refresh only the pair on this card, including a card reopened after a language change.
+        OpinionSystem.Explain(world, rel);
         if (rel.OpinionDrivers is { HasEntries: true })
         {
             for (var i = 0; i < rel.OpinionDrivers.Entries.Count; i++)

@@ -987,14 +987,14 @@ public static partial class SaveSystem
 
         public Campaign Restore() => Restore(declarePeoples: true);
 
-        internal Campaign Restore(bool declarePeoples, bool restoreScenarioLayer = false)
+        internal Campaign Restore(bool declarePeoples, bool restoreScenarioLayer = false, bool explainOpinions = true)
         {
             MigrateGazaEmpire();
             var campaign = CreateRestoredShell(restoreScenarioLayer);
             RestoreFeatureSettings(campaign);
             RestoreEntityCollections(campaign);
             RestoreDiplomacyAndHistory(campaign);
-            NormalizeAfterRestore(campaign, declarePeoples);
+            NormalizeAfterRestore(campaign, declarePeoples, explainOpinions);
             // The era layer of the defines is not in the save: it is worked out again from the restored era state.
             DefinesLayers.AfterLoad(campaign);
             // RestoreSave also rebuilds host and partner bonuses. It needs the
@@ -1125,7 +1125,7 @@ public static partial class SaveSystem
         private static int NextId<T>(int saved, List<T> rows, Func<T, int> id, int first = 1) =>
             Math.Max(saved, rows.Count == 0 ? first : rows.AsValueEnumerable().Max(id) + 1);
 
-        private void NormalizeAfterRestore(Campaign campaign, bool declarePeoples)
+        private void NormalizeAfterRestore(Campaign campaign, bool declarePeoples, bool explainOpinions)
         {
             campaign.InvalidateStateIndex();
             RevoltRecovery.RestoreLegacy(campaign, ReintegrationRecoverySaved);
@@ -1136,8 +1136,9 @@ public static partial class SaveSystem
                     SovereignFinance.NormalizeAccounts(campaign, loadedNation);
 
             if (declarePeoples) campaign.DeclareFoundedPeoples();
-            foreach (var relation in campaign.Relations.Values)
-                OpinionSystem.Explain(campaign, relation, updateOpinion: false);
+            if (explainOpinions)
+                foreach (var relation in campaign.Relations.Values)
+                    OpinionSystem.Explain(campaign, relation, updateOpinion: false);
 
             RestoreEconomy(campaign);
             BattleMovementOrders.Normalise(campaign);
