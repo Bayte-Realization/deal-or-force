@@ -1,0 +1,38 @@
+{
+  "flag_designs": {
+    "flag_formable_mano_river_federation": {
+      "ratio": 1.5,
+      "background": {"pattern": "diagonal", "colours": ["#075B48", "#AD3E2C", "#FFF1C8"]},
+      "emblems": [
+        {"shape": "star", "colour": "#FFD465", "x": 0.17, "y": 0.25, "size": 0.29}
+      ]
+    },
+    "flag_formable_bissau_praia": {
+      "ratio": 1.5,
+      "background": {"pattern": "canton", "colours": ["#FAF4DC", "#079892"], "weights": [1, 1], "accent": "#153967"},
+      "emblems": [
+        {"shape": "star", "colour": "#FFD765", "x": 0.105, "y": 0.255, "size": 0.255},
+        {"shape": "star", "colour": "#FFD765", "x": 0.295, "y": 0.255, "size": 0.255}
+      ]
+    },
+    "flag_formable_atlantic_africa": {
+      "ratio": 1.5,
+      "background": {"pattern": "saltire", "colours": ["#153967", "#FFC944", "#F9F4DE"]},
+      "emblems": []
+    },
+    "flag_formable_lanka_maldives": {
+      "ratio": 1.5,
+      "background": {"pattern": "hoist_triangle", "colours": ["#046F79", "#F6B336", "#FFF0C8"], "weights": [5, 1, 2], "accent": "#841E44"},
+      "emblems": []
+    },
+    "flag_formable_central_pacific_union": {
+      "ratio": 1.5,
+      "background": {"pattern": "horizontal", "colours": ["#113D70", "#F5F2D9", "#26BBA8"], "weights": [7, 1, 2]},
+      "emblems": [
+        {"shape": "diamond", "colour": "#FAF5DE", "x": 0.25, "y": 0.43, "size": 0.22},
+        {"shape": "diamond", "colour": "#FFD050", "x": 0.5, "y": 0.235, "size": 0.3},
+        {"shape": "diamond", "colour": "#FAF5DE", "x": 0.75, "y": 0.43, "size": 0.22}
+      ]
+    }
+  }
+}

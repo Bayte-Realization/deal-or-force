@@ -40,6 +40,13 @@ public partial class ExportVerification
         {
             game.VerificationContinuityView(v.Flat, v.Lat, v.Lon, v.Distance);
             await Wait(.75);
+            if (MapLook.Atlas() && (v.Name is "straits" or "straits-flat" or "aegean") &&
+                globe.Size.X >= 1500 && globe.Size.Y >= 700)
+            {
+                var clear = globe.VerificationCityNameClear("istanbul_tur", out var detail);
+                GD.Print($"CITY_INK {v.Name} {detail}");
+                Check(clear, $"Istanbul name visible inside the viewport and clear of live counters on {v.Name}");
+            }
             await Capture("atlas-" + v.Name);
         }
         // Start after capture readback, not in the frame paying for it.
@@ -58,5 +65,42 @@ public partial class ExportVerification
         Array.Sort(times);
         GD.Print(FormattableString.Invariant($"ATLAS_VIEW pan={times.Length} median_ms={times[48]:0.00} p95_ms={times[91]:0.00} max_ms={times[^1]:0.00}"));
         Check(CampaignFingerprint.Of(world) == before, "Atlas camera and style comparison leaves the campaign untouched");
+    }
+}
+
+public sealed partial class GlobePresentation
+{
+    internal bool VerificationCityNameClear(string cityId, out string detail)
+    {
+        detail = "missing or hidden";
+        var view = ViewportSize();
+        foreach (var pin in _cityPins)
+        {
+            if (pin.City < 0 || pin.City >= _cities.Count || _cities[pin.City].Id != cityId ||
+                !pin.Name.IsVisibleInTree() || pin.TargetAlpha < .5f || pin.Alpha < .5f) continue;
+            // Reconstruct from the displayed label and the current camera, independently of the placement cache.
+            var label = pin.Name;
+            var unit = _flatMap ? 1f : 2f * Mathf.Tan(Mathf.DegToRad(_camera.Fov * .5f)) / view.Y;
+            var scale = label.PixelSize / unit;
+            var width = CityTextWidth(label.Font, label.FontSize, label.Text) * scale;
+            var height = label.FontSize * scale * 1.72f;
+            var dot = _camera.UnprojectPosition(pin.Node.GlobalPosition);
+            var anchor = dot + new Vector2(label.Offset.X, -label.Offset.Y) * scale;
+            float left = label.HorizontalAlignment == HorizontalAlignment.Left ? anchor.X :
+                anchor.X - (label.HorizontalAlignment == HorizontalAlignment.Right ? width : width * .5f);
+            var ink = new Rect2(left - 2f, anchor.Y - height * .5f, width + 4f, height);
+            detail = $"dot={dot} ink={ink} alpha={pin.Alpha}";
+            if (width <= 0f || height <= 0f || !new Rect2(2, 2, view.X - 4, view.Y - 4).Encloses(ink)) return false;
+            foreach (var army in _armyStacks.Values)
+                if (Overlaps(army.Plate)) { detail += " army"; return false; }
+            foreach (var support in _supportMapMarkers.Values)
+                if (Overlaps(support.Plate)) { detail += " support"; return false; }
+            foreach (var fleet in _fleetNodes.Values)
+                if (Overlaps(fleet.Plate)) { detail += " fleet"; return false; }
+            return true;
+
+            bool Overlaps(Sprite3D plate) => TryCounterScreenRoom(plate, out var box) && box.Grow(4f).Intersects(ink);
+        }
+        return false;
     }
 }

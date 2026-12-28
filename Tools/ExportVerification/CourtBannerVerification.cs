@@ -80,6 +80,19 @@ public partial class ExportVerification
             ? game.FindChild("ShellFlagTexture", true, false) as TextureRect
             : game.FindChild("CampaignFlagMount", true, false)?.FindChildren("*", "TextureRect", true, false)
                 .OfType<TextureRect>().FirstOrDefault(t => t.Texture == texture && t.IsVisibleInTree());
+        var shown = corner?.Texture;
+        var pixels = "not compared";
+        if (shown is not null && texture is not null && shown != texture)
+        {
+            using var a = shown.GetImage();
+            using var b = texture.GetImage();
+            if (a is not null && b is not null)
+                pixels = (a.GetSize() == b.GetSize() && a.GetFormat() == b.GetFormat() &&
+                    a.GetData().AsSpan().SequenceEqual(b.GetData())).ToString();
+        }
+        GD.Print($"COURT_HUD {label} sprite={DealOrForceGame.FlagSpriteFor("RUS")} art={DealOrForceGame.FlagArtRevision} " +
+            $"shown={shown?.GetInstanceId()} resolved={texture?.GetInstanceId()} equalPixels={pixels} " +
+            $"visible={corner?.IsVisibleInTree()} size={corner?.Size} box={corner?.GetGlobalRect()}");
         Check(DealOrForceGame.FlagSpriteFor("RUS") == expected && CourtFlagShown(corner, texture),
             $"{label} RUS upper-left flag shows {expected} in {(game.IsNewShellActive ? "new" : "classic")} HUD");
         await Capture(label);

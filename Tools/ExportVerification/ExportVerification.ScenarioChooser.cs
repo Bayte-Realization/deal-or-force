@@ -175,6 +175,7 @@ public partial class ExportVerification
         await Capture("court-support");
         if (args.Contains("--verify-estate-budget"))
             await VerifyCourtBudget(historical);
+        if (args.Contains("--verify-court-continuity")) await VerifyCrownContinuity(historical);
     }
 
     private async Task VerifyCourtBudget(DealOrForceGame historical)

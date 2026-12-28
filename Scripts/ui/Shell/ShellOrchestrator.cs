@@ -33,6 +33,7 @@ internal sealed class ShellOrchestrator
     private int _refreshRevision = int.MinValue;
     private int _refreshWarRevision = int.MinValue;
     private int _refreshStrategicRevision = int.MinValue;
+    private int _refreshFlagArtRevision = int.MinValue;
     private int _refreshPlayerId = int.MinValue;
     private int _refreshObservedId = int.MinValue;
     private InboxNotice _lastMail;
@@ -129,6 +130,7 @@ internal sealed class ShellOrchestrator
         _refreshRevision = int.MinValue;
         _refreshWarRevision = int.MinValue;
         _refreshStrategicRevision = int.MinValue;
+        _refreshFlagArtRevision = int.MinValue;
         _refreshPlayerId = int.MinValue;
         _refreshObservedId = int.MinValue;
         _lastMail = default;
@@ -262,6 +264,13 @@ internal sealed class ShellOrchestrator
         var nowMsec = Time.GetTicksMsec();
         var fastForward = !isPaused && speed >= 4;
         var fastHigh = !isPaused && speed >= 7;
+        // A reloaded design catalogue can change the flag on the same paused day.
+        // Schedule just the views that compare FlagStamp, without waiting for a map change.
+        if (_refreshFlagArtRevision != DealOrForceGame.FlagArtRevision)
+        {
+            _refreshFlagArtRevision = DealOrForceGame.FlagArtRevision;
+            _pendingHeavy |= PendingView.Corner | PendingView.Strip;
+        }
         var mail = Context.MailNotice(hud);
         var inboxChanged = _lastMail != mail;
         if (inboxChanged)

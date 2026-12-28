@@ -11,6 +11,7 @@ public static partial class FlagCatalog
     {
         var dated = stem + "_" + period;
         var political = DatedPolitics(n, dated);
+        if (national && political.Length > 0) political = CourtOnReform(n, dated, political);
         var style = StateEvolution.Style(n);
         if (style.Length == 0) return political;
 
@@ -43,6 +44,21 @@ public static partial class FlagCatalog
         if (OwnPoliticalArt(stem, n.Ideology, superseded) is { Length: > 0 } ideology) return ideology;
         if (standard.Length > 0 && !standard.Contains("_court_", StringComparison.Ordinal)) return standard;
         return SpriteCatalog.Has(stem) && Fits(c, n, Slug(n.Tag)) ? stem : standard;
+    }
+
+    // A charter can limit the existing crown without replacing its standard.
+    // Keep an authored period flag ahead of a stock constitutional design.
+    // Explicit bindings, mod designs and the player's own choice still win.
+    private static string CourtOnReform(Nation n, string dated, string political)
+    {
+        var original = n.Banner?.Founding == (n.FormedNationId ?? "") ? n.Banner.OriginalGovernment : n.StartGovernment;
+        if (original == n.Government || !StateEvolution.SameRegime(original, n.Government) ||
+            political != dated + "_" + n.Government ||
+            !FlagDesignCatalog.IsShipped(political) || IsFlagOverride(political)) return political;
+        var court = OpeningBanners.Pick(dated);
+        if (court.Length == 0) return political;
+        return IsFlagOverride(court) || SpriteCatalog.ActiveDesign(court) is null && HasAutomaticVariantArt(court)
+            ? court : political;
     }
 
     private static bool SameInstitutions(Nation n)

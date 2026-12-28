@@ -34,6 +34,9 @@ public sealed partial class GlobePresentation
     private CityCatalog.MapAnchor[] _cityAnchors = Array.Empty<CityCatalog.MapAnchor>();
     private ProvinceTopology _cityAnchorMap;
     private readonly List<Rect2> _cityTaken = new();
+    private int _cityCardStart, _cityCardEnd;
+    private bool _cityCardsPending;
+    private const int OffsetCityName = 4;
     /// <summary>Letters of the country names on the screen: a city's name goes round them when it can.</summary>
     private readonly List<Rect2> _countryLetterBoxes = new();
     private double _cityClock;
@@ -642,6 +645,7 @@ public sealed partial class GlobePresentation
         if (_cityRoot.Visible != wanted) _cityRoot.Visible = wanted;
         if (!wanted)
         {
+            _cityCardsPending = false;
             // Hidden capitals must not reserve old screen rectangles after zooming out.
             if (_capitalNameBoxes.Count > 0 || _cityTaken.Count > 0 || _placedCityNames.Count > 0 || _pinAlphas.Count > 0)
             {
@@ -680,6 +684,10 @@ public sealed partial class GlobePresentation
             _fadingPinSnapshots.Clear();
             _cityHasActiveFades = false;
         }
+        // Army density and fleet/support offsets can settle after cities on a camera jump.
+        // Refit once after the sweep, never on every frame of a moving campaign.
+        var refitCards = _cityCardsPending && _cityClock >= 0.20;
+        if (refitCards) _cityDirty = true;
         var angleRad = 0f;
         var zoomRatio = 0f;
         var effectiveAngleRad = 0f;
@@ -719,13 +727,15 @@ public sealed partial class GlobePresentation
         if (snap is { IsPaused: false, Speed: >= 7 } && Platform.PlatformProfile.Current?.IsMobile == true) idleInterval = 2.0;
         if (!moved)
         {
-            if (!_cityDirty || _cityClock < idleInterval) return;
+            if (!_cityDirty || !refitCards && _cityClock < idleInterval) return;
         }
         else if (!MapOverlaySyncRules.ShouldRelayoutCitiesNow(effectiveAngleRad, zoomRatio, _cityClock, movedInterval, _cityDirty || projectionSwitched))
         {
             if (!_flatMap) HideCitiesPastHorizon();
             return;
         }
+        var cameraJump = projectionSwitched || viewport != _citySeenViewport ||
+            effectiveAngleRad >= MapOverlaySyncRules.RapidSweepAngleRad || zoomRatio >= MapOverlaySyncRules.RapidZoomRatioDelta;
         _cityClock = 0;
         _cityDirty = false;
         _citySeenCamera = cameraTransform;
@@ -736,6 +746,8 @@ public sealed partial class GlobePresentation
         SyncCityDestroyedCache(snap, allowCampaignRead);
         var allowFadeSnapshots = !projectionSwitched && angleRad <= 0.06f && (_flatMap || !GlobeViewInMotion);
         using (SimProfiler.Measure("f:cities")) PlaceCities(viewport, allowFadeSnapshots, snap, allowCampaignRead);
+        _cityCardsPending = _mapLookAtlas && _cityCardEnd > _cityCardStart &&
+            (cameraJump || _cityCardsPending && !refitCards);
         _lastCityFlatZoom = _flatZoom;
         _lastCityFlatViewportY = viewport.Y;
         _lastCityFlatPixelScale = _camera.Size / Math.Max(1, viewport.Y);
@@ -822,20 +834,22 @@ public sealed partial class GlobePresentation
 
         _cityTaken.Clear();
         _movementLayer?.AddMedallions(_cityTaken);
+        _cityCardStart = _cityTaken.Count;
         // Surface counters are world-sized in both views. Project their actual corners;
         // skip markers already visibility-culled out of the frustum or horizon.
         if (IsInstanceValid(_armyRoot) && _armyRoot.Visible && _armyRoot.IsVisibleInTree())
             foreach (var marker in _armyStacks.Values)
                 if (IsInstanceValid(marker.Node) && marker.Node.Visible)
-                    ReserveSurfaceCard(marker.Plate, viewport);
+                    ReserveSurfaceCard(marker.Plate);
         if (IsInstanceValid(_supportMarkerRoot) && _supportMarkerRoot.Visible && _supportMarkerRoot.IsVisibleInTree())
             foreach (var marker in _supportMapMarkers.Values)
                 if (IsInstanceValid(marker.Node) && marker.Node.Visible)
-                    ReserveSurfaceCard(marker.Plate, viewport);
+                    ReserveSurfaceCard(marker.Plate);
         if (IsInstanceValid(_fleetRoot) && _fleetRoot.Visible && _fleetRoot.IsVisibleInTree())
             foreach (var parts in _fleetNodes.Values)
                 if (IsInstanceValid(parts.Node) && parts.Node.Visible)
-                    ReserveSurfaceCard(parts.Plate, viewport);
+                    ReserveSurfaceCard(parts.Plate);
+        _cityCardEnd = _cityTaken.Count;
 
         // Where every capital's star stands on the screen, before any name is set: a name is
         // never written across a star that is not its own. Santo Domingo, with no room to its
@@ -1326,7 +1340,7 @@ public sealed partial class GlobePresentation
         // and Vienna at close zoom (23 November 2026, round 2).
         var ringed = capital && (StarStandsOn(index) || NearCapitalMarker(index));
         var labelMark = ringed ? Math.Max(dot, pass.CapitalRingPixels) : dot;
-        var side = TakeLabelRoom(screen, labelMark, textWidth, tierPixels, index, out room, pass.Viewport);
+        var side = TakeLabelRoom(screen, labelMark, textWidth, tierPixels, index, out room, pass.Viewport, besideCard: _mapLookAtlas);
         var pin = CityPinAt(pass.Used++);
         var samePinCity = pin.City == index && pin.CachedTransformValid && pin.CachedFixedSize == !_flatMap;
         if (pin.City != index || !ReferenceEquals(pin.CachedFont, pass.Font) || pin.CachedFontSize != pass.FontSize ||
@@ -1346,7 +1360,12 @@ public sealed partial class GlobePresentation
         var fill = capital ? pass.CapitalColor : pass.CityColor;
         var fadeTail = _mapLookAtlas && pass.AllowFadeSnapshots && side == 0 && _pinAlphas.TryGetValue(index, out var prevAlpha) && prevAlpha > 0.03f;
         SetPinNameVisible(pin, side != 0 || fadeTail);
-        if (side != 0) SetLabelSide(pin, side, labelMark, pass.FontSize, tierPixels);
+        if (side == OffsetCityName)
+        {
+            var offset = (room.GetCenter() - screen) * (pass.FontSize / tierPixels);
+            SetPinAlignment(pin, HorizontalAlignment.Center, new Vector2(offset.X, -offset.Y));
+        }
+        else if (side != 0) SetLabelSide(pin, side, labelMark, pass.FontSize, tierPixels);
         var dotPixelSize = pixel * dot / 32f;
         if (MathF.Abs(dotPixelSize - pin.CachedDotPixelSize) > 1e-6f)
         {
@@ -1378,24 +1397,10 @@ public sealed partial class GlobePresentation
         return side != 0;
     }
 
-    private void ReserveSurfaceCard(Sprite3D plate, Vector2I viewport)
+    private void ReserveSurfaceCard(Sprite3D plate)
     {
-        if (!IsInstanceValid(plate) || !plate.IsInsideTree() || !plate.Visible || plate.Texture is null || !plate.IsVisibleInTree() ||
-            !IsInstanceValid(_camera) || !_camera.IsInsideTree() || _camera.IsPositionBehind(plate.GlobalPosition)) return;
-        var bounds = plate.GetAabb();
-        var min = new Vector2(float.MaxValue, float.MaxValue);
-        var max = new Vector2(float.MinValue, float.MinValue);
-        for (var corner = 0; corner < 4; corner++)
-        {
-            var local = new Vector3(corner % 2 == 0 ? bounds.Position.X : bounds.End.X,
-                corner < 2 ? bounds.Position.Y : bounds.End.Y, 0f);
-            var world = plate.GlobalTransform * local;
-            if (_camera.IsPositionBehind(world)) return;
-            var screen = _camera.UnprojectPosition(world);
-            min = min.Min(screen); max = max.Max(screen);
-        }
-        var box = new Rect2(min, max - min).Grow(4f);
-        if (box.Intersects(new Rect2(Vector2.Zero, new Vector2(viewport.X, viewport.Y)))) _cityTaken.Add(box);
+        // Use the same projected plate or compact chip as the counter layout, even before its mesh updates.
+        if (TryCounterScreenRoom(plate, out var box)) _cityTaken.Add(box.Grow(4f));
     }
 
     /// <summary>Where a capital's star is drawn on the screen, or nothing when it is not.</summary>
@@ -1416,12 +1421,13 @@ public sealed partial class GlobePresentation
     /// Room for a mark and its name: to the right of the mark, as a name is set, or - where the
     /// right is taken - to its left, then centred above it, then below, the way an atlas sets a
     /// name with no room on its usual side. Returns the side taken (1 right, -1 left, 2 above,
-    /// -2 below) with the room marked as taken, ±3 for an extra line above or below, or 0 when none is free. A capital in the Leeward
+    /// -2 below) with the room marked as taken, ±3 for an extra line above or below, OffsetCityName for
+    /// a name centred on its own rectangle beside a counter, or 0 when none is free. A capital in the Leeward
     /// Islands had its star and nothing else, because the one side a name was ever tried on was
     /// its neighbour's.
     /// </summary>
     private int TakeLabelRoom(Vector2 screen, float mark, float textWidth, float textHeight, int city, out Rect2 room,
-        Vector2I viewport = default)
+        Vector2I viewport = default, bool besideCard = false)
     {
         room = default;
         // The mark and the name beside it, with clearance past outline and glyph descenders.
@@ -1458,6 +1464,32 @@ public sealed partial class GlobePresentation
             var below = new Rect2(screen.X - half, screen.Y - mark * 0.5f - 2f, half * 2f, totalHeight);
             var belowInk = new Rect2(screen.X - half, screen.Y + mark * 0.5f + gap, half * 2f, fullTextHeight);
             if (Free(below, belowInk)) { _cityTaken.Add(room = below); return -2 - attempt; }
+        }
+        // A counter can cover the fixed point even when the lettering beside it is clear.
+        // Reserve point and text separately. Keep every clearance check on the text itself.
+        if (besideCard && _cityCardEnd > _cityCardStart)
+        {
+            var radius = mark * .5f + 2f;
+            var point = new Rect2(screen - Vector2.One * radius, Vector2.One * (2f * radius));
+            for (int i = _cityCardStart; i < _cityCardEnd; i++)
+            {
+                if (!_cityTaken[i].Intersects(point)) continue;
+                for (int row = 0; row < 4; row++)
+                {
+                    float dx = row == 0 ? 0f : textHeight;
+                    float dy = row < 2 ? 0f : (row == 2 ? -1f : 1f) * (fullTextHeight + verticalGap);
+                    var ink = new Rect2(rightInk.Position + new Vector2(dx, dy), rightInk.Size);
+                    if (!Free(ink, ink))
+                    {
+                        ink = new Rect2(leftInk.Position + new Vector2(-dx, dy), leftInk.Size);
+                        if (!Free(ink, ink)) continue;
+                    }
+                    _cityTaken.Add(point);
+                    _cityTaken.Add(room = ink);
+                    return OffsetCityName;
+                }
+                break;
+            }
         }
         return 0;
 
