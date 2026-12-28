@@ -296,12 +296,39 @@ public partial class ExportVerification
             Check(tags.All(t => DealOrForceGame.FlagTextureFor(t)?.GetInstanceId() == globe.VerificationFlagId(t)),
                 "every counter matches its country dossier after streaming");
             var sample = DealOrForceGame.VerificationFlagThumbnails(tags);
-            GD.Print($"COUNTER_MIPS small={sample.Small} large={tags.Length - sample.Small} bytes={sample.Bytes} full={sample.Full}");
+            GD.Print($"COUNTER_MIPS small={sample.Small} large={tags.Length - sample.Small} bytes={sample.Bytes} full={sample.Full} wider={sample.Wider}");
             Check(Platform.PlatformProfile.Current?.IsMobile == true
-                    ? sample.Small >= 85 && sample.Full && sample.Pixels
+                    ? sample.Small - sample.Wider >= 85 && sample.Full && sample.Pixels
                     : sample.Small == 0,
                 "phone cache uses the imported flag mip, preserving the original in the editor and on desktop");
+            if (Platform.PlatformProfile.Current?.IsMobile == true)
+                Check(sample.Wider > 0 && sample.Bytes < 6 * 1024 * 1024,
+                    "stock flags without a mip keep dossier detail in under 6 MiB of base RGBA for 100 flags");
             await VerifyCounterRoster(game, tags);
+            // Queue the old PNG and change its meaning before this thread can
+            // collect it. Neither answer may displace the other sprite on return.
+            var ruler = world.NationByTag("RUS");
+            var formerIdeology = ruler.Ideology;
+            var formerSprite = DealOrForceGame.FlagSpriteFor(ruler.Tag);
+            var one = new[] { ruler.Tag };
+            ulong changedId = 0;
+            try
+            {
+                Check(DealOrForceGame.VerificationStartColdFlag(ruler.Tag),
+                    "a file request for the previous regime is still in flight");
+                ruler.Ideology = formerIdeology == "communism" ? "nationalism" : "communism";
+                globe.VerificationCounterRequests(one);
+                var settled = await Ready(one) && await WaitForCounterArt(() => DealOrForceGame.PendingFlagWarmups == 0);
+                changedId = globe.VerificationFlagId(ruler.Tag);
+                Check(settled && formerSprite != DealOrForceGame.FlagSpriteFor(ruler.Tag) &&
+                      changedId == DealOrForceGame.FlagTextureFor(ruler.Tag)?.GetInstanceId(),
+                    "an earlier file completion cannot restore the former regime on a stationary counter");
+            }
+            finally { ruler.Ideology = formerIdeology; }
+            globe.VerificationCounterRequests(one);
+            Check(await Ready(one, changedId) && formerSprite == DealOrForceGame.FlagSpriteFor(ruler.Tag) &&
+                  globe.VerificationFlagId(ruler.Tag) == DealOrForceGame.FlagTextureFor(ruler.Tag)?.GetInstanceId(),
+                "restoring the regime reuses the correct dossier flag");
 
             var designs = Enumerable.Range(0, 12).Select(i => "STAND" + i).ToArray();
             void Put(string tag, string colour) => FlagDesignCatalog.Put(new FlagDesign
@@ -381,16 +408,15 @@ public partial class DealOrForceGame
     internal static bool VerificationCounterAlias(string sprite) =>
         !BeginCounterSprite(sprite) && FlagCache.TryGetValue(sprite, out var texture) && texture is not null;
 
-    internal static (int Small, long Bytes, bool Full, bool Pixels) VerificationFlagThumbnails(string[] tags)
+    internal static (int Small, int Wider, long Bytes, bool Full, bool Pixels) VerificationFlagThumbnails(string[] tags)
     {
         // Take this before the editor-original check itself fills the full-size cache.
         var large = FlagCache.Values.Where(t => t is not null).Distinct().ToArray();
         long bytesSmall = FlagThumbnails.Values.Sum(t => (long)t.GetWidth() * t.GetHeight() * 4);
         long bytesLarge = large.Sum(t => (long)t.GetWidth() * t.GetHeight() * 4);
         GD.Print($"COUNTER_CACHE thumbnails={FlagThumbnails.Count} thumb_rgba={bytesSmall} other={large.Length} other_rgba={bytesLarge}");
-        var small = 0;
-        var full = false;
-        var pixels = false;
+        int small = 0, wider = 0;
+        bool full = true, pixels = true;
         long bytes = 0;
         foreach (var tag in tags)
         {
@@ -399,18 +425,34 @@ public partial class DealOrForceGame
             if (texture is null) continue;
             bytes += (long)texture.GetWidth() * texture.GetHeight() * 4;
             if (!FlagThumbnails.TryGetValue(sprite, out var cached) || cached != texture ||
-                texture.GetWidth() != FlagThumbnailWidth) continue;
-            if (++small > 1) continue;
+                texture.GetWidth() < FlagThumbnailWidth || texture.GetWidth() >= 2 * FlagThumbnailWidth) continue;
+            // Check one imported mip and one larger thumbnail made from a single-level source.
+            ++small;
+            var reduced = texture.GetWidth() > FlagThumbnailWidth;
+            if (reduced) ++wider;
+            if ((reduced ? wider : small - wider) > 1) continue;
             var original = FlagSpriteTexture(sprite);
-            full = original != texture && original?.GetWidth() > FlagThumbnailWidth;
+            full &= original != texture && original?.GetWidth() > texture.GetWidth() && FlagTextureFor(tag) == texture;
             using var expected = StoredPicture.CpuOnly(original, FlagThumbnailWidth);
             using var actual = texture.GetImage();
-            if (expected is null || actual is null) continue;
+            if (expected is null || actual is null) { pixels = false; continue; }
+            expected.ClearMipmaps();
             expected.Convert(Image.Format.Rgba8);
+            for (var w = expected.GetWidth() / 2; w >= FlagThumbnailWidth; w /= 2) expected.ShrinkX2();
             actual.ClearMipmaps();
-            pixels = expected.GetData().AsSpan().SequenceEqual(actual.GetData());
+            pixels &= expected.GetSize() == actual.GetSize() &&
+                expected.GetData().AsSpan().SequenceEqual(actual.GetData());
         }
-        return (small, bytes, full, pixels);
+        return (small, wider, bytes, small > 0 && full, small > 0 && pixels);
+    }
+
+    internal static bool VerificationStartColdFlag(string tag)
+    {
+        var sprite = FlagSpriteFor(tag);
+        FlagCache.Remove(sprite);
+        FlagThumbnails.Remove(sprite);
+        FlagForCounter(tag, out var pending);
+        return pending && (ReadingThumbnails.ContainsKey(sprite) || FlagsLoading.ContainsKey(sprite));
     }
 
     internal string[] VerificationForgetCounterFiles()

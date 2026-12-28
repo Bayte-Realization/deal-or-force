@@ -216,6 +216,20 @@ public static class GlobeOverlaySyncTests
             return file.ToArray();
         }
 
+        static int Halve(int w, int h) => DealOrForce.StoredPictureFile.FlagThumbnailHalvings(w, h, 128);
+        Check(Halve(128, 85) == 0 && Halve(256, 171) == 1 && Halve(751, 512) == 2 &&
+              Halve(768, 512) == 2 && Halve(1024, 512) == 3,
+            "phone flags keep the existing mip or stop at the last half-size wide enough for a dossier");
+        Check(Halve(192, 120) < 0 && Halve(210, 256) < 0 && Halve(127, 80) < 0 &&
+              Halve(768, 1) < 0 && Halve(128, 257) < 0 &&
+              DealOrForce.StoredPictureFile.FlagThumbnailHalvings(256, 128, 0) < 0,
+            "small flags and invalid planes keep the regular loader");
+        static bool Stock(string path) => DealOrForce.StoredPictureFile.IsStockFlagPng(path);
+        Check(Stock("res://game/gfx/flags/flag_ita.png") && !Stock("res://mods/gfx/flags/flag_ita.png") &&
+              !Stock("user://gfx/flags/flag_ita.png") && !Stock("res://game/common/flag_pictures/flag_ita.png") &&
+              !Stock("res://game/gfx/flags/../mod.png") && !Stock("res://game/gfx/flags/flag_ita.svg"),
+            "only the bundled flag PNG directory is eligible for phone thumbnails");
+
         var stored = Stored(2, 700, 500, 300, 100);
         Check(DealOrForce.StoredPictureFile.TryFind(stored, int.MaxValue, out var webp, out var at, out var length) && webp && at == 56 && length == 700,
             "the whole stored picture is found when no width will do");

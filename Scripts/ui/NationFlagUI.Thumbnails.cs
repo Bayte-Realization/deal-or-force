@@ -9,8 +9,8 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     // The diplomacy list and map need hundreds of flags at once. Read the
-    // existing 128px mip before creating a GPU texture. Keep FlagSpriteTexture
-    // independent for the editor and large, explicitly requested artwork.
+    // smallest suitable mip or reduce a private CPU image on the worker.
+    // Keep FlagSpriteTexture independent for the editor and large artwork.
     private const int FlagThumbnailWidth = 128;
     private const int FlagThumbnailWorkers = 3;
     private static readonly Dictionary<string, Texture2D> FlagThumbnails = new(StringComparer.Ordinal);
@@ -22,9 +22,7 @@ public partial class DealOrForceGame
     private static bool QueueFlagThumbnail(string sprite, string source)
     {
         if (Platform.PlatformProfile.Current?.IsMobile != true ||
-            NoThumbnail.Contains(sprite) ||
-            !source.StartsWith("res://game/gfx/flags/", StringComparison.Ordinal) ||
-            !source.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) return false;
+            NoThumbnail.Contains(sprite) || !StoredPictureFile.IsStockFlagPng(source)) return false;
         if (ReadingThumbnails.ContainsKey(sprite)) return true;
         // A counter retries on the next frame when the worker budget is full.
         if (ReadingThumbnails.Count >= FlagThumbnailWorkers) return true;
@@ -46,10 +44,14 @@ public partial class DealOrForceGame
             !path.EndsWith(".ctex", StringComparison.Ordinal) || path.Contains("..", StringComparison.Ordinal))
             return null;
         using var image = StoredPicture.FromFile(path, FlagThumbnailWidth);
-        if (image is null || image.GetWidth() != FlagThumbnailWidth ||
-            image.GetHeight() < 1 || image.GetHeight() > FlagThumbnailWidth * 2) return null;
+        if (image is null) return null;
+        int width = image.GetWidth(), height = image.GetHeight();
+        var levels = StoredPictureFile.FlagThumbnailHalvings(width, height, FlagThumbnailWidth);
+        if (levels < 0) return null;
         image.ClearMipmaps();
         image.Convert(Image.Format.Rgba8);
+        for (var i = 0; i < levels; ++i) image.ShrinkX2();
+        if (image.GetWidth() != width >> levels || image.GetHeight() != height >> levels) return null;
         return new FlagRaster(image.GetWidth(), image.GetHeight(), image.GetData());
     }
 

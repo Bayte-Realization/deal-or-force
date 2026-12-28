@@ -9,6 +9,31 @@ internal static class StoredPictureFile
     private const int HeaderBytes = 52;
     private const uint Png = 1, WebP = 2;
 
+    internal static bool IsStockFlagPng(string source)
+    {
+        const string root = "res://game/gfx/flags/";
+        return source is not null && source.StartsWith(root, StringComparison.Ordinal) &&
+            source.EndsWith(".png", StringComparison.OrdinalIgnoreCase) &&
+            source.AsSpan(root.Length).IndexOfAny('/', '\\') < 0;
+    }
+
+    // Work on the smallest decoded level. An existing mip already at the target
+    // needs no filtering. Without mips, halve only while the result stays wide
+    // enough for a dossier. Leave small originals and malformed imports alone.
+    internal static int FlagThumbnailHalvings(int width, int height, int minimumWidth)
+    {
+        if (minimumWidth < 1 || width < minimumWidth || height < 1 || height > 2L * width) return -1;
+        if (width == minimumWidth) return 0;
+        var count = 0;
+        while (width / 2 >= minimumWidth)
+        {
+            width /= 2;
+            height /= 2;
+            count++;
+        }
+        return count == 0 || height == 0 ? -1 : count;
+    }
+
     // GST2 DATA_FORMAT_IMAGE stores one continuous buffer, without the per-level
     // lengths of the PNG/WebP variant. Use the smallest complete level wide enough.
     // The format numbers follow Godot 4's Image.Format, also used in the file.
