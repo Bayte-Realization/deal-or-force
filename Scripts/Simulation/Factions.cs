@@ -1267,13 +1267,14 @@ public static class Factions
     private static int StandUp(Campaign campaign, Nation born, int fighters)
     {
         if (fighters <= 0) return 0;
-        var size = MilitaryBootstrap.DivisionSize;
-        var count = Math.Max(1, (int)MathF.Round(fighters / size));
+        const int size = (int)MilitaryBootstrap.DivisionSize;
+        var count = 1 + (fighters - 1) / size;
         var left = fighters;
         var id = campaign.Armies.Count == 0 ? 0 : campaign.Armies.Max(army => army.Id);
         for (var index = 0; index < count; index++)
         {
-            var men = index == count - 1 ? Math.Max(1000, left) : (int)Math.Min(size, left);
+            // Leave a viable last brigade when possible, without inventing fighters.
+            var men = index == count - 1 ? left : Math.Min(size, left - 1000);
             left -= men;
             var variation = (born.MapIndex * 97 + index * 37) & 255;
             campaign.Armies.Add(new Army
@@ -1285,8 +1286,8 @@ public static class Factions
                 TemplateId = "line_infantry",
                 ArmyGroupId = -1,
                 Personnel = men,
-                MaxPersonnel = (int)size,
-                Strength = MathF.Min(1f, men / size),
+                MaxPersonnel = size,
+                Strength = men / MilitaryBootstrap.DivisionSize,
                 Experience = 0.30f + variation % 21 / 100f,
                 Equipment = 0.50f + variation % 15 / 100f,
                 Cohesion = 0.72f + variation % 15 / 100f,

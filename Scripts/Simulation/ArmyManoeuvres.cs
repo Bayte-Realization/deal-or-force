@@ -161,20 +161,27 @@ public sealed class ConsolidateArmiesCommand : ICampaignCommand
     public int PersonnelKept { get; private set; }
     public string Refusal { get; private set; } = "";
 
+    private const string AtStrength = "These formations are at strength; there is nothing to fold together.";
+
     public void Apply(Campaign campaign)
     {
-        if (!MechanicFeatures.Allows(campaign, this)) return;
         Merged = 0;
         PersonnelKept = 0;
         Refusal = "";
+        if (!MechanicFeatures.Allows(campaign, this)) return;
+        if (ArmyIds is null || ArmyIds.Count < 2)
+        {
+            Refusal = Loc.Get("Consolidation needs at least two formations.");
+            return;
+        }
 
-        var chosen = ArmyIds
+        var chosen = ArmyIds.Distinct()
             .Select(id => campaign.Armies.Find(candidate => candidate.Id == id))
             .Where(army => army is not null && army.NationId == IssuerId)
             .ToList();
-        if (chosen.Count < 2)
+        if (chosen.Count != ArmyIds.Count || chosen.Any(a => a.MaxPersonnel <= 0 || a.Personnel < 0))
         {
-            Refusal = "Consolidation needs at least two formations.";
+            Refusal = Loc.Get("Select at least two formations of the same kind, standing together, to consolidate.");
             return;
         }
         if (chosen.Any(army => army.Refit is not null))
@@ -184,73 +191,95 @@ public sealed class ConsolidateArmiesCommand : ICampaignCommand
         }
         if (chosen.Any(army => army.InBattle))
         {
-            Refusal = "A formation in a battle cannot be consolidated out of it.";
+            Refusal = Loc.Get("A formation in a battle cannot be consolidated out of it.");
             return;
         }
         if (chosen.Any(army => army.EmbarkedFleetId >= 0))
         {
-            Refusal = "Formations at sea cannot be consolidated.";
+            Refusal = Loc.Get("Formations at sea cannot be consolidated.");
             return;
         }
 
-        // Same template, same place. Both are what makes the arithmetic honest: units of
-        // different establishments hold different equipment, and men in another province
-        // are not men who can be handed over.
-        foreach (var group in chosen
-                     // A converted regiment keeps its old establishment. Mixing
-                     // different sizes under one model would silently lose men.
-                     .GroupBy(army => RecruitmentSystem.UsesHistoricalPrices(campaign)
-                         ? $"{army.TemplateId?.ToLowerInvariant()}@{army.ProvinceId}/{army.MaxPersonnel}"
-                         : $"{army.TemplateId?.ToLowerInvariant()}@{army.ProvinceId}", StringComparer.Ordinal)
-                     .Where(group => group.Count() > 1))
+        // Old saves can contain overstrength brigades. Check every group before
+        // moving anyone, and leave formations alone if none can be folded.
+        var plans = new List<(List<Army> Members, long People, int Keep)>();
+        bool matched = false;
+        long planned = 0;
+        // Loaned troops and contractors leave under their own agreements.
+        foreach (var group in chosen.GroupBy(a =>
+                     (a.TemplateId?.ToLowerInvariant(), a.ProvinceId, a.MaxPersonnel, a.LentById, a.ContractUntilDay)))
         {
-            var members = group.OrderByDescending(army => army.Personnel)
-                .ThenBy(army => army.Id)
-                .ToList();
-
-            long people = members.Sum(army => (long)army.Personnel);
-            var recovering = members.Sum(army => army.Recovering);
-            var establishment = Math.Max(1, members[0].MaxPersonnel);
-            // Weighted by the men each formation brings, so consolidating a veteran cadre
-            // into a mass of replacements does not make the whole thing veteran.
-            var experience = Weighted(members, army => army.Experience, people);
-            var equipment = Weighted(members, army => army.Equipment, people);
-            var organisation = Weighted(members, army => army.Organisation, people);
-
-            var keep = (int)Math.Max(1, Math.Min(members.Count, (people + establishment - 1) / establishment));
-            for (var index = 0; index < keep; index++)
+            int count = group.Count();
+            if (count < 2) continue;
+            matched = true;
+            int size = group.Key.MaxPersonnel;
+            long people = group.Sum(a => (long)a.Personnel);
+            if (people > (long)size * count)
             {
-                var share = (int)Math.Min(establishment, people);
-                people -= share;
-                var army = members[index];
-                army.Personnel = share;
-                army.Strength = M.Clamp01(share / (float)establishment);
-                army.Experience = experience;
-                army.Equipment = equipment;
-                army.Organisation = organisation;
-                army.Recovering = recovering / keep;
-                // Newly mixed and standing in the open: neither the digging nor the
-                // preparation of any of the formations that went into it survives.
-                army.Entrenchment = 0f;
-                army.Planning = 0f;
-                PersonnelKept += share;
+                Refusal = Loc.Get(AtStrength);
+                return;
             }
-
-            for (var index = keep; index < members.Count; index++)
+            int keep = (int)Math.Max(1L, (people + size - 1) / size);
+            if (keep == count) continue;
+            planned += people;
+            if (planned > int.MaxValue)
             {
-                var army = members[index];
-                DrawFrontLineCommand.Detach(campaign, army);
-                campaign.Armies.Remove(army);
-                Merged++;
+                Refusal = Loc.Get(AtStrength);
+                return;
             }
+            var members = group.OrderByDescending(a => a.Personnel).ThenBy(a => a.Id).ToList();
+            plans.Add((members, people, keep));
+        }
+        if (plans.Count == 0)
+        {
+            Refusal = Loc.Get(matched ? AtStrength : "Nothing to consolidate: formations must share a template and a province.");
+            return;
+        }
+        foreach (var (members, people, keep) in plans)
+            Fold(campaign, members, people, keep);
+    }
+
+    private void Fold(Campaign campaign, List<Army> members, long people, int keep)
+    {
+        var recovering = members.Sum(army => army.Recovering);
+        var establishment = members[0].MaxPersonnel;
+        // Weighted by the men each formation brings, so consolidating a veteran cadre
+        // into a mass of replacements does not make the whole thing veteran.
+        var experience = Weighted(members, army => army.Experience, people);
+        var equipment = Weighted(members, army => army.Equipment, people);
+        var organisation = Weighted(members, army => army.Organisation, people);
+
+        // Reserve a viable remainder. A brigade left at or below the broken
+        // threshold disappears on the next attrition pass. Small establishments
+        // can share only the people actually present.
+        long threshold = (long)(campaign.Defines.DivisionBrokenStrength * establishment) + 1;
+        long minimum = Math.Min(people / keep, Math.Max(1000L, threshold));
+        for (var index = 0; index < keep; index++)
+        {
+            long reserved = minimum * (keep - index - 1);
+            var share = (int)Math.Min(establishment, people - reserved);
+            people -= share;
+            var army = members[index];
+            army.Personnel = share;
+            army.Strength = M.Clamp01(share / (float)establishment);
+            army.Experience = experience;
+            army.Equipment = equipment;
+            army.Organisation = organisation;
+            army.Recovering = recovering / keep;
+            // Newly mixed and standing in the open: neither the digging nor the
+            // preparation of any of the formations that went into it survives.
+            army.Entrenchment = 0f;
+            army.Planning = 0f;
+            PersonnelKept += share;
         }
 
-        if (Merged == 0 && string.IsNullOrEmpty(Refusal))
-            Refusal = PersonnelKept > 0
-                // They matched and they are simply full. Folding full divisions together
-                // would have to throw men away, and that is not a thing to do by accident.
-                ? "These formations are at strength; there is nothing to fold together."
-                : "Nothing to consolidate: formations must share a template and a province.";
+        for (var index = keep; index < members.Count; index++)
+        {
+            var army = members[index];
+            DrawFrontLineCommand.Detach(campaign, army);
+            campaign.Armies.Remove(army);
+            Merged++;
+        }
     }
 
     private static float Weighted(List<Army> members, Func<Army, float> of, long people)

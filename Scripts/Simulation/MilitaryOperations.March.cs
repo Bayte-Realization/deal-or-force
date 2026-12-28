@@ -548,12 +548,37 @@ public static class MilitaryOperations
             return;
         }
         var capacity = army.Divisions * MilitaryBootstrap.DivisionSize;
-        var returning = MathF.Min(army.Recovering * campaign.Defines.WoundedReturnPerDay * campaign.TickScale,
-            MathF.Max(0f, capacity * (1f - army.Strength)));
+        var healed = MathF.Min(army.Recovering, army.Recovering * campaign.Defines.WoundedReturnPerDay * campaign.TickScale);
+        var returning = MathF.Min(healed, MathF.Max(0f, capacity * (1f - army.Strength)));
         if (returning <= 0f) return;
+        var admitted = JoinRanks(army, returning);
+        if (admitted < returning)
+        {
+            // ServicePool counts loaned troops and their wounded against the lender.
+            // Contractors have no national pool. A pocket cannot send anybody home.
+            int owner = army.LentById >= 0 ? army.LentById : army.NationId;
+            if (!army.CutOff && army.ContractUntilDay < 0 && campaign.NationById(owner) is { } nation)
+                nation.ManpowerReserve += returning - admitted;
+            else
+                returning = admitted;
+        }
         army.Recovering -= returning;
-        army.Strength = M.Clamp01(army.Strength + returning / MathF.Max(1f, capacity));
-        army.Personnel = Math.Min(army.MaxPersonnel, army.Personnel + (int)MathF.Round(returning));
+        army.Strength = M.Clamp01(army.Strength + admitted / MathF.Max(1f, capacity));
+    }
+
+    // Combat strength uses division equivalents. A formation's actual establishment
+    // can differ, and older saves may already have more people than it can take.
+    private static float JoinRanks(Army army, float available)
+    {
+        if (army.Personnel >= army.MaxPersonnel) return 0f;
+        int room = army.MaxPersonnel - army.Personnel;
+        if (available >= room)
+        {
+            army.Personnel = army.MaxPersonnel;
+            return room;
+        }
+        army.Personnel += (int)MathF.Round(available);
+        return available;
     }
 
     /// <summary>
@@ -587,7 +612,8 @@ public static class MilitaryOperations
         if (people <= 0f) return;
         army.Strength = M.Clamp01(army.Strength + people /
             MathF.Max(1f, capacity));
-        army.Personnel = Math.Min(army.MaxPersonnel, army.Personnel + (int)MathF.Round(people));
+        // Preserve the work rate, but charge only for replacements that fit.
+        people = JoinRanks(army, people);
         army.Cohesion = M.Clamp01(army.Cohesion + people / MathF.Max(1f, army.MaxPersonnel) * 0.08f);
         army.LastReinforced = people;
         nation.ManpowerReserve -= people;
