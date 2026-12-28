@@ -113,7 +113,7 @@ public sealed class PeaceDemand
 }
 
 /// <summary>Pricing, acceptance and resolution for a written peace.</summary>
-public static class PeaceConference
+public static partial class PeaceConference
 {
     /// <summary>What one province costs to keep, and why it costs that.</summary>
     public readonly record struct ProvinceCost(int Province, float Cost, string Reason);
@@ -185,7 +185,6 @@ public static class PeaceConference
     /// </summary>
     [ThreadStatic] private static HashSet<int> _resistanceTheirsScratch;
     [ThreadStatic] private static HashSet<int> _resistanceOursScratch;
-    [ThreadStatic] private static HashSet<int> _blockEnemyOwnersScratch;
 
     public static float Resistance(Campaign campaign, StrategicWar war, int proposerId)
     {
@@ -298,181 +297,6 @@ public static class PeaceConference
         }
         result.Sort((a, b) => string.Compare(a.DisplayName, b.DisplayName, StringComparison.Ordinal));
         return result;
-    }
-
-    /// <summary>
-    /// Why the other side will not sign this, in words a player can act on. An empty
-    /// string means they will.
-    ///
-    /// In the player's language: the conference prints this as it comes, and it used to come
-    /// in English whatever the table was set to - the one line on the screen that says what to
-    /// do next.
-    /// </summary>
-    public static string BlockReason(Campaign campaign, StrategicWar war, PeaceDemand demand) =>
-        BlockReason(campaign, war, demand, out _);
-
-    internal static string BlockReason(Campaign campaign, StrategicWar war, PeaceDemand demand,
-        out PeaceDemand approved)
-    {
-        approved = null;
-        // A separate peace has rules of its own: one country leaves, the war goes on, and an empty
-        // treaty is the plainest one there is (leaving on the old lines).
-        if (demand is { IsSeparate: true }) return SeparatePeace.BlockReason(campaign, war, demand, out approved);
-        if (war is null || war.Ended) return Loc.Get("There is no war to end");
-        if (demand is null || demand.IsEmpty) return Loc.Get("The demand is empty; offer a white peace instead");
-        if (!war.Involves(demand.ProposerId)) return Loc.Get("You are not a belligerent in this war");
-        var beneficiaryBlock = BeneficiaryBlock(campaign, war, demand);
-        if (beneficiaryBlock.Length > 0) return beneficiaryBlock;
-        var beneficiary = Beneficiary(campaign, demand);
-
-        var topology = campaign.ProvinceMap;
-        if (topology is null) return Loc.Get("The map is not ready");
-
-        var proposer = campaign.NationById(demand.ProposerId);
-        var enemyOwners = _blockEnemyOwnersScratch ??= new HashSet<int>();
-        enemyOwners.Clear();
-        foreach (var enemyId in war.EnemiesOf(demand.ProposerId))
-            if (campaign.NationById(enemyId) is { } en) enemyOwners.Add(en.MapIndex);
-        if (!RestorationOnly(campaign, war, proposer, demand))
-            foreach (var province in demand.Provinces)
-                if (province <= 0 || province > topology.ProvinceCount ||
-                    !enemyOwners.Contains(topology.ProvinceToNation[province]))
-                    return Loc.Get("The demand includes ground that is not theirs to give");
-
-        var rounded = Round(campaign, war, demand);
-        if (PeaceOccupation.MissingTerms(campaign, war, demand, rounded)) return Loc.Get("peace.err.other_front");
-        if (rounded.IsEmpty) return Loc.Get("The demand is empty; offer a white peace instead");
-        // A mod or a changed map may contain a region with more than one owner.
-        // Rounding must not silently add a neutral or friendly country's ground.
-        foreach (var province in rounded.Provinces)
-            if (!enemyOwners.Contains(topology.ProvinceToNation[province]))
-                return Loc.Get("The demand includes ground that is not theirs to give");
-        enemyOwners.Clear();
-
-        var loser = campaign.NationById(war.EnemyLeaderOf(demand.ProposerId));
-        if (demand.ReleaseRegions)
-        {
-            if (demand.Subjugate.Length > 0) return Loc.Get("Independence and subjugation cannot be combined in one settlement.");
-            var regions = rounded.Provinces.Select(p => (int)topology.ProvinceToState[p]).Distinct().OrderBy(id => id).ToArray();
-            var releaseBlock = Dismantlement.Refusal(campaign, loser, regions, peace: true);
-            if (releaseBlock.Length > 0) return releaseBlock;
-            if (regions.SelectMany(id => ProvincesOfState(topology, id)).Any(p => !rounded.Provinces.Contains(p)))
-                return Loc.Get("Release requires entire regions, not occupied fragments.");
-        }
-
-        if (demand.Subjugate.Length > 0)
-        {
-            if (!SubjectCatalog.Knows(demand.Subjugate))
-                return Loc.Format("There is no such arrangement as '{0}'", demand.Subjugate);
-            if (loser is null) return Loc.Get("There is nobody left to answer to you");
-            if (loser.AnswersTo(beneficiary?.Id ?? demand.ProposerId))
-                return beneficiary is not null && beneficiary.Id != demand.ProposerId
-                    ? Loc.Format("{0} already answers to {1}", loser.DisplayName, beneficiary.DisplayName)
-                    : Loc.Format("{0} already answers to you", loser.DisplayName);
-            if (loser.IsSubject)
-                return Loc.Format("{0} answers to somebody else; that has to end first", loser.DisplayName);
-            if (beneficiary is not null && beneficiary.AnswersTo(loser.Id))
-                return Loc.Format("{0} already answers to {1}", beneficiary.DisplayName, loser.DisplayName);
-            // A country you have taken entirely is not a country that can answer to you.
-            // The demand has to leave something standing for the arrangement to be about.
-            if (!Enumerable.Range(1, topology.ProvinceCount).Any(province =>
-                    topology.ProvinceToNation[province] == loser.MapIndex && !rounded.Provinces.Contains(province)))
-                return Loc.Get("A country you are annexing whole cannot also answer to you");
-        }
-
-        // A computer's side of the war of the weak that would go on fighting with no ground at all
-        // does not sign away the last of what it owns, whatever the score says: that treaty is its
-        // end, and the war is lost in the field, not on points (Factions.FightsOnWithoutGround).
-        // Myanmar's armies, the Arakan Army and HTS signed exactly this when the lock on the 2024
-        // civil wars opened on day 540 - "Myanmar took four provinces in Southern Sagaing" - and
-        // their formations, still in the field, fell with their countries a week later (SimBench
-        // 730 --pockets, 17 November 2026). The unconditional settlement of a decided civil war is
-        // no exception: it is decided by ground held (AiPeaceOutcomes), and ground is exactly what
-        // the war of the weak is not decided by. A side overrun in the field has no army and is
-        // not asked this.
-        // Every member of the beaten side is asked, not only its leader, which signs for them all;
-        // one the treaty takes nothing from has nothing to sign away.
-        var beatenId = war.EnemyLeaderOf(demand.ProposerId);
-        var beaten = campaign.NationById(beatenId);
-        var beatenScore = beaten is null ? 0f : (war.IsAttacking(beatenId) ? war.WarScore : -war.WarScore);
-        var beatenTotallyOcc = beaten is not null && PeaceNegotiation.IsTotallyOccupiedInWar(campaign, war, beaten);
-
-        // Total occupation of the war leader alone must NEVER hand over an undefeated ally's
-        // territory (e.g. Denmark-Norway) for free. Force-peace waives the warscore bill only
-        // when the whole coalition hit -100 score OR every enemy nation ceding ground in this
-        // treaty is itself totally occupied.
-        var allTargetedOwnersOccupied = beatenTotallyOcc;
-        if (rounded.Provinces.Count > 0)
-        {
-            allTargetedOwnersOccupied = true;
-            var checkedOwners = new HashSet<ushort>();
-            foreach (var province in rounded.Provinces)
-            {
-                var ownerCode = topology.ProvinceToNation[province];
-                if (!checkedOwners.Add(ownerCode)) continue;
-                var ownerNation = campaign.NationByMapIndex(ownerCode);
-                if (ownerNation is null || !PeaceNegotiation.IsTotallyOccupiedInWar(campaign, war, ownerNation))
-                {
-                    allTargetedOwnersOccupied = false;
-                    break;
-                }
-            }
-        }
-        var forcePeace = campaign.Defines.ForcePeaceOnTotalOccupationOrFullScore &&
-            (beatenScore <= -99.5f || (beatenTotallyOcc && allTargetedOwnersOccupied));
-
-        var fieldBlock = PeaceAnnexation.LastGroundFieldBlock(campaign, war, rounded, forcePeace, proposer);
-        if (fieldBlock.Length > 0) return fieldBlock;
-
-        // Bilateral give-and-take validation (Wave 6J)
-        if (demand.HasOffers)
-        {
-            if (proposer is null) return Loc.Get("You are not a belligerent in this war");
-            if ((demand.Reparations && demand.OfferReparations) ||
-                (demand.TradeConcessions && demand.OfferTradeConcessions) ||
-                (demand.Demilitarise && demand.OfferDemilitarise) ||
-                (demand.LongTruce && demand.OfferLongTruce))
-                return Loc.Get("peace.bilateral.err.contradictory_terms");
-            if (demand.OfferReparations && (PeaceAnnexation.LimitedFrontier(campaign, war)
-                ? PeaceAnnexation.Indemnity(campaign, war, proposer, .03f) <= 0f : proposer.Treasury < 0.05f))
-                return Loc.Get("peace.bilateral.err.low_treasury");
-            if (rounded.OfferDropClaims && !PeaceLedger.CanRenounceObjective(campaign, war, rounded))
-                return Loc.Get("peace.err.cannot_renounce");
-            if (rounded.OfferDemilitarise && !Demobilise(campaign, proposer, apply: false))
-                return Loc.Get("peace.err.cannot_disarm");
-            if (demand.OfferProvinces.Count > 0)
-            {
-                foreach (var p in demand.OfferProvinces)
-                {
-                    if (p <= 0 || p > topology.ProvinceCount || topology.ProvinceToNation[p] != (ushort)proposer.MapIndex)
-                        return Loc.Get("peace.bilateral.err.not_own_province");
-                    if (topology.ProvinceToState[p] == (ushort)proposer.CapitalStateMapIndex)
-                        return Loc.Get("peace.bilateral.err.cannot_offer_capital");
-                }
-                var keepsOwnLand = false;
-                for (var p = 1; p <= topology.ProvinceCount; p++)
-                    if (topology.ProvinceToNation[p] == (ushort)proposer.MapIndex && !demand.OfferProvinces.Contains(p))
-                    { keepsOwnLand = true; break; }
-                if (!keepsOwnLand)
-                    return Loc.Get("peace.bilateral.err.must_keep_land");
-            }
-        }
-
-        // The signed border is the priced border. An unconditional or forced peace
-        // already passed the territorial checks and has no warscore bill to validate.
-        if (!demand.Unconditional && !forcePeace)
-        {
-            var ledger = new PeaceLedger(campaign, war, demand.ProposerId, demand.BeneficiaryId);
-            if (ledger.NetBalance(rounded, out var cost, out var shortfall) < 0f)
-            {
-                if (shortfall.Points > 0f) return shortfall.Explain(campaign.Defines);
-                return beatenTotallyOcc && !allTargetedOwnersOccupied
-                    ? Loc.Format("peace.err.ally_unoccupied_cost", cost, ledger.Budget)
-                    : Loc.Format("They will not sign: the demand is worth {0:0} and the war is worth {1:0}", cost, ledger.Budget);
-            }
-        }
-        approved = rounded;
-        return "";
     }
 
     /// <summary>
@@ -680,16 +504,7 @@ public static class PeaceConference
             foreach (var provId in demand.Provinces) cededOwners.Add(campaign.ProvinceMap.ProvinceToNation[provId]);
             if (demand.ReleaseRegions)
             {
-                var regionList = new List<int>();
-                var seenRegions = new HashSet<int>();
-                var provToState = campaign.ProvinceMap.ProvinceToState;
-                foreach (var provId in demand.Provinces)
-                {
-                    var stId = (int)provToState[provId];
-                    if (seenRegions.Add(stId)) regionList.Add(stId);
-                }
-                regionList.Sort();
-                var regions = regionList.ToArray();
+                var regions = RegionsForRelease(campaign.ProvinceMap, demand.Provinces);
                 Dismantlement.Apply(campaign, loser, regions, voluntary: false);
                 war.AnnexedProvinces = 0; war.CreatedStates = 0;
             }

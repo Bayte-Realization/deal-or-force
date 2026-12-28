@@ -38,6 +38,8 @@ public partial class DealOrForceGame
     private Button _peaceOfferRefuse = null!;
     private Button _peaceOfferLater = null!;
     private ulong? _incomingReviewedBorder;
+    private ulong? _incomingLetter;
+    private bool _waitingForPeaceReply;
     private int _shownPeaceOfferWar = -1;
     private int _shownPeaceOfferDay = -1;
     private (int Map, int Day, int Strategy, string Language) _shownPeaceOfferState;
@@ -186,49 +188,95 @@ public partial class DealOrForceGame
 
     private void ShowPeaceOffer(StrategicWar war, int waitingCount)
     {
-        _peaceOfferDeadline.Text = PeaceOffers.Deadline(_campaign, war, waitingCount);
         var sameLetter = _peaceOfferLayer.Visible && _shownPeaceOfferWar == war.Id &&
             _shownPeaceOfferDay == war.PendingOfferDay;
         // A static front can still see a payment change or an army demobilise.
         var state = (_campaign.MapRevision, _campaign.ElapsedDays, _campaign.StrategicRevision, Loc.Language);
-        if (sameLetter && _shownPeaceOfferState == state) return;
+        bool unchanged = sameLetter && _shownPeaceOfferState == state;
+        if (unchanged && _waitingForPeaceReply && IsNetworkClient) return;
+        _peaceOfferDeadline.Text = PeaceOffers.Deadline(_campaign, war, waitingCount);
+        if (unchanged && !_waitingForPeaceReply) return;
+
+        var letter = CampaignFingerprint.OfPeaceLetter(war);
+        sameLetter &= _incomingLetter == letter;
         var redraw = !sameLetter || _shownPeaceOfferState.Map != _campaign.MapRevision;
         _shownPeaceOfferState = state;
         _shownPeaceOfferWar = war.Id;
         _shownPeaceOfferDay = war.PendingOfferDay;
-        var separate = war.PendingOfferIsWritten && war.PendingOffer is { IsSeparate: true };
-        var review = war.PendingOfferIsWritten ? null
-            : PeaceReview.Read(_campaign, war, war.PendingOfferFromId, war.PendingOfferTerms);
-        _incomingReviewedBorder = review?.Revision;
-        var outcome = review?.Outcome ?? PeaceOutcome.Incoming(_campaign, war);
+        _waitingForPeaceReply = false;
+        _peaceOfferRefuse.Disabled = false;
+        var transfers = ReadPeaceLetter(war, letter);
+        if (redraw || ChangedPeaceColours(transfers)) DisplayPeaceColours(transfers);
+        if (sameLetter) return;
+        _peaceOfferScroll.ScrollVertical = 0;
+        _peaceOfferLayer.Visible = true;
+        _peaceOfferLayer.MoveToFront();
+    }
+
+    private IReadOnlyDictionary<int, int> ReadPeaceLetter(StrategicWar war, ulong letter)
+    {
+        PeaceOutcome outcome;
+        ulong? signature;
+        if (war.PendingOfferIsWritten)
+        {
+            outcome = war.PendingOffer is { IsSeparate: false } paper ? PeaceOutcome.Written(_campaign, war, paper) : null;
+            signature = CampaignFingerprint.OfWrittenSignature(_campaign, war, letter, outcome);
+        }
+        else
+        {
+            var review = PeaceReview.Read(_campaign, war, war.PendingOfferFromId, war.PendingOfferTerms);
+            outcome = review?.Outcome;
+            signature = review?.Revision;
+        }
+
+        bool changed = _incomingLetter.HasValue && (_incomingLetter != letter || _incomingReviewedBorder != signature);
+        _incomingLetter = letter;
+        _incomingReviewedBorder = signature;
+        if (!SetPeaceLetterText(war, outcome, changed)) return null;
+        if (war.PendingOffer is not { IsSeparate: true, ReleaseRegions: false }) return outcome?.Transfers;
+
+        return SeparatePeaceColours(war);
+    }
+
+    private IReadOnlyDictionary<int, int> SeparatePeaceColours(StrategicWar war)
+    {
+        var owners = new Dictionary<int, int>();
+        foreach (var (province, receiverId) in SeparatePeace.Receivers(_campaign, war, war.PendingOffer))
+            if (_campaign.NationById(receiverId) is { } receiver) owners[province] = receiver.MapIndex;
+        return owners;
+    }
+
+    private bool SetPeaceLetterText(StrategicWar war, PeaceOutcome outcome, bool changed)
+    {
+        var block = PeaceOffers.SigningBlock(_campaign, war, _campaign.Player.Id);
+        bool blocked = block.Length > 0;
+        bool separate = war.PendingOffer is { IsSeparate: true };
         _peaceOfferTitle.Text = PeaceOffers.Title(_campaign, war);
-        _peaceOfferAccept.TooltipText = Ui.Tip(Tr(separate
+        _peaceOfferAccept.Disabled = blocked;
+        _peaceOfferAccept.TooltipText = Ui.Tip(blocked ? block : Tr(separate
             ? "peace_offer.sign_separate_tip" : "Accept the terms as written. The war ends today."));
+        var body = PeaceLetterBody(war, outcome, block, changed);
+        if (_peaceOfferBody.Text == body) return !blocked;
+        _peaceOfferBody.Text = body;
+        if (changed || blocked) _peaceOfferScroll.ScrollVertical = 0;
+        return !blocked;
+    }
+
+    private string PeaceLetterBody(StrategicWar war, PeaceOutcome outcome, string block, bool changed)
+    {
+        // A separate treaty's description recalculates its recipients. Never display
+        // a rejected replacement as the contents of the original letter.
+        if (block.Length > 0 && war.PendingOffer is { IsSeparate: true }) return block;
         var body = PeaceOffers.DescribeForSigning(_campaign, war, outcome);
-        if (_peaceOfferBody.Text != body) _peaceOfferBody.Text = body;
-        if (!sameLetter) _peaceOfferScroll.ScrollVertical = 0;
+        if (block.Length > 0) return block + "\n\n" + body;
+        return changed ? Tr("peace.review.changed") + "\n\n" + body : body;
+    }
 
-        var transfers = outcome?.Transfers;
-        if (separate && war.PendingOffer is { ReleaseRegions: false } offered)
-        {
-            // Each country of their side in its own colour: each keeps the ground it stands on.
-            var owners = new Dictionary<int, int>();
-            foreach (var (province, receiverId) in SeparatePeace.Receivers(_campaign, war, SeparatePeace.Round(_campaign, war, offered)))
-                if (_campaign.NationById(receiverId) is { } receiver) owners[province] = receiver.MapIndex;
-            transfers = owners;
-        }
-        if (redraw || ChangedPeaceColours(transfers))
-        {
-            _shownPeaceTransfers = transfers;
-            if (transfers is { Count: > 0 }) _globe.SetPeacePreview(transfers);
-            else _globe.ClearPeacePreview();
-        }
-
-        if (!sameLetter)
-        {
-            _peaceOfferLayer.Visible = true;
-            _peaceOfferLayer.MoveToFront();
-        }
+    private void DisplayPeaceColours(IReadOnlyDictionary<int, int> transfers)
+    {
+        _shownPeaceTransfers = transfers;
+        if (transfers is { Count: > 0 }) _globe.SetPeacePreview(transfers);
+        else _globe.ClearPeacePreview();
     }
 
     private bool ChangedPeaceColours(IReadOnlyDictionary<int, int> transfers)
@@ -254,7 +302,9 @@ public partial class DealOrForceGame
         if (_peaceOfferLayer is null || !_peaceOfferLayer.Visible) return;
         _peaceOfferLayer.Visible = false;
         if (_peaceReview is not null) ResetPeaceReview();
-        _incomingReviewedBorder = null;
+        _incomingReviewedBorder = _incomingLetter = null;
+        _waitingForPeaceReply = false;
+        _peaceOfferAccept.Disabled = _peaceOfferRefuse.Disabled = false;
         _shownPeaceOfferWar = -1;
         _shownPeaceTransfers = null;
         _globe.ClearPeacePreview();
@@ -268,20 +318,41 @@ public partial class DealOrForceGame
             return;
         }
         if (_campaign?.Player is null || _shownPeaceOfferWar < 0) return;
+        if ((accept ? _peaceOfferAccept : _peaceOfferRefuse).Disabled) return;
         var warId = _shownPeaceOfferWar;
         CommitImmediateCampaignCommand(new AnswerPeaceOfferCommand
         {
             IssuerId = _campaign.Player.Id, WarId = warId, Accept = accept,
-            ReviewedBorder = _incomingReviewedBorder
+            ReviewedBorder = accept ? _incomingReviewedBorder : _incomingLetter
         }, refreshHud: false, wakeGlobe: true);
 
         var war = _campaign.Wars.Find(candidate => candidate.Id == warId);
+        if (PeaceOffers.AwaitingAnswer(war, _campaign.Player.Id)) KeepPeaceLetterOpen(war);
+        else FinishPeaceAnswer(war, accept);
+        Refresh();
+    }
+
+    private void KeepPeaceLetterOpen(StrategicWar war)
+    {
+        // The client has submitted a command. Later still closes the letter
+        // without refusing it while the answer is on the way to the host.
+        if (!IsNetworkClient)
+        {
+            SetArmyFeedback(war.LastNegotiation);
+            return;
+        }
+        _waitingForPeaceReply = true;
+        _peaceOfferAccept.Disabled = _peaceOfferRefuse.Disabled = true;
+        _peaceOfferDeadline.Text = Tr("Order sent to the host. Awaiting confirmation.");
+    }
+
+    private void FinishPeaceAnswer(StrategicWar war, bool accept)
+    {
         ClosePeaceOffer();
         if (accept && war is { Ended: true }) SetArmyFeedback(war.PeaceSummary);
         else if (accept) SetArmyFeedback(!string.IsNullOrEmpty(war?.LastNegotiation)
             ? war.LastNegotiation
             : Tr("The offer could not be signed."));
         else SetArmyFeedback(Tr("The offer was refused. The war continues."));
-        Refresh();
     }
 }

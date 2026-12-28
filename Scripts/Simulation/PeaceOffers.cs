@@ -442,6 +442,40 @@ public static class PeaceOffers
         return Loc.Format("peace.offer.renounce", proposer.DisplayName, name);
     }
 
+    /// <summary>Read-only checks shared by the open letter and the signing authority.</summary>
+    internal static string SigningBlock(Campaign campaign, StrategicWar war, int answeringNationId)
+    {
+        if (!AwaitingAnswer(war, answeringNationId)) return Loc.Get("There is no war to end");
+        var proposer = campaign?.NationById(war.PendingOfferFromId);
+        var opponent = campaign?.NationById(answeringNationId);
+        var demand = war.PendingOffer;
+        bool separate = war.PendingOfferIsWritten && demand is { IsSeparate: true };
+        var addressed = proposer is not null && opponent is not null;
+        if (!addressed || (!separate && !CanAddress(campaign, war, proposer, opponent)))
+            return Loc.Get("The offer cannot bypass a human coalition member or replace a pending offer.");
+        if (!war.PendingOfferIsWritten)
+            return PeaceNegotiation.HardBlockReason(campaign, war, proposer.Id, war.PendingOfferTerms);
+        return WrittenBlock(campaign, war, demand);
+    }
+
+    private static string WrittenBlock(Campaign campaign, StrategicWar war, PeaceDemand demand)
+    {
+        if (demand is null || demand.ProposerId != war.PendingOfferFromId || demand.WarId != war.Id)
+            return Loc.Get("The offer could not be signed.");
+
+        // Put already rounded this paper. A new front can remove just one province,
+        // add one back or substitute an indemnity while the revised price is still legal.
+        var block = PeaceConference.BlockReason(campaign, war, demand, out var current);
+        if (block.Length > 0) return block;
+        return SamePaper(demand, current) ? ""
+            : Loc.Get("The selected regions changed shape. Send a new offer for the current territory.");
+    }
+
+    private static bool SamePaper(PeaceDemand a, PeaceDemand b) =>
+        b is not null && a.WarId == b.WarId && a.ProposerId == b.ProposerId &&
+        a.Unconditional == b.Unconditional && SameSettlement(a, b) && SameCounteroffer(a, b) &&
+        a.Provinces.SetEquals(b.Provinces) && a.OfferProvinces.SetEquals(b.OfferProvinces);
+
     /// <summary>Sign a still-valid offer, or send it away. A stale or unsafe offer stays on the table.</summary>
     public static bool Answer(Campaign campaign, StrategicWar war, int answeringNationId, bool accept)
     {
@@ -450,43 +484,9 @@ public static class PeaceOffers
         var demand = war.PendingOffer;
         var terms = war.PendingOfferTerms;
         var proposerId = war.PendingOfferFromId;
-        if (accept)
-        {
-            var proposer = campaign?.NationById(proposerId);
-            var opponent = campaign?.NationById(answeringNationId);
-            var separate = written && demand is { IsSeparate: true };
-            if (proposer is null || opponent is null ||
-                (separate ? PeaceOffers.Addressee(war, demand) != opponent.Id : !CanAddress(campaign, war, proposer, opponent)))
-            {
-                war.LastNegotiation = Loc.Get("The offer cannot bypass a human coalition member or replace a pending offer.");
-                return false;
-            }
-            if (written)
-            {
-                if (demand is null || demand.ProposerId != proposerId || demand.WarId != war.Id) return false;
-                var block = PeaceConference.BlockReason(campaign, war, demand);
-                if (block.Length > 0)
-                {
-                    war.LastNegotiation = block;
-                    return false;
-                }
-                if (!PeaceConference.Resolve(campaign, war, demand)) return false;
-                Clear(war);
-                return true;
-            }
-            var hardBlock = PeaceNegotiation.HardBlockReason(campaign, war, proposerId, terms);
-            if (hardBlock.Length > 0)
-            {
-                war.LastNegotiation = hardBlock;
-                return false;
-            }
-            // The recipient's own signature IS the acceptance for a menu offer already put to them.
-            PeaceNegotiation.Resolve(campaign, war, proposerId, terms, requireAcceptance: false);
-            if (!war.Ended) return false;
-            Clear(war);
-            return true;
-        }
+        if (accept && !Sign(campaign, war, answeringNationId)) return false;
         Clear(war);
+        if (accept) return true;
 
         // Refusing costs nothing but time. The proposer waits out its own interval
         // before asking again, which is what LastPeaceProposalDay already does.
@@ -495,6 +495,21 @@ public static class PeaceOffers
         war.LastNegotiation = Loc.Get("peace_offer.history_refused");
         campaign.MarkStrategicChange();
         return true;
+    }
+
+    private static bool Sign(Campaign campaign, StrategicWar war, int answeringNationId)
+    {
+        var block = SigningBlock(campaign, war, answeringNationId);
+        if (block.Length > 0)
+        {
+            war.LastNegotiation = block;
+            campaign.MarkStrategicChange();
+            return false;
+        }
+        if (war.PendingOfferIsWritten) return PeaceConference.Resolve(campaign, war, war.PendingOffer);
+        // The recipient's own signature accepts a menu offer already put to them.
+        PeaceNegotiation.Resolve(campaign, war, war.PendingOfferFromId, war.PendingOfferTerms, requireAcceptance: false);
+        return war.Ended;
     }
 
     /// <summary>Withdraw offers nobody answered. Called once a day; usually does nothing.</summary>
@@ -528,6 +543,64 @@ public static class PeaceOffers
     }
 }
 
+public static partial class CampaignFingerprint
+{
+    // Review tokens are local to the command. Neither is part of the campaign digest or save.
+    internal static ulong OfPeaceLetter(StrategicWar war)
+    {
+        ulong hash = 14695981039346656037UL;
+        MixText(ref hash, "peace_letter");
+        Mix(ref hash, war.Id);
+        Mix(ref hash, war.StartedDay);
+        Mix(ref hash, war.PendingOffer?.BeneficiaryId ?? -1);
+        MixWarPeaceOffers(war, ref hash);
+        return hash;
+    }
+
+    // A refusal only names the letter. A signature also confirms who receives the
+    // land and the payment shown when the recipient pressed Sign.
+    internal static ulong OfWrittenSignature(Campaign c, StrategicWar war, ulong letter, PeaceOutcome preview = null)
+    {
+        var paper = war.PendingOffer;
+        if (paper is null) return letter;
+        var proposer = c.NationById(paper.ProposerId);
+        var other = c.NationById(war.EnemyLeaderOf(paper.ProposerId));
+        Mix(ref letter, other?.Id ?? -1);
+        if (paper.IsSeparate) return SeparateSignature(c, war, paper, letter);
+
+        if (paper.OfferDropClaims) Mix(ref letter, war.ClaimedStateMapIndex);
+        if (paper.OfferReparations) MixFloat(ref letter, PeaceAnnexation.Indemnity(c, war, proposer, .03f));
+        if (paper.Reparations || paper.TradeConcessions)
+            MixFloat(ref letter, PeaceAnnexation.Indemnity(c, war, other, paper.Reparations ? .03f : .015f));
+        preview ??= PeaceOutcome.Written(c, war, paper);
+        foreach (var (province, row) in preview.Changes.OrderBy(p => p.Key))
+        {
+            Mix(ref letter, province);
+            Mix(ref letter, row.Region);
+            Mix(ref letter, row.Owner);
+            Mix(ref letter, row.Controller);
+            Mix(ref letter, row.NewOwner);
+            Mix(ref letter, row.NewController);
+        }
+        return letter;
+    }
+
+    private static ulong SeparateSignature(Campaign c, StrategicWar war, PeaceDemand paper, ulong letter)
+    {
+        foreach (var (province, receiver) in SeparatePeace.Receivers(c, war, paper).OrderBy(p => p.Key))
+        {
+            Mix(ref letter, province);
+            Mix(ref letter, receiver);
+        }
+        if (!paper.Reparations && !paper.OfferReparations) return letter;
+        var payer = paper.OfferReparations ? c.NationById(paper.ProposerId) : SeparatePeace.Counterparty(c, war, paper);
+        var share = payer?.Id == paper.SeparateMemberId
+            ? c.Defines.SeparatePeaceIndemnityShare : c.Defines.SeparatePeaceBribeShare;
+        MixFloat(ref letter, PeaceAnnexation.Indemnity(c, war, payer, share, .05f));
+        return letter;
+    }
+}
+
 /// <summary>
 /// A player's answer to a settlement somebody put to them.
 ///
@@ -547,8 +620,22 @@ public sealed class AnswerPeaceOfferCommand : ICampaignCommand
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var war = campaign.Wars.Find(candidate => candidate.Id == WarId);
         if (!PeaceOffers.AwaitingAnswer(war, IssuerId)) return;
-        if (Accept && ReviewedBorder is { } revision && (war.PendingOfferIsWritten ||
-            !PeaceReview.StillCurrent(campaign, war, war.PendingOfferFromId, war.PendingOfferTerms, revision))) return;
+        // Old commands carry no review token. They still pass the full stored-paper check in Answer.
+        if (ReviewedBorder is { } revision && !StillCurrent(campaign, war, revision)) return;
         PeaceOffers.Answer(campaign, war, IssuerId, Accept);
+    }
+
+    private bool StillCurrent(Campaign campaign, StrategicWar war, ulong revision)
+    {
+        // Older menus attached a border review even to a refusal.
+        var letter = CampaignFingerprint.OfPeaceLetter(war);
+        if (!Accept && letter == revision) return true;
+        if (!war.PendingOfferIsWritten)
+            return PeaceReview.StillCurrent(campaign, war, war.PendingOfferFromId, war.PendingOfferTerms, revision);
+        if (Accept && CampaignFingerprint.OfWrittenSignature(campaign, war, letter) == revision) return true;
+        var block = Accept ? PeaceOffers.SigningBlock(campaign, war, IssuerId) : "";
+        war.LastNegotiation = block.Length > 0 ? block : Loc.Get("peace.review.changed");
+        campaign.MarkStrategicChange();
+        return false;
     }
 }
