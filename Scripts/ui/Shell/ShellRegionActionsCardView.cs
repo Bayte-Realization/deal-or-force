@@ -195,6 +195,7 @@ internal static class ShellRegionActionsCardView
             parent.AddChild(MakeBodyLabel(ctx, armed.Hint, "shell.state.warning_text"));
             var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
             var accept = Option(armed);
+            accept.Name = "ConfirmLandArrangement";
             accept.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             accept.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             row.AddChild(accept);

@@ -80,12 +80,14 @@ public partial class DealOrForceGame
         else
         {
             AddArrangementButton(menu, pending, true);
-            _arrangementButtons.AddChild(ActionButton("Cancel", () =>
+            var cancel = ActionButton("Cancel", () =>
             {
                 _arrangementPending = "";
                 _arrangementFeedback.Text = "";
                 RefreshArrangementActions();
-            }, 0, 34));
+            }, 0, 36);
+            cancel.Name = "CancelLandArrangement";
+            _arrangementButtons.AddChild(cancel);
         }
         _arrangementBox.Visible = _arrangementStatus.Visible || options.Count > 0;
         if (_arrangementBox.Visible) _regionControls.Visible = true;
@@ -93,15 +95,29 @@ public partial class DealOrForceGame
 
     private void AddArrangementButton(LandActionMenu menu, LandActionMenu.Choice item, bool pending)
     {
-        var button = ActionButton(item.Name, () => IssueArrangement(menu, item), 0, 34);
+        var button = ActionButton(item.Name, () => IssueArrangement(menu, item), 0, 36);
         button.Disabled = item.Refusal.Length > 0;
         button.TooltipText = Ui.Tip(item.Hint + (button.Disabled ? "\n\n" + item.Refusal : ""));
         if (pending)
         {
+            button.Name = "ConfirmLandArrangement";
             button.Modulate = Ui.Colour("state.warning");
             _arrangementFeedback.Text = Loc.Get("lease.confirm_again");
         }
         _arrangementButtons.AddChild(button);
+    }
+
+    private async System.Threading.Tasks.Task RevealArrangementReview(string key)
+    {
+        // Adding the names and terms changes the height of the last row.
+        // Reveal it once, after layout. Later world refreshes must not steal a scroll.
+        var tree = GetTree();
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        if (key != _arrangementPending || !IsInstanceValid(_arrangementBox) || !_arrangementBox.IsVisibleInTree()) return;
+        Control target = _arrangementButtons;
+        for (Node node = target.GetParent(); node is not null; node = node.GetParent())
+            if (node is ScrollContainer scroll) { scroll.EnsureControlVisible(target); target = scroll; }
     }
 
     private void IssueArrangement(LandActionMenu menu, LandActionMenu.Choice item)
@@ -119,6 +135,7 @@ public partial class DealOrForceGame
         {
             _arrangementPending = menu.Key(item);
             RefreshArrangementActions();
+            _ = RevealArrangementReview(_arrangementPending);
             return;
         }
         _arrangementPending = "";

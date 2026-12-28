@@ -67,6 +67,18 @@ public partial class ExportVerification
             return await ClickCampaignIdentity(button, action);
         }
 
+        Button ReviewButton(string name) => game.FindChildren(name, "Button", true, false).OfType<Button>()
+            .FirstOrDefault(b => b.IsVisibleInTree() && !b.IsQueuedForDeletion());
+        static bool FullyVisible(Control control)
+        {
+            if (control is null) return false;
+            var box = control.GetGlobalRect();
+            if (!control.GetViewport().GetVisibleRect().Grow(1).Encloses(box)) return false;
+            for (var node = control.GetParent(); node is not null; node = node.GetParent())
+                if (node is Control { ClipContents: true } clip && !clip.GetGlobalRect().Grow(1).Encloses(box)) return false;
+            return true;
+        }
+
         async Task CheckAdvice(string title, string action)
         {
             var scope = LandArrangementSystem.AgreementScope(c, agreement);
@@ -77,6 +89,8 @@ public partial class ExportVerification
                 rows.Any(l => l.Text.Contains(scope)), "the two affected regions are named");
             Check(preview is not null && text.Length > 10, "consequences before confirmation " + title);
             await Wait(.2);
+            foreach (var name in new[] { "ConfirmLandArrangement", "CancelLandArrangement" })
+                Check(FullyVisible(ReviewButton(name)), name + " fully visible without a second scroll " + title);
             await Capture("lease-" + title);
         }
 
@@ -85,6 +99,10 @@ public partial class ExportVerification
         if (!await Press("End the lease")) return;
         Check(agreement.LeavingOnDay < 0, "first click on notice changes nothing");
         await CheckAdvice("notice", "end_lease");
+        if (!await ClickCampaignIdentity(ReviewButton("CancelLandArrangement"), "cancel notice")) return;
+        Check(agreement.LeavingOnDay < 0 && c.LandArrangements.Contains(agreement) &&
+            ReviewButton("ConfirmLandArrangement") is null, "cancel dismisses the notice and keeps the agreement");
+        if (!await Press("End the lease")) return;
         if (!await Press("End the lease")) return;
         Check(agreement.LeavingOnDay == c.ElapsedDays + LandArrangementSystem.NoticeDays(c) &&
             c.ProvinceController[province] == tenant.MapIndex, "notice sets the agreed date without a teleport");
