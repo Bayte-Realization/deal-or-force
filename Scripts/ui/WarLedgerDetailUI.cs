@@ -27,21 +27,28 @@ public partial class DealOrForceGame
         var war = _campaign.Wars.Find(candidate => candidate.Id == _warLedgerOpenWarId);
         if (war is null)
         {
+            ClearWarContinuation();
             _warLedgerSummary.Text = Tr("That war is over.");
             return;
         }
-        if (_warDetailDay == _campaign.ElapsedDays && _warDetailBuiltFor == war.Id)
+        var viewer = WarViewer(war);
+        var desk = (war, viewer, war.Ended, Loc.Language);
+        if (_warDetailDay == _campaign.ElapsedDays && _warDetailBuiltFor == war.Id && _warDesk == desk)
         {
+            RefreshWarContinuation(war);
             FitWarLedgerDetail();
             return;
         }
+        var opening = _warDetailBuiltFor != war.Id || _warDesk.Viewer != viewer;
+        ClearWarContinuation();
+        _warDesk = desk;
         _warDetailDay = _campaign.ElapsedDays;
         foreach (var child in _warDetailRows.GetChildren()) child.QueueFree();
 
         var attacker = _campaign.NationById(war.AttackerId);
         var defender = _campaign.NationById(war.DefenderId);
         var player = _campaign.Player;
-        var mine = player is not null && war.Involves(player.Id);
+        var mine = viewer >= 0;
         var days = Math.Max(0, _campaign.ElapsedDays - war.StartedDay);
         var objective = WarObjective(war);
         var attackerColour = WarSideColour(attacker);
@@ -242,9 +249,15 @@ public partial class DealOrForceGame
         Split(going, "PROVINCES ON THE FRONT", war.AttackerFront.Count, war.DefenderFront.Count,
             Simulation.Loc.Format("{0} against {1}", war.AttackerFront.Count.ToString("N0"), war.DefenderFront.Count.ToString("N0")));
         var committed = new Dictionary<int, int>();
+        var field = 0;
         foreach (var army in _campaign.Armies)
+        {
+            if (army.NationId == viewer && army.Strength > 0f) field++;
             if (army.AssignedWarId == war.Id)
                 committed[army.NationId] = committed.GetValueOrDefault(army.NationId) + 1;
+        }
+        if (mine) ShowWarContinuation(war, bannerRows, field);
+        if (opening && _warNotice is not null) _warDetailScroll.ScrollVertical = 0;
         var attackingDivisions = war.Side(true).Sum(id => committed.GetValueOrDefault(id));
         var defendingDivisions = war.Side(false).Sum(id => committed.GetValueOrDefault(id));
         Split(going, "DIVISIONS COMMITTED", attackingDivisions, defendingDivisions,

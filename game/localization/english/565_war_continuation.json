@@ -1,0 +1,11 @@
+{
+  "war.continue.title": "You control no provinces",
+  "war.continue.forces": "Formations in the field {0}  •  Fighters in hiding {1}  •  War support {2}",
+  "war.continue.owned": "Provinces still yours by law · {0}. Occupation alone does not end this war.",
+  "war.continue.arms": "You own no provinces. Your remaining fighters and public support still sustain the war.",
+  "war.continue.return": "Potential detachments · {0}. Fighters try to regroup each week. Garrisons can prevent them from returning.",
+  "war.continue.wait": "No detachment can return from hiding at present.",
+  "war.continue.deadline": "Days left to answer the peace offer · {0}.",
+  "war.continue.offer": "Read peace offer",
+  "war.continue.options": "Peace options"
+}

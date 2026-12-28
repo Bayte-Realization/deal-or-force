@@ -55,6 +55,7 @@ public partial class ExportVerification
         yield return new("--verify-country-brief-only", () => VerifyCountryBrief(game));
         yield return new("--verify-sway-response-only", () => VerifySwayResponse(game));
         yield return new("--verify-small-economy-only", () => VerifySmallEconomy(game));
+        yield return new("--verify-war-continuation-only", () => VerifyWarContinuation(game), CheckAccess.Isolated);
         yield return new("--verify-peace-review-only", () => VerifyPeaceReview(game));
         yield return new("--verify-succession-brief-only", () => VerifySuccessionBrief(game));
         yield return new("--verify-era-choices-only", () => VerifyEraChoices(game));

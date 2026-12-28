@@ -122,6 +122,7 @@ public partial class ExportVerification
         yield return ("--verify-country-brief-only", "Country and movement headings requires an isolated documents profile.");
         yield return ("--verify-sway-response-only", "Influence response check requires an isolated documents profile.");
         yield return ("--verify-small-economy-only", "Small economy checks requires an isolated documents profile.");
+        yield return ("--verify-war-continuation-only", "War continuation verification requires an isolated documents profile.");
         yield return ("--verify-peace-review-only", "Peace review verification requires an isolated documents profile.");
         yield return ("--verify-succession-brief-only", "Succession history verification requires an isolated documents profile.");
         yield return ("--verify-touch-guide-only", "Touch orders require an isolated documents profile.");
