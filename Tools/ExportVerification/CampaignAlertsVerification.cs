@@ -115,28 +115,70 @@ public partial class ExportVerification
         var world=game.VerificationWorld; var player=world.Player; var target=world.NationByTag("DEU");
         var relation=CampaignDiplomacy.Get(world,player.Id,target.Id);
         player.PoliticalPoints=100; relation.LastActionDay=-30;
+        var window = GetTree().Root;
+        if (window.Mode != Window.ModeEnum.Windowed)
+        {
+            window.Mode = Window.ModeEnum.Windowed;
+            await Wait(.15);
+        }
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         foreach(var (lang,width,height) in new[]{("english",1920,1080),("russian",1920,1080),("russian",1280,720),("english",1280,720)})
         {
-            Loc.Language=lang; GetTree().Root.Size=new(width,height); game.Call("RefreshLocalisedText");
-            typeof(DealOrForceGame).GetField("_selectedNation",BindingFlags.NonPublic|BindingFlags.Instance)!.SetValue(game,target);
-            game.Call("OpenDiplomacyScreen"); await Wait(.3);
-            var button=(Button)typeof(DealOrForceGame).GetField("_diplomacyImproveButton",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(game);
-            Check(button.IsVisibleInTree() && !button.Disabled,"diplomatic mission has a usable real action: "+lang+width);
-            Check(button.TooltipText.Contains("180") && button.TooltipText.Contains("1.5".Replace('.',Loc.Culture.NumberFormat.NumberDecimalSeparator[0])),
-                "diplomacy explains duration and weekly political price in the active locale");
-            GetViewport().NotifyMouseExited(); GetViewport().NotifyMouseEntered();
-            GetViewport().PushInput(new InputEventMouseMotion { Position=button.GetGlobalTransformWithCanvas()*(button.Size*.5f) },true);
-            await Wait(.9); await Capture("diplomatic-mission-price-"+lang+"-"+width);
-            GetViewport().PushInput(new InputEventMouseMotion { Position=new Vector2(300,300) },true);
+            game.Call("CloseDiplomacyScreen");
+            window.Size = new(width, height);
+            Loc.Language = lang;
+            game.Call("RefreshLocalisedText");
+            await Wait(.25);
+            Check(window.Size.X == width, $"mission window {lang} requested {width} got {window.Size}");
+            game.VerificationOpenDiplomacy(target.Tag);
+            await Wait(.45);
+            var viewport = game.GetViewport();
+            viewport.NotifyMouseExited();
+            viewport.NotifyMouseEntered();
+            // The list intentionally defers action labels until the player opens Actions.
+            if (game.FindChild("DiplomacyMobilePaneActions", true, false) is Button tab && tab.IsVisibleInTree())
+            {
+                await PressRosterTarget(tab, "DiplomacyMobilePaneActions", touch);
+                await Wait(.28);
+            }
+            var button = game.FindChild("DiplomaticMissionOrder", true, false) as Button;
+            var partner = game.FindChild("DiplomacyActionTarget", true, false) as Label;
+            Check(button is { Disabled: false } && button.IsVisibleInTree() && partner?.Text == target.DisplayName,
+                "diplomatic mission has a usable real action: "+lang+width);
+            if (button is null || !button.IsVisibleInTree() || button.Disabled || partner?.Text != target.DisplayName) return;
+            string weekly = "1.5".Replace('.', Loc.Culture.NumberFormat.NumberDecimalSeparator[0]);
+            bool Price(string text) => text.Contains("180") && text.Contains(weekly);
+            GD.Print($"MISSION_PRICE {lang} {width} touch={touch} expected={weekly} tip={button.TooltipText.Replace('\n', ' ')}");
+            Check(Price(button.TooltipText), "diplomacy explains duration and weekly political price in the active locale");
+            (game.FindChild("WideDiplomaticActionScroll", true, false) as ScrollContainer)?.EnsureControlVisible(button);
+            await Wait(.1);
+            var point = button.GetGlobalTransformWithCanvas() * (button.Size * .5f);
+            viewport.PushInput(new InputEventMouseMotion { Position = point }, true);
+            Check(viewport.GuiGetHoveredControl() == button, $"mission tooltip reachable {lang} {width}");
+            var at = viewport.GetFinalTransform() * point;
+            var credit = player.PoliticalPoints;
+            if (touch) Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = at, Pressed = true });
+            await Wait(.9);
+            if (touch) Check(Price(TooltipKeeper.VisibleTextFor(game)), $"held mission shows its weekly price {lang} {width}");
+            await Capture("diplomatic-mission-price-"+lang+"-"+width);
+            if (touch)
+            {
+                Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = at, Pressed = false });
+                await Wait(.18);
+                TooltipKeeper.DismissFor(game);
+                Check(player.PoliticalPoints == credit && DiplomaticOutreach.Of(relation, player.Id) is null,
+                    "reading the mission price cannot dispatch the mission");
+            }
+            viewport.PushInput(new InputEventMouseMotion { Position = new Vector2(300,300) }, true);
         }
-        var action=(Button)typeof(DealOrForceGame).GetField("_diplomacyImproveButton",BindingFlags.NonPublic|BindingFlags.Instance)!.GetValue(game);
+        var action = game.FindChild("DiplomaticMissionOrder", true, false) as Button;
         var before=player.PoliticalPoints; var opinion=relation.Opinion;
-        action.EmitSignal(BaseButton.SignalName.Pressed); await Wait(.2);
+        await PressRosterTarget(action, "send diplomatic mission", touch); await Wait(.25);
         Check(player.PoliticalPoints==before-world.Defines.DiplomaticMissionPoliticalCost && DiplomaticOutreach.Of(relation,player.Id) is not null,
             "real diplomacy button dispatches and pays for the authoritative mission");
         Check(relation.Opinion==opinion,"real UI does not secretly grant instant goodwill");
         Check(action.Text==Loc.Get("Recall diplomatic mission") && !action.Disabled,"running mission exposes recall instead of a duplicate dispatch");
-        action.EmitSignal(BaseButton.SignalName.Pressed); await Wait(.2);
+        await PressRosterTarget(action, "recall diplomatic mission", touch); await Wait(.25);
         Check(DiplomaticOutreach.Of(relation,player.Id) is null && player.PoliticalPoints==before-world.Defines.DiplomaticMissionPoliticalCost,
             "real recall stops the assignment with no refund or duplicate payment");
         relation.LastActionDay=-30;

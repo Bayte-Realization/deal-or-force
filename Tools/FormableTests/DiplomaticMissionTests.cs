@@ -154,7 +154,27 @@ static class DiplomaticMissionTests
                 sponsor.PoliticalPoints==balance && sponsor.Treasury==cashLeft,
                 "empty "+(emptyIssuer?"sponsor":"recipient")+" ends the mission before any payment even without a fallen marker");
         }
-        var oldLanguage=Loc.Language; Loc.Language="russian";
-        Check(DiplomaticOutreach.Description(c2,n2.Id,o2.Id).StartsWith("Миссия"),"prices and the no-instant-bonus explanation are localized"); Loc.Language=oldLanguage;
+        var oldLanguage = Loc.Language;
+        var oldCulture = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            foreach (var (language, previous, expectedPrice) in new[] {
+                ("russian", "english", "1,5"), ("english", "russian", "1.5") })
+            {
+                var (quote, sender, host) = World();
+                Loc.Language = language;
+                System.Globalization.CultureInfo.CurrentCulture = Loc.InterfaceCultureOf(previous);
+                var preview = DiplomaticOutreach.Description(quote, sender.Id, host.Id);
+                Check(preview.StartsWith(language == "russian" ? "Миссия" : "A 180") && preview.Contains(expectedPrice),
+                    language + " mission and weekly price follow today's language on an older input callback");
+                Check(Start(quote, sender, host).Changed && DiplomaticOutreach.Description(quote, sender.Id, host.Id).Contains(expectedPrice),
+                    language + " active weekly price follows the same locale");
+            }
+        }
+        finally
+        {
+            Loc.Language = oldLanguage;
+            System.Globalization.CultureInfo.CurrentCulture = oldCulture;
+        }
     }
 }

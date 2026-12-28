@@ -196,6 +196,13 @@ public static partial class DiplomaticOutreach
 
     private static bool Valid(float value) => float.IsFinite(value) && value >= 0;
 
+    // A delayed input callback may still have the previous language's number
+    // format. Honour both the current reader and the format chosen by the mod.
+    private readonly record struct MissionAmount(float Value) : IFormattable
+    {
+        public string ToString(string format, IFormatProvider provider) => Value.ToString(format, Loc.InterfaceCulture);
+    }
+
     public static string Description(Campaign c, int issuer, int target)
     {
         var mission = Of(CampaignDiplomacy.Peek(c, issuer, target), issuer);
@@ -203,7 +210,7 @@ public static partial class DiplomaticOutreach
         {
             var text = Loc.Format(
                 "Mission in progress: {0} days left, {1} paid weeks. Weekly: {2:0.##} political credit and {3}. Recall stops future payments; earned goodwill fades normally.",
-                Math.Max(0, mission.EndsDay - c.ElapsedDays), mission.PaidWeeks, mission.WeeklyPoliticalCost, Fmt.Money(mission.WeeklyCash));
+                Math.Max(0, mission.EndsDay - c.ElapsedDays), mission.PaidWeeks, new MissionAmount(mission.WeeklyPoliticalCost), Fmt.Money(mission.WeeklyCash));
             if (Forecast(c, c.NationById(issuer), c.NationById(target)) is { } forecast)
                 text += "\n" + Loc.Format("watch.gain", forecast.Goodwill, forecast.Limit)
                     + "\n" + ForecastHint(forecast, mission, includeBill: false);
@@ -213,8 +220,10 @@ public static partial class DiplomaticOutreach
         var d = c.Defines;
         var payer = c.NationById(issuer);
         return Loc.Format("A {0}-day mission, not an instant opinion boost. Start: {1:0.##} political credit and {2}. Weekly: {3:0.##} political credit and {4}. Goodwill ceiling: +{5:0.#}; tension and political distance slow progress. At most {6} concurrent missions.",
-            Math.Clamp(d.DiplomaticMissionDays, 14, 730), d.DiplomaticMissionPoliticalCost, Fmt.Money(DiplomacyPrice.Of(c, payer, d.DiplomaticMissionStartCash)),
-            d.DiplomaticMissionWeeklyPoliticalCost, Fmt.Money(DiplomacyPrice.Of(c, payer, d.DiplomaticMissionWeeklyCash)), d.DiplomaticMissionOpinionCap,
+            Math.Clamp(d.DiplomaticMissionDays, 14, 730), new MissionAmount(d.DiplomaticMissionPoliticalCost),
+            Fmt.Money(DiplomacyPrice.Of(c, payer, d.DiplomaticMissionStartCash)),
+            new MissionAmount(d.DiplomaticMissionWeeklyPoliticalCost), Fmt.Money(DiplomacyPrice.Of(c, payer, d.DiplomaticMissionWeeklyCash)),
+            new MissionAmount(d.DiplomaticMissionOpinionCap),
             Math.Clamp(d.DiplomaticMissionLimit, 1, 12)) + " " +
             Loc.Get("Every week it also wears down old grievances between us, most of all those held over other countries' quarrels.");
     }
