@@ -49,7 +49,9 @@ public static partial class Warfare
         public int FullRebuilds;
         public readonly Dictionary<int, List<Army>> ProvinceScratch = new();
         public readonly HashSet<int> ProvinceScratchFilled = new();
-        public ProvinceTopology LastOccupationTopology;
+        // The current thread can keep this index after a campaign closes.
+        // Comparing the map's identity leaves the closed raster collectible.
+        public object LastOccupationMapIdentity;
         public int LastOccupationCount = -1;
         public int LastOccupationMapRevision = int.MinValue;
         public ushort[] LastOccupationControllers = Array.Empty<ushort>();
@@ -406,7 +408,7 @@ public static partial class Warfare
             return;
         }
         var count = topology.ProvinceCount;
-        if (ReferenceEquals(index.LastOccupationTopology, topology) &&
+        if (ReferenceEquals(index.LastOccupationMapIdentity, topology.CacheIdentity) &&
             index.LastOccupationCount == count &&
             index.LastOccupationMapRevision == campaign.MapRevision &&
             index.LastOccupationControllers.Length > count &&
@@ -421,7 +423,7 @@ public static partial class Warfare
         if (index.LastOccupationControllers.Length <= count)
             index.LastOccupationControllers = new ushort[count + 1];
         Array.Copy(controllers, 1, index.LastOccupationControllers, 1, count);
-        index.LastOccupationTopology = topology;
+        index.LastOccupationMapIdentity = topology.CacheIdentity;
         index.LastOccupationCount = count;
         index.LastOccupationMapRevision = campaign.MapRevision;
         if (Kernels.NativeProvinceGraph.ForMap(topology)?.TryOccupationCensus(

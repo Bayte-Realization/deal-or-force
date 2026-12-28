@@ -85,6 +85,43 @@ static class WarOccupationIsolationTests
             "the war table, occupation rows and side maps are separate objects");
         Check(CampaignFingerprint.Of(first) == firstPrint && CampaignFingerprint.Of(second) == secondPrint,
             "the census does not change either fingerprint");
+
+        var closed = CloseLastCensus();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Check(!closed.Map.IsAlive && !closed.Cells.IsAlive,
+            "the last occupation census on a live thread releases the map and its raster");
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static (WeakReference Map, WeakReference Cells) CloseLastCensus()
+    {
+        var c = World(61123, homeMap: 30, occupierMap: 31, warId: 9);
+        Warfare.RebuildArmyIndex(c);
+        Warfare.MeasureOccupation(c);
+        var pair = ((long)30 << 32) | 31;
+        Check(Warfare.IndexedOccupiedPairs(c).GetValueOrDefault(pair) == 1, "one province is occupied");
+
+        // Same pixels, controllers, count and revision. Only the map and the
+        // new political owner of province 1 change.
+        var original = c.ProvinceMap;
+        var copy = original.CloneForOverrides();
+        copy.ProvinceToNation[1] = 31;
+        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceMap))!.SetValue(c, copy);
+        Warfare.MeasureOccupation(c);
+        Check(Warfare.IndexedHomeProvinces(c).GetValueOrDefault((ushort)31) == 1 &&
+              !Warfare.IndexedOccupiedPairs(c).ContainsKey(pair),
+            "a clone sharing the raster has its own home and occupation counts");
+        c.ProvinceController[2] = 31;
+        Warfare.MeasureOccupation(c);
+        Check(Warfare.IndexedOccupiedPairs(c).GetValueOrDefault(pair) == 1,
+            "a controller change on that same map still refreshes the counts");
+        // As at scene exit, detach the active sea graph before checking the
+        // occupation cache. Either map may have been used by the native census.
+        SeaLanes.ReleaseFor(original);
+        SeaLanes.ReleaseFor(copy);
+        return (new(copy), new(copy.CellToProvince));
     }
 
     static Campaign World(int seed, ushort homeMap, ushort occupierMap, int warId)
