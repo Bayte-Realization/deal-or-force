@@ -168,6 +168,7 @@
   "AiCapitalGrowthDays": 540,
   // Change in the candidate's share of population and production within the two regions.
   // At both reviews its own output must also be higher than when deliberations began.
+  // Half this threshold must still be met with the old capital held at its starting size.
   "AiCapitalGrowthBasisPoints": 250,
   "AiCapitalQuietYears": 5
 }

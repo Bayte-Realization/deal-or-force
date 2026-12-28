@@ -322,6 +322,7 @@ public static partial class CampaignFingerprint
             MixText(ref hash, "capital_review"); Mix(ref hash, plan.From); Mix(ref hash, plan.To);
             Mix(ref hash, plan.Since); Mix(ref hash, plan.Last); Mix(ref hash, plan.InitialShare);
             MixFloat(ref hash, plan.InitialOutput); Mix(ref hash, plan.GrowthConfirmedDay);
+            Mix(ref hash, plan.HomePopulation); MixFloat(ref hash, plan.HomeOutput);
             MixText(ref hash, plan.City); MixText(ref hash, plan.Reason);
         }
         if (nation.CapitalMovedDay != -100_000)

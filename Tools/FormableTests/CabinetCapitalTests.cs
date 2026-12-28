@@ -54,6 +54,10 @@ internal static class CabinetCapitalTests
         Step();
         Step();
         Require(n.CapitalProposal?.GrowthConfirmedDay < 0, "relative gain during a real contraction");
+        next.RegionalOutputValue = 3.009f;
+        Step();
+        Step();
+        Require(n.CapitalProposal?.GrowthConfirmedDay < 0, "a 0.3% increase cannot mask a collapse at home");
         next.RegionalOutputValue = 3.8f;
         Step();
         Require(n.CapitalProposal?.GrowthConfirmedDay == c.ElapsedDays, "first growth confirmation");
@@ -107,7 +111,8 @@ internal static class CabinetCapitalTests
         Require(savedNation.CapitalProposal is not null &&
             savedNation.CapitalProposal.Since == n.CapitalProposal.Since &&
             savedNation.CapitalProposal.City == n.CapitalProposal.City &&
-            savedNation.CapitalProposal.InitialOutput == 3, "same proposal survives load");
+            savedNation.CapitalProposal is { InitialOutput: 3, HomeOutput: 2, HomePopulation: 2_000_000 },
+            "same proposal and regional baselines survive load");
         var restoredHome = loaded.StateByMapIndex(home.MapIndex);
         var restoredNext = loaded.StateByMapIndex(next.MapIndex);
         restoredNext.Stability = restoredHome.Stability + .06f;
