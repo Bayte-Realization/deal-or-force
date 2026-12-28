@@ -21,6 +21,31 @@ public static partial class CampaignFingerprint
 
     private static void MixEconomyAiRules(Campaign campaign, ref ulong hash)
     {
+        var d = campaign.Defines;
+        if (HistoricalMarkets.UsesHistoricalUnits(campaign) &&
+            (!d.HistoricalSiteMaterialsEnabled || !d.AdaptiveBuildingScaleEnabled ||
+             d.EraBaselineProductivity1619 != Defines.DefaultEraProductivity1619 ||
+             d.EraBaselineProductivity1854 != Defines.DefaultEraProductivity1854 ||
+             d.EraBaselineProductivity1986 != Defines.DefaultEraProductivity1986 ||
+             d.EraBaselineProductivity2024 != Defines.DefaultEraProductivity2024))
+        {
+            MixText(ref hash, "historical_site_scale");
+            Mix(ref hash, d.AdaptiveBuildingScaleEnabled ? 1 : 0);
+            Mix(ref hash, d.HistoricalSiteMaterialsEnabled ? 1 : 0);
+            MixFloat(ref hash, d.EraBaselineProductivity1619);
+            MixFloat(ref hash, d.EraBaselineProductivity1854);
+            MixFloat(ref hash, d.EraBaselineProductivity1986);
+            MixFloat(ref hash, d.EraBaselineProductivity2024);
+        }
+        if (HouseholdEconomy.FamilyWorkActive(campaign))
+        {
+            MixText(ref hash, "family_work");
+            MixFloat(ref hash, d.FamilyWorkRecoveryAnnual);
+            MixFloat(ref hash, d.FamilyWorkRecessionShare);
+            foreach (var id in d.FamilyWorkFarmers ?? Array.Empty<string>()) MixText(ref hash, id ?? "");
+            MixText(ref hash, "family_stalls");
+            foreach (var id in d.FamilyWorkShopkeepers ?? Array.Empty<string>()) MixText(ref hash, id ?? "");
+        }
         if (campaign.Defines.AiFiscalReserveWeeks != 8)
         {
             MixText(ref hash, "ai_fiscal_runway");
@@ -145,6 +170,7 @@ public static partial class CampaignFingerprint
     {
         Mix(ref hash, nation.Population);
         MixFloat(ref hash, nation.Treasury);
+        if (nation.FirstWorkshopCompleted) MixText(ref hash, "first_workshop");
         if (nation.PolicyRates is { Count: > 0 } policyRates)
         {
             MixText(ref hash, "policy_rates_v1");
@@ -295,6 +321,13 @@ public static partial class CampaignFingerprint
     private static void MixStateEconomyAndLivelihood(ScenarioState state, ref ulong hash)
     {
         Mix(ref hash, state.Population); MixFloat(ref hash, state.StandardOfLiving); MixFloat(ref hash, state.Radicalism); MixFloat(ref hash, state.WarDamage);
+        if (state.CivilianLevelSize != 0f || state.CivilianWorkshopUnits != 0f || state.CivilianWorkshopPaid != 0f)
+        {
+            MixText(ref hash, "civilian_level_size");
+            MixFloat(ref hash, state.CivilianLevelSize);
+            MixFloat(ref hash, state.CivilianWorkshopUnits);
+            MixFloat(ref hash, state.CivilianWorkshopPaid);
+        }
         MixFloat(ref hash, state.NonBuildingJobs); Mix(ref hash, state.LastHouseholdReviewDay); Mix(ref hash, state.ReviewBirths); Mix(ref hash, state.ReviewDeaths);
         MixFloat(ref hash, state.BasicNeedsCoverage); MixFloat(ref hash, state.EmploymentTarget); MixFloat(ref hash, state.LivelihoodStress);
         if (state.RegionalIntermediateBurn != 0f || state.RegionalValueAdded != 0f)

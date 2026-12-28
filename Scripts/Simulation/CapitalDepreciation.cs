@@ -62,13 +62,12 @@ public static class CapitalDepreciation
         if (standing <= 0) return;
         var definition = BuildingCatalog.Get(kind);
         var yield = Waterfront.Yield(campaign, state.MapIndex, kind);
-        if (standing == 1) state.Buildings.Remove(kind);
-        else state.Buildings[kind] = standing - 1;
+        var size = CivilianSites.Remove(state, kind, standing);
         // GDP falls on its own as the plant's output leaves the market (no one-off step to undo).
         // Never below the base it started from: a mill standing since 2024 never added to the
         // capacity, and wearing it out must not take away what it never gave.
         nation.ConstructionCapacity = MathF.Max(MathF.Min(1f, nation.ConstructionCapacity),
-            nation.ConstructionCapacity - definition.CapacityGain * yield);
+            nation.ConstructionCapacity - definition.CapacityGain * yield * size);
         campaign.Chronicle.Record(campaign, "building_worn_out", nation.Id, subject: definition.Name, place: state.Name, isPublic: false);
         campaign.MarkStrategicChange();
     }

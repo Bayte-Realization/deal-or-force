@@ -58,6 +58,8 @@ public static partial class CampaignFingerprint
             Mix(ref hash, (int)site.Building);
             MixFloat(ref hash, site.Cost);
             MixFloat(ref hash, site.Paid);
+            if (site.CivilianLevelSize != 0f) MixFloat(ref hash, site.CivilianLevelSize);
+            if (site.WorkshopPaymentRemainder != 0f) MixFloat(ref hash, site.WorkshopPaymentRemainder);
             Mix(ref hash, site.DurationDays);
             MixFloat(ref hash, site.ProgressDays);
             Mix(ref hash, site.StalledSinceDay);

@@ -38,7 +38,7 @@ public sealed class QueueConstructionCommand : ICampaignCommand
             if (project.Id > highest) highest = project.Id;
         }
 
-        var cost = ConstructionCost.Of(campaign, nation, state, Building);
+        var quote = ConstructionCost.Quote(campaign, nation, state, Building);
         campaign.Construction.Add(new ConstructionProject
         {
             Id = highest + 1,
@@ -47,7 +47,8 @@ public sealed class QueueConstructionCommand : ICampaignCommand
             Building = Building,
             // What building costs in this country (ConstructionCost), and what its modifiers make
             // of it: cheaper, and quicker, while a construction drive or a war economy lasts.
-            Cost = cost,
+            Cost = quote.Cost,
+            CivilianLevelSize = quote.LevelSize < 1f ? quote.LevelSize : 0f,
             DurationDays = ConstructionCost.WorkDays(campaign, nation, Building)
         });
         campaign.MarkStrategicChange();
@@ -87,11 +88,10 @@ public sealed class DemolishBuildingCommand : ICampaignCommand
         var definition = BuildingCatalog.Get(Building);
         var proceeds = ConstructionCost.DemolitionProceeds(campaign, nation, state, Building);
         var yield = Waterfront.Yield(campaign, state.MapIndex, Building);
-        if (standing == 1) state.Buildings.Remove(Building);
-        else state.Buildings[Building] = standing - 1;
+        var size = CivilianSites.Remove(state, Building, standing);
 
         // GDP falls on its own as the building's output leaves the market; nothing to take back.
-        nation.ConstructionCapacity = MathF.Max(0f, nation.ConstructionCapacity - definition.CapacityGain * yield);
+        nation.ConstructionCapacity = MathF.Max(0f, nation.ConstructionCapacity - definition.CapacityGain * yield * size);
         var ledgerBefore = nation.Treasury;
         nation.Treasury += proceeds;
         MoneyLedger.Book(nation, MoneyFlow.Construction, nation.Treasury - ledgerBefore);

@@ -265,6 +265,7 @@ public static class StatePartition
         state.Unclaimed = parentOwner == 0 && !LakeRegions.IsWaterState(state);
         if (state.NationMapIndex != parentOwner)
         {
+            CivilianSites.ChangeOwner(campaign, state, state.NationMapIndex, parentOwner);
             state.NationMapIndex = parentOwner;
             state.NationId = campaign.NationByMapIndex(parentOwner)?.Tag ?? state.NationId;
         }
@@ -278,6 +279,7 @@ public static class StatePartition
     {
         state.Unclaimed = owner == 0 && !LakeRegions.IsWaterState(state);
         if (state.NationMapIndex == owner) return;
+        CivilianSites.ChangeOwner(campaign, state, state.NationMapIndex, owner);
         state.NationMapIndex = owner;
         state.NationId = campaign.NationByMapIndex(owner)?.Tag ?? "";
     }
@@ -664,6 +666,8 @@ public static class StatePartition
                         continue;
                     }
                     var survivor = survivors[match].State;
+                    CivilianSites.ChangeOwner(campaign, survivor, survivor.NationMapIndex, owner);
+                    CivilianSites.ChangeOwner(campaign, piece, piece.NationMapIndex, owner);
                     Absorb(campaign, topology, survivor, piece, provincesOf);
                     survivor.NationMapIndex = owner;
                     survivor.NationId = campaign.NationByMapIndex(owner)?.Tag ?? survivor.NationId;
@@ -811,6 +815,7 @@ public static class StatePartition
             match.Size = both;
         }
 
+        CivilianSites.Absorb(parent, child);
         foreach (var (building, count) in child.Buildings)
             parent.Buildings[building] = parent.Buildings.TryGetValue(building, out var have) ? have + count : count;
         foreach (var (deposit, amount) in child.ResourceDeposits)
@@ -952,6 +957,7 @@ public static class StatePartition
             moved = Math.Min(moved, count);
             parent.Buildings[building] = count - moved;
             carved.Buildings[building] = moved;
+            if (building == BuildingKind.CivilianIndustry) CivilianSites.Carve(campaign, parent, carved);
         }
 
         foreach (var deposit in parent.ResourceDeposits.Keys.ToArray())

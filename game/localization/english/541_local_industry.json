@@ -1,9 +1,18 @@
 {
+  "works.size.short": "Capacity · {0}% of standard",
+  "works.size.detail": "Capacity is fixed at {0}% of a standard plant. Jobs are capped at one fifth of national labour and half the workforce in the country’s largest labour market. The price, jobs, inputs and output reflect that size.",
   "works.first.short": "Local funding · {0}",
   "works.first.detail": "First civilian plant · local investors cover {0} of {1}. The treasury pays {2}. Further sites cost the full regional price.",
   "works.group.total": "{0} · total {1}",
   "staff.peace.reserve": "In peace the staff counts formations already in training. In a deficit, expansion cannot cost more than {0} weeks of revenue and must leave enough cash to cover that many weeks of losses. Manual orders and replacing losses are exempt.",
   "works.batch.total": "Order ×{0} · total cost {1}",
   "works.group.title": "Selected regions · {0}",
-  "works.group.choose": "Build ×{0}"
+  "works.group.choose": "Build ×{0}",
+  "works.size.staff": "Expected plant utilisation · {0}",
+  "works.size.staff.detail": "The region could fill {0} of its plant jobs after construction. Some of the {1} new vacancies may remain open or draw workers from other sites.",
+  "works.size.sites": "The country can work on {0} sites plus one for every {1} standard factories, up to {3}. Current capacity is equivalent to {2} standard factories.",
+  "works.size.method": "“{0}” · {1} fewer workers",
+  "works.size.method.detail": "Under {0}, compare “{1}”. It requires {2} fewer workers for these sites nationwide.",
+  "works.size.inputs": "Check supplies of {0}.",
+  "works.size.founding": "Completing the first plant uses the local contribution, even if the country later loses the region."
 }

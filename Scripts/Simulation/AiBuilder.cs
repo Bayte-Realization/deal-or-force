@@ -201,7 +201,7 @@ public static partial class AiBuilder
         var uses = _extraInputs ??= new();
         var needs = _extraNeeds ??= new();
         var factor = MarketSystem.RegionOutputFactor(campaign, nation, state);
-        float gross = ProductionChains.Marginal(nation, state, kind, factor, makes, uses, needs, unfiltered: true, secondary: ProductionChains.Secondary(campaign));
+        float gross = ProductionChains.Marginal(nation, state, kind, factor, makes, uses, needs, unfiltered: true, secondary: ProductionChains.Secondary(campaign), preview: campaign);
         if (campaign.HistoricalEra is { Continuous: true } era)
             HistoricalMarkets.Project(era, nation, gross, makes, uses, needs, unfiltered: true);
         double cost = 0, sales = 0;

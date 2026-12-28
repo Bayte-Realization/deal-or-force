@@ -29,6 +29,14 @@ public static class ConstructionSystem
         for (var i = 0; i < construction.Count; i++)
         {
             var item = construction[i];
+            // A lost project is cancelled on the same sunk-cost terms as a
+            // manual cancellation. A settled administrator still has the site.
+            if (CivilianSites.LostSite(campaign, item))
+            {
+                construction.RemoveAt(i--);
+                campaign.MarkStrategicChange();
+                continue;
+            }
             if (!workingMap.TryGetValue(item.NationId, out var list))
                 workingMap[item.NationId] = list = new List<ConstructionProject>();
             list.Add(item);
@@ -90,8 +98,13 @@ public static class ConstructionSystem
         }
 
         var required = project.Cost / Math.Max(1, project.DurationDays);
-        var outstanding = Math.Max(0f, project.Cost - project.Paid);
-        var due = Math.Min(outstanding, required * pace);
+        bool workshop = project.Size < 1f;
+        var outstanding = workshop
+            ? (float)Math.Max(0d, project.Cost - (double)project.Paid - project.WorkshopPaymentRemainder)
+            : Math.Max(0f, project.Cost - project.Paid);
+        // The schedule's 99.9% tolerance must not forgive the last instalment.
+        var due = workshop && project.ProgressDays + pace >= project.DurationDays * .999f
+            ? outstanding : Math.Min(outstanding, required * pace);
         if (due > 0f && !(allowance > 1e-7f))
         {
             project.Waiting = ConstructionQueue.Budget;
@@ -109,15 +122,25 @@ public static class ConstructionSystem
         nation.Treasury -= paid;
         MoneyLedger.Book(nation, MoneyFlow.BuildingSites, nation.Treasury - ledgerBefore);
         allowance -= paid;
-        project.Paid += paid;
+        if (workshop) CreditWorkshop(project, ledgerBefore, nation.Treasury);
+        else project.Paid += paid;
         project.ProgressDays += due > 0f ? pace * MathF.Min(1f, paid / due) : pace;
         project.Waiting = ConstructionQueue.Working;
-        if (project.Progress >= 0.999f)
+        if (project.Progress >= 0.999f && (!workshop || paid >= outstanding || project.Paid >= project.Cost))
         {
             Complete(campaign, nation, project);
             campaign.Construction.Remove(project);
         }
         return --working > 0;
+    }
+
+    // Only credit money that really moved. Keep the low digits when adding
+    // many small debits, so a treasury equal to the quote can finish the job.
+    private static void CreditWorkshop(ConstructionProject project, float before, float after)
+    {
+        double total = project.Paid + (double)project.WorkshopPaymentRemainder + ((double)before - after);
+        project.Paid = (float)Math.Min(project.Cost, total);
+        project.WorkshopPaymentRemainder = (float)(total - project.Paid);
     }
 
     private static readonly Comparison<ConstructionProject> CompareProjectById = static (a, b) => a.Id.CompareTo(b.Id);
@@ -131,6 +154,7 @@ public static class ConstructionSystem
         // An inland yard cost what a coastal one cost and is worth a fraction of it. That
         // is the whole of the compromise: the building is allowed, the geography is priced.
         var yield = Waterfront.Yield(campaign, state.MapIndex, project.Building);
+        CivilianSites.Include(state, project.Building, project.Size, nation.InstantConstruction ? 0f : MathF.Min(project.Paid, project.Cost));
         state.Buildings[project.Building] = state.Buildings.GetValueOrDefault(project.Building) + 1;
         if (campaign.PoliticalRosters is not null)
             PoliticalMandates.RecordEmploymentProject(campaign, nation, state, project);
@@ -139,7 +163,9 @@ public static class ConstructionSystem
         // gross output), and the new building is in that from next week's market for as long as
         // it stands and sells; a one-off `gdp_gain` added on top was pulled back out by
         // GdpConvergenceRate within two months, so the number the build list showed was a lie.
-        nation.ConstructionCapacity += definition.CapacityGain * yield;
+        var owner = project.Size < 1f ? campaign.NationByMapIndex(state.NationMapIndex) ?? nation : nation;
+        owner.ConstructionCapacity += definition.CapacityGain * yield * project.Size;
+        if (project.Size < 1f && owner == nation) nation.FirstWorkshopCompleted = true;
         if (project.Building == BuildingKind.University)
         {
             state.Literacy = M.Clamp01(state.Literacy + BuildingCatalog.UniversityRegionalLiteracy);

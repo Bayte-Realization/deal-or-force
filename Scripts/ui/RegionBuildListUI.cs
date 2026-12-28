@@ -405,7 +405,7 @@ public partial class DealOrForceGame
         // work a day at capacity one, faster above it with diminishing returns up to a ceiling.
         // The share is of the pace itself, so "+2%" means every site finishes about 2% sooner.
         var pace = ConstructionCost.Pace(defines, player.ConstructionCapacity);
-        var paceNext = ConstructionCost.Pace(defines, player.ConstructionCapacity + definition.CapacityGain * yield);
+        var paceNext = ConstructionCost.Pace(defines, player.ConstructionCapacity + definition.CapacityGain * yield * CivilianSites.OrderSize(_campaign, player, state, kind));
         if (paceNext > pace + 0.0005f) Add("Construction speed, every site", Points(paceNext / pace - 1f));
 
         var text = lines.Count > 0 ? Simulation.Loc.Get("Each one, once built:") + "\n" + string.Join("\n", lines) : "";

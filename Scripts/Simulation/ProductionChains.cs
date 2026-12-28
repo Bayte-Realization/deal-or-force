@@ -844,7 +844,7 @@ public static partial class ProductionChains
     /// do" - its deposits, and the two compound factors built out of them. Everything but the
     /// government's hand, which RunRegion applies on top.
     /// </summary>
-    private static void FillRegion(float[] slots, Nation nation, ScenarioState state, float outputFactor, BuildingKind? plusOne)
+    private static void FillRegion(float[] slots, Nation nation, ScenarioState state, float outputFactor, BuildingKind? plusOne, Campaign preview = null)
     {
         // National inputs in the shared buffer must not carry into regional recipes.
         // Every building and deposit a live recipe reads is written below, including zeros.
@@ -862,7 +862,7 @@ public static partial class ProductionChains
         slots[SlotIncome] = nation is not null && float.IsFinite(nation.IncomeFactor) && nation.IncomeFactor > 0f ? nation.IncomeFactor : 1f;
 
         var hasMethods = nation is not null && nation.ActiveProductionMethods is { Count: > 0 };
-        var scale = new EconomyValueAdded.BuildingScale(state, _defines);
+        var scale = new EconomyValueAdded.BuildingScale(state, preview?.Defines ?? _defines, proposed: CivilianSites.OrderSize(preview, nation, state, plusOne));
         foreach (var kind in UsedBuildingsRaw)
             slots[FixedSlots + BuildingKinds + kind] = scale.EffectiveUnits((BuildingKind)kind, Count((BuildingKind)kind));
         foreach (var kind in UsedBuildingsStaffed)
@@ -906,7 +906,12 @@ public static partial class ProductionChains
     /// </summary>
     public static float Marginal(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor,
         List<(Commodity Good, float Amount)> makes, List<(Commodity Good, float Amount)> uses, List<Commodity> needs,
-        bool unfiltered = false, bool secondary = true)
+        bool unfiltered = false, bool secondary = true) =>
+        Marginal(nation, state, kind, outputFactor, makes, uses, needs, unfiltered, secondary, null);
+
+    internal static float Marginal(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor,
+        List<(Commodity Good, float Amount)> makes, List<(Commodity Good, float Amount)> uses, List<Commodity> needs,
+        bool unfiltered, bool secondary, Campaign preview)
     {
         makes.Clear();
         uses.Clear();
@@ -915,8 +920,8 @@ public static partial class ProductionChains
         // Tables of their own: the market pass may be running on another thread with Slots.
         var before = new float[SlotCount];
         var after = new float[SlotCount];
-        FillRegion(before, nation, state, outputFactor, null);
-        FillRegion(after, nation, state, outputFactor, kind);
+        FillRegion(before, nation, state, outputFactor, null, preview);
+        FillRegion(after, nation, state, outputFactor, kind, preview);
 
         var value = 0f;
         foreach (var recipe in Regions(secondary))
@@ -959,13 +964,16 @@ public static partial class ProductionChains
     /// Weekly market value of intermediate inputs burned by one additional building in this region
     /// (excluding household final demand terms). Strictly read-only for <see cref="ConstructionRoiEstimate"/>.
     /// </summary>
-    public static float MarginalIntermediateBurn(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor, bool secondary = true)
+    public static float MarginalIntermediateBurn(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor, bool secondary = true) =>
+        MarginalIntermediateBurn(nation, state, kind, outputFactor, secondary, null);
+
+    internal static float MarginalIntermediateBurn(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor, bool secondary, Campaign preview)
     {
         if (nation is null || state is null || (int)kind >= BuildingKinds) return 0f;
         var before = new float[SlotCount];
         var after = new float[SlotCount];
-        FillRegion(before, nation, state, outputFactor, null);
-        FillRegion(after, nation, state, outputFactor, kind);
+        FillRegion(before, nation, state, outputFactor, null, preview);
+        FillRegion(after, nation, state, outputFactor, kind, preview);
         var burnBefore = ComputeIntermediateBurn(Regions(secondary), nation, before);
         var burnAfter = ComputeIntermediateBurn(Regions(secondary), nation, after);
         return MathF.Max(0f, burnAfter - burnBefore);
@@ -1005,7 +1013,7 @@ public static partial class ProductionChains
         var slots = SlotsBuffer();
         double Balance(BuildingKind? extra)
         {
-            FillRegion(slots, nation, state, factor, extra);
+            FillRegion(slots, nation, state, factor, extra, campaign);
             double balance = 0;
             foreach (var recipe in Regions(Secondary(campaign)))
             {
@@ -1025,6 +1033,29 @@ public static partial class ProductionChains
         var index = list.FindIndex(entry => entry.Good == good);
         if (index < 0) list.Add((good, amount));
         else list[index] = (good, list[index].Amount + amount);
+    }
+
+    // Use the physical scale of upkeep once. The historical market already
+    // replaces part of the full order with a cheaper basket. Correct the
+    // project input before that transfer, using base prices, once per pass.
+    internal static float SiteMaterialShare(Campaign campaign)
+    {
+        if (campaign?.Defines is not { AdaptiveBuildingScaleEnabled: true, HistoricalSiteMaterialsEnabled: true } ||
+            !HistoricalMarkets.UsesHistoricalUnits(campaign)) return 1f;
+        var target = MathF.Min(1f, EconomyValueAdded.EraProductivityScale(campaign));
+        var era = campaign.HistoricalEra;
+        if (target >= 1f || HistoricalMarkets.FullyOpen(era)) return target;
+
+        double full = 0d, opened = 0d;
+        foreach (var recipe in National)
+            foreach (var term in recipe.Demand)
+            {
+                if (term.Factors.Length != 1 || term.Factors[0] != SlotProjects || term.Weight <= 0f) continue;
+                float price = CommodityCatalog.Get(recipe.Good).BasePrice;
+                full += (double)term.Weight * price;
+                opened += (double)term.Weight * HistoricalMarkets.OpeningBasePrice(era, recipe.Good, price);
+            }
+        return opened > 0d ? (float)Math.Min(1d, target * full / opened) : 1f;
     }
 
     /// <summary>What a country as a whole makes and spends, once, after its regions.</summary>

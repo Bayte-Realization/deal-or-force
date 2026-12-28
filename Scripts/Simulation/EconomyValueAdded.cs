@@ -31,10 +31,17 @@ public sealed partial class Defines
     /// <summary>Weekly maintenance/upkeep burn weight per building catalogue cost unit scaled by era &amp; regional development.</summary>
     public float BuildingUpkeepBurnWeight { get; set; } = 0.022f;
 
-    public float EraBaselineProductivity1619 { get; set; } = 0.35f;
-    public float EraBaselineProductivity1854 { get; set; } = 0.58f;
-    public float EraBaselineProductivity1986 { get; set; } = 0.88f;
-    public float EraBaselineProductivity2024 { get; set; } = 1.00f;
+    internal const float DefaultEraProductivity1619 = .35f;
+    internal const float DefaultEraProductivity1854 = .58f;
+    internal const float DefaultEraProductivity1986 = .88f;
+    internal const float DefaultEraProductivity2024 = 1f;
+    public float EraBaselineProductivity1619 { get; set; } = DefaultEraProductivity1619;
+    public float EraBaselineProductivity1854 { get; set; } = DefaultEraProductivity1854;
+    public float EraBaselineProductivity1986 { get; set; } = DefaultEraProductivity1986;
+    public float EraBaselineProductivity2024 { get; set; } = DefaultEraProductivity2024;
+
+    /// <summary>Scale early site orders like building upkeep. Mods can instead supply their own material bills.</summary>
+    public bool HistoricalSiteMaterialsEnabled { get; set; } = true;
 
     public float EraConstructionCostScale1619 { get; set; } = 0.14f;
     public float EraConstructionCostScale1854 { get; set; } = 0.32f;
@@ -157,7 +164,8 @@ public static class EconomyValueAdded
 
         if (kind is { } building)
         {
-            var existing = Math.Max(0L, (long)state.Buildings.GetValueOrDefault(building) + countDelta);
+            var existing = Math.Max(0, state.Buildings.GetValueOrDefault(building) + countDelta) *
+                CivilianSites.LevelSize(state, building);
             var softCap = RegionBuildingSoftCap(state, building);
             if (existing > softCap)
             {
@@ -202,10 +210,14 @@ public static class EconomyValueAdded
     {
         private readonly float _rootPopulation, _urban, _infra, _floor;
         private readonly bool _adaptive;
+        private readonly ScenarioState _state;
+        private readonly float _nextSize;
 
-        internal BuildingScale(ScenarioState state, Defines defines, BuildingKind? plusOne = null)
+        internal BuildingScale(ScenarioState state, Defines defines, BuildingKind? plusOne = null, float proposed = 1f, bool raw = false)
         {
-            _adaptive = defines?.AdaptiveBuildingScaleEnabled ?? true;
+            _state = state;
+            _nextSize = proposed;
+            _adaptive = !raw && (defines?.AdaptiveBuildingScaleEnabled ?? true);
             if (!_adaptive) return;
             _rootPopulation = MathF.Sqrt(MathF.Max(0.25f, state.Population / 1_000_000f));
             _urban = Math.Clamp(state.Urbanization, 0.05f, 1f);
@@ -225,13 +237,16 @@ public static class EconomyValueAdded
                 MathF.Max(3f, 3.0f + _rootPopulation * (2.5f + 5.0f * _urban) + _infra * 2.5f)
         };
 
+        internal float Quantity(BuildingKind kind, int count, float size) => CivilianSites.Units(_state, kind, count, size);
+
         internal float EffectiveUnits(BuildingKind kind, int count)
         {
             if (count <= 0) return 0f;
-            if (!_adaptive) return count;
+            float units = CivilianSites.Units(_state, kind, count, _nextSize);
+            if (!_adaptive) return units;
             var softCap = SoftCap(kind);
-            if (count <= softCap) return count;
-            var excess = count - softCap;
+            if (units <= softCap) return units;
+            var excess = units - softCap;
             var capScale = MathF.Max(1.5f, softCap * 0.55f);
             return softCap + (1f - _floor) * capScale * MathF.Log(1f + excess / capScale) + _floor * excess;
         }
@@ -254,9 +269,14 @@ public static class EconomyValueAdded
     {
         if (state is null) return 1f;
         var count = countOverride >= 0 ? countOverride : state.Buildings.GetValueOrDefault(kind);
-        var next = EffectiveBuildingUnits(state, kind, count + 1, defines);
-        var curr = EffectiveBuildingUnits(state, kind, count, defines);
-        return Math.Clamp(next - curr, 0.05f, 1f);
+        return MarginalBuildingFactor(state, kind, count, defines, 1f);
+    }
+
+    internal static float MarginalBuildingFactor(ScenarioState state, BuildingKind kind, int count, Defines defines, float proposed)
+    {
+        var scale = new BuildingScale(state, defines, proposed: proposed);
+        float change = scale.EffectiveUnits(kind, count + 1) - scale.EffectiveUnits(kind, count);
+        return Math.Clamp(change / proposed, 0.05f, 1f);
     }
 
     /// <summary>Weekly building maintenance burn in internal value-added units, scaled by era, regional wage tier, and over-stacking crowding.</summary>
@@ -265,12 +285,15 @@ public static class EconomyValueAdded
         if (state is null) return 0f;
         var count = countOverride >= 0 ? countOverride : state.Buildings.GetValueOrDefault(kind);
         if (count <= 0) return 0f;
-        return new UpkeepRates(campaign, state).Cost(kind, count);
+        float proposed = count > state.Buildings.GetValueOrDefault(kind)
+            ? CivilianSites.OrderSize(campaign, nation, state, kind) : 1f;
+        return new UpkeepRates(campaign, state, proposed).Cost(kind, count);
     }
 
-    private readonly struct UpkeepRates(Campaign campaign, ScenarioState state)
+    private readonly struct UpkeepRates(Campaign campaign, ScenarioState state, float proposed = 1f)
     {
         private readonly BuildingScale _scale = new(state, null);
+        private readonly float _size = proposed;
         private readonly float _weight = MathF.Max(0f, campaign?.Defines?.BuildingUpkeepBurnWeight ?? 0.022f);
         private readonly float _era = EraProductivityScale(campaign);
         private readonly float _development = campaign?.Defines is { AdaptiveBuildingScaleEnabled: true }
@@ -280,8 +303,9 @@ public static class EconomyValueAdded
         {
             if (_weight <= 0f || count <= 0) return 0f;
             var cap = _scale.SoftCap(kind);
-            var crowding = count > cap ? 1f + MathF.Min(1.25f, (count - cap) / MathF.Max(2f, cap) * 0.5f) : 1f;
-            return count * BuildingCatalog.Get(kind).Cost * _weight * _era * _development * crowding;
+            float units = _scale.Quantity(kind, count, _size);
+            var crowding = units > cap ? 1f + MathF.Min(1.25f, (units - cap) / MathF.Max(2f, cap) * 0.5f) : 1f;
+            return units * BuildingCatalog.Get(kind).Cost * _weight * _era * _development * crowding;
         }
     }
 
@@ -419,7 +443,7 @@ public static class EconomyValueAdded
             // Unreviewed regions and campaigns with household dynamics disabled keep the
             // pre-existing estimate until a local employment account is available.
             var jobs = MarketSystem.JobsDemanded(state, nation);
-            if (plusOne is { } extra) jobs += BuildingCatalog.Get(extra).Jobs * ProductionMethods.StaffingMultiplier(nation, extra);
+            if (plusOne is { } extra) jobs += BuildingCatalog.Get(extra).Jobs * ProductionMethods.StaffingMultiplier(nation, extra) * CivilianSites.OrderSize(campaign, nation, state, extra);
             if (jobs > 0f)
             {
                 var demand = jobs * StaffingScale(campaign, state, plusOne);
@@ -430,7 +454,7 @@ public static class EconomyValueAdded
             plantCoverage = localStaffing < staffing ? localStaffing / staffing : 1f;
             publicCoverage = plantCoverage;
         }
-        var scale = new BuildingScale(state, d, plusOne);
+        var scale = new BuildingScale(state, d, plusOne, CivilianSites.OrderSize(campaign, nation, state, plusOne));
         float Eff(BuildingKind kind)
         {
             var count = state.Buildings.GetValueOrDefault(kind) + (plusOne == kind ? 1 : 0);

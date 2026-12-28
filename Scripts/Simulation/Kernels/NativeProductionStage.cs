@@ -268,6 +268,16 @@ public static partial class NativeProductionStage
             ReadOnlySpan<ScenarioState> states, int stride)
         {
             if (nations.IsEmpty) return true;
+            // The legacy ABI takes integer level counts for method-specific extra
+            // inputs and bonus outputs. Keep fractional method bills in managed code.
+            foreach (ref readonly var input in nations)
+            {
+                if (input.Nation.ActiveProductionMethods is not { Count: > 0 } ||
+                    ProductionMethods.ActiveFor(input.Nation, BuildingKind.CivilianIndustry) is not { IsDefault: false }) continue;
+                for (int i = input.StateStart; i < input.StateEnd; i++)
+                    if (states[i].CivilianLevelSize > 0f)
+                        return Fail(KernelFallbackReason.ThresholdSkipped, states.Length);
+            }
             if (!NativeKernelsLoader.EnableProductionStageDefault)
                 return Fail(KernelFallbackReason.FlagDisabled, states.Length);
             if (!NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapProductionStage))

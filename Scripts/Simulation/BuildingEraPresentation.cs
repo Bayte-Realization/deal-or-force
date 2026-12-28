@@ -60,7 +60,7 @@ public static class BuildingEraPresentation
         List<(Commodity Good, float Amount)> makes, List<(Commodity Good, float Amount)> uses,
         List<Commodity> needs, out float weeklyInputs)
     {
-        var gross = ProductionChains.Marginal(nation, state, kind, factor, makes, uses, needs, unfiltered: true, secondary: ProductionChains.Secondary(c));
+        var gross = ProductionChains.Marginal(nation, state, kind, factor, makes, uses, needs, unfiltered: true, secondary: ProductionChains.Secondary(c), preview: c);
         if (c?.HistoricalEra is { Continuous: true } era && nation is not null && state is not null)
             gross = HistoricalMarkets.Project(era, nation, gross, makes, uses, needs, unfiltered: true);
 

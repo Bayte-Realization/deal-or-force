@@ -100,12 +100,12 @@ public sealed partial class Campaign
             work.Active=false;
             // Whole-province destruction already accounts for its lost assets.
             if (stillLand && oldState is not null && oldState.Buildings.GetValueOrDefault(work.Building)>0) {
-                oldState.Buildings[work.Building]--;
+                var size = CivilianSites.Remove(oldState, work.Building, oldState.Buildings[work.Building]);
                 if(work.Building==BuildingKind.Hospital) oldState.StandardOfLiving=Math.Clamp(oldState.StandardOfLiving-.018f,0,1);
                 var owner=Nations.Find(n=>n.MapIndex==oldState.NationMapIndex);
                 if (owner is not null) {
                     var def=BuildingCatalog.Get(work.Building);
-                    owner.ConstructionCapacity=Math.Max(0,owner.ConstructionCapacity-def.CapacityGain);
+                    owner.ConstructionCapacity=Math.Max(0,owner.ConstructionCapacity-def.CapacityGain * size);
                 }
             }
             RecordCrossover(new(ElapsedHours,work.Province,"demolition",0,0,
@@ -165,6 +165,7 @@ public sealed partial class Campaign
         var def=BuildingCatalog.Get(building);
         if(n.Treasury<def.Cost) return $"{n.Name} needs ${def.Cost:0.00}B treasury to commission this site.";
         { var ledgerBefore = n.Treasury; n.Treasury-=def.Cost; MoneyLedger.Book(n, MoneyFlow.EventsAndDecisions, n.Treasury - ledgerBefore); }
+        CivilianSites.Include(s, building, 1f);
         s.Buildings[building]=s.Buildings.GetValueOrDefault(building)+1;
         // No GDP step: the market counts the building's output from next week (ConstructionSystem.Complete).
         n.ConstructionCapacity+=def.CapacityGain;

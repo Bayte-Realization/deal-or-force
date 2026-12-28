@@ -1,5 +1,10 @@
 {
   "HouseholdDynamicsEnabled": true,
+  "HouseholdFamilyWorkEnabled": true,
+  "FamilyWorkRecoveryAnnual": 0.12,
+  "FamilyWorkRecessionShare": 0.75,
+  "FamilyWorkFarmers": ["subsistence_farmers", "farmers"],
+  "FamilyWorkShopkeepers": ["shopkeepers"],
   "HouseholdEmploymentApproach": 0.08,
   "HouseholdWealthApproach": 0.025,
   "DemographyBirthBaseAnnual": 0.010,

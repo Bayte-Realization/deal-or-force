@@ -111,6 +111,21 @@ internal static class HistoricalMarkets
     private static float OpenShare(LateModernEra era, int start) =>
         era.Clock.Index < start ? 0f : era.Clock.Index > start ? 1f : era.Transition;
 
+    // Value one original unit after the same transfer as Apply. Current
+    // prices would make the next material order depend on its own scarcity.
+    internal static float OpeningBasePrice(LateModernEra era, Commodity good, float price)
+    {
+        foreach (var shift in _schedule)
+        {
+            if (shift.Good != good) continue;
+            var open = OpenShare(era, shift.Start);
+            if (open >= 1f) break;
+            var earlier = CommodityCatalog.Get(shift.Substitute).BasePrice;
+            return open * price + (1f - open) * shift.Value * earlier;
+        }
+        return price;
+    }
+
     // A marginal construction order sees the same open share as Apply. Work
     // exclusively on caller-owned scratch lists, never on a live market quote.
     internal static float Project(LateModernEra era, Nation nation, float gross,

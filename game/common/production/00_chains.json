@@ -32,7 +32,8 @@
 // And for a recipe with `"scope": "nation"`, worked out once for the country rather than
 // once per region:
 //
-//   projects              construction projects under way
+//   projects              worked sites in modern equivalents. In 1619 and 1854 starts,
+//                         HistoricalSiteMaterialsEnabled accounts for era size and substitutes.
 //   divisions             field formations
 //   divisions_at_war      the same, but zero while at peace - so a wartime rate is written
 //                         as the peacetime weight plus the difference

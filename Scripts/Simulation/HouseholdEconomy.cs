@@ -177,6 +177,7 @@ public static partial class HouseholdEconomy
     private static void ReviewGroupsPhase(Campaign c, Nation n, ScenarioState s, float annualConditions,
         float food, float energy, float medicine, float buildingJobs)
     {
+        RenewFamilyWork(c, s, buildingJobs, food, energy, medicine, ref annualConditions);
         if (s.TryGetUnexposedSoASlice(out var soa, out var soaOffset, out var soaCount))
         {
             ReviewGroupsPhaseSoA(c, n, s, annualConditions, food, energy, medicine, buildingJobs, soa, soaOffset, soaCount);

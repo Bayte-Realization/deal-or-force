@@ -101,12 +101,12 @@ public static partial class RegionalPolitics
             if (project.NationId != n.Id) continue;
             sites++;
             if (project.StateMapIndex == s.MapIndex && ConstructionCost.ExpectedDays(c, n, project.Building) <= DealDays(c))
-                gain -= JobsAdded(project.Building);
+                gain -= JobsAdded(project.Building) * project.Size;
         }
         if (gain <= 0) return true;
         const BuildingKind kind = BuildingKind.CivilianIndustry;
         if (sites >= ConstructionCost.Limit(c, n, c.Defines.AiMaxConcurrentProjects) ||
-            n.EmployedShare < c.Defines.AiBuildLabourFloor || JobsAdded(kind) < gain ||
+            n.EmployedShare < c.Defines.AiBuildLabourFloor || JobsAdded(kind) * CivilianSites.OrderSize(c, n, s, kind) < gain ||
             ConstructionCost.ExpectedDays(c, n, kind) + 30 > DealDays(c) || AiFiscalPolicy.AtWar(c, n)) return false;
         var fiscal = AiFiscalPolicy.Assess(c, n, c.Defines.AiBuildTreasuryFloor);
         return fiscal.CanSpend && AiFiscalPolicy.CanStartProject(c, n, kind, fiscal);

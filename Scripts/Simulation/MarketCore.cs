@@ -1162,7 +1162,7 @@ public static partial class MarketSystem
     /// <summary>What a country has under construction, under arms, at sea and at war.</summary>
     private struct NationTally
     {
-        public int Projects;
+        public float Projects;
         public float Divisions;
         public int Hulls;
         public bool AtWar;
@@ -1175,27 +1175,34 @@ public static partial class MarketSystem
         public readonly NationTally[] Dense;
         public readonly Dictionary<int, NationTally> Overflow;
 
-        public TallyTable(NationTally[] dense, Dictionary<int, NationTally> overflow)
+        private readonly float _siteShare;
+
+        public TallyTable(NationTally[] dense, Dictionary<int, NationTally> overflow, float siteShare)
         {
             Dense = dense;
             Overflow = overflow;
+            _siteShare = siteShare;
         }
 
-        public NationTally Get(int nationId) =>
-            (uint)nationId < (uint)Dense.Length ? Dense[nationId] :
-            Overflow is not null && Overflow.TryGetValue(nationId, out var tally) ? tally : default;
+        public NationTally Get(int nationId)
+        {
+            var value = (uint)nationId < (uint)Dense.Length ? Dense[nationId] :
+                Overflow is not null && Overflow.TryGetValue(nationId, out var tally) ? tally : default;
+            value.Projects *= _siteShare;
+            return value;
+        }
     }
 
-    private static void AddProjectTally(NationTally[] dense, ref Dictionary<int, NationTally> overflow, int nationId)
+    private static void AddProjectTally(NationTally[] dense, ref Dictionary<int, NationTally> overflow, int nationId, float size)
     {
         if ((uint)nationId < (uint)dense.Length)
         {
-            dense[nationId].Projects++;
+            dense[nationId].Projects += size;
             return;
         }
         overflow ??= new Dictionary<int, NationTally>();
         var t = overflow.GetValueOrDefault(nationId);
-        t.Projects++;
+        t.Projects += size;
         overflow[nationId] = t;
     }
 
@@ -1260,7 +1267,7 @@ public static partial class MarketSystem
             // Materials are bought for the sites worked, not for every site open: twelve sites in
             // Albania, one worked at a time, bought ten times the industrial materials it used.
             if (!ConstructionQueue.WorkedToday(project)) continue;
-            AddProjectTally(dense, ref overflow, project.NationId);
+            AddProjectTally(dense, ref overflow, project.NationId, project.Size);
         }
         foreach (var army in campaign.Armies)
             AddDivisionsTally(dense, ref overflow, army.NationId, army.Divisions);
@@ -1274,7 +1281,7 @@ public static partial class MarketSystem
             SetAtWarTally(dense, ref overflow, war.DefenderId);
         }
         buffers.ExtraTallies = overflow;
-        return new TallyTable(dense, overflow);
+        return new TallyTable(dense, overflow, ProductionChains.SiteMaterialShare(campaign));
     }
 
     private static void PrepareAndZeroNationQuotes(Nation nation, CommodityCatalog.SnapshotData catalogSnap, MarketQuote[] row)

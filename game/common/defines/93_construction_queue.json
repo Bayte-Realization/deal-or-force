@@ -35,6 +35,11 @@
   "ConstructionCostScale": 0.6,
   "ConstructionTimeScale": 0.75,
 
+  // In 1619 and 1854 campaigns, size the site order at base prices by the era
+  // scale of upkeep. Early substitutes count towards this adjustment. Disable
+  // for custom project recipes. The 1986 and 2024 starts retain full orders.
+  "HistoricalSiteMaterialsEnabled": true,
+
   // The most construction may draw from the treasury in a week, as a share of the week's budget
   // income; sites past it wait for the next day's money and say so. 0 = no ceiling (the treasury
   // alone decides). Three-year A/B over seeds 1, 7, 42 (docs/CONSTRUCTION_ECONOMY_REWORK_RU.md):

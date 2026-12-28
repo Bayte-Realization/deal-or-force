@@ -241,6 +241,6 @@ public static partial class PoliticalMandates
     }
 
     private static float Vacancies(Campaign c, Nation n, ScenarioState s, BuildingKind kind) =>
-        EconomyValueAdded.AdaptiveStaffingJobs(c, n, s, BuildingCatalog.Get(kind).Jobs) *
+        EconomyValueAdded.AdaptiveStaffingJobs(c, n, s, BuildingCatalog.Get(kind).Jobs) * CivilianSites.OrderSize(c, n, s, kind) *
         (1 - M.Clamp01(s.WarDamage) * .5f);
 }

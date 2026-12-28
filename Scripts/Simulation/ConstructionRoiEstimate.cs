@@ -47,7 +47,7 @@ public static class ConstructionRoiEstimate
         var uses = new List<(Commodity Good, float Amount)>();
         var needs = new List<Commodity>();
         var marginalGrossCommodity = BuildingEraPresentation.Marginal(campaign, nation, state, kind, outputFactor, makes, uses, needs);
-        var marginalIntermediateBurn = ProductionChains.MarginalIntermediateBurn(nation, state, kind, outputFactor, ProductionChains.Secondary(campaign));
+        var marginalIntermediateBurn = ProductionChains.MarginalIntermediateBurn(nation, state, kind, outputFactor, ProductionChains.Secondary(campaign), campaign);
 
         var beforeGross = MathF.Max(0f, state.RegionalOutputValue);
         var beforeBurn = MathF.Max(0f, state.RegionalIntermediateBurn);
@@ -68,7 +68,7 @@ public static class ConstructionRoiEstimate
         var weeklyUpkeep = MathF.Max(0f, upkeepAfter - upkeepBefore) * scale;
 
         var weeklyVaDelta = commodityVaDelta + servicesVaDelta - weeklyUpkeep * 0.35f;
-        var diminishingFactor = EconomyValueAdded.MarginalBuildingFactor(state, kind, existing, campaign.Defines);
+        var diminishingFactor = EconomyValueAdded.MarginalBuildingFactor(state, kind, existing, campaign.Defines, CivilianSites.OrderSize(campaign, nation, state, kind));
         var jobsCreated = MarketSystem.DirectJobs(campaign, nation, state, kind, additional: true);
 
         var annualNet = weeklyVaDelta * 52f;

@@ -182,17 +182,21 @@ public static class MoneyLedgerView
             var open = 0;
             foreach (var project in campaign.Construction) if (project.NationId == nation.Id) open++;
             if (open > 0 || MoneyLedger.LastOut(nation, MoneyFlow.BuildingSites) != 0f)
+            {
+                float capacity = CivilianSites.Contractors(campaign, nation);
+                int sites = ConstructionCost.CivilianIndustry(campaign, nation);
                 rows.Add(new MoneyLedgerLine
                 {
                     Group = GroupConstruction, Caption = Loc.Get("The construction queue"), Note = true,
                     Weekly = -ConstructionQueue.WeeklyBill(campaign, nation),
                     Explanation = ConstructionQueue.Summary(campaign, nation) + ". " +
-                        Loc.Format("Sites worked at once: {0} plus one for every {1} civilian factories ({2} standing), at most {3}.",
+                        Loc.Format(capacity < sites ? "works.size.sites" : "Sites worked at once: {0} plus one for every {1} civilian factories ({2} standing), at most {3}.",
                             campaign.Defines.ConstructionSitesBase,
                             campaign.Defines.ConstructionSitesPerCivilianIndustry > 0f
                                 ? StableMath.Round(1f / campaign.Defines.ConstructionSitesPerCivilianIndustry, 1) : 0f,
-                            ConstructionCost.CivilianIndustry(campaign, nation), campaign.Defines.ConstructionSitesMax)
+                            capacity < sites ? Fmt.Number(capacity, "0.#####") : sites.ToString(), campaign.Defines.ConstructionSitesMax)
                 });
+            }
         }
 
         // ---- everything outside the budget ----------------------------------------------------

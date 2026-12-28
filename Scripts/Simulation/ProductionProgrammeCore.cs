@@ -169,10 +169,13 @@ public static class ProductionProgramme
     internal struct FactoryCounts
     {
         internal long Civilian, Military;
+        internal double CivilianEquivalent;
 
         internal void Include(ScenarioState state)
         {
-            Civilian += Math.Max(0, state.Buildings.GetValueOrDefault(BuildingKind.CivilianIndustry));
+            int levels = Math.Max(0, state.Buildings.GetValueOrDefault(BuildingKind.CivilianIndustry));
+            Civilian += levels;
+            CivilianEquivalent += levels * (double)CivilianSites.LevelSize(state, BuildingKind.CivilianIndustry);
             Military += Math.Max(0, state.Buildings.GetValueOrDefault(BuildingKind.ArmsIndustry));
         }
     }
@@ -184,7 +187,8 @@ public static class ProductionProgramme
         result.ClearLines();
         result.CivilianFactories = (int)Math.Min(int.MaxValue, counts.Civilian);
         result.MilitaryFactories = (int)Math.Min(int.MaxValue, counts.Military);
-        result.RawCivilian = Capacity(counts.Civilian);
+        result.RawCivilian = counts.CivilianEquivalent >= counts.Civilian ? Capacity(counts.Civilian) :
+            (int)Math.Clamp(Math.Floor(counts.CivilianEquivalent * UnitsPerFactory + .000001d), 1d, int.MaxValue / 2d);
         result.Converted = nation.ConvertedCivilianUnits < 0 ? FromShare(nation.ArmsFocus, result.RawCivilian)
             : Math.Clamp(nation.ConvertedCivilianUnits, 0, result.RawCivilian);
         // Decimal avoids 1000 * 0.35f becoming 349.999994 and losing a whole unit; the decimal is

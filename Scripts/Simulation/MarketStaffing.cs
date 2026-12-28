@@ -56,7 +56,7 @@ public static partial class MarketSystem
 
     // Raw vacancies remain available for a campaign without the household model.
     internal static float JobsDemanded(ScenarioState state, Nation nation = null) =>
-        ShiftDemand(state, nation, default, null, out _);
+        ShiftDemand(state, nation, new EconomyValueAdded.BuildingScale(state, null, raw: true), null, out _);
 
     internal static float RegionalJobDemand(Campaign world, Nation nation, ScenarioState state)
     {
@@ -96,8 +96,7 @@ public static partial class MarketSystem
         baseJobs *= ProductionMethods.StaffingMultiplier(nation, kind);
         if (state is null) return additional ? baseJobs : 0f;
         var plusOne = additional ? kind : (BuildingKind?)null;
-        var scale = HasHouseholdJobs(world, state)
-            ? new EconomyValueAdded.BuildingScale(state, world.Defines, plusOne) : default;
+        var scale = new EconomyValueAdded.BuildingScale(state, world?.Defines, plusOne, CivilianSites.OrderSize(world, nation, state, plusOne), raw: !HasHouseholdJobs(world, state));
         int count = state.Buildings.GetValueOrDefault(kind);
         float units = scale.EffectiveUnits(kind, count);
         if (additional) units = MathF.Max(0f, scale.EffectiveUnits(kind, count + 1) - units);
@@ -254,8 +253,8 @@ public static partial class MarketSystem
     internal static RegionStaffing StaffRegion(Campaign campaign, ScenarioState state, BuildingKind? plusOne = null, Nation nation = null)
     {
         var employed = CountWorkers(state, out var labour);
-        var scale = new EconomyValueAdded.BuildingScale(state, campaign.Defines, plusOne);
         nation ??= campaign.NationByMapIndex(state.NationMapIndex);
+        var scale = new EconomyValueAdded.BuildingScale(state, campaign.Defines, plusOne, CivilianSites.OrderSize(campaign, nation, state, plusOne));
         var jobs = ShiftDemand(state, nation, scale, plusOne, out var civic);
         var factor = EconomyValueAdded.StaffingScale(campaign, state, plusOne);
         var plant = MathF.Max(0f, jobs - civic) * factor;

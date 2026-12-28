@@ -111,6 +111,13 @@ public sealed class ConstructionProject
     public int NationId;
     public int StateMapIndex;
     public BuildingKind Building;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float CivilianLevelSize;
+    // Rounding left by crediting the actual treasury debits to Paid.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public float WorkshopPaymentRemainder;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public float Size => Building == BuildingKind.CivilianIndustry && CivilianLevelSize is > 0f and < 1f ? CivilianLevelSize : 1f;
     public float Cost;
     public float Paid;
     public int DurationDays;

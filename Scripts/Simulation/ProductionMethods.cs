@@ -335,7 +335,7 @@ public static class ProductionMethods
             var count = state.Buildings.GetValueOrDefault(method.Building);
             if (count <= 0) continue;
 
-            var staffed = count * outputFactor;
+            var staffed = (count * CivilianSites.LevelSize(state, method.Building)) * outputFactor;
 
             if (method.EnergyMultiplier != 1f && nation.Market.TryGetValue(Commodity.Energy, out var energyQuote))
             {
@@ -380,7 +380,7 @@ public static class ProductionMethods
             if (count <= 0) continue;
             var baseJobs = BuildingCatalog.Get(kind).Jobs;
             if (baseJobs <= 0f) continue;
-            jobs += count * baseJobs * StaffingMultiplier(nation, kind);
+            jobs += count * CivilianSites.LevelSize(state, kind) * baseJobs * StaffingMultiplier(nation, kind);
         }
         return jobs;
     }
