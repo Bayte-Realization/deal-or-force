@@ -109,6 +109,11 @@ public partial class ExportVerification : Node
 
     private async Task<VerificationFinish> RunRequestedVerification(string[] args)
     {
+        if (args.Contains("--verify-menu-cycles-only"))
+        {
+            await MenuCycleProbe.Desktop(GetTree(), args);
+            return VerificationFinish.Report;
+        }
         // These measurements need the very first campaign tick.
         if (args.Contains("--verify-session-soak"))
         {

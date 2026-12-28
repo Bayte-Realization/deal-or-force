@@ -62,7 +62,7 @@ public partial class DealOrForceGame
             Directory.CreateDirectory(GamePaths.Saves);
             return GamePaths.Saves;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (!GamePaths.IsMenuCycleProfile)
         {
             // A documents folder that cannot be written to is a real situation - a redirected
             // profile, a locked-down machine - and not worth losing the ability to save over.

@@ -28,6 +28,8 @@ public static class GamePaths
         OS.HasFeature("mobile") || OS.HasFeature("android") || OS.HasFeature("ios") ||
         OS.GetName() is "Android" or "iOS";
 
+    internal static bool IsMenuCycleProfile { get; private set; }
+
     /// <summary>Opt-in only for the built-in test runner, never ordinary launches.</summary>
     private static string VerificationDocuments
     {
@@ -35,6 +37,13 @@ public static class GamePaths
         {
             if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--verify-build") < 0) return null;
             var path = OS.GetEnvironment("DOF_VERIFICATION_DOCUMENTS");
+#if !DOF_ANDROID_SHELL
+            if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--verify-menu-cycles-only") >= 0)
+            {
+                IsMenuCycleProfile = true;
+                return MenuCycleProbe.DesktopDocuments(path);
+            }
+#endif
             return !string.IsNullOrWhiteSpace(path) && Path.IsPathRooted(path) ? Path.GetFullPath(path) : null;
         }
     }
