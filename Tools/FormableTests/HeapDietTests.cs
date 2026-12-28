@@ -24,6 +24,7 @@ public static class HeapDietTests
     public static void Run()
     {
         CenturyStrip();
+        ReopeningLedgers();
         StripSettings();
         TechnologyRows();
         TechnologiesInASave();
@@ -84,6 +85,35 @@ public static class HeapDietTests
         CampaignHistory.Thin(closed, 300 * 364, bands);
         Check(closed.Count > 1 && closed[^1].Day == 60 * 364 && closed.Count <= 8,
             $"a ledger closed 240 years ago is {closed.Count} points and ends on the day the books closed");
+    }
+
+    static void ReopeningLedgers()
+    {
+        const int boundary = 200 * 364;
+        var saved = Enumerable.Range(0, 52 * 200 + 1).Select(i => Sample(i * 7)).ToList();
+        CampaignHistory.Thin(saved, boundary, CampaignHistory.Bands.Shipped);
+        var history = new CampaignHistory();
+        var closed = new List<NationHistorySample> { Sample(7) };
+        history.Restore(new() { [7] = saved, [8] = closed, [9] = new() });
+        var current = (List<NationHistorySample>)history.ForNation(7);
+        Check(current.SequenceEqual(saved) && history.LastDay(9) == -1, "reloading preserves row order and empty ledgers");
+        var capacity = current.Capacity;
+        for (var week = 1; week <= 52; week++) current.Add(Sample(boundary + week * 7));
+        Check(current.Capacity == capacity && capacity < saved.Count * 2, "the first year after reload fits without doubling the backing array");
+        Check(history.LastDay(8) == 7 && ((List<NationHistorySample>)history.ForNation(8)).Capacity == 1,
+            "a long closed ledger reserves no extra rows");
+        Check(saved[^1].Day == boundary && closed.Count == 1, "recording after restore never mutates the source");
+        var exported = history.Export();
+        exported[7].Clear();
+        Check(current[^1].Day == boundary + 364, "an exported copy cannot change the active ledger");
+        var original = current.ToArray();
+        current.Capacity = current.Count * 4;
+        CampaignHistory.Thin(current, boundary + 364, CampaignHistory.Bands.Shipped);
+        Check(current.Count < original.Length && current[^1] == original[^1] && current.Capacity > current.Count &&
+              current.Capacity <= 2 * current.Count, "annual compaction leaves space for the next live samples");
+        var weekCount = current.Count;
+        CampaignHistory.Thin(current, boundary + 364, CampaignHistory.Bands.Shipped);
+        Check(current.Count == weekCount, "a second sweep leaves the restored ledger unchanged");
     }
 
     static void StripSettings()

@@ -2,6 +2,7 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 
 namespace DealOrForce.Simulation;
 
@@ -138,33 +139,38 @@ public sealed class CampaignHistory
 
     internal void Restore(Dictionary<int, List<NationHistorySample>> samples, Defines rules = null)
     {
-        _samples.Clear();
-        if (samples is not null)
-            foreach (var entry in samples)
-            {
-                if (entry.Value is not { Count: > 0 } src)
-                {
-                    _samples[entry.Key] = new List<NationHistorySample>();
-                    continue;
-                }
-                var copy = new List<NationHistorySample>(src.Count);
-                copy.AddRange(src);
-                _samples[entry.Key] = copy;
-            }
-        var lastCapturedDay = -1;
-        foreach (var values in _samples.Values)
-            for (var i = 0; i < values.Count; i++)
-                if (values[i].Day > lastCapturedDay) lastCapturedDay = values[i].Day;
-        _lastCapturedDay = lastCapturedDay;
+        Reset();
+        if (samples is null) return;
+        foreach (var values in samples.Values)
+        {
+            if (values is null) continue;
+            foreach (ref readonly var sample in CollectionsMarshal.AsSpan(values))
+                _lastCapturedDay = Math.Max(_lastCapturedDay, sample.Day);
+        }
+
         // A save from before the thinning keeps all fifteen years of every week; thinned on
         // load, so the file it is saved back into is the smaller one. Against the same yearly
         // mark the campaign last thinned at, so a save made since loads exactly as it was.
-        if (_lastCapturedDay >= 0)
+        var bands = Bands.Of(rules);
+        var today = _lastCapturedDay / 364 * 364;
+        foreach (var (id, src) in samples)
         {
-            var bands = Bands.Of(rules);
-            foreach (var values in _samples.Values) Thin(values, _lastCapturedDay / 364 * 364, bands);
+            if (src is not { Count: > 0 })
+            {
+                _samples[id] = new List<NationHistorySample>();
+                continue;
+            }
+            // An exact copy forced almost every ledger to double on the same week after loading.
+            // Allow up to a year's new rows for recent ledgers. Stagger later growth by country.
+            var extra = src[^1].Day >= _lastCapturedDay - 28 ? SpareRows(src.Count, id) : 0;
+            var copy = new List<NationHistorySample>(src.Count + extra);
+            copy.AddRange(src);
+            if (_lastCapturedDay >= 0) Thin(copy, today, bands);
+            _samples[id] = copy;
         }
     }
+
+    private static int SpareRows(int count, int id) => Math.Clamp(count, 8, 52) + (id & 15);
 
     private float[] _captureMilitaryPower = Array.Empty<float>();
     private float[] _captureWarSupport = Array.Empty<float>();
@@ -180,12 +186,56 @@ public sealed class CampaignHistory
         if (campaign is null || (!force && campaign.ElapsedDays % 7 != 0) || _lastCapturedDay == campaign.ElapsedDays)
             yield break;
 
+        CaptureMilitaryPower(campaign);
+        CaptureWarSupport(campaign);
+        var landlessEvery = Math.Max(7, campaign.Defines.HistoryLandlessSampleDays / 7 * 7);
+        var landlessDue = force || campaign.ElapsedDays % landlessEvery == 0;
+        var active = campaign.ActiveNations;
+        for (var i = 0; i < active.Count; i++)
+        {
+            if (i > 0 && i % 32 == 0 && Campaign.StageOverdue()) yield return 0;
+            var nation = active[i];
+            if (campaign.IsRetired(nation)) continue;
+            var landless = campaign.ProvinceMap is not null && !campaign.HasOwnedLand(nation);
+            var ledger = LedgerForSample(nation, landless, landlessDue);
+            if (ledger is not null) ledger.Add(MakeSample(nation, campaign.ElapsedDays));
+        }
+
+        // Include closed ledgers. Their last weekly samples age even after the country is gone.
+        if (campaign.ElapsedDays % 364 == 0)
+        {
+            if (Campaign.StageOverdue()) yield return 0;
+            foreach (var step in ThinAllStages(campaign)) yield return step;
+        }
+
+        _lastCapturedDay = campaign.ElapsedDays;
+    }
+
+    private List<NationHistorySample> LedgerForSample(Nation nation, bool landless, bool landlessDue)
+    {
+        if (!_samples.TryGetValue(nation.Id, out var values))
+        {
+            // Even a movement with no land gets an opening point for its chart.
+            values = new List<NationHistorySample>(landless ? 8 : SpareRows(32, nation.Id));
+            _samples[nation.Id] = values;
+        }
+        else if (landless)
+        {
+            // A movement is sampled less often, and its chart stops on dissolution.
+            if (!landlessDue || nation.Movement is not { Dissolved: false }) return null;
+        }
+        // Keep growth geometric even with very long modded retention windows.
+        if (values.Count == values.Capacity && values.Count >= 64)
+            values.Capacity += Math.Max(values.Count / 4, SpareRows(values.Count, nation.Id));
+        return values;
+    }
+
+    private void CaptureMilitaryPower(Campaign campaign)
+    {
         var nationCount = campaign.Nations.Count;
         var militaryPower = _captureMilitaryPower;
         if (militaryPower.Length < nationCount) _captureMilitaryPower = militaryPower = new float[Math.Max(nationCount, 256)];
-        var warSupport = _captureWarSupport;
-        if (warSupport.Length < nationCount) _captureWarSupport = warSupport = new float[Math.Max(nationCount, 256)];
-        if (nationCount > 0) Array.Clear(militaryPower, 0, nationCount);
+        else Array.Clear(militaryPower, 0, nationCount);
         var armies = campaign.Armies;
         for (var ai = 0; ai < armies.Count; ai++)
         {
@@ -200,7 +250,13 @@ public sealed class CampaignHistory
             if ((uint)fleet.NationId < (uint)nationCount)
                 militaryPower[fleet.NationId] += fleet.Hulls * 0.32f;
         }
+    }
 
+    private void CaptureWarSupport(Campaign campaign)
+    {
+        var nationCount = campaign.Nations.Count;
+        var warSupport = _captureWarSupport;
+        if (warSupport.Length < nationCount) _captureWarSupport = warSupport = new float[Math.Max(nationCount, 256)];
         for (var i = 0; i < nationCount; i++) warSupport[i] = campaign.Nations[i].WarSupport;
         // Once a week, with the sample itself. This is a country's ledger, not a chart of
         // finished wars, so the war-support line reads wars still going. The six days
@@ -215,77 +271,32 @@ public sealed class CampaignHistory
             if ((uint)war.DefenderId < (uint)nationCount)
                 warSupport[war.DefenderId] = MathF.Min(warSupport[war.DefenderId], war.DefenderWarSupport);
         }
-
-        // A country without ground has no economy to chart: a movement's ledger is its cadres
-        // and its purse, and a point every four weeks draws the same line as one every week. In
-        // a save 107 years long the landless movements' weekly rows were 117,000 of 395,000.
-        var landlessEvery = Math.Max(7, campaign.Defines.HistoryLandlessSampleDays / 7 * 7);
-        var landlessDue = campaign.ElapsedDays % landlessEvery == 0;
-        var active = campaign.ActiveNations;
-        var sampled = 0;
-        for (var ai = 0; ai < active.Count; ai++)
-        {
-            if (sampled > 0 && sampled % 32 == 0 && Campaign.StageOverdue()) yield return 0;
-            var nation = active[ai];
-            // A retired country (LongCampaign) has no ledger at all and is not given one.
-            if (campaign.IsRetired(nation)) continue;
-            // A country that is no more has no week to record. Its history ends where it
-            // did, which is what its chart should show - and sixty dead countries writing a
-            // row of zeros every week was a fifth of the table. A movement that has dissolved
-            // is the same: it was sampled every week for as long as the campaign ran.
-            var landless = campaign.ProvinceMap is not null && !campaign.HasOwnedLand(nation);
-            if (landless && (nation.Movement is null || nation.Movement.Dissolved) && _samples.ContainsKey(nation.Id))
-                continue;
-            if (landless && !force && !landlessDue && _samples.ContainsKey(nation.Id)) continue;
-            sampled++;
-            if (!_samples.TryGetValue(nation.Id, out var values))
-            {
-                // Room for a year, not for forty: a list grows as it is filled, and a movement
-                // born yesterday was handed 32 kB for a ledger it may never write a line of.
-                values = new List<NationHistorySample>(landless ? 8 : 32);
-                _samples[nation.Id] = values;
-            }
-
-            // At the precision a chart can show: four significant figures. Nine digits of a
-            // GDP read by nothing but a line two hundred pixels tall were half of every row.
-            values.Add(new NationHistorySample(
-                campaign.ElapsedDays,
-                Chart(nation.Gdp),
-                Chart(nation.Treasury),
-                Chart(nation.Population / 1_000_000f),
-                Chart(nation.WeeklyTaxIncome + nation.WeeklyTariffIncome),
-                Chart(nation.WeeklyExpenses),
-                Chart(nation.WeeklyBalance),
-                Chart(nation.Productivity),
-                Chart(nation.StandardOfLiving),
-                Chart(nation.Literacy),
-                Chart(nation.Stability),
-                Chart(nation.MarketAccess),
-                Chart(nation.ShortageIndex),
-                Chart(nation.WeeklyTradeBalance),
-                Chart(militaryPower[nation.Id]),
-                Chart(nation.ManpowerReserve / 1_000_000f),
-                Chart(warSupport[nation.Id]),
-                Chart(PriceIndex(nation, Commodity.Food)),
-                Chart(PriceIndex(nation, Commodity.ConsumerGoods)),
-                Chart(PriceIndex(nation, Commodity.IndustrialMaterials)),
-                Chart(PriceIndex(nation, Commodity.Energy)),
-                Chart(PriceIndex(nation, Commodity.Arms))));
-        }
-
-        // Thinned once a year rather than every week: the cost is a pass over each list. Every
-        // list, not only those that took a sample today: a country that had stopped being
-        // sampled was never thinned again and never aged out, so the dead kept the ledger of
-        // their last three years at one point a week for the rest of the campaign - 148,600 of
-        // 395,000 samples in a save 107 years long.
-        if (campaign.ElapsedDays % 364 == 0)
-        {
-            if (Campaign.StageOverdue()) yield return 0;
-            ThinAll(campaign);
-        }
-
-        _lastCapturedDay = campaign.ElapsedDays;
     }
+
+    private NationHistorySample MakeSample(Nation nation, int day) =>
+        new(
+            day,
+            Chart(nation.Gdp),
+            Chart(nation.Treasury),
+            Chart(nation.Population / 1_000_000f),
+            Chart(nation.WeeklyTaxIncome + nation.WeeklyTariffIncome),
+            Chart(nation.WeeklyExpenses),
+            Chart(nation.WeeklyBalance),
+            Chart(nation.Productivity),
+            Chart(nation.StandardOfLiving),
+            Chart(nation.Literacy),
+            Chart(nation.Stability),
+            Chart(nation.MarketAccess),
+            Chart(nation.ShortageIndex),
+            Chart(nation.WeeklyTradeBalance),
+            Chart(_captureMilitaryPower[nation.Id]),
+            Chart(nation.ManpowerReserve / 1_000_000f),
+            Chart(_captureWarSupport[nation.Id]),
+            Chart(PriceIndex(nation, Commodity.Food)),
+            Chart(PriceIndex(nation, Commodity.ConsumerGoods)),
+            Chart(PriceIndex(nation, Commodity.IndustrialMaterials)),
+            Chart(PriceIndex(nation, Commodity.Energy)),
+            Chart(PriceIndex(nation, Commodity.Arms)));
 
     /// <summary>Four significant figures - what a chart, a tooltip or a ledger line can show.</summary>
     internal static float Chart(float value)
@@ -317,28 +328,39 @@ public sealed class CampaignHistory
     internal static void Thin(List<NationHistorySample> values, int today, Bands bands)
     {
         if (values.Count == 0) return;
+        var kept = CompactSamples(CollectionsMarshal.AsSpan(values), today, bands);
+        if (kept == values.Count) return;
+        values.RemoveRange(kept, values.Count - kept);
+        // A newly trimmed live series needs room to keep recording next week.
+        if (values.Capacity > Math.Max(64, kept * 2))
+            values.Capacity = kept + (values[^1].Day >= today - 28 ? Math.Min(kept, 52) : 0);
+    }
+
+    private static int CompactSamples(Span<NationHistorySample> values, int today, Bands bands)
+    {
         var weeklyDays = bands.Weekly;
         var kept = 0;
         var lastBucket = int.MinValue;
-        for (var read = 0; read < values.Count; read++)
+        for (var read = 0; read < values.Length; read++)
         {
-            var sample = values[read];
-            var age = today - sample.Day;
+            int day = values[read].Day;
+            var age = today - day;
             if (age > bands.Kept && bands.Strip <= 0) continue;
             if (age <= weeklyDays)
             {
-                values[kept++] = sample;
                 lastBucket = int.MinValue;
-                continue;
             }
-            // The old spans (quarters as shipped) are numbered below zero so they never meet a
-            // four-week span's number; the strip beyond them is numbered below those.
-            var bucket = age <= bands.Monthly ? sample.Day / 28
-                : age <= bands.Kept ? -1 - sample.Day / bands.OldSpan
-                : StripBucketBase - sample.Day / bands.Strip;
-            if (bucket == lastBucket) continue;
-            lastBucket = bucket;
-            values[kept++] = sample;
+            else
+            {
+                // Disjoint bucket numbers for four-week, old and century samples.
+                var bucket = age <= bands.Monthly ? day / 28
+                    : age <= bands.Kept ? -1 - day / bands.OldSpan
+                    : StripBucketBase - day / bands.Strip;
+                if (bucket == lastBucket) continue;
+                lastBucket = bucket;
+            }
+            if (kept != read) values[kept] = values[read];
+            kept++;
         }
         // The last point of a ledger is never thinned away: a country that stopped being sampled
         // forty years ago keeps the one row that says when its books closed. The chart of a dead
@@ -350,11 +372,7 @@ public sealed class CampaignHistory
         // sampled ends inside the weekly stretch, so this never adds a point to it.
         else if (values[kept - 1].Day != values[^1].Day && (today - values[^1].Day <= bands.Kept || bands.Strip > 0))
             values[kept++] = values[^1];
-        if (kept < values.Count)
-        {
-            values.RemoveRange(kept, values.Count - kept);
-            if (values.Capacity > Math.Max(64, kept * 2)) values.TrimExcess();
-        }
+        return kept;
     }
 
     /// <summary>
@@ -365,6 +383,11 @@ public sealed class CampaignHistory
     /// </summary>
     internal void ThinAll(Campaign campaign)
     {
+        foreach (var _ in ThinAllStages(campaign)) { }
+    }
+
+    private IEnumerable<int> ThinAllStages(Campaign campaign)
+    {
         // Ages are counted from the last turn of a year, whenever this is asked - the same mark a
         // load thins against (Restore). So the running game, a save of it and whoever loads that
         // save all keep the same points, however often the long-campaign sweep comes by.
@@ -372,8 +395,10 @@ public sealed class CampaignHistory
         var coarse = campaign.Defines.HistoryLandlessSampleDays > 7 && campaign.ProvinceMap is not null;
         var bands = Bands.Of(campaign.Defines);
         var landlessBands = bands.Coarse();
+        var checkedLedgers = 0;
         foreach (var (id, values) in _samples)
         {
+            if (++checkedLedgers % 8 == 0 && Campaign.StageOverdue()) yield return 0;
             var landless = coarse && campaign.NationById(id) is { } nation && !campaign.HasOwnedLand(nation);
             Thin(values, today, landless ? landlessBands : bands);
         }
