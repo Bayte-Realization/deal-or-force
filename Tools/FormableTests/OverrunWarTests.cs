@@ -58,6 +58,7 @@ static class OverrunWarTests
 
         Underground();
         ForcedPeaceOnTotalOccupationAndFullScore();
+        PeaceAuthorityTests.Run();
     }
 
     /// <summary>

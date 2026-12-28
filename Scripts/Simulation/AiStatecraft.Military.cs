@@ -532,8 +532,33 @@ public static partial class AiStatecraft
         foreach (var _ in NegotiateStages(campaign, nation, war)) { }
     }
 
+    // A decisive score permits a demand. Only an overrun side with no remaining
+    // army, ally or underground that can fight on may lose the decision.
+    private static void OfferDefeat(Campaign campaign, StrategicWar war, Nation beaten, Nation victor)
+    {
+        if (campaign.IsHumanControlled(beaten) && CanStillDecide(campaign, war, beaten))
+        {
+            PeaceOffers.Put(campaign, war, victor, beaten, PeaceTerms.EnforceDemands);
+            return;
+        }
+        PeaceOffers.Put(campaign, war, beaten, victor, PeaceTerms.Capitulate);
+    }
+
+    private static bool CanStillDecide(Campaign campaign, StrategicWar war, Nation leader)
+    {
+        if (leader.Movement is not null && !campaign.Fallen.Contains(leader.Id)) return true;
+        bool attacking = war.IsAttacking(leader.Id);
+        if (!SideOverrun(campaign, war, attacking)) return true;
+        // Match MovementFall.EndLostWarsStages when an ally can still raise a force.
+        foreach (var id in war.Side(attacking))
+            if (id != leader.Id && campaign.StatesOf(campaign.NationById(id)).Length != 0) return true;
+        return false;
+    }
+
     private static IEnumerable<int> NegotiateStages(Campaign campaign, Nation nation, StrategicWar war)
     {
+        bool leader = nation.Id == war.AttackerId || nation.Id == war.DefenderId;
+        if (campaign.IsHumanControlled(nation) || !leader && WarWeariness.PlayedByAnyone(campaign, war)) yield break;
         var defines = campaign.Defines;
         // Overrun: one side's leader has lost all its ground in this war and nobody on that side
         // has a formation left. There is nothing to fight with or bargain with, so it is decided,
@@ -570,7 +595,7 @@ public static partial class AiStatecraft
                 {
                     if (campaign.IsHumanControlled(victor))
                     {
-                        PeaceOffers.Put(campaign, war, beaten, victor, PeaceTerms.Capitulate);
+                        OfferDefeat(campaign, war, beaten, victor);
                         yield break;
                     }
 
@@ -586,7 +611,7 @@ public static partial class AiStatecraft
                     }
                     else
                     {
-                        PeaceOffers.Put(campaign, war, beaten, victor, PeaceTerms.Capitulate);
+                        OfferDefeat(campaign, war, beaten, victor);
                     }
                     yield break;
                 }
@@ -604,7 +629,7 @@ public static partial class AiStatecraft
                     var beaten = campaign.NationById(attackers ? war.AttackerId : war.DefenderId);
                     var victor = campaign.NationById(attackers ? war.DefenderId : war.AttackerId);
                     if (beaten is null || victor is null) break;
-                    PeaceOffers.Put(campaign, war, beaten, victor, PeaceTerms.Capitulate);
+                    OfferDefeat(campaign, war, beaten, victor);
                     yield break;
                 }
                 if (Campaign.StageOverdue()) yield return 0;
@@ -627,7 +652,7 @@ public static partial class AiStatecraft
 
         // Only the two war leaders negotiate the peace of the whole war; junior coalition members
         // leave via SeparatePeace and must never spend the war leader's score or sign away its conquests.
-        if (nation.Id != war.AttackerId && nation.Id != war.DefenderId) yield break;
+        if (!leader) yield break;
 
         var opponentId = war.EnemyLeaderOf(nation.Id);
         var opponent = campaign.NationById(opponentId);
