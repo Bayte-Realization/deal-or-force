@@ -132,9 +132,34 @@ internal static class LongCampaignWatchReport
         int arrears = 0, interest = 0, spending = 0, low = 0;
         long population = 0, arrearsPopulation = 0, lowPopulation = 0;
         double gdp = 0, treasury = 0, debt = 0, stability = 0, weighted = 0, gross = 0, employedMillions = 0;
+        double labourMillions = 0, nonBuildingJobsMillions = 0;
+        int inferredJobRegions = 0;
+        bool householdPositions = c.HouseholdStaffingEnabled && c.Defines.HouseholdDynamicsEnabled;
         foreach (var state in c.States)
-            if (owners.Contains(state.NationMapIndex))
-                employedMillions += c.HouseholdStaffingEnabled ? MarketSystem.WorkersAvailable(state) : MarketSystem.LegacyWorkersAvailable(state);
+        {
+            if (!owners.Contains(state.NationMapIndex)) continue;
+            if (!householdPositions)
+            {
+                employedMillions += c.HouseholdStaffingEnabled ? MarketSystem.WorkersAvailable(state)
+                    : MarketSystem.LegacyWorkersAvailable(state);
+                continue;
+            }
+            var staff = MarketSystem.StaffRegion(c, state);
+            employedMillions += staff.Employed;
+            labourMillions += staff.Labour;
+            if (state.NonBuildingJobs >= 0f) nonBuildingJobsMillions += state.NonBuildingJobs;
+            else if (state.Population > 0)
+            {
+                // Before the first household review, StaffRegion infers the
+                // opening stock from employment minus installed shifts.
+                nonBuildingJobsMillions += staff.OutsideJobs;
+                inferredJobRegions++;
+            }
+        }
+        string positions = householdPositions
+            ? string.Create(CultureInfo.InvariantCulture,
+                $"labour_millions={labourMillions:F6} nonbuilding_jobs_millions={nonBuildingJobsMillions:F6} nonbuilding_inferred_regions={inferredJobRegions}")
+            : "labour_millions=- nonbuilding_jobs_millions=- nonbuilding_inferred_regions=-";
         foreach (var n in c.Nations)
         {
             if (!owners.Contains(n.MapIndex))
@@ -176,7 +201,7 @@ internal static class LongCampaignWatchReport
             $"population={population} gdp={gdp:F6} treasury={treasury:F6} debt={debt:F6} workers_millions={employedMillions:F6} weekly_output={gross:F6} " +
             $"arrears={arrears} arrears_population={arrearsPopulation} interest_arrears={interest} spending_arrears={spending} " +
             $"low_stability={low} low_stability_population={lowPopulation} " +
-            $"stability_unweighted={Mean(stability, landed)} stability_weighted={Mean(weighted, population)}"));
+            $"stability_unweighted={Mean(stability, landed)} stability_weighted={Mean(weighted, population)} {positions}"));
     }
 
     internal static void CheckWorld(SimBenchContext ctx)

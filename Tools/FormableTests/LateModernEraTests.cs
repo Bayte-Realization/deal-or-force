@@ -255,8 +255,19 @@ public static class LateModernEraTests
                         !top.Reason.Contains("{0}") && top.Completed == (c != free) &&
                         (c == free ? top.Timing.Contains("2005") : top.Reason.Contains("2005")),
                         $"{language} shows the decision and an unlearned local project");
+                    string causes = Loc.Format("era.log.cause_pair", Loc.Get("era.log.cause_trade"), Loc.Get("era.log.cause_literacy"));
+                    if (c == normal)
+                        Check(top.Reason == Loc.Format("era.log.forced", c.Date.Display(c.Calendar), 2005, 0, 2) &&
+                              !top.Reason.Contains(causes), $"{language} names the deadline, not unearned signs");
                     if (c == restored)
                     {
+                        Check(top.Reason.Contains(causes) && !top.Reason.Contains(Loc.Get("era.log.cause_adoption")),
+                            $"{language} names only the earned pact and literacy signs after literacy fell");
+                        var next = c.HistoricalEra.JournalFor(c, view).Single(x => !x.Completed);
+                        var step = TechnologyCatalog.Of(next.ProjectId);
+                        Check(step?.Id == "digital_education" && ResearchWorkspace.CanStart(c, view, step) &&
+                            next.ProjectLabel == Loc.Format("era.log.step", Loc.Get(step.Name)),
+                            $"{language} offers the accessible step toward the next technology");
                         Check(top.Evidence.Any(s => s.Contains("1986")) && top.Evidence.Any(s => s.Contains("2005")),
                             $"{language} displays the actual observation dates");
                         var preview = ready.HistoricalEra.JournalFor(ready, ready.Nations[0]).Single(x => !x.Completed);
@@ -307,6 +318,13 @@ public static class LateModernEraTests
         for (int day = 14; day <= 700; day += 7) Week(led, day, 1986);
         Check(led.HistoricalEra.CaptureJournal().Length == 1, "repeated weeks do not grow the journal");
 
+        CampaignDiplomacy.Get(led, 0, 1).TradeAgreement = true;
+        Week(led, 707, 2005);
+        var ledChapter = led.HistoricalEra.JournalFor(led, led.Nations[0]).First();
+        Check(ledChapter.Reason.Contains(Loc.Get("era.log.cause_adoption")) &&
+            ledChapter.Evidence.Any(x => x.Contains(Loc.Get(led.Nations[1].Name))),
+            "the reader sees the largest adopter when knowledge helped the transition");
+
         var full = ExclaveSupplyTests.Rack();
         full.ScenarioMeta = new ScenarioMetadata { EraSet = EraSets.DefaultSetId, Era = "confessional" };
         full.ScenarioFlags = new System.Collections.Generic.HashSet<string> { ScenarioWorld.AuthoritativeProvinces };
@@ -328,6 +346,60 @@ public static class LateModernEraTests
         Check(full.HistoricalEra.Id == "multipolar" && full.HistoricalEra.CaptureJournal().Length == 9 &&
               full.HistoricalEra.JournalFor(full, full.Nations[0]).Count == 9,
             "all nine transitions fit, the final era has no invented gate");
+        CheckJournalAccess(Pilot(false));
+
+        // Use the real historical catalogue. The pilot has no early-modern projects.
+        var start = ScenarioLibrary.Discover([], null, includeUnlisted: true).Single(e => e.Id == "1619");
+        var historical = ScenarioLibrary.Create(start, 42);
+        var scholar = historical.Nations.First(n => !n.Landless && n.Population > 0 && n.Movement is null);
+        scholar.Technologies.Clear();
+        scholar.CurrentResearch = "";
+        var initial = historical.HistoricalEra.JournalFor(historical, scholar).Single();
+        Check(ResearchWorkspace.CanStart(historical, scholar, TechnologyCatalog.Of(initial.ProjectId)) &&
+            !ResearchWorkspace.CanStart(historical, scholar, TechnologyCatalog.Of("estates_fiscal_compact")) &&
+            scholar.Technologies.Count == 0, "continuous history opens a prerequisite from its own catalogue");
+    }
+
+    private static void CheckJournalAccess(Campaign world)
+    {
+        // The second chapter points to a marker that depends on the first.
+        Week(world, 7, 2005);
+        var reader = world.Nations[0];
+        var first = TechnologyCatalog.Of("digital_education");
+        var second = TechnologyCatalog.Of("digital_government");
+        EraChapterText Next() => world.HistoricalEra.JournalFor(world, reader).Single(x => !x.Completed);
+        var prior = second.Gate;
+        var needs = second.Requires.ToArray();
+        try
+        {
+            second.Requires.Clear();
+            second.Gate = new AvailabilityRule { RequiresTechnologies = new[] { first.Id } };
+            reader.ResearchProgress[first.Id] = 17;
+            var fp = CampaignFingerprint.Of(world);
+            var rng = world.Random.State;
+            Check(Next().ProjectId == first.Id && reader.ResearchProgress[first.Id] == 17 &&
+                fp == CampaignFingerprint.Of(world) && rng == world.Random.State && reader.CurrentResearch.Length == 0,
+                "a catalogue gate offers an unlearned step without spending progress or changing the world");
+            second.Gate = new AvailabilityRule { Enabled = false };
+            Check(Next().ProjectId.Length == 0, "an unavailable mod project has no dead link");
+            second.Gate = null;
+            second.Requires.Add(second.Id);
+            Check(Next().ProjectId.Length == 0, "a cyclic prerequisite cannot trap the journal");
+        }
+        finally
+        {
+            second.Gate = prior;
+            second.Requires.Clear();
+            second.Requires.AddRange(needs);
+        }
+        reader.CurrentResearch = first.Id;
+        Check(Next().ProjectId.Length == 0, "the current project is not advertised as a new choice");
+        reader.CurrentResearch = "";
+        reader.Technologies.Add(first.Id);
+        Check(Next().ProjectId == second.Id && !reader.HasTechnology(second.Id),
+            "after local discovery the next available step is the marker itself");
+        world.SetFeature("research", false);
+        Check(Next().ProjectId.Length == 0, "a disabled research feature has no action");
     }
 
     private static Campaign RoundTrip(Campaign world)

@@ -17,7 +17,7 @@ public partial class DealOrForceGame
     private string[] _eraKnown = Array.Empty<string>();
 
     private readonly record struct EraReadKey(LateModernEra Era, Nation Nation, Simulation.Eras.EraClock Clock, int Week, int Year,
-        int Language, int Catalogue, bool Free, int Scale, int Width);
+        int Language, int Catalogue, bool Free, int Scale, int Width, string Research);
 
     private void BuildEraJournal(VBoxContainer rows, Control filters, Control body)
     {
@@ -75,15 +75,20 @@ public partial class DealOrForceGame
             if (_eraLinkRequested is { } id)
             {
                 _eraLinkRequested = null;
-                if (TechnologyCatalog.Of(id) is { } selected)
+                // A deferred click may cross a discovery, a change of seat
+                // or an availability gate. Never follow a stale suggestion.
+                if (_eraRead is { } read && read.Nation == nation && read.Era == era &&
+                    read.Catalogue == TechnologyCatalog.Revision && _eraKnown.SequenceEqual(nation.Technologies) &&
+                    TechnologyCatalog.Of(id) is { } selected && ResearchWorkspace.CanStart(world, nation, selected))
                 {
                     RevealEraProject(selected);
                     return;
                 }
+                _eraRead = null;
             }
             // The final transition keeps blending after the clock stops recording observations.
             var key = new EraReadKey(era, nation, era.Clock, world.ElapsedDays / 7, world.Date.Year,
-                Loc.Revision, TechnologyCatalog.Revision, era.FreeProgression, Mathf.RoundToInt(100 * scale), width);
+                Loc.Revision, TechnologyCatalog.Revision, era.FreeProgression, Mathf.RoundToInt(100 * scale), width, nation.CurrentResearch);
             if (_eraRead == key && _eraKnown.SequenceEqual(nation.Technologies)) return;
             if (!open && InterfaceInteractionGuard.Busy(_researchEraScroll)) return;
             // The expensive survey runs only on entry or when this snapshot changes.
@@ -164,8 +169,8 @@ public partial class DealOrForceGame
 
     private void RevealEraProject(TechnologyDefinition technology)
     {
-        // An explicit search also reveals distant projects hidden by the
-        // default frontier filter. Only the normal Start button issues orders.
+        // The journal only inspects the suggested step. Only the normal
+        // Start button issues an order, even when another project is active.
         SetEraJournalVisible(false);
         _researchGraph = _researchPathOnly = false;
         _researchCategory = "";

@@ -16,6 +16,43 @@ public sealed partial class LateModernEra
 {
     private static string Percent(double share) => share.ToString("0.##%", Loc.InterfaceCulture);
 
+    // A closed chapter explains the signs the clock kept, even if a pact
+    // expired or literacy fell later. A deadline alone is never a sign.
+    private static string PassageCauses(ulong met, bool literacy)
+    {
+        var labels = new List<string>(3);
+        if ((met & Technology) != 0) labels.Add(Loc.Get("era.log.cause_adoption"));
+        if ((met & Commerce) != 0) labels.Add(Loc.Get("era.log.cause_trade"));
+        if ((met & Society) != 0) labels.Add(Loc.Get(literacy ? "era.log.cause_literacy" : "era.log.cause_centres"));
+        return labels.Count < 2 ? string.Join("", labels) :
+            Loc.Format("era.log.cause_pair", string.Join(", ", labels.ToArray(), 0, labels.Count - 1), labels[^1]);
+    }
+
+    // Only suggest a reachable step in this discovery's own dependency chain.
+    // Mods can add a prerequisite through availability or make a cycle.
+    private static TechnologyDefinition JournalProject(Campaign world, Nation nation, TechnologyDefinition target)
+    {
+        if (target is null || nation.HasTechnology(target.Id)) return null;
+        if (ResearchWorkspace.CanStart(world, nation, target)) return target;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { target.Id };
+        var pending = new Queue<TechnologyDefinition>();
+        pending.Enqueue(target);
+        void Add(string id)
+        {
+            if (seen.Add(id) && TechnologyCatalog.Of(id) is { } next && !nation.HasTechnology(id))
+                pending.Enqueue(next);
+        }
+        while (pending.TryDequeue(out var item))
+        {
+            if (item != target && ResearchWorkspace.CanStart(world, nation, item)) return item;
+            var gate = Availability.Verdict(world, nation, item, out var missing);
+            if (gate == AvailabilityVerdict.NeedsTechnology) Add(missing);
+            else if (gate != AvailabilityVerdict.None) continue;
+            foreach (var id in item.Requires) Add(id);
+        }
+        return null;
+    }
+
     internal IReadOnlyList<EraChapterText> JournalFor(Campaign world, Nation nation)
     {
         var result = new List<EraChapterText>(Ladder.Length);
@@ -38,8 +75,16 @@ public sealed partial class LateModernEra
             bool known = project is not null && nation.HasTechnology(project.Id);
             string country = project is null ? "" :
                 Loc.Format(known ? "era.log.known" : "era.log.unknown", nation.DisplayName, tech);
-            string action = project is null || known ? "" : project.Id;
-            string caption = action.Length == 0 ? "" : Loc.Format("era.log.open", tech);
+            var step = JournalProject(world, nation, project);
+            string action = step?.Id ?? "";
+            string caption = step is null ? "" : Loc.Format(step == project ? "era.log.open" : "era.log.step", Loc.Get(step.Name));
+            if (project is not null && !known && step is null)
+            {
+                string why = ResearchSystem.Refusal(world, nation, project);
+                country += " " + (why.Length > 0 ? why :
+                    Loc.Get(ResearchWorkspace.Status(nation, project, world) == ResearchWorkspace.State.Active
+                        ? "era.log.active" : "This is disabled by the scenario."));
+            }
             string name = EraSets.NameOf(gate.Id);
             string heading = completed
                 ? Loc.Format("era.log.crossing", EraSets.NameOf(Ladder[index - 1].Id), name)
@@ -60,7 +105,8 @@ public sealed partial class LateModernEra
                 }
                 reason = forced
                     ? Loc.Format("era.log.forced", row.Date.Display(world.Calendar), gate.Latest, count, gate.Required)
-                    : Loc.Format("era.log.natural", row.Date.Display(world.Calendar), count, gate.Required);
+                    : Loc.Format("era.log.natural", row.Date.Display(world.Calendar), count, gate.Required,
+                        PassageCauses(met, rule.Literacy > 0));
             }
             else if (world.Date.Year < gate.From)
                 reason = Loc.Format("era.log.early", gate.From, count, gate.Required);

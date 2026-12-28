@@ -136,6 +136,8 @@ public partial class ExportVerification
                         n.Technologies.RemoveAll(id => string.Equals(id, project, StringComparison.OrdinalIgnoreCase));
                     }
                     player.CurrentResearch = "";
+                    player.ResearchProgress[project] = 17;
+                    player.Technologies.RemoveAll(id => string.Equals(id, "digital_government", StringComparison.OrdinalIgnoreCase));
                     foreach (var relation in world.Relations.Values) relation.TradeAgreement = false;
                     if (mode == "natural")
                         foreach (var n in world.Nations)
@@ -170,6 +172,13 @@ public partial class ExportVerification
                     var expected = era.JournalFor(world, player).First();
                     Check(scroll.IsVisibleInTree() && reason.IsVisibleInTree() && reason.Text == expected.Reason &&
                         expected.Completed == (mode != "free"), "era reason " + mode + " " + language);
+                    if (mode == "natural")
+                        Check(reason.Text.Contains(Loc.Get("era.log.cause_trade")) &&
+                            reason.Text.Contains(Loc.Get("era.log.cause_literacy")) &&
+                            !reason.Text.Contains(Loc.Get("era.log.cause_adoption")), "actual causes, no invented discovery");
+                    if (mode == "deadline")
+                        Check(reason.Text == Loc.Format("era.log.forced", world.Date.Display(world.Calendar), 2005, 0, 2),
+                            "calendar is the reason when no sign is met");
                     CheckFits(scroll, "era journal " + size.X);
                     CheckFits(reason, "era decision " + size.X);
                     var visible = ResearchNodes(scroll).OfType<Label>().Where(l => l.IsVisibleInTree())
@@ -178,7 +187,15 @@ public partial class ExportVerification
                         !s.Contains("{0}")) && expected.Evidence.All(line => visible.Contains(line)),
                         "dates and evidence in the player's language");
                     await CaptureAtSize($"era-journal-{mode}-{language}-{size.X}", size);
-                    var link = Find<Button>("ResearchEraProject_" + project);
+                    // On the narrow layout also exercise the next chapter:
+                    // digital government needs the same locally missing step.
+                    int chapter = mode == "natural" && size.X == 1280 ? 1 : 0;
+                    var entry = era.JournalFor(world, player)[chapter];
+                    var link = ResearchNodes(Find<Control>("EraChapter" + chapter)).OfType<Button>().Single();
+                    Check(entry.ProjectId == project && link.Text == entry.ProjectLabel &&
+                        ResearchWorkspace.CanStart(world, player, TechnologyCatalog.Of(project)) &&
+                        (chapter == 0 || !ResearchWorkspace.CanStart(world, player, TechnologyCatalog.Of("digital_government"))),
+                        "the offered step is available to this player");
                     scroll.EnsureControlVisible(link);
                     await Wait(.15);
                     Check(link.IsVisibleInTree() && !link.Disabled, "journal offers the unlearned project");
@@ -186,8 +203,9 @@ public partial class ExportVerification
                     link.EmitSignal(BaseButton.SignalName.Pressed);
                     await Wait(.25);
                     Check(game.VerificationResearchSelected == project && !player.HasTechnology(project) &&
-                        player.CurrentResearch.Length == 0 && !scroll.Visible &&
-                        Find<Control>("ResearchDetailsScroll").IsVisibleInTree(), "inspect without starting or granting");
+                        player.CurrentResearch.Length == 0 && player.ResearchProgress[project] == 17 && !scroll.Visible &&
+                        !Find<Button>("StartResearch").Disabled && Find<Control>("ResearchDetailsScroll").IsVisibleInTree(),
+                        "opening an available project preserves investment without starting or granting it");
                     if (mode == "natural" && size.X == 1280) await CaptureAtSize($"era-project-{language}-{size.X}", size);
                     game.Call("CloseResearchScreen");
                     Check(fingerprint == CampaignFingerprint.Of(world) && random == world.Random.State,
