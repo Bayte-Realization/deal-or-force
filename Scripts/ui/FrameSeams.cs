@@ -53,9 +53,20 @@ internal static class FrameSeams
                 MenuCounts.TryGetValue(screen, out var index);
                 MenuCounts[screen] = index + 1;
                 DiagnosticLogs.Write("performance", System.FormattableString.Invariant(
-                    $"MENU_OPEN screen={screen} pass={index} sync_ms={Stopwatch.GetElapsedTime(sample.Start, sample.End).TotalMilliseconds:F3} frame_ms={Stopwatch.GetElapsedTime(sample.Start, _drawEnded).TotalMilliseconds:F3} bytes={sample.Bytes}"));
+                    $"MENU_OPEN screen={screen} pass={index} sync_ms={Stopwatch.GetElapsedTime(sample.Start, sample.End).TotalMilliseconds:F3} frame_ms={Stopwatch.GetElapsedTime(sample.Start, _drawEnded).TotalMilliseconds:F3} bytes={sample.Bytes} handler_us={Micros(sample.Start)} postdraw_us={Micros(_drawEnded)}"));
             }
         };
+    }
+
+    // Monotonic anchors for aligning performance traces. A draw can precede
+    // presentation by several frames. Ignore a draw from an earlier gap.
+    private static long Micros(long stamp) => (long)(stamp * (1_000_000d / Stopwatch.Frequency));
+
+    internal static string ClockMarks(long start, long end)
+    {
+        bool drawn = start > 0 && _drawStarted >= start && _drawEnded >= _drawStarted && _drawEnded <= end;
+        return $"gap_us={Micros(start)} predraw_us={(drawn ? Micros(_drawStarted) : 0)} " +
+            $"postdraw_us={(drawn ? Micros(_drawEnded) : 0)} process_us={Micros(end)}";
     }
 
     internal static void MapBegins()

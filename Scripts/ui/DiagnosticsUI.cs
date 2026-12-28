@@ -93,6 +93,7 @@ public partial class DealOrForceGame
     // What the frame thread allocated in each part of _Process while the simulation runs beside
     // it; main_allocated_bytes minus their sum is everything else on that thread.
     private long _windowAllocatedDrain, _windowAllocatedLockFree, _windowAllocatedHud, _windowAllocatedShell, _windowAllocatedGlobe;
+    private long _windowAllocatedTotal;
 
     private void ReportFrameCost(double delta)
     {
@@ -125,6 +126,7 @@ public partial class DealOrForceGame
             _gcBaselineTaken = true;
             (_frameGc0, _frameGc1, _frameGc2, _frameGcPause, _windowGcPause) = (gc0, gc1, gc2, gcPause, gcPause);
             _windowMainAllocated = GC.GetAllocatedBytesForCurrentThread();
+            _windowAllocatedTotal = GC.GetTotalAllocatedBytes(false);
         }
         int frameGc0 = gc0 - _frameGc0, frameGc1 = gc1 - _frameGc1, frameGc2 = gc2 - _frameGc2;
         var frameGcPauseMs = (gcPause - _frameGcPause).TotalMilliseconds;
@@ -150,6 +152,7 @@ public partial class DealOrForceGame
             $"after={ButtonMotion.LastPressed} {DiagnosticLogs.N((now - ButtonMotion.LastPressedUsec) / 1000.0)}ms_ago " +
             $"gc={frameGc0}/{frameGc1}/{frameGc2} gc_pause_ms={DiagnosticLogs.N(frameGcPauseMs)} " +
             $"engine=process={DiagnosticLogs.N(engineProcessMs)}/setup={DiagnosticLogs.N(renderSetupMs)}/globe_cpu={DiagnosticLogs.N(globeRenderCpuMs)}/root_cpu={DiagnosticLogs.N(rootRenderCpuMs)} " +
+            FrameSeams.ClockMarks(_gapStartedTicks, _gapEndedTicks) + " " +
             FrameSeams.Describe(_gapStartedTicks, _gapEndedTicks) + $" lf_by_time={_globe?.LockFreeTimes()} pipelines={PipelinesCompiled()} " + FrameSeams.DescribeSteps());
         FrameSeams.ForgetSteps();
         if (_frameReportAccumulator < 5) return;
@@ -165,7 +168,9 @@ public partial class DealOrForceGame
         DiagnosticLogs.Write("performance", $"FRAME_WINDOW seconds={DiagnosticLogs.N(seconds)} frames={_frameReportFrames} fps={DiagnosticLogs.N(_frameReportFrames/seconds)} p95_ms={DiagnosticLogs.N(p95)} max_ms={DiagnosticLogs.N(maximum)} speed={_speed} paused={_campaign.IsPaused} background_paced={_isBackgroundFramePaced} network_client={IsNetworkClient} days_per_second={DiagnosticLogs.N(days/seconds)} pending_seconds={DiagnosticLogs.N(_frameClock.Pending)} managed_heap_bytes={GC.GetTotalMemory(false)} engine_bytes={OS.GetStaticMemoryUsage()} video_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed)} texture_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed)} buffer_bytes={(long)Performance.GetMonitor(Performance.Monitor.RenderBufferMemUsed)} objects={(long)Performance.GetMonitor(Performance.Monitor.ObjectCount)} resources={(long)Performance.GetMonitor(Performance.Monitor.ObjectResourceCount)} nodes={(long)Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)} orphans={(long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount)} process_bytes={PrivateBytes()} gc_counts={GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} borders_rebuilt={CampaignDiplomacy.Rebuilds-_frameReportRebuilds} map_revisions={_campaign.MapRevision-_frameReportRevision} gc_pause_ms={DiagnosticLogs.N((gcPause - _windowGcPause).TotalMilliseconds)} main_allocated_bytes={GC.GetAllocatedBytesForCurrentThread() - _windowMainAllocated} " +
             $"gpu_ms_per_frame={DiagnosticLogs.N(_frameReportFrames > 0 ? _windowGpuMs / _frameReportFrames : 0)} engine_process_ms={DiagnosticLogs.N(_windowEngineProcessMs)} render_setup_ms={DiagnosticLogs.N(_windowRenderSetupMs)} globe_render_cpu_ms={DiagnosticLogs.N(_windowGlobeRenderCpuMs)} root_render_cpu_ms={DiagnosticLogs.N(_windowRootRenderCpuMs)} last_drag_scale={DiagnosticLogs.N(_globe?.LastTouchDragScale ?? 0f)} " +
             $"{ProcessorUse(seconds)} allocated_by_part=drain={_windowAllocatedDrain}/lf={_windowAllocatedLockFree}/hud={_windowAllocatedHud}/shell={_windowAllocatedShell}/globe={_windowAllocatedGlobe} " +
-            $"map_redraws={MapRedrawsInWindow()} lf_by_part={LockFreeAllocations()} army_by_part={ArmyAllocations()} {SimulationThreadUse()}");
+            $"map_redraws={MapRedrawsInWindow()} lf_by_part={LockFreeAllocations()} army_by_part={ArmyAllocations()} {SimulationThreadUse()} " +
+            $"allocated_total_bytes={Math.Max(0, GC.GetTotalAllocatedBytes(false) - _windowAllocatedTotal)} " +
+            FrameSeams.ClockMarks(_gapStartedTicks, _gapEndedTicks));
         ResetFrameWindow(gcPause);
         foreach (var sample in SimProfiler.All.OrderBy(s => s.Name))
         {
@@ -192,6 +197,7 @@ public partial class DealOrForceGame
         (_windowEngineProcessMs, _windowRenderSetupMs, _windowGlobeRenderCpuMs, _windowRootRenderCpuMs) = (0, 0, 0, 0);
         _windowGcPause = gcPause;
         _windowMainAllocated = GC.GetAllocatedBytesForCurrentThread();
+        _windowAllocatedTotal = GC.GetTotalAllocatedBytes(false);
         _frameReportRebuilds = CampaignDiplomacy.Rebuilds;
         _frameReportRevision = _campaign.MapRevision;
         _frameReportAccumulator = 0;
