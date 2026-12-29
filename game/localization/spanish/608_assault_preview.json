@@ -1,0 +1,19 @@
+{
+  "army.preview.badge": "Vista",
+  "army.preview.open": "Evaluar ataque",
+  "army.preview.tip": "Elige una provincia vecina para ver la primera línea y las reservas. Tus tropas permanecerán en su posición.",
+  "army.preview.aim": "Evaluación · elige objetivo",
+  "army.preview.title": "Antes del ataque",
+  "army.preview.assumes": "La vista previa supone que el objetivo está defendido. Solo tiene en cuenta tus divisiones seleccionadas. No se ha dado ninguna orden.",
+  "army.preview.width": "Ancho de combate {0} de {1} · direcciones de ataque {2}",
+  "army.preview.line": "Primera línea",
+  "army.preview.reserve": "Reserva",
+  "army.preview.waiting": "Sin participar",
+  "army.preview.signal": "La entrada en combate de las reservas depende de las comunicaciones, el reconocimiento y la cohesión.",
+  "army.preview.wait_reason": "El objetivo está a más de una provincia de distancia o la división no puede atacar por ahora.",
+  "army.preview.no_land": "Elige una provincia terrestre.",
+  "army.preview.none": "Ninguna división seleccionada está lista para atacar desde una provincia vecina.",
+  "army.preview.people": "{0} efectivos",
+  "army.preview.exhausted": "Moral por debajo del umbral",
+  "army.preview.no_order": "No se ha dado ninguna orden."
+}

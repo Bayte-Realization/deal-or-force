@@ -395,6 +395,11 @@ public partial class DealOrForceGame
         if (!_hudLayer.Visible) return;
         if (_rosterChoiceSource is not null || _armyStripMode != ArmyStripMode.Direct || StripDrawing) return;
         var intent = _pointIntent;
+        if (intent == PointIntent.Forecast)
+        {
+            ShowAssaultPreview(pick.ProvinceId);
+            return;
+        }
         if (StripPointArmed)
         {
             var allowed = CanSetArmyPointTarget() && _stripRecipients.TrueForAll(a => _campaign.Armies.Contains(a));
@@ -403,23 +408,27 @@ public partial class DealOrForceGame
         }
         if ((_selectedArmy is not null || _supportSelected.Count > 0 || _selectedFleet is not null) &&
             !MayIssueArmyUiOrder()) return;
-        if (intent == PointIntent.Support)
+        if (intent == PointIntent.Support && !CanSupportAt(pick.ProvinceId))
         {
-            // MoveArmyCommand treats friendly ground as an ordinary march.
-            // An explicit request for support must never replace a route that way.
-            var map = _campaign.ProvinceMap;
-            var controllers = _campaign.ProvinceController ?? map?.ProvinceToNation;
-            if (map is null || controllers is null || pick.ProvinceId <= 0 ||
-                pick.ProvinceId > map.ProvinceCount || pick.ProvinceId >= controllers.Length ||
-                map.IsWater(pick.ProvinceId) ||
-                WarCoalition.FindWarAgainstController(_campaign, _campaign.Player.Id, controllers[pick.ProvinceId]) is null)
-            {
-                OrderReceipt(Tr("army.strip.support") + " · " + Tr("invalid destination"));
-                PlayStrategicCue("ui_error");
-                return;
-            }
+            OrderReceipt(Tr("army.strip.support") + " · " + Tr("invalid destination"));
+            PlayStrategicCue("ui_error");
+            return;
         }
+        RouteMapOrder(pick, intent);
+    }
 
+    // A support order on friendly ground would otherwise become a march.
+    private bool CanSupportAt(int province)
+    {
+        var map = _campaign.ProvinceMap;
+        var controllers = _campaign.ProvinceController ?? map?.ProvinceToNation;
+        if (map is null || controllers is null || province <= 0) return false;
+        if (province > map.ProvinceCount || province >= controllers.Length || map.IsWater(province)) return false;
+        return WarCoalition.FindWarAgainstController(_campaign, _campaign.Player.Id, controllers[province]) is not null;
+    }
+
+    private void RouteMapOrder(GlobePick pick, PointIntent intent)
+    {
         // Selected long-range formations take the right button first - to any province, by their
         // own way there - and divisions selected beside them take the same order after. Only the
         // ones still this player's: a selection left by the seat before in a hot-seat game, or
@@ -461,7 +470,11 @@ public partial class DealOrForceGame
             OrderReceipt(Tr("That formation is foreign. Select one of your own divisions before issuing an order."));
             return;
         }
+        IssueDivisionMoves(pick, intent);
+    }
 
+    private void IssueDivisionMoves(GlobePick pick, PointIntent intent)
+    {
         var targets = SelectedPlayerDivisions();
         var append = intent == PointIntent.Normal && Input.IsKeyPressed(Key.Shift);
         // Control on the right button is the support attack: fight for the province and
@@ -525,24 +538,7 @@ public partial class DealOrForceGame
         }
         if (railing) _redeploymentArmed = false;
         // No march gets there: across the sea, by one order - a port, a fleet, a beach, and on.
-        var seaReport = "";
-        if (overseas.Count > 0)
-        {
-            var lift = new SeaLiftCommand { IssuerId = _campaign.Player.Id, ArmyIds = overseas.ToArray(), TargetProvinceId = pick.ProvinceId };
-            _campaign.Commands.Enqueue(lift);
-            _campaign.Commands.ApplyAll(_campaign);
-            if (lift.Order is { } order)
-            {
-                var fleetName = _campaign.Fleets.Find(f => f.Id == order.FleetId) is { } carrier ? Simulation.Loc.Get(carrier.Name) : "?";
-                seaReport = Simulation.Loc.Format("By sea: {0:N0} formation(s) march to {1}, where {2} takes them aboard and lands them at {3}.",
-                    order.ArmyIds.Count, ProvinceCaption(order.PortProvinceId), fleetName, ProvinceCaption(order.LandingProvinceId));
-            }
-            else
-            {
-                results[ArmyMoveResult.NoLandRoute] = results.GetValueOrDefault(ArmyMoveResult.NoLandRoute) + overseas.Count;
-                seaReport = Simulation.Loc.Get("Not by sea either:") + " " + lift.Refusal;
-            }
-        }
+        var seaReport = TrySeaLiftForMarch(overseas, pick.ProvinceId, results);
         ShowSelectedArmies();
         if (IsNetworkClient)
         {
@@ -559,6 +555,22 @@ public partial class DealOrForceGame
                             ? " · " + Simulation.Loc.Get("supporting: they will fight and hold their ground.") : "") +
                         (railing
                             ? " · " + Simulation.Loc.Get("by rail: fast, and they will arrive shaken.") : ""));
+    }
+
+    private string TrySeaLiftForMarch(List<int> overseas, int province, Dictionary<ArmyMoveResult, int> results)
+    {
+        if (overseas.Count == 0) return "";
+        var lift = new SeaLiftCommand { IssuerId = _campaign.Player.Id, ArmyIds = overseas.ToArray(), TargetProvinceId = province };
+        _campaign.Commands.Enqueue(lift);
+        _campaign.Commands.ApplyAll(_campaign);
+        if (lift.Order is { } order)
+        {
+            var fleetName = _campaign.Fleets.Find(f => f.Id == order.FleetId) is { } carrier ? Simulation.Loc.Get(carrier.Name) : "?";
+            return Simulation.Loc.Format("By sea: {0:N0} formation(s) march to {1}, where {2} takes them aboard and lands them at {3}.",
+                order.ArmyIds.Count, ProvinceCaption(order.PortProvinceId), fleetName, ProvinceCaption(order.LandingProvinceId));
+        }
+        results[ArmyMoveResult.NoLandRoute] = results.GetValueOrDefault(ArmyMoveResult.NoLandRoute) + overseas.Count;
+        return Simulation.Loc.Get("Not by sea either:") + " " + lift.Refusal;
     }
 
     /// <summary>A province by the region it lies in, for an order's report.</summary>

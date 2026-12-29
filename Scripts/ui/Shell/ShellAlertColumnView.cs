@@ -477,6 +477,8 @@ internal sealed partial class ShellAlertColumnView
         _sheet.Size = new Vector2(width, targetH);
     }
 
+    internal bool HoldingAction => InterfaceInteractionGuard.PressIn(_sheet);
+
     public void Refresh()
     {
         var obscured = _modalObscured || (_ctx.IsAnyModalOpen?.Invoke() ?? false);

@@ -10,7 +10,7 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     private enum ArmyStripMode { Direct, Automatic, Plan, More }
-    private enum PointIntent { Normal, Redeploy, Support }
+    private enum PointIntent { Normal, Redeploy, Support, Forecast }
     private PointIntent _pointIntent;
     private ArmyStripMode _armyStripMode;
     private readonly List<Army> _stripRecipients = new();
@@ -116,14 +116,6 @@ public partial class DealOrForceGame
         LeaveArmyOrderMode();
         action();
         RefreshPlanningBar();
-    }
-
-    private void StartSpecialTarget(PointIntent intent)
-    {
-        ToggleArmyPointOrder();
-        if (!StripPointArmed) return;
-        _pointIntent = intent;
-        RefreshArmyTapOrder();
     }
 
     private void StripStop()

@@ -7,6 +7,16 @@ namespace DealOrForce.Simulation;
 // formations that are.
 public static partial class Warfare
 {
+    // The battle, its report and the orders preview use the same terrain and
+    // direction cap. Only the attacking side gains room from extra approaches.
+    internal static (float Defence, float Attack) FrontageWidths(Defines defines, TerrainDefinition terrain, int directions)
+    {
+        var baseWidth = defines.CombatWidth * terrain.CombatWidth;
+        var usableWidth = baseWidth + defines.CombatWidthPerDirection * terrain.CombatWidth *
+            M.Clamp(directions - 1, 0, M.Max(0, defines.MaxAttackDirections - 1));
+        return (baseWidth, usableWidth);
+    }
+
     // The line, the reserve and the candidates live on this battle's scratch.
     // This split clears and refills those lists; it does not allocate a fresh one per side.
 

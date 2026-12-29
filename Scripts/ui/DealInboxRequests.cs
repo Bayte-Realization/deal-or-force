@@ -113,6 +113,7 @@ public partial class DealOrForceGame
         bool confirmNo = false, string blocked = "")
     {
         var reviewed = ReviewedCall();
+        var shown = _displayedMail;
         if (_confirmRequest is { } choice)
         {
             var label = choice ? yes : no;
@@ -120,24 +121,23 @@ public partial class DealOrForceGame
                 ? Tr(choice ? "lease.confirm_return" : "lease.confirm_stay")
                 : Loc.Format("mail.confirm", label);
             RequestAction("ConfirmLetter", caption,
-                () => AnswerPlayerRequest(item, choice, reviewed), primary: true, blocked: choice ? blocked : "");
+                MailPress(choice, confirmation: true), primary: true, blocked: choice ? blocked : "");
             RequestAction("ReconsiderLetter", Tr("Cancel"), () =>
             {
-                _confirmRequest = null;
+                if (!CurrentMailPage(shown)) return;
+                DisarmMail();
                 RefreshDealInbox(force: true);
             });
             return;
         }
 
-        void Reply(bool accept, bool confirm)
+        Action Reply(bool yesReply, bool confirm)
         {
-            if (!confirm) { AnswerPlayerRequest(item, accept, reviewed); return; }
-            if (!StillReading(item, reviewed)) return;
-            _confirmRequest = accept;
-            RefreshDealInbox(force: true);
+            if (confirmYes || confirmNo) return MailPress(yesReply, confirm);
+            return () => AnswerPlayerRequest(item, yesReply, reviewed);
         }
-        RequestAction("AcceptLetter", yes, () => Reply(true, confirmYes), primary: true, blocked: blocked);
-        RequestAction("DeclineLetter", no, () => Reply(false, confirmNo));
+        RequestAction("AcceptLetter", yes, Reply(true, confirmYes), primary: true, blocked: blocked);
+        RequestAction("DeclineLetter", no, Reply(false, confirmNo));
     }
 
     private void ShowLetterReceipt()
@@ -148,7 +148,9 @@ public partial class DealOrForceGame
         RequestAction("NextLetter", Tr("mail.next"), ReadFirstPending);
     }
 
-    private void ReadFirstPending()
+    private void ReadFirstPending() => RedrawSameLetter(SelectFirstPending);
+
+    private void SelectFirstPending()
     {
         InvalidateInboxCountCache();
         if (CountIncomingDiplomaticInbox() == 0) { RefreshDealInbox(force: true); return; }

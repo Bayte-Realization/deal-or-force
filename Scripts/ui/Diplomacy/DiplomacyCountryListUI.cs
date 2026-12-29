@@ -130,7 +130,7 @@ public partial class DealOrForceGame
         GetTree().ProcessFrame -= UpdateCountryWindow;
         _countryLayoutPending = false;
         if (_diplomacyLayer is not { Visible: true } || _campaign is null) return;
-        if (!_campaign.TryEnterRead(0, true))
+        if (InterfaceInteractionGuard.PressIn(_diplomacyListRows) || !_campaign.TryEnterRead(0, true))
         {
             QueueCountryWindow();
             return;

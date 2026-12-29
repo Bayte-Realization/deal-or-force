@@ -127,13 +127,13 @@ internal sealed class ShellContext
     public Action<bool> DelegateAllPortfolios { get; set; }
     public Action OpenDoctrineScreen { get; set; }
     public Action<Nation> OpenDiplomacyFor { get; set; }
-    public Action<Nation> ReviewAllianceFor { get; set; }
+    public Func<PactIntent, Nation, string> ActOnPact { get; set; }
     public Action<int> OpenOrganizations { get; set; }
     public Action OpenFormableNations { get; set; }
     public Action<Nation> OpenPeaceConferenceFor { get; set; }
     public Action<Nation> OpenWarDeclarationFor { get; set; }
     public Action<Nation> OpenUltimatumFor { get; set; }
-    public Func<Nation, string> SendOrRecallMission { get; set; }
+    public Func<MissionChoice, string> SendOrRecallMission { get; set; }
     public Action ToggleObserverMode { get; set; }
     public Action WatchWorld { get; set; }
     public Func<Nation> GetObservedNation { get; set; }
@@ -164,6 +164,7 @@ internal sealed class ShellContext
     public Func<TouchTapMode> GetTouchTapMode { get; set; }
     public Action<TouchTapMode> SetTouchTapMode { get; set; }
     public Action PressTouchOrderMode { get; set; }
+    public Func<bool> IsAssaultPreview { get; set; }
     public Func<bool> IsTouchStickyOrder { get; set; }
     public Func<bool> PrefersStickyOrder { get; set; }
     public Func<bool> IsChoosingArmies { get; set; }

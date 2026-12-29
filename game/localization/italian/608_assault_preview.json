@@ -1,0 +1,19 @@
+{
+  "army.preview.badge": "Valuta",
+  "army.preview.open": "Valuta l’attacco",
+  "army.preview.tip": "Scegli una provincia vicina per vedere la prima linea e le riserve. Le truppe resteranno ferme.",
+  "army.preview.aim": "Stima · scegli l’obiettivo",
+  "army.preview.title": "Prima dell’attacco",
+  "army.preview.assumes": "L’anteprima presuppone che l’obiettivo sia difeso. Tiene conto solo delle tue divisioni selezionate. Nessun ordine impartito.",
+  "army.preview.width": "Ampiezza di combattimento {0} su {1} · direzioni d’attacco {2}",
+  "army.preview.line": "Prima linea",
+  "army.preview.reserve": "Riserva",
+  "army.preview.waiting": "Non impegnate",
+  "army.preview.signal": "L’ingresso in battaglia delle riserve dipende dalle comunicazioni, dalla ricognizione e dalla coesione.",
+  "army.preview.wait_reason": "L’obiettivo dista più di una provincia o la divisione non può attaccare al momento.",
+  "army.preview.no_land": "Scegli una provincia terrestre.",
+  "army.preview.none": "Nessuna divisione selezionata è pronta ad attaccare da una provincia vicina.",
+  "army.preview.people": "{0} soldati",
+  "army.preview.exhausted": "Morale sotto la soglia",
+  "army.preview.no_order": "Nessun ordine impartito."
+}

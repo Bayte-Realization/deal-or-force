@@ -1,0 +1,19 @@
+{
+  "army.preview.badge": "Vorschau",
+  "army.preview.open": "Angriffsvorschau",
+  "army.preview.tip": "Wähle eine Nachbarprovinz, um Frontlinie und Reserve zu sehen. Deine Truppen bleiben an Ort und Stelle.",
+  "army.preview.aim": "Vorschau · Ziel wählen",
+  "army.preview.title": "Vor dem Angriff",
+  "army.preview.assumes": "Die Vorschau geht davon aus, dass das Ziel verteidigt wird. Sie berücksichtigt nur deine ausgewählten Divisionen. Kein Befehl erteilt.",
+  "army.preview.width": "Gefechtsbreite {0} von {1} · Angriffsrichtungen {2}",
+  "army.preview.line": "Frontlinie",
+  "army.preview.reserve": "Reserve",
+  "army.preview.waiting": "Nicht im Gefecht",
+  "army.preview.signal": "Ob die Reserve ins Gefecht eingreift, hängt von Kommunikation, Aufklärung und Zusammenhalt ab.",
+  "army.preview.wait_reason": "Das Ziel ist mehr als eine Provinz entfernt oder die Division kann derzeit nicht angreifen.",
+  "army.preview.no_land": "Wähle eine Landprovinz.",
+  "army.preview.none": "Keine ausgewählte Division ist bereit, aus einer Nachbarprovinz anzugreifen.",
+  "army.preview.people": "{0} Mann",
+  "army.preview.exhausted": "Moral unter dem Schwellenwert",
+  "army.preview.no_order": "Kein Befehl erteilt."
+}

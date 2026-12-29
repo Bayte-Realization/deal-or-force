@@ -214,6 +214,15 @@ public partial class ExportVerification
 
     private void RequestEventDuringWrite(DealOrForceGame game, Campaign world)
     {
+        DuringFrameWrite(world, () =>
+        {
+            game.Call("OpenWaitingEvent");
+            Check(!DispatchShown(game, "CampaignEvent"), "the UI did not read an unfinished day");
+        });
+    }
+
+    private void DuringFrameWrite(Campaign world, System.Action checkOwner)
+    {
         // Only the simulation gate crosses threads. All Godot calls stay on the main thread.
         using var locked = new ManualResetEventSlim();
         using var release = new ManualResetEventSlim();
@@ -226,8 +235,7 @@ public partial class ExportVerification
         try
         {
             Check(locked.Wait(1500), "the test worker holds the campaign");
-            game.Call("OpenWaitingEvent");
-            Check(!DispatchShown(game, "CampaignEvent"), "the UI did not read an unfinished day");
+            checkOwner();
         }
         finally
         {

@@ -17,17 +17,23 @@ public partial class ExportVerification
         var fullPath = Path.GetFullPath(path);
         if (!PrivateLateCopy(fullPath)) return;
         var args = OS.GetCmdlineUserArgs();
-        var clockOnly = args.Contains("--verify-late-save-idle-clock");
-        if (clockOnly) await ConfigureVerificationWindow();
+        if (args.Contains("--verify-late-save-idle-clock") || args.Contains("--verify-late-save-diplomacy"))
+            await ConfigureVerificationWindow();
         await game.VerificationRestoreCopiedSave(fullPath);
         var world = game.VerificationWorld;
         Check(world.IsPaused && world.ProvinceMap is not null, "copied late campaign loads paused with the real province map");
         if (world.ProvinceMap is null) return;
-        if (clockOnly) await VerifyLateClock(game, world);
+        await InspectLateSave(game, world, args, (fullPath, days));
+    }
+
+    private async Task InspectLateSave(DealOrForceGame game, Campaign world, string[] args, (string Path, int Days) sample)
+    {
+        if (args.Contains("--verify-late-save-diplomacy")) await VerifyRunningDiplomacy(game, world);
+        else if (args.Contains("--verify-late-save-idle-clock")) await VerifyLateClock(game, world);
         else if (args.Contains("--verify-late-save-layers")) await VerifyLateLayers(game, world);
         else if (args.Contains("--verify-late-save-flags")) await VerifyRestoredFlags(game, world);
-        else if (args.Contains("--verify-late-save-quicksave")) await VerifyLateQuicksave(game, Path.GetDirectoryName(fullPath)!);
-        else await AdvanceLateFixture(game, fullPath, days);
+        else if (args.Contains("--verify-late-save-quicksave")) await VerifyLateQuicksave(game, Path.GetDirectoryName(sample.Path)!);
+        else await AdvanceLateFixture(game, sample.Path, sample.Days);
     }
 
     private async Task AdvanceLateFixture(DealOrForceGame game, string fullPath, int days)

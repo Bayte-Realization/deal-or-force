@@ -655,7 +655,8 @@ public partial class DealOrForceGame : Control
         shellCtx.IsTouchMode = () => DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         shellCtx.GetTouchTapMode = () => _globe?.TouchAdapter?.ActiveMode ?? DealOrForce.Platform.TouchTapMode.Select;
         shellCtx.SetTouchTapMode = mode => _globe?.TouchAdapter?.SetTapMode(mode);
-        shellCtx.PressTouchOrderMode = () => _globe?.TouchAdapter?.PressOrderModeButton();
+        shellCtx.PressTouchOrderMode = PressTouchOrderButton;
+        shellCtx.IsAssaultPreview = () => PreviewingAssault;
         shellCtx.IsTouchStickyOrder = () => _globe?.TouchAdapter?.IsStickyOrder ?? false;
         shellCtx.PrefersStickyOrder = () => _globe?.TouchAdapter?.OneShotOrderMode == false;
         shellCtx.IsChoosingArmies = () => _rosterChoiceSource is not null;

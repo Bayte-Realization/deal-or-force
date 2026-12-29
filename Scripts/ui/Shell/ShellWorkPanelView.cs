@@ -60,6 +60,7 @@ internal sealed partial class ShellWorkPanelView
     private readonly List<(string Caption, bool Primary, Action OnClick)> _pendingFooterActions = new();
 
     public bool IsVisible => _panel is { Visible: true };
+    internal bool HoldingAction => InterfaceInteractionGuard.PressIn(_panel);
     public bool IsPinned => _pinned;
     public DossierMode Mode => _mode;
 
@@ -369,16 +370,15 @@ internal sealed partial class ShellWorkPanelView
     }
 
 
+    // User navigation takes the interactive lane. A periodic refresh can wait until release.
+    private bool TryReadDossier(Campaign world, bool priority) => priority
+        ? world.AccessGate.TryEnterPriorityRead(60)
+        : !HoldingAction && world.TryEnterRead(0, requestWindowOnMiss: false);
+
     public void Refresh(bool priority = false)
     {
         if (!IsVisible || _ctx.World is not { } world) return;
-        // A dossier opened by the player (a map tap, a tab, a link) takes the interactive lane:
-        // the background worker yields at the next stage boundary. A periodic refresh never
-        // waits and never asks for a window; it simply tries again on the next pass.
-        var entered = priority
-            ? world.AccessGate.TryEnterPriorityRead(60)
-            : world.TryEnterRead(0, requestWindowOnMiss: false);
-        if (!entered) return;
+        if (!TryReadDossier(world, priority)) return;
         bool lost = false;
         try
         {

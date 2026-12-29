@@ -169,7 +169,7 @@ public partial class DealOrForceGame
         ctx.DelegateAllPortfolios = value => SubmitStaffOrders(null, value, refreshShell: false);
         ctx.OpenDoctrineScreen = OpenDoctrineScreen;
         ctx.OpenDiplomacyFor = nation => OpenDiplomacyScreenFor(nation);
-        ctx.ReviewAllianceFor = OpenAllianceProposalReview;
+        ctx.ActOnPact = ActOnPact;
         ctx.OpenFormableNations = OpenPlayerFormations;
         ctx.OpenOrganizations = id => { _organizationConfirmation = ""; OpenLoanFund(id); };
         ctx.OpenPeaceConferenceFor = OpenDiplomaticPeace;

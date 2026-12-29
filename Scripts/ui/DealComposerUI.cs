@@ -35,14 +35,19 @@ public partial class DealOrForceGame
     private Label _dealMapHint;
     private float _dealBalanceCash, _dealAskMoreCash;
     private int _dealTarget = -1;
-    private bool _dealConfirm, _dealCompleted;
-    private int _dealReviewDay = -1;
+    private sealed record ReviewedOffer(Ultimatum.DealReview Terms, int ParentId, ulong FirstFrame);
+    private ReviewedOffer _reviewedOffer;
+    private bool _dealCompleted;
     private int _dealCounterParentId;
 
     private void CloseDealComposer()
     {
         if (IsInstanceValid(_dealComposer))
-        { _dealComposer.GetParent()?.RemoveChild(_dealComposer); _dealComposer.QueueFree(); }
+        {
+            CancelWorkspaceNavigation(_dealComposer);
+            _dealComposer.GetParent()?.RemoveChild(_dealComposer);
+            _dealComposer.QueueFree();
+        }
         _dealComposer = null;
         if (_dealInboxVisible)
         {
@@ -57,7 +62,7 @@ public partial class DealOrForceGame
         _dealGiveRegions.Clear();
         _dealAskRegions.Clear();
         ClearDealPactTerms();
-        _dealConfirm = false;
+        _reviewedOffer = null;
         _dealCompleted = false;
         if (IsInstanceValid(_dealReturnFocus) && _dealReturnFocus.IsVisibleInTree()) _dealReturnFocus.GrabFocus();
         _dealReturnFocus = null;
@@ -123,6 +128,11 @@ public partial class DealOrForceGame
             "A voluntary exchange. Review what each side gives, then confirm once. A refusal transfers nothing.",
             false, HandbookButton("deals"), close);
         PrependToScreenHeader(dealHead, FlagBadge(target.Tag, 30, target.DisplayName));
+        NavigateWorkspace(_dealComposer, () => BuildDealContents(target, trade, panel, rows));
+    }
+
+    private void BuildDealContents(Nation target, TradeTerms trade, PanelContainer panel, VBoxContainer rows)
+    {
 
         // Scrollable middle document keeps the header and DealSettlementFooter permanently pinned on-screen
         // at both 1920x1080 and 1280x720 even when the Trade agreement strip and strategic clauses are open.
@@ -153,7 +163,16 @@ public partial class DealOrForceGame
         // so opening Trade agreement never crushes the table or pushes DealSettlementFooter off-screen.
         BuildDealSharedGuarantees(bodyStack, player, target);
         BuildDealTradeStrip(bodyStack, player, target, relation, trade);
+        BuildSettlementReview(body);
+        BuildSettlementFooter(rows);
+        ReadableDecision(panel, "modal.deal");
+        if (IsNewShellActive) { OnNewShellWorkspaceRaised(_dealComposer); FitNewShellWorkspaceLayer(_dealComposer); }
+        RefreshDealComposer();
+        Ui.FocusInputIfDesktop(_dealGiveCash.GetLineEdit());
+    }
 
+    private void BuildSettlementReview(HBoxContainer body)
+    {
         var reviewFrame = new PanelContainer { Name = "DealReviewPanel", SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
         reviewFrame.AddThemeStyleboxOverride("panel", WarInsetStyle(12, 10)); body.AddChild(reviewFrame);
@@ -201,6 +220,10 @@ public partial class DealOrForceGame
         review.AddChild(_dealTerms);
         _dealTruceLine = WrappedUltimatumText("", 13);
         review.AddChild(_dealTruceLine);
+    }
+
+    private void BuildSettlementFooter(VBoxContainer rows)
+    {
         var footer = new PanelContainer
         {
             Name = "DealSettlementFooter",
@@ -240,10 +263,6 @@ public partial class DealOrForceGame
         _dealSend.Name = "SendComposedDeal";
         _dealSend.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         actions.AddChild(_dealSend);
-        ReadableDecision(panel, "modal.deal");
-        if (IsNewShellActive) { OnNewShellWorkspaceRaised(_dealComposer); FitNewShellWorkspaceLayer(_dealComposer); }
-        RefreshDealComposer();
-        Ui.FocusInputIfDesktop(_dealGiveCash.GetLineEdit());
     }
 
     private static Label DealRefusal(string text)
@@ -365,9 +384,7 @@ public partial class DealOrForceGame
         tech = AddStrategicClause("Tech", "tech_transfer", Loc.Get("deal.clause.tech_transfer"), Loc.Get("deal.tip.tech_transfer"));
         baseLease = AddStrategicClause("Base", "base_access", Loc.Get("deal.clause.base_access"), Loc.Get("deal.tip.base_access"));
         var creditAmt = Ultimatum.SovereignCreditAmount(owner, partner);
-        var creditLabel = creditAmt >= 0.05f
-            ? Loc.Format("deal.clause.sovereign_credit_fmt", Fmt.Money(creditAmt))
-            : Loc.Get("deal.clause.sovereign_credit");
+        var creditLabel = CreditCaption(creditAmt);
         credit = AddStrategicClause("Credit", "sovereign_credit", creditLabel, Loc.Get("deal.tip.sovereign_credit"));
         var halfKey = ours ? "give" : "ask";
         KeepDealPactBox(ours, "guarantee", AddStrategicClause("Guarantee", "guarantee",
@@ -446,62 +463,23 @@ public partial class DealOrForceGame
 
     private void RefreshDealComposer()
     {
-        if (_dealCompleted) return;
-        _dealConfirm = false;
+        if (_dealCompleted || _dealInboxVisible || !IsInstanceValid(_dealComposer)) return;
+        _reviewedOffer = null;
+        if (_campaign.AccessGate.IsHeldByCurrentThread) AssessDealDraft();
+        else NavigateWorkspace(_dealComposer, AssessDealDraft);
+    }
+
+    private void AssessDealDraft()
+    {
         var player = _campaign.Player;
         var target = _campaign.NationById(_dealTarget);
         var deal = ComposedDeal();
         var assessment = Ultimatum.AssessNegotiatedDeal(_campaign, player, target, deal);
-        var valid = assessment.Valid;
-        // The answer is previewed by the same arithmetic the target will use: what it
-        // receives minus what it gives, its own hunger for cash, its own distrust of us.
-        var acceptable = assessment.Acceptable;
-        _dealSend.Disabled = !valid;
-        var net = assessment.ToValuation.Total - assessment.GrudgePenalty;
-        if (_dealWeightFigure is not null)
-        {
-            var ourCredit = deal.From.SovereignCredit ? Ultimatum.SovereignCreditAmount(player, target) : 0f;
-            var theirCredit = deal.To.SovereignCredit ? Ultimatum.SovereignCreditAmount(target, player) : 0f;
-            _dealWeightFigure.Text = valid && target?.IsHuman != true ? net.ToString("+0.0;-0.0;0.0") : "—";
-            _dealPayFigure.Text = Fmt.Money(deal.From.Cash + ourCredit);
-            _dealAskFigure.Text = Fmt.Money(deal.To.Cash + theirCredit);
-        }
-        _dealMeter.Visible = valid && target?.IsHuman != true;
-        if (valid) _dealMeter.Lean(Mathf.Clamp(net / 40f, -1f, 1f), Ui.Colour("state.positive"), Ui.Colour("state.negative"));
-        _dealBalanceCash = valid && !acceptable ? Ultimatum.CashToBalance(_campaign, player, target, deal) : 0f;
-        _dealBalance.Visible = valid && !acceptable && target?.IsHuman != true;
-        _dealBalance.Disabled = _dealBalanceCash <= 0f;
-        _dealBalance.Text = _dealBalanceCash > 0f
-            ? Loc.Format("Pay what they still need: {0}", Fmt.Money(_dealBalanceCash))
-            : Tr("Our treasury cannot close this gap");
-        _dealAskMoreCash = valid && acceptable ? Ultimatum.CashToAskMore(_campaign, player, target, deal) : 0f;
-        _dealAskMore.Visible = valid && acceptable && _dealAskMoreCash >= 0.01f && target?.IsHuman != true;
-        _dealAskMore.Text = Loc.Format("They would still pay {0} more - ask for it", Fmt.Money(_dealAskMoreCash));
-        _dealSend.Text = _dealConfirm ? Tr("CONFIRM AND SEND") : Tr("Review deal");
-        _dealAssessment.Text = !valid ? Tr(assessment.Reason) : target?.IsHuman == true ? Tr("The other player decides; no automatic signature.") :
-            Tr(acceptable ? "They are expected to agree" : "They are expected to refuse");
-        _dealAssessment.LabelSettings.FontColor = Ui.Colour(!valid ? "state.warning"
-            : target?.IsHuman == true ? "text.body" : acceptable ? "state.positive" : "state.warning");
-        _dealTerms.Text = valid ? Ultimatum.DealSummary(_campaign, player, target, deal)
-            : Tr("No offer has been sent. Change the package to resolve this restriction.");
-        _dealSend.TooltipText = valid ? "" : Tr(assessment.Reason);
-        if (valid && (deal.From.ReleaseRegions || deal.To.ReleaseRegions))
-        {
-            var owner = deal.From.ReleaseRegions ? player : target;
-            var side = deal.From.ReleaseRegions ? deal.From : deal.To;
-            var share = Dismantlement.Share(_campaign, owner, side.Regions);
-            _dealTerms.Text += "\n\n" + Loc.Format("Independent settlement: {0}% of the parent's population and debt. These regions do not become yours.", (share * 100).ToString("0.0"));
-        }
-        _dealTreasuries.Text = Loc.Format("Treasury after signing\nYou: {0}\nPartner: {1}",
-            Fmt.Money(assessment.FromTreasuryAfter), Fmt.Money(assessment.ToTreasuryAfter));
-        string Points(float value) => value.ToString("+0.0;-0.0;0.0");
-        var clauseLines = target?.IsHuman == true ? "" : DealTally.FormatClauseWeights(Ultimatum.ExplainClauseWeights(_campaign, target, player, deal));
-        _dealValuation.Text = target?.IsHuman == true
-            ? Tr("A player chooses whether to agree. No score predicts their signature. Sending places these exact terms in their inbox; cash and borders stay unchanged until acceptance.")
-            : Loc.Format("How they weigh it, in points\nThe money: {0}\nThe land: {1}\nThe treaties: {2}\nBorder cohesion: {6}\nOld grievances: {3}\nIn all: {4} - they sign at 0 or more\n\nHow we weigh it: {5}",
-            Points(assessment.ToValuation.Cash), Points(assessment.ToValuation.Land), Points(assessment.ToValuation.Treaties),
-            Points(-assessment.GrudgePenalty), Points(assessment.ToValue), Points(assessment.FromValue), Points(assessment.ToValuation.Borders)) +
-            (clauseLines.Length > 0 ? "\n\n" + Loc.Get("deal.review.clause_weights") + "\n" + clauseLines : "");
+        UpdateSettlementFigures(player, target, deal, assessment);
+        AdjustSettlementOffer(player, target, deal, assessment);
+        ShowDealAssessment(target, assessment);
+        ExplainDealTerms(player, target, deal, assessment.Valid);
+        ShowDealValuation(player, target, deal, assessment);
         _dealTerritoryPreview.Refresh(_campaign, deal.From.Regions, deal.To.Regions, deal.From.ReleaseRegions, deal.To.ReleaseRegions);
         RefreshDealTradeStrip(player, target);
         // A trade agreement alone buys no truce (Ultimatum.ResolveDeal); everything else does.
@@ -514,22 +492,144 @@ public partial class DealOrForceGame
             : "Gold: you give. Green: you ask. Hatching: independence, not annexation. Preview only; no borders change until agreement.");
     }
 
+    private void UpdateSettlementFigures(Nation player, Nation target, Ultimatum.Deal deal, Ultimatum.DealAssessment assessment)
+    {
+        if (_dealWeightFigure is null) return;
+        var valid = assessment.Valid;
+        var forecast = valid && target?.IsHuman != true;
+        var net = assessment.ToValuation.Total - assessment.GrudgePenalty;
+        var quote = valid ? Ultimatum.QuoteSettlement(_campaign, player, target, deal) : default;
+        var ourCredit = quote.From.CreditSent;
+        var theirCredit = quote.To.CreditSent;
+        _dealGiveCredit.Text = CreditCaption(deal.From.SovereignCredit && valid ? ourCredit : Ultimatum.SovereignCreditAmount(player, target));
+        _dealAskCredit.Text = CreditCaption(deal.To.SovereignCredit && valid ? theirCredit : Ultimatum.SovereignCreditAmount(target, player));
+        _dealWeightFigure.Text = forecast ? net.ToString("+0.0;-0.0;0.0") : "—";
+        _dealPayFigure.Text = Fmt.Money(deal.From.Cash + ourCredit);
+        _dealAskFigure.Text = Fmt.Money(deal.To.Cash + theirCredit);
+        _dealMeter.Visible = forecast;
+        if (forecast) _dealMeter.Lean(Mathf.Clamp(net / 40f, -1f, 1f), Ui.Colour("state.positive"), Ui.Colour("state.negative"));
+    }
+
+    private void AdjustSettlementOffer(Nation player, Nation target, Ultimatum.Deal deal, Ultimatum.DealAssessment assessment)
+    {
+        var predict = assessment.Valid && target?.IsHuman != true;
+        var balance = predict && !assessment.Acceptable;
+        var surplus = predict && assessment.Acceptable;
+        _dealBalanceCash = balance ? Ultimatum.CashToBalance(_campaign, player, target, deal) : 0f;
+        _dealBalance.Visible = balance;
+        _dealBalance.Disabled = _dealBalanceCash <= 0f;
+        _dealBalance.Text = _dealBalanceCash > 0f
+            ? Loc.Format("Pay what they still need: {0}", Fmt.Money(_dealBalanceCash))
+            : Tr("Our treasury cannot close this gap");
+        _dealAskMoreCash = surplus ? Ultimatum.CashToAskMore(_campaign, player, target, deal) : 0f;
+        _dealAskMore.Visible = surplus && _dealAskMoreCash >= 0.01f;
+        _dealAskMore.Text = Loc.Format("They would still pay {0} more - ask for it", Fmt.Money(_dealAskMoreCash));
+    }
+
+    private void ShowDealAssessment(Nation target, Ultimatum.DealAssessment assessment)
+    {
+        _dealSend.Disabled = !assessment.Valid;
+        _dealSend.Text = Tr("Review deal");
+        _dealSend.TooltipText = assessment.Valid ? "" : Tr(assessment.Reason);
+        var (label, colour) = (assessment.Valid, target?.IsHuman, assessment.Acceptable) switch
+        {
+            (false, _, _) => (assessment.Reason, "state.warning"),
+            (_, true, _) => ("The other player decides; no automatic signature.", "text.body"),
+            (_, _, true) => ("They are expected to agree", "state.positive"),
+            _ => ("They are expected to refuse", "state.warning")
+        };
+        _dealAssessment.Text = Tr(label);
+        _dealAssessment.LabelSettings.FontColor = Ui.Colour(colour);
+    }
+
+    private void ExplainDealTerms(Nation player, Nation target, Ultimatum.Deal deal, bool valid)
+    {
+        _dealTerms.Text = valid ? Ultimatum.DealSummary(_campaign, player, target, deal)
+            : Tr("No offer has been sent. Change the package to resolve this restriction.");
+        if (valid && (deal.From.ReleaseRegions || deal.To.ReleaseRegions))
+        {
+            var owner = deal.From.ReleaseRegions ? player : target;
+            var side = deal.From.ReleaseRegions ? deal.From : deal.To;
+            var share = Dismantlement.Share(_campaign, owner, side.Regions);
+            _dealTerms.Text += "\n\n" + Loc.Format("Independent settlement: {0}% of the parent's population and debt. These regions do not become yours.", (share * 100).ToString("0.0"));
+        }
+    }
+
+    private void ShowDealValuation(Nation player, Nation target, Ultimatum.Deal deal, Ultimatum.DealAssessment assessment)
+    {
+        _dealTreasuries.Text = Loc.Format("Treasury after signing\nYou: {0}\nPartner: {1}",
+            Fmt.Money(assessment.FromTreasuryAfter), Fmt.Money(assessment.ToTreasuryAfter));
+        string Points(float value) => value.ToString("+0.0;-0.0;0.0");
+        var clauseLines = target?.IsHuman == true ? "" : DealTally.FormatClauseWeights(Ultimatum.ExplainClauseWeights(_campaign, target, player, deal));
+        _dealValuation.Text = target?.IsHuman == true
+            ? Tr("A player chooses whether to agree. No score predicts their signature. Sending places these exact terms in their inbox; cash and borders stay unchanged until acceptance.")
+            : Loc.Format("How they weigh it, in points\nThe money: {0}\nThe land: {1}\nThe treaties: {2}\nBorder cohesion: {6}\nOld grievances: {3}\nIn all: {4} - they sign at 0 or more\n\nHow we weigh it: {5}",
+            Points(assessment.ToValuation.Cash), Points(assessment.ToValuation.Land), Points(assessment.ToValuation.Treaties),
+            Points(-assessment.GrudgePenalty), Points(assessment.ToValue), Points(assessment.FromValue), Points(assessment.ToValuation.Borders)) +
+            (clauseLines.Length > 0 ? "\n\n" + Loc.Get("deal.review.clause_weights") + "\n" + clauseLines : "");
+    }
+
+    private static string CreditCaption(float amount) => amount >= .05f
+        ? Loc.Format("deal.clause.sovereign_credit_fmt", Fmt.Money(amount))
+        : Loc.Get("deal.clause.sovereign_credit");
+
+    private void ReviewComposedDeal()
+    {
+        if (_dealCompleted || _dealInboxVisible) return;
+        // The confirmation page and its quote must see the same read window.
+        AssessDealDraft();
+        if (_dealSend.Disabled) return;
+        var target = _campaign.NationById(_dealTarget);
+        var terms = Ultimatum.ReviewDeal(_campaign, _campaign.Player, target, ComposedDeal());
+        if (!terms.Valid) return;
+        _reviewedOffer = new(terms, _dealCounterParentId, (ulong)Engine.GetFramesDrawn());
+        _dealSend.Text = Tr("CONFIRM AND SEND");
+    }
+
     private void SendComposedDeal()
     {
         if (_dealCompleted) return;
-        var player = _campaign.Player;
-        var target = _campaign.NationById(_dealTarget);
-        var deal = ComposedDeal();
-        if (!Ultimatum.ValidateNegotiatedDeal(_campaign, player, target, deal, out _)) { RefreshDealComposer(); return; }
-        if (!_dealConfirm)
-        { _dealConfirm = true; _dealReviewDay = _campaign.ElapsedDays; _dealSend.Text = Tr("CONFIRM AND SEND"); return; }
-        if (_dealReviewDay != _campaign.ElapsedDays)
-        { RefreshDealComposer(); _dealAssessment.Text = Tr("The world changed since your review. Review the current terms again before signing."); return; }
-        // Dispatch through the authoritative queue: a preview is not permission to
-        // bypass changed ownership, a feature switch or the partner's consent.
-        var command = new ProposeDealCommand
+        if (_reviewedOffer is not { } review)
         {
-            IssuerId = player.Id, ToId = target.Id, ParentOfferId = _dealCounterParentId,
+            NavigateWorkspace(_dealComposer, ReviewComposedDeal);
+            return;
+        }
+
+        if (review.FirstFrame == (ulong)Engine.GetFramesDrawn()) return;
+        _reviewedOffer = null;
+        var deal = ComposedDeal();
+        var command = ReviewedProposal(review, deal);
+        // Recheck the parties, deliverables and ability to pay in the same
+        // write as submission. No retry ever replays a player's signature.
+        if (review.ParentId != _dealCounterParentId || _dealTarget != command.ToId ||
+            !CommitImmediateCampaignWrite(c => SubmitReviewedDeal(c, review, deal, command), refreshHud: false))
+        {
+            NavigateWorkspace(_dealComposer, () =>
+            {
+                RefreshDealComposer();
+                _dealAssessment.Text = Tr("The world changed since your review. Review the current terms again before signing.");
+            });
+            return;
+        }
+        ShowDealOutcome(command);
+    }
+
+    private static bool SubmitReviewedDeal(Campaign world, ReviewedOffer review, Ultimatum.Deal deal, ProposeDealCommand command)
+    {
+        if (world.ObserverMode || world.Player?.Id != command.IssuerId) return false;
+        world.FinishStep();
+        var target = world.NationById(command.ToId);
+        if (review.Terms != Ultimatum.ReviewDeal(world, world.Player, target, deal)) return false;
+        world.Commands.Enqueue(command);
+        world.Commands.ApplyAll(world);
+        return true;
+    }
+
+    private static ProposeDealCommand ReviewedProposal(ReviewedOffer review, Ultimatum.Deal deal)
+    {
+        return new ProposeDealCommand
+        {
+            IssuerId = review.Terms.From.Id, ToId = review.Terms.To.Id, ParentOfferId = review.ParentId,
             FromRegions = deal.From.Regions, FromCash = deal.From.Cash,
             FromReleaseRegions = deal.From.ReleaseRegions,
             FromLiftEmbargo = deal.From.LiftEmbargo, FromNonAggression = deal.From.NonAggression,
@@ -552,14 +652,16 @@ public partial class DealOrForceGame
             ChokepointTransit = deal.ChokepointTransit,
             CeasefireMediation = deal.CeasefireMediation
         };
-        _campaign.Commands.Enqueue(command);
-        _campaign.Commands.ApplyAll(_campaign);
+    }
+
+    private void ShowDealOutcome(ProposeDealCommand command)
+    {
         if (command.Outcome.Accepted) PlayStrategicCue("deal_concluded");
-        else if (command.Outcome.PendingOfferId > 0 || _networkConnected && !_networkIsHost) PlayStrategicCue("deal_sent");
+        else if (command.Outcome.PendingOfferId > 0 || IsNetworkClient) PlayStrategicCue("deal_sent");
         ForceDiplomacyRefresh();
         RefreshCountryViews("Diplomacy");
         Refresh();
-        if (_networkConnected && !_networkIsHost)
+        if (IsNetworkClient)
         {
             _dealCompleted = true;
             _dealSend.Disabled = true;
@@ -582,7 +684,6 @@ public partial class DealOrForceGame
         }
         // Refused: the table stays open. The composer resets so the improved offer is a
         // new package, not a silent repeat of the one they just declined.
-        _dealConfirm = false;
         _dealSend.Text = Tr("Review deal");
         _dealClose.Text = Tr("Close");
         _dealSend.Disabled = false;

@@ -131,15 +131,13 @@ internal sealed partial class ShellTouchModeBarView
 
     private string GuideText()
     {
-        var (mode, sticky, count, paused, _, choosing, route, _) = _guideState;
+        if (_preview) return Loc.Get("army.preview.aim") + "\n" + Loc.Get("army.preview.no_order");
         if (_guidePage > 0) return Loc.Get(GuideTopics[_guidePage - 1]);
+        var (mode, sticky, count, _, _, choosing, _, _) = _guideState;
+        if (choosing) return Loc.Get("mobile.guide.draft");
         return mode switch
         {
-            _ when choosing => Loc.Get("mobile.guide.draft"),
-            TouchTapMode.Select when route => Loc.Get("mobile.guide.route"),
-            TouchTapMode.Select when count > 0 =>
-                Loc.Format(paused ? "mobile.guide.selected.paused" : "mobile.guide.selected", count),
-            TouchTapMode.Select when _firstStep => Loc.Get("mobile.guide.first"),
+            TouchTapMode.Select => SelectionGuide(),
             TouchTapMode.Order when !sticky && count == 0 => Loc.Get("mobile.guide.no_army"),
             _ => ToastFor(mode, sticky)
         };

@@ -32,6 +32,7 @@ internal sealed partial class ShellTouchModeBarView
     private bool? _lastVisible;
     private TouchTapMode? _lastMode;
     private bool? _lastSticky;
+    private bool _preview;
     private string _lastLang = "";
     private double _toastRemaining;
 
@@ -166,6 +167,10 @@ internal sealed partial class ShellTouchModeBarView
                     button.DrawCircle(mid + new Vector2(sign * 2.5f, 0), 1.6f, ink);
                 }
                 break;
+            case TouchTapMode.Order when _preview:
+                button.DrawArc(mid + new Vector2(-2, -1), 5, 0, Mathf.Tau, 24, ink, 1.6f, true);
+                Stroke(2, 3, 7, 8);
+                break;
             case TouchTapMode.Order:
                 button.DrawCircle(mid + new Vector2(-7, 4), 2f, ink);
                 Stroke(-6, 4, 0, 4);
@@ -226,9 +231,12 @@ internal sealed partial class ShellTouchModeBarView
             : _ctx.PrefersStickyOrder?.Invoke() == true;
         var lang = Loc.Language;
 
-        if (_lastVisible == vis && _lastMode == curMode && _lastSticky == sticky && _lastLang == lang)
+        var preview = curMode == TouchTapMode.Order && _ctx.IsAssaultPreview?.Invoke() == true;
+        if ((_lastVisible, _lastMode, _lastSticky, _lastLang, _preview) == (vis, curMode, sticky, lang, preview))
             return;
 
+        if (_preview != preview) _guideLayoutDirty = true;
+        _preview = preview;
         _lastVisible = vis;
         _lastMode = curMode;
         _lastSticky = sticky;
@@ -243,8 +251,10 @@ internal sealed partial class ShellTouchModeBarView
         foreach (var (mode, btn) in _buttons)
         {
             var on = mode == curMode;
-            btn.Text = CaptionFor(mode, sticky);
-            btn.TooltipText = TooltipFor(mode, sticky);
+            var report = on && _preview;
+            btn.Text = report ? Loc.Get("army.preview.badge") : CaptionFor(mode, sticky);
+            btn.TooltipText = report ? Loc.Get("army.preview.tip") : TooltipFor(mode, sticky);
+            btn.QueueRedraw();
             btn.AccessibilityName = btn.Text;
             btn.AccessibilityDescription = btn.TooltipText;
             btn.AddThemeStyleboxOverride("normal", on ? _activeStyle : _normalStyle);
@@ -322,6 +332,14 @@ internal sealed partial class ShellTouchModeBarView
             TouchTapMode.Pan => L("mobile.mode.pan.tip", "Safe map navigation lock: taps and holds never select or issue orders while browsing the map."),
             _ => ""
         };
+    }
+
+    private string SelectionGuide()
+    {
+        var (mode, sticky, count, paused, _, _, route, _) = _guideState;
+        if (route) return Loc.Get("mobile.guide.route");
+        if (count > 0) return Loc.Format(paused ? "mobile.guide.selected.paused" : "mobile.guide.selected", count);
+        return _firstStep ? Loc.Get("mobile.guide.first") : ToastFor(mode, sticky);
     }
 
     private static string ToastFor(TouchTapMode mode, bool stickyOrder)

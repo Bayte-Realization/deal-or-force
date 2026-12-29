@@ -34,6 +34,7 @@ public partial class DealOrForceGame
         list.AddChild(row);
         _countryImproveButton = ActionButton("Improve", ImproveSelectedRelations, 96, 32, true);
         row.AddChild(_countryImproveButton);
+        _countryOutreachReason = OutreachReason(row);
         row.AddChild(ActionButton("Denounce", DenounceSelected, 96, 32));
         row.AddChild(ActionButton("Capital", FocusSelectedCapital, 96, 32));
         var pacts = new VBoxContainer();
@@ -128,52 +129,13 @@ public partial class DealOrForceGame
     }
 
     /// <summary>Ask, accept, or walk out - whichever of the three this country is.</summary>
-    private void ToggleSelectedAlliance()
+    private void ToggleSelectedAlliance() => UseCountryPact(_countryAlliance);
+    private void ToggleSelectedGuarantee() => UseCountryPact(_countryGuarantee);
+
+    private void UseCountryPact(PactIntent intent)
     {
         if (!ValidForeignSelection()) return;
-        var player = _campaign.Player;
-        var target = _selectedNation;
-        var relation = CampaignDiplomacy.ReadOrNeutral(_campaign, player.Id, target.Id);
-
-        if (relation.Stance == DiplomaticStance.Allied)
-        {
-            _campaign.Commands.Enqueue(new BreakAllianceCommand { IssuerId = player.Id, TargetId = target.Id });
-            _campaign.Commands.ApplyAll(_campaign);
-            _countryActionFeedback.Text = Simulation.Loc.Format("Left the alliance with {0}.", target.DisplayName);
-        }
-        else if (AllianceSystem.HasOffer(_campaign, relation, target.Id))
-        {
-            _campaign.Commands.Enqueue(new AnswerAllianceCommand { IssuerId = player.Id, TargetId = target.Id,
-                OfferedDay = relation.AllianceOfferedDay, Accept = true });
-            _campaign.Commands.ApplyAll(_campaign);
-            _countryActionFeedback.Text = Simulation.Loc.Format("Allied with {0}.", target.DisplayName);
-        }
-        else if (!AllianceSystem.CanPropose(_campaign, player, target, out var refusal, preview: true))
-        {
-            _countryActionFeedback.Text = refusal;
-        }
-        else
-        {
-            OpenAllianceProposalReview(target);
-            return;
-        }
-        RefreshCountryViews("Diplomacy");
-    }
-
-    /// <summary>The cheap half of an alliance, which commits nothing until it commits everything.</summary>
-    private void ToggleSelectedGuarantee()
-    {
-        if (!ValidForeignSelection()) return;
-        var relation = CampaignDiplomacy.Get(_campaign, _campaign.Player.Id, _selectedNation.Id);
-        var on = !relation.GuaranteedBy(_campaign.Player.Id);
-        _campaign.Commands.Enqueue(new GuaranteeCommand
-        {
-            IssuerId = _campaign.Player.Id, TargetId = _selectedNation.Id, Guarantee = on
-        });
-        _campaign.Commands.ApplyAll(_campaign);
-        _countryActionFeedback.Text = relation.GuaranteedBy(_campaign.Player.Id)
-            ? Simulation.Loc.Format("You guarantee {0}.", _selectedNation.DisplayName)
-            : Simulation.Loc.Format("You no longer guarantee {0}.", _selectedNation.DisplayName);
+        ApplyPact(intent, _selectedNation, _countryActionFeedback);
         RefreshCountryViews("Diplomacy");
     }
 
@@ -241,37 +203,7 @@ public partial class DealOrForceGame
         if (_campaign?.Player is not { } player || nation == player || _observerMode) return;
         var relation = CampaignDiplomacy.ReadOrNeutral(_campaign, player.Id, nation.Id);
 
-        if (relation.Stance == DiplomaticStance.Allied)
-        {
-            _allianceButton.Text = Tr("Break alliance");
-            _allianceButton.Disabled = false;
-            _allianceButton.TooltipText = Ui.Tip(Tr("Walk out. They remember it, and so does everybody watching."));
-        }
-        else if (AllianceSystem.HasOffer(_campaign, relation, nation.Id))
-        {
-            _allianceButton.Text = Tr("Accept alliance");
-            _allianceButton.Disabled = false;
-            _allianceButton.TooltipText = Ui.Tip(Tr("They asked. Accepting binds you to their wars and them to yours."));
-        }
-        else
-        {
-            _allianceButton.Text = Tr("Propose alliance");
-            var can = AllianceSystem.CanPropose(_campaign, _campaign.Player, nation, out var refusal, preview: true);
-            _allianceButton.Disabled = !can;
-            _allianceButton.TooltipText = AllianceProposalTooltip(nation);
-        }
-
-        var guaranteed = relation.GuaranteedBy(_campaign.Player.Id);
-        var asked = !guaranteed && relation.GuaranteeRequestedBy == nation.Id && Guarantee.Pending(_campaign, relation);
-        _guaranteeButton.Text = guaranteed
-            ? Tr("Withdraw guarantee")
-            : asked ? Tr("Grant guarantee") : Tr("Guarantee");
-        _guaranteeButton.Disabled = relation.Stance == DiplomaticStance.AtWar;
-        _guaranteeButton.TooltipText = Ui.Tip(guaranteed
-            ? Tr("Take back the promise. They will notice.")
-            : asked
-                ? Tr("They have asked you to stand behind them. Answering here is a yes.")
-                : Tr("Promise to fight for them if they are attacked. It costs nothing until it costs everything."));
+        (_countryAlliance, _countryGuarantee) = BindPacts(_allianceButton, _guaranteeButton, nation, relation);
     }
 
     /// <summary>Let one go, or take it in - the two ends an arrangement has.</summary>
@@ -372,7 +304,7 @@ public partial class DealOrForceGame
                 : why);
         }
         if (!_countryActions.Visible) return;
-        RefreshOutreachButton(_countryImproveButton, nation);
+        _countryMission = RefreshOutreachButton(_countryImproveButton, nation, _countryOutreachReason);
         RefreshDiplomaticPeaceButton(_negotiatePeaceButton, nation);
         _declareWarButton.Visible = !_negotiatePeaceButton.Visible;
         var canDeclare = CampaignDiplomacy.CanDeclareWar(_campaign, player.Id, nation.Id, out var reason);
@@ -393,7 +325,8 @@ public partial class DealOrForceGame
     private void ImproveSelectedRelations()
     {
         if (!ValidForeignSelection()) return;
-        var feedback = SendOrRecallDiplomaticMission(_selectedNation);
+        if (_countryMission.TargetId != _selectedNation.Id) return;
+        var feedback = SendOrRecallDiplomaticMission(_countryMission);
         _pendingWarTarget = -1;
         _countryActionFeedback.Text = feedback;
         RefreshCountryViews("Diplomatic mission");

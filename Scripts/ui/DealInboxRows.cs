@@ -9,7 +9,6 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     private PlayerLetter? _readRequest;
-    private bool? _confirmRequest;
     private string _replyReceipt = "";
 
     // Attach once in deadline order. Keep sent and closed offers accessible
@@ -45,11 +44,10 @@ public partial class DealOrForceGame
     private void ResetMailChoice()
     {
         _readRequest = null;
-        _confirmRequest = null;
+        DisarmMail();
         _replyReceipt = "";
         _dealInboxMessage = "";
         _dealInboxSelected = _ultimatumInboxSelected = _assistanceInboxSelected = -1;
-        _dealInboxConfirm = _ultimatumInboxConfirm = _assistanceConfirm = -1;
         ClearArmsInboxSelection();
     }
 
@@ -161,7 +159,11 @@ public partial class DealOrForceGame
             _dealInboxRows.AddChild(WrappedUltimatumText(Tr("mail.empty"), 14));
         _dealInboxScroll.SetDeferred("scroll_vertical", scroll);
         if (_replyReceipt.Length > 0) ShowLetterReceipt();
-        else if (_readRequest is { } request) ShowPlayerRequest(request);
+        else if (_readRequest is { } request)
+        {
+            DisplayMailTerms();
+            ShowPlayerRequest(request);
+        }
         else if (demand is not null) ShowUltimatumPaper(demand);
         else if (!aid && !shipment) ShowSelectedOffer(papers, player);
         _dealInboxKey = DealInboxKey();

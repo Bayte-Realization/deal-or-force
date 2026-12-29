@@ -115,6 +115,15 @@ public partial class ExportVerification
         return true;
     }
 
+    private static bool ReadableInboxCaption(Button button, string expected)
+    {
+        if (button?.IsVisibleInTree() != true) return false;
+        if (button.FindChild("InboxEnvelope", true, false) is not Control { Visible: true }) return false;
+        if (button.FindChild("InboxTitle", true, false) is not Label title || title.Text != expected) return false;
+        var font = title.GetThemeFont("font");
+        return font.GetStringSize(title.Text, fontSize: title.GetThemeFontSize("font_size")).X <= title.Size.X + 1;
+    }
+
     private async Task VerifyDispatchDelivery(DealOrForceGame game, DealOffer offer, bool atlas, bool touch, string slug)
     {
         var world = game.VerificationWorld;
@@ -136,12 +145,9 @@ public partial class ExportVerification
         }
 
         var button = (Button)game.FindChild(mail, true, false);
-        var title = button?.FindChild("InboxTitle", true, false) as Label;
         var badge = button?.FindChild("InboxCount", true, false) as Label;
-        Check(button?.IsVisibleInTree() == true && title?.Text == Loc.Get("dispatch.inbox.mail") &&
-              button.FindChild("InboxEnvelope", true, false) is Control { Visible: true } &&
-              title.GetThemeFont("font").GetStringSize(title.Text, fontSize: title.GetThemeFontSize("font_size")).X <= title.Size.X + 1,
-            slug + " labelled envelope and uncut title");
+        var mailTitle = atlas && game.CountIncomingDiplomaticInbox() > 0 ? "capital.briefing.reply" : "dispatch.inbox.mail";
+        Check(ReadableInboxCaption(button, Loc.Get(mailTitle)), slug + " labelled envelope and uncut title");
         if (button is null || badge is null) return;
         var initial = button.GetGlobalRect();
         Check(badge.Text == game.CountIncomingDiplomaticInbox().ToString(), slug + " mail count at rest");

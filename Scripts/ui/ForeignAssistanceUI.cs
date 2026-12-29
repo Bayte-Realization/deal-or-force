@@ -8,8 +8,7 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     private Button _diplomacyRequestAssistance;
-    private int _assistanceInboxSelected = -1, _assistanceConfirm = -1;
-    private string _assistanceConfirmQuote = "";
+    private int _assistanceInboxSelected = -1;
 
     private float RequestedAssistanceAmount() => _campaign?.Player is { } n && float.IsFinite(n.Gdp) &&
         float.IsFinite(_campaign.Defines.AidShareOfRecipientGdp)
@@ -52,13 +51,6 @@ public partial class DealOrForceGame
         ForeignAssistanceState.Expired => "Expired", _ => "No longer valid"
     };
 
-    private string AssistanceQuoteKey(ForeignAssistanceRequest letter)
-    {
-        var live = ForeignAssistance.Assess(_campaign, letter.RequesterId, letter.DonorId, letter.Amount, letter.WarId);
-        return $"{letter.Id}|{letter.State}|{live.Allowed}|{live.PayableAmount:R}|" +
-            $"{_campaign.NationById(letter.DonorId)?.Treasury:R}|{_campaign.NationById(letter.RequesterId)?.Treasury:R}";
-    }
-
     private bool AddAssistanceInboxRows(MailRows rows, bool showDetail)
     {
         if (_campaign?.Player is not { } player) return false;
@@ -90,9 +82,7 @@ public partial class DealOrForceGame
         var requester = _campaign.NationById(letter.RequesterId); var donor = _campaign.NationById(letter.DonorId);
         var pending = letter.State == ForeignAssistanceState.Pending && letter.ExpiresDay > _campaign.ElapsedDays;
         var assessment = ForeignAssistance.Assess(_campaign, letter.RequesterId, letter.DonorId, letter.Amount, letter.WarId);
-        var quote = AssistanceQuoteKey(letter);
-        if (_assistanceConfirm == letter.Id && quote != _assistanceConfirmQuote)
-        { _assistanceConfirm = -1; _dealInboxMessage = Tr("The financial situation changed. Review the current amount before confirming."); }
+        var armed = DisplayMailTerms();
         var title = Title(Loc.Format("Financial request #{0} · {1}", letter.Id, Tr(AssistanceStateKey(letter.State))), 20, Ui.Colour("text.accent"));
         title.Name = "AssistanceRequestHeader"; _dealInboxDetail.AddChild(title);
         var countries = new HBoxContainer(); countries.AddThemeConstantOverride("separation", 10); _dealInboxDetail.AddChild(countries);
@@ -121,34 +111,17 @@ public partial class DealOrForceGame
         _dealInboxActions.Visible = pending && !observing && playerId >= 0;
         if (pending && !observing && playerId >= 0 && letter.DonorId == playerId)
         {
-            var accept = ActionButton(_assistanceConfirm == letter.Id ? "Confirm financial grant" : "Review financial grant", () =>
-            {
-                var liveQuote = AssistanceQuoteKey(letter);
-                if (_assistanceConfirm != letter.Id || _assistanceConfirmQuote != liveQuote)
-                { _assistanceConfirm = letter.Id; _assistanceConfirmQuote = liveQuote; RefreshDealInbox(force: true); return; }
-                var approved = ForeignAssistance.Assess(_campaign, letter.RequesterId, letter.DonorId, letter.Amount, letter.WarId).PayableAmount;
-                ReplyToAssistance(letter.Id, ForeignAssistanceReply.Accept, approved);
-            }, 190, DealAnswerTouch, true);
-            accept.Name = "AcceptFinancialAssistance"; accept.Disabled = !assessment.Allowed;
+            var accept = ActionButton(armed ? "Confirm financial grant" : "Review financial grant",
+                MailPress(true, confirmation: true), 190, DealAnswerTouch, true);
+            accept.Name = "AcceptFinancialAssistance"; accept.Disabled = _displayedMail is not { Allowed: true };
             accept.TooltipText = Ui.Tip(Tr("First click reviews the current package. Second click approves the payment; live resources are checked again."));
             _dealInboxActions.AddChild(accept);
-            var decline = ActionButton("Decline", () => ReplyToAssistance(letter.Id, ForeignAssistanceReply.Decline), 110, DealAnswerTouch);
+            var decline = ActionButton("Decline", MailPress(false), 110, DealAnswerTouch);
             decline.Name = "DeclineFinancialAssistance"; _dealInboxActions.AddChild(decline);
         }
         else if (pending && !observing && playerId >= 0 && letter.RequesterId == playerId)
-            _dealInboxActions.AddChild(ActionButton("Withdraw request", () => ReplyToAssistance(letter.Id, ForeignAssistanceReply.Withdraw), 180, DealAnswerTouch));
+            _dealInboxActions.AddChild(ActionButton("Withdraw request", MailPress(false), 180, DealAnswerTouch));
         if (_dealInboxMessage.Length > 0 && _dealInboxMessage != Tr(letter.Reason))
             _dealInboxDetail.AddChild(WrappedUltimatumText(_dealInboxMessage, 14));
-    }
-
-    private void ReplyToAssistance(int id, ForeignAssistanceReply reply, float approved = float.MaxValue)
-    {
-        if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is not { IsHuman: true } player) return;
-        var command = new RespondForeignAssistanceCommand { IssuerId = player.Id, RequestId = id, Reply = reply, ApprovedAmount = approved };
-        CommitImmediateCampaignCommand(command, refreshHud: false);
-        InvalidateInboxCountCache();
-        _assistanceConfirm = -1; ForceDiplomacyRefresh(); Refresh();
-        ShowDealInboxOutcome(_networkConnected && !_networkIsHost
-            ? Tr("Answer sent to the host. Awaiting confirmation.") : Tr(command.Outcome.Reason ?? ""));
     }
 }

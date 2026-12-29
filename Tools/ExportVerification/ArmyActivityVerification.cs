@@ -272,6 +272,38 @@ public partial class ExportVerification
             Check(false, "army input target is enabled: " + name);
             return;
         }
+        if (!await EntireRosterButtonVisible(button)) return;
+        if (!screenTap && button.GetWindow() != GetTree().Root)
+        {
+            await ClickCampaignIdentity(button, name);
+            return;
+        }
+        var viewport = button.GetViewport();
+        var root = GetTree().Root;
+        // Embedded windows expose local layout coordinates. The actual input still
+        // enters through the root, exactly as it does on the map beneath them.
+        var point = button.GetGlobalTransformWithCanvas() * (button.Size * .5f);
+        if (button.GetWindow() != root) point += button.GetWindow().Position;
+        root.PushInput(new InputEventMouseMotion { Position = point }, true);
+        var hit = viewport.GuiGetHoveredControl() == button;
+        Check(hit, $"army input reaches {name} at {point} (hit={viewport.GuiGetHoveredControl()?.Name})");
+        if (!hit) return; // Never send a click to a different control such as Move.
+        if (!screenTap)
+        {
+            ClickBattleControl(button, name);
+            return;
+        }
+        var windowPoint = root.GetFinalTransform() * point;
+        // Queue both edges before the next draw. A 60 ms game timer can take
+        // over half a second on a busy GPU and send a genuine hold instead.
+        // CountryBriefVerification sends a separate, timed long press.
+        Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = windowPoint, Pressed = true });
+        Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = windowPoint, Pressed = false });
+        await Wait(.15);
+    }
+
+    private async Task<bool> EntireRosterButtonVisible(Control button)
+    {
         // A visible node can be clipped by the roster. Reveal it exactly as a user
         // scrolling the list would and require the complete target, not a sliver.
         for (var parent = button.GetParent(); parent is not null; parent = parent.GetParent())
@@ -282,29 +314,12 @@ public partial class ExportVerification
             var view = scroll.GetGlobalRect().Grow(1);
             var bounds = button.GetGlobalRect();
             var reachable = view.Encloses(bounds);
-            Check(reachable, $"army target inside list {name} row={bounds} scroll={view}");
-            if (!reachable) return;
-            break;
+            Check(reachable, $"army target inside list {button.Name} row={bounds} scroll={view}");
+            return reachable;
         }
-        var point = button.GetGlobalTransformWithCanvas() * (button.Size * .5f);
-        var viewport = button.GetViewport();
-        viewport.PushInput(new InputEventMouseMotion { Position = point }, true);
-        var hit = viewport.GuiGetHoveredControl() == button;
-        Check(hit, $"army input reaches {name} at {point} (hit={viewport.GuiGetHoveredControl()?.Name})");
-        if (!hit) return; // Never send a click to a different control such as Move.
-        if (!screenTap)
-        {
-            ClickBattleControl(button, name);
-            return;
-        }
-        var windowPoint = viewport.GetFinalTransform() * point;
-        // Queue both edges before the next draw. A 60 ms game timer can take
-        // over half a second on a busy GPU and send a genuine hold instead.
-        // CountryBriefVerification sends a separate, timed long press.
-        Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = windowPoint, Pressed = true });
-        Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = windowPoint, Pressed = false });
-        await Wait(.15);
+        return true;
     }
+
 
     private async Task VerifyRosterChoice(DealOrForceGame game, Army[] units)
     {

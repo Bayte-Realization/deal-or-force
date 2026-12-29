@@ -64,7 +64,6 @@ internal static class ShellCountryDiplomacyActions
         var grid = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         grid.AddThemeConstantOverride("h_separation", 6);
         grid.AddThemeConstantOverride("v_separation", 5);
-        col.AddChild(grid);
 
         void ShowFeedback(string msg)
         {
@@ -73,61 +72,10 @@ internal static class ShellCountryDiplomacyActions
             feedbackLabel.Visible = true;
         }
 
-        // 1. Improve Relations / Recall Envoy
-        var hasMission = DiplomaticOutreach.Of(rel, player.Id) is not null;
-        var missionRefusal = observing ? Loc.Get("shell.obs.readonly_banner")
-            : DiplomaticOutreach.Refusal(world, player.Id, nation.Id, active: !hasMission);
-        AddActionBtn(ctx, grid, "ShellDipAct_Mission", "icon_diplomacy",
-            Loc.Get(hasMission ? "shell.dip.act_recall_envoy" : "shell.dip.act_send_envoy"),
-            disabled: missionRefusal.Length > 0,
-            tip: AppendRefusal(DiplomaticOutreach.Description(world, player.Id, nation.Id), missionRefusal),
-            primary: false, willingHint: null,
-            () =>
-            {
-                var fb = ctx.SendOrRecallMission?.Invoke(nation) ?? "";
-                ShowFeedback(fb);
-                onMutated?.Invoke();
-            });
-
-        // 2. Alliance (Propose / Accept / Break)
-        var isAllied = rel.Stance == DiplomaticStance.Allied;
-        var hasAllianceOffer = !isAllied && AllianceSystem.HasOffer(world, rel, nation.Id);
-        var offeredDay = rel.AllianceOfferedDay;
-        var allyRefusal = observing ? Loc.Get("shell.obs.readonly_banner") : "";
-        var allyTip = "";
-        bool? allyWilling = null;
-        if (!observing && !isAllied && !hasAllianceOffer)
-        {
-            if (!AllianceSystem.CanPropose(world, player, nation, out allyRefusal, preview: true))
-                allyTip = allyRefusal;
-            else
-            {
-                var w = AllianceSystem.Willingness(world, nation, player, why: null, refreshAssessment: false);
-                allyWilling = nation.IsHuman ? null : w > world.Defines.AllianceWillingness;
-                allyTip = nation.IsHuman ? Loc.Get("Player decision: they must answer the offer themselves.") : FormatWillingness(w);
-            }
-        }
-        AddActionBtn(ctx, grid, "ShellDipAct_Alliance", "icon_alliance",
-            Loc.Get(isAllied ? "shell.dip.act_break_alliance" : hasAllianceOffer ? "shell.dip.act_accept_alliance" : "shell.dip.act_propose_alliance"),
-            disabled: allyRefusal.Length > 0,
-            tip: AppendRefusal(allyTip, allyRefusal),
-            primary: hasAllianceOffer, willingHint: allyWilling,
-            () =>
-            {
-                if (ctx.World != world || world.Player != player || !player.IsHuman ||
-                    !ObserverUiRules.CanIssuePlayerOrders(world, ctx.IsObserverMode?.Invoke() ?? false)) return;
-                if (isAllied)
-                    RunCommand(world, new BreakAllianceCommand { IssuerId = player.Id, TargetId = nation.Id });
-                else if (hasAllianceOffer)
-                    RunCommand(world, new AnswerAllianceCommand { IssuerId = player.Id, TargetId = nation.Id,
-                        OfferedDay = offeredDay, Accept = true });
-                else
-                {
-                    ctx.ReviewAllianceFor?.Invoke(nation);
-                    return;
-                }
-                onMutated?.Invoke();
-            });
+        AddEnvoyAction(ctx, col, grid, world, player, nation, rel, observing, ShowFeedback, onMutated);
+        var alliance = DealOrForceGame.AllianceIntent(world, player, nation, rel);
+        var guarantee = DealOrForceGame.GuaranteeIntent(world, player, nation, rel);
+        AddAllianceAction(ctx, grid, world, player, nation, alliance, observing, () => Apply(alliance));
 
         // 3. Trade Agreement
         AddAgreementActionBtn(ctx, grid, world, player, nation, rel, AgreementKind.TradeAgreement,
@@ -137,19 +85,14 @@ internal static class ShellCountryDiplomacyActions
         AddAgreementActionBtn(ctx, grid, world, player, nation, rel, AgreementKind.NonAggressionPact,
             "ShellDipAct_Nap", "icon_treaty", "shell.dip.act_cancel_nap", "shell.dip.act_propose_nap", observing, ShowFeedback, onMutated);
 
-        // 5. Guarantee Independence
-        var weGuarantee = rel.GuaranteedBy(player.Id);
-        var guarRefusal = observing ? Loc.Get("shell.obs.readonly_banner") : (atWar ? Loc.Get("Already at war.") : "");
-        AddActionBtn(ctx, grid, "ShellDipAct_Guarantee", "icon_alliance",
-            Loc.Get(weGuarantee ? "shell.dip.act_revoke_guarantee" : "shell.dip.act_guarantee"),
-            disabled: guarRefusal.Length > 0,
-            tip: AppendRefusal(Loc.Get("Guarantee their independence; an attack on them is an attack on us."), guarRefusal),
-            primary: false, willingHint: null,
-            () =>
-            {
-                RunCommand(world, new GuaranteeCommand { IssuerId = player.Id, TargetId = nation.Id, Guarantee = !weGuarantee });
-                onMutated?.Invoke();
-            });
+        AddGuaranteeAction(ctx, grid, guarantee, observing, atWar, () => Apply(guarantee));
+
+        void Apply(PactIntent intent)
+        {
+            if (ctx.World != world || world.Player != player || !player.IsHuman) return;
+            ShowFeedback(ctx.ActOnPact?.Invoke(intent, nation));
+            if (intent.Action != PactAction.Propose) onMutated?.Invoke();
+        }
 
         // 6. Military Access
         var theyGrantUs = rel.GrantsMilitaryAccess(nation.Id);
@@ -264,6 +207,71 @@ internal static class ShellCountryDiplomacyActions
             tip: Loc.Get("shell.sub_dip"),
             primary: false, willingHint: null,
             () => ctx.OpenDiplomacyFor?.Invoke(nation));
+    }
+
+    private static void AddEnvoyAction(ShellContext ctx, VBoxContainer col, GridContainer grid, Campaign world,
+        Nation player, Nation nation, DiplomaticRelation rel, bool observing, Action<string> showFeedback, Action onMutated)
+    {
+        var hasMission = DiplomaticOutreach.Of(rel, player.Id) is not null;
+        var missionRefusal = observing ? Loc.Get("shell.obs.readonly_banner")
+            : DiplomaticOutreach.Refusal(world, player.Id, nation.Id, active: !hasMission);
+        if (!observing && missionRefusal.Length > 0)
+            DealOrForceGame.OutreachReason(col, Loc.Get("shell.dip.act_send_envoy") + " · " + missionRefusal);
+        col.AddChild(grid);
+        AddActionBtn(ctx, grid, "ShellDipAct_Mission", "icon_diplomacy",
+            Loc.Get(hasMission ? "shell.dip.act_recall_envoy" : "shell.dip.act_send_envoy"),
+            disabled: missionRefusal.Length > 0,
+            tip: AppendRefusal(DiplomaticOutreach.Description(world, player.Id, nation.Id), missionRefusal),
+            primary: false, willingHint: null,
+            () =>
+            {
+                var fb = ctx.SendOrRecallMission?.Invoke(new(player.Id, nation.Id, !hasMission)) ?? "";
+                showFeedback(fb);
+                onMutated?.Invoke();
+            });
+    }
+
+    private static void AddAllianceAction(ShellContext ctx, GridContainer grid, Campaign world,
+        Nation player, Nation nation, PactIntent pact, bool observing, Action apply)
+    {
+        var isAllied = pact.Action == PactAction.Break;
+        var hasAllianceOffer = pact.Action == PactAction.Accept;
+        var allyRefusal = observing ? Loc.Get("shell.obs.readonly_banner") : "";
+        var allyTip = "";
+        bool? allyWilling = null;
+        if (!observing && !isAllied && !hasAllianceOffer)
+        {
+            if (!AllianceSystem.CanPropose(world, player, nation, out allyRefusal, preview: true))
+                allyTip = allyRefusal;
+            else
+            {
+                var w = AllianceSystem.Willingness(world, nation, player, why: null, refreshAssessment: false);
+                allyWilling = nation.IsHuman ? null : w > world.Defines.AllianceWillingness;
+                allyTip = nation.IsHuman ? Loc.Get("Player decision: they must answer the offer themselves.") : FormatWillingness(w);
+            }
+        }
+        AddActionBtn(ctx, grid, "ShellDipAct_Alliance", "icon_alliance",
+            Loc.Get(isAllied ? "shell.dip.act_break_alliance" : hasAllianceOffer ? "shell.dip.act_accept_alliance" : "shell.dip.act_propose_alliance"),
+            disabled: allyRefusal.Length > 0,
+            tip: AppendRefusal(allyTip, allyRefusal),
+            primary: hasAllianceOffer, willingHint: allyWilling,
+            apply);
+    }
+
+    private static void AddGuaranteeAction(ShellContext ctx, GridContainer grid, PactIntent pact,
+        bool observing, bool atWar, Action apply)
+    {
+        var caption = pact.Action switch
+        {
+            PactAction.Withdraw => "shell.dip.act_revoke_guarantee",
+            PactAction.Grant => "Grant guarantee",
+            _ => "shell.dip.act_guarantee"
+        };
+        var refusal = observing ? Loc.Get("shell.obs.readonly_banner") : atWar ? Loc.Get("Already at war.") : "";
+        AddActionBtn(ctx, grid, "ShellDipAct_Guarantee", "icon_alliance", Loc.Get(caption),
+            disabled: refusal.Length > 0,
+            tip: AppendRefusal(Loc.Get("Guarantee their independence; an attack on them is an attack on us."), refusal),
+            primary: pact.Action == PactAction.Grant, willingHint: null, apply);
     }
 
     /// <summary>

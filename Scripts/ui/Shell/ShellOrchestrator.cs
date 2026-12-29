@@ -63,6 +63,9 @@ internal sealed class ShellOrchestrator
     }
 
     private PendingView _pendingHeavy;
+    private readonly record struct RefreshSlot(PendingView View, string Timing, Action Update,
+        Func<bool> Visible = null, Func<bool> Held = null);
+    private readonly RefreshSlot[] _refreshOrder;
     private ulong _heavyFrameStamp = ulong.MaxValue;
 
     private float _cachedProfileW = -1f;
@@ -95,6 +98,16 @@ internal sealed class ShellOrchestrator
         EconomyWorkspace = new ShellEconomyWorkspaceView(ctx);
         ConstructionWorkspace = new ShellConstructionWorkspaceView(ctx);
         GrandProjects = new GrandProjectsView(ctx);
+        _refreshOrder =
+        [
+            new(PendingView.Corner, "shell_corner", () => Corner.Refresh()),
+            new(PendingView.Strip, "shell_strip", () => Strip.Refresh()),
+            new(PendingView.Alerts, "shell_alerts", Alerts.Refresh, () => !_modalObscured, () => Alerts.HoldingAction),
+            new(PendingView.WorkPanel, "shell_work", () => WorkPanel.Refresh(), () => WorkPanel.IsVisible, () => WorkPanel.HoldingAction),
+            new(PendingView.Economy, "shell_economy", EconomyWorkspace.Refresh, () => EconomyWorkspace.IsVisible, () => EconomyWorkspace.HoldingAction),
+            new(PendingView.Construction, "shell_construction", ConstructionWorkspace.Refresh, () => ConstructionWorkspace.IsVisible, () => ConstructionWorkspace.HoldingAction),
+            new(PendingView.GrandProjects, "shell_projects", () => GrandProjects.Refresh(), () => GrandProjects.IsVisible, () => GrandProjects.HoldingAction)
+        ];
     }
 
     public void Dispose()
@@ -343,7 +356,7 @@ internal sealed class ShellOrchestrator
                 Context.AltKeycapsVisible = altNow;
                 Corner.SyncKeycapVisibility();
                 DatePlate.Refresh();
-                if (allowLiveReads) Alerts.Refresh();
+                if (allowLiveReads && !Alerts.HoldingAction) Alerts.Refresh();
                 else _pendingHeavy |= PendingView.Alerts;
                 MapBar.Refresh();
             }
@@ -377,57 +390,21 @@ internal sealed class ShellOrchestrator
     private bool DrainPendingHeavy(long startTicks, double budgetMs, bool allowMinOne, bool allowLiveReads)
     {
         var didAny = false;
-        var deferredLive = PendingView.None;
-        while ((_pendingHeavy & ~deferredLive) != PendingView.None)
+        foreach (var slot in _refreshOrder)
         {
-            var elapsedMs = Stopwatch.GetElapsedTime(startTicks).TotalMilliseconds;
-            if ((didAny || !allowMinOne) && elapsedMs >= budgetMs)
+            if ((_pendingHeavy & slot.View) == 0) continue;
+            if ((didAny || !allowMinOne) && Stopwatch.GetElapsedTime(startTicks).TotalMilliseconds >= budgetMs)
                 break;
-
-            var ready = _pendingHeavy & ~deferredLive;
-            if ((ready & PendingView.Corner) != 0)
+            if (slot.Visible is not null)
             {
-                _pendingHeavy &= ~PendingView.Corner;
-                using (FrameSeams.Hud("shell_corner")) Corner.Refresh();
-                didAny = true;
+                if (!slot.Visible()) { _pendingHeavy &= ~slot.View; continue; }
+                // Leave this bit queued. Other workspaces and the clock keep moving.
+                if (!allowLiveReads || slot.Held()) continue;
             }
-            else if ((ready & PendingView.Strip) != 0)
-            {
-                _pendingHeavy &= ~PendingView.Strip;
-                using (FrameSeams.Hud("shell_strip")) Strip.Refresh();
-                didAny = true;
-            }
-            else if ((ready & PendingView.Alerts) != 0)
-            {
-                if (!allowLiveReads && !_modalObscured) { deferredLive |= PendingView.Alerts; continue; }
-                using var alertTiming = FrameSeams.Hud("shell_alerts");
-                _pendingHeavy &= ~PendingView.Alerts; if (!_modalObscured) { Alerts.Refresh(); didAny = true; }
-            }
-            else if ((ready & PendingView.WorkPanel) != 0)
-            {
-                if (!allowLiveReads && WorkPanel.IsVisible) { deferredLive |= PendingView.WorkPanel; continue; }
-                using var workTiming = FrameSeams.Hud("shell_work");
-                _pendingHeavy &= ~PendingView.WorkPanel; if (WorkPanel.IsVisible) { WorkPanel.Refresh(); didAny = true; }
-            }
-            else if ((ready & PendingView.Economy) != 0)
-            {
-                if (!allowLiveReads && EconomyWorkspace.IsVisible) { deferredLive |= PendingView.Economy; continue; }
-                using var economyTiming = FrameSeams.Hud("shell_economy");
-                _pendingHeavy &= ~PendingView.Economy; if (EconomyWorkspace.IsVisible) { EconomyWorkspace.Refresh(); didAny = true; }
-            }
-            else if ((ready & PendingView.Construction) != 0)
-            {
-                if (!allowLiveReads && ConstructionWorkspace.IsVisible) { deferredLive |= PendingView.Construction; continue; }
-                using var constructionTiming = FrameSeams.Hud("shell_construction");
-                _pendingHeavy &= ~PendingView.Construction; if (ConstructionWorkspace.IsVisible) { ConstructionWorkspace.Refresh(); didAny = true; }
-            }
-            else if ((ready & PendingView.GrandProjects) != 0)
-            {
-                if (!allowLiveReads && GrandProjects.IsVisible) { deferredLive |= PendingView.GrandProjects; continue; }
-                using var projectsTiming = FrameSeams.Hud("shell_projects");
-                _pendingHeavy &= ~PendingView.GrandProjects; if (GrandProjects.IsVisible) { GrandProjects.Refresh(); didAny = true; }
-            }
-            else break;
+            _pendingHeavy &= ~slot.View;
+            using var timing = FrameSeams.Hud(slot.Timing);
+            slot.Update();
+            didAny = true;
         }
         return didAny;
     }

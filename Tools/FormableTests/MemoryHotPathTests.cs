@@ -55,13 +55,14 @@ static class MemoryHotPathTests
 
     static void GlobePresentationMemoryGuards()
     {
-        var path = Path.Combine(FindRepoRoot(), "Scripts", "gfx", "GlobePresentation.cs");
-        var src = File.ReadAllText(path);
-        Check(src.Contains("_frontierAuthored = FrontierFieldWanted() && Platform.PlatformProfile.Current?.IsTouchPrimary != true", StringComparison.Ordinal) &&
-              src.Contains("result.FrontierAuthored = null;", StringComparison.Ordinal),
+        var root = Path.Combine(FindRepoRoot(), "Scripts", "gfx");
+        var src = File.ReadAllText(Path.Combine(root, "GlobePresentation.cs"));
+        var upload = File.ReadAllText(Path.Combine(root, "GlobePresentation.Upload.cs"));
+        Check(upload.Contains("_frontierAuthored = FrontierFieldWanted() && Platform.PlatformProfile.Current?.IsTouchPrimary != true", StringComparison.Ordinal) &&
+              upload.Contains("result.FrontierAuthored = null;", StringComparison.Ordinal),
             "GlobePresentation gates _frontierAuthored on FrontierFieldWanted() and non-touch and drops worker reference");
-        Check(src.Contains("GC.Collect(2, GCCollectionMode.Forced, blocking: true)", StringComparison.Ordinal) &&
-              !src.Contains("GC.Collect(1, GCCollectionMode.Optimized", StringComparison.Ordinal),
+        Check(upload.Contains("GC.Collect(2, GCCollectionMode.Forced, blocking: true)", StringComparison.Ordinal) &&
+              !upload.Contains("GC.Collect(1, GCCollectionMode.Optimized", StringComparison.Ordinal),
             "GlobePresentation mobile boot finish runs blocking Gen-2 collection instead of Gen-1 Optimized");
         Check(src.Contains("SyncCameraLockedMapOverlays", StringComparison.Ordinal) &&
               src.Contains("IsTurboSimThrottling", StringComparison.Ordinal),
@@ -114,12 +115,18 @@ static class MemoryHotPathTests
     static void CampaignHistoryTightCapacity()
     {
         var sample = new NationHistorySample(7, 100f, 10f, 5f, 1f, 1f, 0f, 1f, .5f, .8f, .7f, 1f, 0f, 0f, 1f, 1f, .5f, 100f, 100f, 100f, 100f, 100f);
-        var src = new Dictionary<int, List<NationHistorySample>> { [1] = new List<NationHistorySample> { sample } };
+        var src = new Dictionary<int, List<NationHistorySample>>
+        {
+            [1] = new() { sample }, [2] = new() { sample with { Day = 42 } }
+        };
         var restoredHistory = new CampaignHistory();
         restoredHistory.Restore(src);
         var restored = (List<NationHistorySample>)restoredHistory.ForNation(1);
         Check(restored.Count == 1 && restored[0] == sample && restored.Capacity == 1,
-            "CampaignHistory.Restore allocates exact sample list capacity without +16 slack");
+            "dormant ledgers have no growth reserve");
+        var current = (List<NationHistorySample>)restoredHistory.ForNation(2);
+        Check(current.Count == 1 && current[0].Day == 42 && current.Capacity == 11,
+            "a recent ledger keeps the small staggered reserve for new weeks");
 
         var c = new Campaign(61047);
         var landed = new Nation { Id = 0, MapIndex = 10, Tag = "LND", Population = 1_000_000, Gdp = 10f };

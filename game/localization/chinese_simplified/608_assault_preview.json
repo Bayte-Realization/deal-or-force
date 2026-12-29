@@ -1,0 +1,19 @@
+{
+  "army.preview.badge": "预览",
+  "army.preview.open": "预览进攻",
+  "army.preview.tip": "选择相邻省份，查看哪些部队在前线，哪些是预备队。部队将留在原地。",
+  "army.preview.aim": "预览 · 选择目标",
+  "army.preview.title": "进攻前",
+  "army.preview.assumes": "预览假定目标有守军，只计入你选中的己方师级部队。尚未下达命令。",
+  "army.preview.width": "战斗宽度 {0}/{1} · 进攻方向数 {2}",
+  "army.preview.line": "前线",
+  "army.preview.reserve": "预备队",
+  "army.preview.waiting": "未参战",
+  "army.preview.signal": "预备队能否投入战斗取决于通信、侦察和协同度。",
+  "army.preview.wait_reason": "目标不在相邻省份，或该师目前无法进攻。",
+  "army.preview.no_land": "请选择陆地省份。",
+  "army.preview.none": "所选的师目前都无法从相邻省份发起进攻。",
+  "army.preview.people": "{0} 人",
+  "army.preview.exhausted": "士气低于门槛",
+  "army.preview.no_order": "尚未下达命令。"
+}

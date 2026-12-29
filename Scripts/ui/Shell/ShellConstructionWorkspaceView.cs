@@ -45,6 +45,7 @@ internal sealed class ShellConstructionWorkspaceView
     private string _builtLanguage;
 
     public bool IsVisible => _layer is { Visible: true };
+    internal bool HoldingAction => InterfaceInteractionGuard.PressIn(_layer);
 
     public ShellConstructionWorkspaceView(ShellContext ctx)
     {

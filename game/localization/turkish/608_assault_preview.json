@@ -1,0 +1,19 @@
+{
+  "army.preview.badge": "Önizle",
+  "army.preview.open": "Saldırı önizlemesi",
+  "army.preview.tip": "Ön hattı ve ihtiyatı görmek için komşu bir vilayet seç. Birliklerin yerinde kalacak.",
+  "army.preview.aim": "Önizleme · hedef seç",
+  "army.preview.title": "Saldırı öncesi",
+  "army.preview.assumes": "Önizleme, hedefin savunulduğunu varsayar. Yalnızca seçtiğin tümenler hesaba katılır. Emir verilmedi.",
+  "army.preview.width": "Muharebe genişliği {0}/{1} · saldırı yönü sayısı {2}",
+  "army.preview.line": "Ön hat",
+  "army.preview.reserve": "İhtiyat",
+  "army.preview.waiting": "Muharebe dışında",
+  "army.preview.signal": "İhtiyatın muharebeye girmesi haberleşmeye, keşfe ve birlik bütünlüğüne bağlıdır.",
+  "army.preview.wait_reason": "Hedef bir vilayetten daha uzakta veya tümen şu anda saldıramıyor.",
+  "army.preview.no_land": "Karada bir vilayet seç.",
+  "army.preview.none": "Seçtiğin tümenlerden hiçbiri komşu bir vilayetten saldırmaya hazır değil.",
+  "army.preview.people": "{0} asker",
+  "army.preview.exhausted": "Moral eşiğin altında",
+  "army.preview.no_order": "Emir verilmedi."
+}

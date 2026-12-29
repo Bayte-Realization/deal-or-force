@@ -537,18 +537,27 @@ public partial class ExportVerification : Node
             CheckFits(game.FindChild("DealPanel", true, false) as Control, "deal " + size.X);
             await Capture("deal-" + size.X);
         }
-        var cash = player.Treasury; var partnerCash = partner.Treasury;
-        var countryCount = world.Nations.Count;
-        send?.EmitSignal(BaseButton.SignalName.Pressed);
-        Check(player.Treasury == cash && partner.Treasury == partnerCash, "first deal click only requests confirmation");
-        send?.EmitSignal(BaseButton.SignalName.Pressed); await Wait(.1);
-        Check(player.Treasury < cash && partner.Treasury > partnerCash && send?.Disabled == true,
-            "second click settles through the command and blocks repeat sending");
-        Check(world.Nations.Count == countryCount + 1 && Math.Abs(player.Treasury + partner.Treasury + world.Nations.Last().Treasury - cash - partnerCash) < .01f,
-            "the real UI establishes a third country and conserves all three treasuries");
+        await ConfirmReviewedOffer(world, partner, send ?? throw new InvalidOperationException("Missing deal signature button"));
         Input.ParseInputEvent(new InputEventKey { Keycode = Key.Escape, Pressed = true }); await Wait(.1);
         Check(game.FindChild("DealComposer", true, false) is null, "Escape closes and detaches the deal modal");
         GetTree().Root.Size = new(1920, 1080);
+    }
+    private async Task ConfirmReviewedOffer(Campaign world, Nation partner, Button send)
+    {
+        var player = world.Player;
+        var cash = player.Treasury; var partnerCash = partner.Treasury;
+        var countryCount = world.Nations.Count;
+        send.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(player.Treasury == cash && partner.Treasury == partnerCash, "first deal click only requests confirmation");
+        send.EmitSignal(BaseButton.SignalName.Pressed);
+        Check(world.Nations.Count == countryCount && player.Treasury == cash && partner.Treasury == partnerCash,
+            "a duplicate signal before the reviewed terms are displayed cannot sign");
+        await Wait(.15);
+        send.EmitSignal(BaseButton.SignalName.Pressed); await Wait(.1);
+        Check(player.Treasury < cash && partner.Treasury > partnerCash && send.Disabled == true,
+            "second click settles through the command and blocks repeat sending");
+        Check(world.Nations.Count == countryCount + 1 && Math.Abs(player.Treasury + partner.Treasury + world.Nations.Last().Treasury - cash - partnerCash) < .01f,
+            "the real UI establishes a third country and conserves all three treasuries");
     }
 
     private void CheckFits(Control panel, string caption)

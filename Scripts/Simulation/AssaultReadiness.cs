@@ -36,8 +36,23 @@ public static class AssaultReadiness
         NoAssaultOrder, Unavailable
     }
 
+    private readonly record struct Intent(bool Attack, bool Active, bool Direct)
+    {
+        internal static Intent Current(Army army) => new(
+            army?.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead,
+            army?.PlanActive == true, army?.DirectOrder == true);
+    }
+
+    // Once a direct order against hostile ground is accepted it replaces the old
+    // plan. Recovery and the supply cut-off still apply before anyone can join.
+    internal static bool ReadyForDirectAttack(Campaign campaign, Army army) =>
+        Evaluate(campaign, army, new Intent(true, true, true)).Ready;
+
     /// <summary>Reads live condition; consumes no RNG and alters no orders, stores or campaign state.</summary>
-    public static AssaultAssessment Assess(Campaign campaign, Army army)
+    public static AssaultAssessment Assess(Campaign campaign, Army army) =>
+        Evaluate(campaign, army, Intent.Current(army));
+
+    private static AssaultAssessment Evaluate(Campaign campaign, Army army, Intent intent)
     {
         if (campaign is null || army is null)
             return new(false, Reason.Unavailable, 0, .16f, 0, .20f, 0);
@@ -58,25 +73,26 @@ public static class AssaultReadiness
         // answers instead. The experiment in Tools/GodotLanguages validated the two against
         // each other in 624,502 cases; this bridge is the deployment of that result.
         if (AssaultRulesHook.TryAssess(true, true,
-                army.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead,
-                army.PlanActive, army.DirectOrder, army.ReadyDay, campaign.ElapsedDays,
+                intent.Attack, intent.Active, intent.Direct, army.ReadyDay, campaign.ElapsedDays,
                 army.Organisation, army.SupplyLevel,
                 campaign.Defines.AutonomousAssaultMinimumOrganisation,
                 campaign.Defines.AutonomousAssaultMinimumSupply,
                 out var assessment))
             return assessment;
-        return AssessManaged(campaign, army);
+        return Managed(campaign, army, intent);
     }
 
     /// <summary>The managed reference implementation, kept as the fallback and the oracle.</summary>
-    internal static AssaultAssessment AssessManaged(Campaign campaign, Army army)
+    internal static AssaultAssessment AssessManaged(Campaign campaign, Army army) =>
+        Managed(campaign, army, Intent.Current(army));
+
+    private static AssaultAssessment Managed(Campaign campaign, Army army, Intent intent)
     {
         if (campaign is null || army is null)
             return new(false, Reason.Unavailable, 0, .16f, 0, .20f, 0);
         // C# owns the live world; the value-only F# rule owns eligibility and priority.
         var result = Rules.AssaultRules.Assess(true, true,
-            army.OrderKind is ArmyOrder.AdvanceFront or ArmyOrder.Spearhead,
-            army.PlanActive, army.DirectOrder, army.ReadyDay, campaign.ElapsedDays,
+            intent.Attack, intent.Active, intent.Direct, army.ReadyDay, campaign.ElapsedDays,
             army.Organisation, army.SupplyLevel,
             campaign.Defines.AutonomousAssaultMinimumOrganisation,
             campaign.Defines.AutonomousAssaultMinimumSupply);

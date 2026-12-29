@@ -7,13 +7,11 @@ namespace DealOrForce;
 public partial class DealOrForceGame
 {
     private Button _diplomacyAskArms;
-    private int _armsInboxSelected = -1, _armsConfirm = -1;
-    private string _armsConfirmQuote = "";
+    private int _armsInboxSelected = -1;
 
     private void ClearArmsInboxSelection()
     {
         _armsInboxSelected = -1;
-        _armsConfirm = -1;
     }
 
     private void RefreshArmsRequestAction(Nation donor)
@@ -65,14 +63,6 @@ public partial class DealOrForceGame
         _ => "No longer valid"
     };
 
-    private string ArmsQuoteKey(ArmsShipmentRequest letter)
-    {
-        var live = ArmsShipmentRequests.Assess(_campaign, letter.RequesterId, letter.DonorId, letter.WarId, letter.Share, letter.Days);
-        var donor = _campaign.NationById(letter.DonorId);
-        var days = StrategicStockpiles.DaysOnHand(donor, "Ammunition");
-        return $"{letter.Id}|{letter.State}|{live.Allowed}|{live.Pretext}|{letter.Share:R}|{letter.Days}|{days}";
-    }
-
     private bool AddArmsInboxRows(MailRows rows, bool showDetail)
     {
         if (_campaign?.Player is not { } player) return false;
@@ -106,12 +96,7 @@ public partial class DealOrForceGame
         var donor = _campaign.NationById(letter.DonorId);
         var pending = letter.State == ArmsShipmentState.Pending && letter.ExpiresDay > _campaign.ElapsedDays;
         var assessment = ArmsShipmentRequests.Assess(_campaign, letter.RequesterId, letter.DonorId, letter.WarId, letter.Share, letter.Days);
-        var quote = ArmsQuoteKey(letter);
-        if (_armsConfirm == letter.Id && quote != _armsConfirmQuote)
-        {
-            _armsConfirm = -1;
-            _dealInboxMessage = Tr("The depots changed. Review the shipment before confirming.");
-        }
+        var armed = DisplayMailTerms();
         var title = Title(Loc.Format("Arms request #{0} · {1}", letter.Id, Tr(ArmsStateKey(letter.State))), 20, Ui.Colour("text.accent"));
         title.Name = "ArmsShipmentHeader";
         _dealInboxDetail.AddChild(title);
@@ -151,42 +136,19 @@ public partial class DealOrForceGame
         _dealInboxActions.Visible = pending && !observing && playerId >= 0;
         if (pending && !observing && playerId >= 0 && letter.DonorId == playerId)
         {
-            var accept = ActionButton(_armsConfirm == letter.Id ? "Confirm the shipment" : "Send the shipment", () =>
-            {
-                var live = ArmsQuoteKey(letter);
-                if (_armsConfirm != letter.Id || _armsConfirmQuote != live)
-                {
-                    _armsConfirm = letter.Id;
-                    _armsConfirmQuote = live;
-                    RefreshDealInbox(force: true);
-                    return;
-                }
-                ReplyToArms(letter.Id, ArmsShipmentReply.Accept);
-            }, 190, DealAnswerTouch, true);
+            var accept = ActionButton(armed ? "Confirm the shipment" : "Send the shipment",
+                MailPress(true, confirmation: true), 190, DealAnswerTouch, true);
             accept.Name = "AcceptArmsShipment";
-            accept.Disabled = !assessment.Allowed;
+            accept.Disabled = _displayedMail is not { Allowed: true };
             accept.TooltipText = Ui.Tip(Tr("First click reviews the shipment. Second click sends it. Depots are checked again."));
             _dealInboxActions.AddChild(accept);
-            var decline = ActionButton("Decline", () => ReplyToArms(letter.Id, ArmsShipmentReply.Decline), 110, DealAnswerTouch);
+            var decline = ActionButton("Decline", MailPress(false), 110, DealAnswerTouch);
             decline.Name = "DeclineArmsShipment";
             _dealInboxActions.AddChild(decline);
         }
         else if (pending && !observing && playerId >= 0 && letter.RequesterId == playerId)
-            _dealInboxActions.AddChild(ActionButton("Withdraw request", () => ReplyToArms(letter.Id, ArmsShipmentReply.Withdraw), 180, DealAnswerTouch));
+            _dealInboxActions.AddChild(ActionButton("Withdraw request", MailPress(false), 180, DealAnswerTouch));
         if (_dealInboxMessage.Length > 0 && _dealInboxMessage != Tr(letter.Reason))
             _dealInboxDetail.AddChild(WrappedUltimatumText(_dealInboxMessage, 14));
-    }
-
-    private void ReplyToArms(int id, ArmsShipmentReply reply)
-    {
-        if (ObserverUiRules.IsObserving(_campaign, _observerMode) || _campaign?.Player is not { IsHuman: true } player) return;
-        var command = new RespondArmsShipmentCommand { IssuerId = player.Id, RequestId = id, Reply = reply };
-        CommitImmediateCampaignCommand(command, refreshHud: false);
-        InvalidateInboxCountCache();
-        _armsConfirm = -1;
-        ForceDiplomacyRefresh();
-        Refresh();
-        ShowDealInboxOutcome(_networkConnected && !_networkIsHost
-            ? Tr("Answer sent to the host. Awaiting confirmation.") : Tr(command.Outcome.Reason ?? ""));
     }
 }

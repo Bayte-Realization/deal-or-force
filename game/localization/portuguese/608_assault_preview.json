@@ -1,0 +1,19 @@
+{
+  "army.preview.badge": "Prévia",
+  "army.preview.open": "Avaliar ataque",
+  "army.preview.tip": "Escolha uma província vizinha para ver a linha de frente e as reservas. Suas tropas ficarão onde estão.",
+  "army.preview.aim": "Prévia · escolha um alvo",
+  "army.preview.title": "Antes do ataque",
+  "army.preview.assumes": "A prévia pressupõe que o alvo esteja defendido. Só considera as suas divisões selecionadas. Nenhuma ordem dada.",
+  "army.preview.width": "Largura de combate {0} de {1} · direções de ataque {2}",
+  "army.preview.line": "Linha de frente",
+  "army.preview.reserve": "Reserva",
+  "army.preview.waiting": "Fora da batalha",
+  "army.preview.signal": "A entrada das reservas em combate depende das comunicações, do reconhecimento e da coesão.",
+  "army.preview.wait_reason": "O alvo está a mais de uma província de distância ou a divisão não pode atacar no momento.",
+  "army.preview.no_land": "Escolha uma província terrestre.",
+  "army.preview.none": "Nenhuma divisão selecionada está pronta para atacar a partir de uma província vizinha.",
+  "army.preview.people": "{0} soldados",
+  "army.preview.exhausted": "Moral abaixo do limite",
+  "army.preview.no_order": "Nenhuma ordem dada."
+}

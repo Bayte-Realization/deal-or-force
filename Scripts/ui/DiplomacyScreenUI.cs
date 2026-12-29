@@ -64,7 +64,16 @@ public partial class DealOrForceGame
     private VBoxContainer _diplomacySubjectActions = null!;
     private Button _diplomacyReleaseButton = null!;
     private Button _diplomacyIntegrateButton = null!;
-    private int _diplomacySelectedId = -1;
+    private int _diplomacyPartner = -1;
+    private int _diplomacySelectedId
+    {
+        get => _diplomacyPartner;
+        set
+        {
+            if (_diplomacyPartner != value) InterfaceInteractionGuard.CancelIn(_diplomacyActionRows);
+            _diplomacyPartner = value;
+        }
+    }
     private int _diplomacyMarkedId = -1;
     private int _diplomacyPendingWarTarget = -1;
     private bool _diplomacySettledOnce;
@@ -389,9 +398,7 @@ public partial class DealOrForceGame
         _diplomacyImproveButton = AddDiplomacyAction("INFLUENCE", "Improve relations",
             ImproveDiplomacyRelations, primary: true);
         _diplomacyImproveButton.Name = "DiplomaticMissionOrder";
-        _diplomacyImproveButton.TooltipText = Ui.Tip(Tr(
-            "A diplomatic mission: money for goodwill. It costs treasury, it may be sent once a " +
-            "fortnight to the same country, and what it buys is remembered, not permanent."));
+        _wideOutreachReason = OutreachReason(_diplomacyActionRows);
         _diplomacyDenounceButton = AddDiplomacyAction("INFLUENCE", "Denounce",
             DenounceDiplomacyTarget);
         _diplomacyDenounceButton.TooltipText = Ui.Tip(Tr(
@@ -1506,40 +1513,10 @@ public partial class DealOrForceGame
         _diplomacyWarButton.Visible = !_diplomacyPeaceButton.Visible;
         var relation = CampaignDiplomacy.ReadOrNeutral(_campaign, player.Id, nation.Id);
         var cooldown = _campaign.ElapsedDays - relation.LastActionDay < 14;
-        RefreshOutreachButton(_diplomacyImproveButton, nation);
+        _diplomacyMission = RefreshOutreachButton(_diplomacyImproveButton, nation, _wideOutreachReason);
         _diplomacyDenounceButton.Disabled = cooldown;
 
-        if (relation.Stance == DiplomaticStance.Allied)
-        {
-            _diplomacyAllianceButton.Text = Tr("Break alliance");
-            _diplomacyAllianceButton.Disabled = false;
-            _diplomacyAllianceButton.TooltipText = Ui.Tip(Tr("Walk out. They remember it, and so does everybody watching."));
-        }
-        else if (AllianceSystem.HasOffer(_campaign, relation, nation.Id))
-        {
-            _diplomacyAllianceButton.Text = Tr("Accept alliance");
-            _diplomacyAllianceButton.Disabled = false;
-            _diplomacyAllianceButton.TooltipText = Ui.Tip(Tr("They asked. Accepting binds you to their wars and them to yours."));
-        }
-        else
-        {
-            _diplomacyAllianceButton.Text = Tr("Propose alliance");
-            var can = AllianceSystem.CanPropose(_campaign, player, nation, out var refusal, preview: true);
-            _diplomacyAllianceButton.Disabled = !can;
-            _diplomacyAllianceButton.TooltipText = AllianceProposalTooltip(nation);
-        }
-
-        var guaranteed = relation.GuaranteedBy(player.Id);
-        var asked = relation.GuaranteeRequestedBy == nation.Id && Guarantee.Pending(_campaign, relation);
-        _diplomacyGuaranteeButton.Text = guaranteed
-            ? Tr("Withdraw guarantee")
-            : asked ? Tr("Grant guarantee") : Tr("Guarantee");
-        _diplomacyGuaranteeButton.Disabled = relation.Stance == DiplomaticStance.AtWar;
-        _diplomacyGuaranteeButton.TooltipText = Ui.Tip(guaranteed
-            ? Tr("Take back the promise. They will notice.")
-            : asked
-                ? Tr("They have asked you to stand behind them. Answering here is a yes.")
-                : Tr("Promise to fight for them if they are attacked. It costs nothing until it costs everything."));
+        (_wideAlliance, _wideGuarantee) = BindPacts(_diplomacyAllianceButton, _diplomacyGuaranteeButton, nation, relation);
         RefreshGuaranteeRequestButton(_diplomacyGuaranteeRequestButton, nation);
 
         var canDeclare = CampaignDiplomacy.CanDeclareWar(_campaign, player.Id, nation.Id, out var reason);
@@ -1590,8 +1567,8 @@ public partial class DealOrForceGame
     private void ImproveDiplomacyRelations()
     {
         if (!ValidDiplomacyTarget()) return;
-        var target = DiplomacyTarget();
-        var feedback = SendOrRecallDiplomaticMission(target);
+        if (_diplomacyMission.TargetId != _diplomacySelectedId) return;
+        var feedback = SendOrRecallDiplomaticMission(_diplomacyMission);
         _diplomacyPendingWarTarget = -1;
         if (_diplomacyFeedback is not null) _diplomacyFeedback.Text = feedback;
         if (_mapDiplomacyFeedback is not null) _mapDiplomacyFeedback.Text = feedback;
@@ -1613,54 +1590,13 @@ public partial class DealOrForceGame
         ForceDiplomacyRefresh();
     }
 
-    private void ToggleDiplomacyAlliance()
+    private void ToggleDiplomacyAlliance() => UseWidePact(_wideAlliance);
+    private void ToggleDiplomacyGuarantee() => UseWidePact(_wideGuarantee);
+
+    private void UseWidePact(PactIntent intent)
     {
         if (!ValidDiplomacyTarget()) return;
-        var player = _campaign.Player;
-        var target = DiplomacyTarget();
-        var relation = CampaignDiplomacy.ReadOrNeutral(_campaign, player.Id, target.Id);
-
-        if (relation.Stance == DiplomaticStance.Allied)
-        {
-            _campaign.Commands.Enqueue(new BreakAllianceCommand { IssuerId = player.Id, TargetId = target.Id });
-            _campaign.Commands.ApplyAll(_campaign);
-            _diplomacyFeedback.Text = Simulation.Loc.Format("Left the alliance with {0}.", target.DisplayName);
-        }
-        else if (AllianceSystem.HasOffer(_campaign, relation, target.Id))
-        {
-            _campaign.Commands.Enqueue(new AnswerAllianceCommand { IssuerId = player.Id, TargetId = target.Id,
-                OfferedDay = relation.AllianceOfferedDay, Accept = true });
-            _campaign.Commands.ApplyAll(_campaign);
-            _diplomacyFeedback.Text = Simulation.Loc.Format("Allied with {0}.", target.DisplayName);
-        }
-        else if (!AllianceSystem.CanPropose(_campaign, player, target, out var refusal, preview: true))
-        {
-            _diplomacyFeedback.Text = refusal;
-        }
-        else
-        {
-            OpenAllianceProposalReview(target);
-            return;
-        }
-        ForceDiplomacyRefresh();
-    }
-
-    private void ToggleDiplomacyGuarantee()
-    {
-        if (!ValidDiplomacyTarget()) return;
-        var target = DiplomacyTarget();
-        var relation = CampaignDiplomacy.Get(_campaign, _campaign.Player.Id, target.Id);
-        var on = !relation.GuaranteedBy(_campaign.Player.Id);
-        _campaign.Commands.Enqueue(new GuaranteeCommand
-        {
-            IssuerId = _campaign.Player.Id,
-            TargetId = target.Id,
-            Guarantee = on
-        });
-        _campaign.Commands.ApplyAll(_campaign);
-        _diplomacyFeedback.Text = relation.GuaranteedBy(_campaign.Player.Id)
-            ? Simulation.Loc.Format("You guarantee {0}.", target.DisplayName)
-            : Simulation.Loc.Format("You no longer guarantee {0}.", target.DisplayName);
+        ApplyPact(intent, DiplomacyTarget(), _diplomacyFeedback);
         ForceDiplomacyRefresh();
     }
 

@@ -570,16 +570,6 @@ static class DealAutoAnswerTests
         var repo = Path.GetFullPath(Path.Combine(GameDataLoader.DataFolder(), ".."));
         var answers = File.ReadAllText(Path.Combine(repo, "Scripts", "ui", "DealAnswerUI.cs"));
         var inbox = File.ReadAllText(Path.Combine(repo, "Scripts", "ui", "DealInboxUI.cs"));
-        static string Body(string source, string signature)
-        {
-            var start = source.IndexOf(signature, StringComparison.Ordinal);
-            if (start < 0) throw new Exception("deal auto-answer: missing " + signature);
-            // A method ends where the next member at class indentation begins.
-            var ends = new[] { "\n    private ", "\n    internal ", "\n    public ", "\n    /// " }
-                .Select(marker => source.IndexOf(marker, start + signature.Length, StringComparison.Ordinal))
-                .Where(index => index >= 0).DefaultIfEmpty(source.Length).Min();
-            return source[start..ends];
-        }
         foreach (var handler in new[] { "AnswerPlayerRequest", "ChooseStandingAnswer" })
         {
             var body = Body(answers, $"private void {handler}(");
@@ -594,7 +584,25 @@ static class DealAutoAnswerTests
             "the message is set between the clearing rebuild and the one that shows it");
         Check(Body(inbox, "internal void OpenDealInbox(").Contains("_dealAnswerConfirmKind = \"\";", StringComparison.Ordinal),
             "opening the inbox disarms 'Confirm: sign if beneficial'");
-        var refresh = Body(inbox, "private void RefreshDealInbox(");
+        CheckMailRefresh(inbox);
+    }
+
+    private static string Body(string source, string signature)
+    {
+        var start = source.IndexOf(signature, StringComparison.Ordinal);
+        if (start < 0) throw new Exception("deal auto-answer: missing " + signature);
+        var end = source.IndexOf("\n    }", start, StringComparison.Ordinal);
+        if (end < 0) throw new Exception("deal auto-answer: incomplete " + signature);
+        return source[start..end];
+    }
+
+    private static void CheckMailRefresh(string inbox)
+    {
+        var navigation = Body(inbox, "private void RefreshDealInbox(");
+        Check(navigation.Contains("AccessGate.IsHeldByCurrentThread", StringComparison.Ordinal) &&
+              navigation.Contains("RedrawSameLetter(() => DrawCurrentMail(force))", StringComparison.Ordinal),
+            "an inbox request outside the simulation read waits for a consistent letter");
+        var refresh = Body(inbox, "private void DrawCurrentMail(");
         var disarm = refresh.IndexOf("_dealAnswerConfirmKind = \"\";", StringComparison.Ordinal);
         var checksSeat = refresh.Contains("_dealAnswerSeat != _campaign.Player.Id", StringComparison.Ordinal) ||
             (refresh.Contains("var playerId = player?.Id ?? -1;", StringComparison.Ordinal) &&

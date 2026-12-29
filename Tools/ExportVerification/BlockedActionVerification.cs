@@ -48,18 +48,8 @@ public partial class ExportVerification
         }
         async Task CloseHelp(Button close, string stage)
         {
-            if (!touch) { await ClickCampaignIdentity(close, stage + " close"); return; }
-            // Embedded Window controls report local coordinates. Deliver a physical screen
-            // tap in the root viewport, just as on the command that opened the sheet.
-            var root = GetTree().Root;
-            Vector2 point = close.GetGlobalTransformWithCanvas() * (close.Size * .5f) + close.GetWindow().Position;
-            root.PushInput(new InputEventMouseMotion { Position = point }, true);
-            Check(close.GetViewport().GuiGetHoveredControl() == close, stage + " close target belongs to the explanation");
-            var position = root.GetFinalTransform() * point;
-            Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = position, Pressed = true });
-            await Wait(.06);
-            Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = position, Pressed = false });
-            await Wait(.2);
+            await PressRosterTarget(close, stage + " close", touch);
+            await Wait(.1);
             Check(Help() is null, stage + " a tap closes the explanation without leaking to the map");
         }
         void CheckButton(Button order, Button why, string stage)

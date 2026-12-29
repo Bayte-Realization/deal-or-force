@@ -164,10 +164,7 @@ public static partial class Ultimatum
     public static float SovereignCreditAmount(Nation giver, Nation receiver)
     {
         if (giver is null || receiver is null) return 0f;
-        var need = MathF.Max(0.25f, MathF.Max(0f, receiver.PublicDebt) * 0.12f);
-        var cap = MathF.Max(0f, giver.Treasury) * 0.25f;
-        var amount = MathF.Min(need, cap);
-        return amount >= 0.05f && float.IsFinite(amount) ? MathF.Floor(amount * 100f) / 100f : 0f;
+        return CreditFromBalances(giver.Treasury, receiver.PublicDebt);
     }
 
     /// <summary>Single source of truth for why a strategic deal clause cannot be selected, or empty if allowed.</summary>
@@ -704,15 +701,10 @@ public static partial class Ultimatum
             }
         }
         var acceptable = !protectedLand && theirs.Total - penalty >= 0;
-        var fromCredit = deal.From.SovereignCredit ? SovereignCreditAmount(from, to) : 0f;
-        var toCredit = deal.To.SovereignCredit ? SovereignCreditAmount(to, from) : 0f;
-        var fromCash = (float)((double)from.Treasury - deal.From.Cash - fromCredit + deal.To.Cash + MathF.Max(0f, toCredit - MathF.Max(0f, from.PublicDebt)));
-        var toCash = (float)((double)to.Treasury - deal.To.Cash - toCredit + deal.From.Cash + MathF.Max(0f, fromCredit - MathF.Max(0f, to.PublicDebt)));
-        if (deal.From.ReleaseRegions) fromCash -= Math.Max(0, fromCash) * Dismantlement.Share(c, from, deal.From.Regions);
-        if (deal.To.ReleaseRegions) toCash -= Math.Max(0, toCash) * Dismantlement.Share(c, to, deal.To.Regions);
+        var quote = QuoteSettlement(c, from, to, deal);
         return new(true, protectedLand ? Loc.Get("They will not sell their national heartland for money or treaty promises.") :
             acceptable ? "" : DealRefusalNote(penalty - theirs.Total, penalty > 0), acceptable,
-            ours, theirs, penalty, fromCash, toCash) { TerritoryProtected = protectedLand };
+            ours, theirs, penalty, quote.From.Balance, quote.To.Balance) { TerritoryProtected = protectedLand };
     }
 
     /// <summary>The old grievance a table must clear before it signs (the grudge floor), or 0.</summary>
@@ -920,7 +912,9 @@ public static partial class Ultimatum
     public static string DealSummary(Campaign c, Nation from, Nation to, Deal deal)
     {
         var parts = new List<string>();
-        void Half(Nation giver, Nation receiver, Side side)
+        var quote = deal.From.SovereignCredit || deal.To.SovereignCredit
+            ? QuoteSettlement(c, from, to, deal) : default;
+        void Half(Nation giver, Nation receiver, Side side, SettlementCash payment)
         {
             if (side.Regions is { Length: > 0 })
             {
@@ -941,11 +935,11 @@ public static partial class Ultimatum
             if (side.EnclaveCorridor) parts.Add(Loc.Format("deal.summary.corridor_fmt", giver.DisplayName, receiver.DisplayName));
             if (side.TechnologyTransfer) parts.Add(Loc.Format("deal.summary.tech_fmt", giver.DisplayName, receiver.DisplayName));
             if (side.BaseAccessLease) parts.Add(Loc.Format("deal.summary.base_fmt", giver.DisplayName, receiver.DisplayName));
-            if (side.SovereignCredit) parts.Add(Loc.Format("deal.summary.credit_fmt", giver.DisplayName, Fmt.Money(SovereignCreditAmount(giver, receiver)), receiver.DisplayName));
+            if (side.SovereignCredit) parts.Add(Loc.Format("deal.summary.credit_fmt", giver.DisplayName, Fmt.Money(payment.CreditSent), receiver.DisplayName));
             DescribePactTerms(c, giver, receiver, side, parts);
         }
-        Half(from, to, deal.From);
-        Half(to, from, deal.To);
+        Half(from, to, deal.From, quote.From);
+        Half(to, from, deal.To, quote.To);
         if (deal.ChokepointTransit) parts.Add(Loc.Get("deal.clause.chokepoint_transit"));
         if (deal.CeasefireMediation) parts.Add(Loc.Get("deal.clause.ceasefire_mediation"));
         if (TradeOf(deal) is { } trade) parts.Add(TradeTermsText.Describe(c, trade, from, to));

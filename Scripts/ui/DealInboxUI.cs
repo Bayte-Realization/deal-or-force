@@ -14,8 +14,8 @@ public partial class DealOrForceGame
     private (int Deal, int Ultimatum, int Assistance, int Arms) _dealInboxReading;
     private HFlowContainer _dealInboxActions;
     private bool _dealInboxVisible;
-    private int _dealInboxSelected = -1, _dealInboxConfirm = -1, _ultimatumInboxSelected = -1, _ultimatumInboxConfirm = -1;
-    private string _dealInboxKey = "", _dealInboxConfirmKey = "", _dealInboxMessage = "";
+    private int _dealInboxSelected = -1, _ultimatumInboxSelected = -1;
+    private string _dealInboxKey = "", _dealInboxMessage = "";
     // Whose standing answers the strip last showed: an armed "sign if beneficial" is the press of
     // that player in that campaign, never a step another seat or another save inherits.
     private int _dealAnswerSeat = -1;
@@ -101,7 +101,9 @@ public partial class DealOrForceGame
             .MinBy(p => p.ExpiresDay);
     }
 
-    private void OpenUrgentDemand()
+    private void OpenUrgentDemand() => RedrawSameLetter(SelectUrgentDemand);
+
+    private void SelectUrgentDemand()
     {
         // A new day may have overtaken the header. Resolve the live letter at the press.
         if (NearestIncomingDemand() is not { } paper) { RefreshDealInbox(force: true); return; }
@@ -127,7 +129,7 @@ public partial class DealOrForceGame
             _dealReturnFocus = GetViewport().GuiGetFocusOwner();
             _dealInboxVisible = true;
             _dealInboxKey = _dealInboxMessage = _dealAnswerConfirmKind = "";
-            _dealInboxConfirm = -1;
+            DisarmMail();
             BuildMailWindow();
         }
         finally { _openingInbox = false; }
@@ -190,6 +192,14 @@ public partial class DealOrForceGame
         _dealInboxActions.AddThemeConstantOverride("h_separation", 10);
         _dealInboxActions.AddThemeConstantOverride("v_separation", 6);
         detailColumn.AddChild(_dealInboxActions);
+        // The frame and close button are usable immediately. Building the
+        // mailbox, including standing answers, needs a consistent world.
+        NavigateWorkspace(_dealComposer, ReadOpeningMail);
+    }
+
+    private void ReadOpeningMail()
+    {
+        if (!_dealInboxVisible) return;
         InvalidateInboxCountCache();
         CountIncomingDiplomaticInbox();
         if (_dealInboxSelected < 0 && _ultimatumInboxSelected < 0 && _assistanceInboxSelected < 0 &&
@@ -210,8 +220,7 @@ public partial class DealOrForceGame
     };
 
     /// <summary>
-    /// The answer to a press. A rebuild for a changed key clears the message with every armed
-    /// confirmation, and the press itself changed the key, so the message is set after that rebuild.
+    /// A changed presentation key clears the previous message. Set the new receipt after that rebuild.
     /// </summary>
     private void ShowDealInboxOutcome(string message)
     {
@@ -237,6 +246,12 @@ public partial class DealOrForceGame
     {
         if (!_dealInboxVisible || !IsInstanceValid(_dealInboxRows)) return;
         if (_observerMode || _campaign?.ObserverMode != false) { CloseDealComposer(); return; }
+        if (_campaign.AccessGate.IsHeldByCurrentThread) DrawCurrentMail(force);
+        else RedrawSameLetter(() => DrawCurrentMail(force));
+    }
+
+    private void DrawCurrentMail(bool force)
+    {
         var player = _campaign?.Player;
         var playerId = player?.Id ?? -1;
         // Before the key, which holds the armed kind: the other player's strip starts unarmed.
@@ -244,21 +259,17 @@ public partial class DealOrForceGame
             !_dealAnswerCampaign.TryGetTarget(out var shown) || !ReferenceEquals(shown, _campaign))
         {
             _dealAnswerConfirmKind = "";
-            _dealInboxConfirm = _ultimatumInboxConfirm = -1;
+            DisarmMail();
             _dealAnswersOpen = _dealRuledOpen = false;
             _dealInboxKey = "";
-            if (_dealAnswerSeat >= 0 && _dealInboxVisible && _dealAnswerSeat != playerId) ResetMailChoice();
+            if (_dealAnswerSeat >= 0) ResetMailChoice();
             _dealAnswerSeat = playerId;
             _dealAnswerCampaign = new WeakReference<Campaign>(_campaign);
         }
         var key = DealInboxKey();
-        if (!force && (key == _dealInboxKey || InterfaceInteractionGuard.Busy(_dealComposer))) return;
-        if (key != _dealInboxKey)
-        {
-            _dealInboxConfirm = _ultimatumInboxConfirm = _assistanceConfirm = _armsConfirm = -1;
-            _confirmRequest = null;
-            _dealInboxMessage = "";
-        }
+        if (!force && DeferMailDraw(key)) return;
+        if (key != _dealInboxKey) _dealInboxMessage = "";
+        BeginMailDraw();
         _dealInboxKey = key;
         var scroll = _dealInboxScroll.ScrollVertical;
         var reading = (_dealInboxSelected, _ultimatumInboxSelected, _assistanceInboxSelected, _armsInboxSelected);
@@ -276,18 +287,20 @@ public partial class DealOrForceGame
             return;
         }
         DrawInboxLetters(player, scroll);
+        if (_displayedMail == null) _mailApproval = null;
     }
 
     private void ShowSelectedOffer(DealOffer[] papers, Nation player)
     {
         var touch = IsTouchPrimaryUi;
         var selected = papers.FirstOrDefault(o => o.Id == _dealInboxSelected) ?? papers.FirstOrDefault();
-        if (selected is null)
+        if (!HasReadableParties(selected))
         {
-            _dealInboxDetail.AddChild(WrappedUltimatumText(Tr("mail.select"), 16));
+            _dealInboxDetail.AddChild(WrappedUltimatumText(MissingOfferText(selected), 16));
             return;
         }
         _dealInboxSelected = selected.Id;
+        var armed = DisplayMailTerms();
         var from = _campaign.NationById(selected.FromId); var to = _campaign.NationById(selected.ToId);
         _dealInboxDetail.AddChild(Title(Loc.Format("Offer #{0} · {1}", selected.Id, Tr(OfferStateKey(selected))), 20, Ui.Colour("text.accent")));
         var countries = new HBoxContainer(); countries.AddThemeConstantOverride("separation", 10);
@@ -299,7 +312,7 @@ public partial class DealOrForceGame
         AddInboxDates(selected.Pending, selected.CreatedDay, selected.ExpiresDay, selected.ClosedDay, remaining);
         _dealInboxDetail.AddChild(WrappedUltimatumText("Offered money is not reserved. Funds, territorial control and treaties are checked again when signing.", 13));
         _dealInboxDetail.AddChild(new HSeparator());
-        if (selected.SwayAsk.Length > 0) { ShowInfluenceAsk(selected, from, to, player, remaining); return; }
+        if (selected.SwayAsk.Length > 0) { ShowInfluenceAsk(selected, from, to, player, remaining, armed); return; }
         var terms = WrappedUltimatumText(Ultimatum.DealSummary(_campaign, from, to, selected.Terms), 16);
         terms.Name = "DiplomaticOfferTerms";
         _dealInboxDetail.AddChild(terms);
@@ -325,29 +338,22 @@ public partial class DealOrForceGame
             AddDealWorth(selected, from, to);
         }
         var actions = _dealInboxActions;
-        actions.Visible = selected.Pending;
+        actions.Visible = selected.Pending && remaining > 0;
         if (selected.Pending && selected.ToId == player.Id)
         {
-            var accept = ActionButton(_dealInboxConfirm == selected.Id ? "CONFIRM SIGNATURE" : "Review and accept", () =>
-            {
-                if (_dealInboxConfirm != selected.Id || _dealInboxConfirmKey != DealInboxKey())
-                {
-                    _dealInboxConfirm = selected.Id; _dealInboxConfirmKey = DealInboxKey();
-                    RefreshDealInbox(force: true); return;
-                }
-                ReplyToDeal(selected.Id, DealReply.Accept);
-            }, 180, DealAnswerTouch, true);
-            accept.Name = "AcceptDiplomaticOffer"; accept.Disabled = !legal || remaining == 0;
+            var accept = ActionButton(armed ? "CONFIRM SIGNATURE" : "Review and accept",
+                MailPress(true, confirmation: true), 180, DealAnswerTouch, true);
+            accept.Name = "AcceptDiplomaticOffer"; accept.Disabled = _displayedMail is not { Allowed: true };
             accept.TooltipText = Ui.Tip(!legal ? refusal : Tr("Press twice to sign."));
             actions.AddChild(accept);
-            actions.AddChild(ActionButton("Decline", () => ReplyToDeal(selected.Id, DealReply.Decline), 120, DealAnswerTouch));
-            var counter = ActionButton("Counterproposal", () => CounterDeal(selected), 170, DealAnswerTouch);
+            actions.AddChild(ActionButton("Decline", MailPress(false), 120, DealAnswerTouch));
+            var counter = ActionButton("Counterproposal", ReviewCounter(selected), 170, DealAnswerTouch);
             counter.Name = "CounterDiplomaticOffer"; counter.Disabled = remaining == 0 || !_campaign.FeatureEnabled("deals");
             counter.TooltipText = Ui.Tip(Tr("Swap the sides into an editable draft. A refused counterproposal leaves the original offer available."));
             actions.AddChild(counter);
         }
         else if (selected.Pending && selected.FromId == player.Id)
-            actions.AddChild(ActionButton("Withdraw offer", () => ReplyToDeal(selected.Id, DealReply.Withdraw), 170, DealAnswerTouch));
+            actions.AddChild(ActionButton("Withdraw offer", MailPress(false), 170, DealAnswerTouch));
         if (_dealInboxMessage.Length > 0) _dealInboxDetail.AddChild(WrappedUltimatumText(_dealInboxMessage, 14));
     }
 
@@ -356,7 +362,7 @@ public partial class DealOrForceGame
     /// refusing known beforehand; Accept and Decline only - an ultimatum has no counterproposal. A lapse
     /// is a refusal.
     /// </summary>
-    private void ShowInfluenceAsk(DealOffer selected, Nation from, Nation to, Nation player, int remaining)
+    private void ShowInfluenceAsk(DealOffer selected, Nation from, Nation to, Nation player, int remaining, bool armed)
     {
         var ask = InfluenceAsks.Find(selected.SwayAsk);
         var name = ask is null ? selected.SwayAsk : ShellCountrySwayView.AskName(ask);
@@ -376,25 +382,18 @@ public partial class DealOrForceGame
         }
         if (!selected.Pending && selected.Reason.Length > 0) _dealInboxDetail.AddChild(WrappedUltimatumText(Tr(selected.Reason), 14));
         var actions = _dealInboxActions;
-        actions.Visible = selected.Pending;
+        actions.Visible = selected.Pending && remaining > 0;
         if (selected.Pending && selected.ToId == player.Id)
         {
-            var accept = ActionButton(_dealInboxConfirm == selected.Id ? "CONFIRM SIGNATURE" : "Review and accept", () =>
-            {
-                if (_dealInboxConfirm != selected.Id || _dealInboxConfirmKey != DealInboxKey())
-                {
-                    _dealInboxConfirm = selected.Id; _dealInboxConfirmKey = DealInboxKey();
-                    RefreshDealInbox(force: true); return;
-                }
-                ReplyToDeal(selected.Id, DealReply.Accept);
-            }, 180, DealAnswerTouch, true);
-            accept.Name = "AcceptDiplomaticOffer"; accept.Disabled = remaining == 0;
+            var accept = ActionButton(armed ? "CONFIRM SIGNATURE" : "Review and accept",
+                MailPress(true, confirmation: true), 180, DealAnswerTouch, true);
+            accept.Name = "AcceptDiplomaticOffer"; accept.Disabled = _displayedMail is not { Allowed: true };
             accept.TooltipText = Ui.Tip(Tr("Press twice to sign."));
             actions.AddChild(accept);
-            actions.AddChild(ActionButton("Decline", () => ReplyToDeal(selected.Id, DealReply.Decline), 120, DealAnswerTouch));
+            actions.AddChild(ActionButton("Decline", MailPress(false), 120, DealAnswerTouch));
         }
         else if (selected.Pending && selected.FromId == player.Id)
-            actions.AddChild(ActionButton("Withdraw offer", () => ReplyToDeal(selected.Id, DealReply.Withdraw), 170, DealAnswerTouch));
+            actions.AddChild(ActionButton("Withdraw offer", MailPress(false), 170, DealAnswerTouch));
         if (_dealInboxMessage.Length > 0) _dealInboxDetail.AddChild(WrappedUltimatumText(_dealInboxMessage, 14));
     }
 
@@ -435,62 +434,24 @@ public partial class DealOrForceGame
         if (demand.Pending && !legal) _dealInboxDetail.AddChild(WrappedUltimatumText(refusal, 14));
         else if (!demand.Pending && demand.Reason.Length > 0) _dealInboxDetail.AddChild(WrappedUltimatumText(Tr(demand.Reason), 14));
         var actingPlayer = _observerMode ? null : _campaign?.Player;
-        _dealInboxActions.Visible = actingPlayer is not null && demand.Pending && demand.ToId == actingPlayer.Id;
+        _dealInboxActions.Visible = actingPlayer is not null && demand.Pending && remaining > 0 && demand.ToId == actingPlayer.Id;
         if (!_dealInboxActions.Visible)
         {
             if (_dealInboxMessage.Length > 0) _dealInboxDetail.AddChild(WrappedUltimatumText(_dealInboxMessage, 14));
             return;
         }
-        var yield = ActionButton(_ultimatumInboxConfirm == demand.Id ? "CONFIRM YIELD" : "Yield", () =>
-        {
-            if (_ultimatumInboxConfirm != demand.Id || _dealInboxConfirmKey != DealInboxKey())
-            {
-                _ultimatumInboxConfirm = demand.Id;
-                _dealInboxConfirmKey = DealInboxKey();
-                RefreshDealInbox(force: true);
-                return;
-            }
-            ReplyToUltimatum(demand.Id, Ultimatum.Answer.Yield);
-        }, 180, IsTouchPrimaryUi ? DealAnswerTouch : 36, true);
+        var armed = DisplayMailTerms();
+        var yield = ActionButton(armed ? "CONFIRM YIELD" : "Yield",
+            MailPress(true, confirmation: true), 180, IsTouchPrimaryUi ? DealAnswerTouch : 36, true);
         yield.Name = "YieldUltimatum";
-        yield.Disabled = !legal || remaining == 0;
+        yield.Disabled = _displayedMail is not { Allowed: true };
         yield.TooltipText = Ui.Tip(!legal ? refusal : Tr("Two clicks hand over exactly what this paper asks. Opening or reading it never counts as yielding."));
         _dealInboxActions.AddChild(yield);
-        var refuse = ActionButton("Refuse", () => ReplyToUltimatum(demand.Id, Ultimatum.Answer.Refuse), 120, IsTouchPrimaryUi ? DealAnswerTouch : 36);
+        var refuse = ActionButton("Refuse", MailPress(false), 120, IsTouchPrimaryUi ? DealAnswerTouch : 36);
         refuse.Name = "RefuseUltimatum";
         refuse.TooltipText = Ui.Tip(Tr("The land stays. They remember the refusal and may go to war after the short truce."));
         _dealInboxActions.AddChild(refuse);
         if (_dealInboxMessage.Length > 0) _dealInboxDetail.AddChild(WrappedUltimatumText(_dealInboxMessage, 14));
-    }
-
-    private void ReplyToUltimatum(int id, Ultimatum.Answer reply)
-    {
-        if (_observerMode || _campaign?.Player is not { } player) return;
-        var command = new AnswerUltimatumCommand { IssuerId = player.Id, PaperId = id, Reply = reply };
-        _campaign.Commands.Enqueue(command);
-        _campaign.Commands.ApplyAll(_campaign);
-        InvalidateInboxCountCache();
-        _shell?.MarkInboxAndAlertsDirty();
-        ForceDiplomacyRefresh();
-        Refresh();
-        _dealInboxMessage = _networkConnected && !_networkIsHost
-            ? Tr("Answer sent to the host. Awaiting confirmation.") : command.Outcome.Note;
-        _ultimatumInboxConfirm = -1;
-        RefreshDealInbox(force: true);
-    }
-
-    private void ReplyToDeal(int id, DealReply reply)
-    {
-        if (_observerMode || _campaign?.Player is not { } player) return;
-        var command = new RespondDealCommand { IssuerId = player.Id, OfferId = id, Reply = reply };
-        _campaign.Commands.Enqueue(command); _campaign.Commands.ApplyAll(_campaign);
-        InvalidateInboxCountCache();
-        _shell?.MarkInboxAndAlertsDirty();
-        ForceDiplomacyRefresh(); Refresh();
-        _dealInboxMessage = _networkConnected && !_networkIsHost
-            ? Tr("Answer sent to the host. Awaiting confirmation.") : command.Outcome.Note;
-        _dealInboxConfirm = -1;
-        RefreshDealInbox(force: true);
     }
 
     private void CounterDeal(DealOffer paper)

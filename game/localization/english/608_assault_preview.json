@@ -1,0 +1,19 @@
+{
+  "army.preview.badge": "Preview",
+  "army.preview.open": "Preview attack",
+  "army.preview.tip": "Choose a neighbouring province to see the front line and reserves. Your troops will stay in place.",
+  "army.preview.aim": "Preview · choose a target",
+  "army.preview.title": "Before the attack",
+  "army.preview.assumes": "This preview assumes the target is defended. It includes only your selected divisions. No order issued.",
+  "army.preview.width": "Combat width {0} of {1} · attack directions {2}",
+  "army.preview.line": "Front line",
+  "army.preview.reserve": "Reserve",
+  "army.preview.waiting": "Out of combat",
+  "army.preview.signal": "Communications, reconnaissance and cohesion affect whether reserves join the fight.",
+  "army.preview.wait_reason": "The target is more than one province away, or the division cannot attack yet.",
+  "army.preview.no_land": "Choose a land province.",
+  "army.preview.none": "No selected division is ready to attack from a neighbouring province.",
+  "army.preview.people": "{0} troops",
+  "army.preview.exhausted": "Below the organisation threshold",
+  "army.preview.no_order": "No order issued."
+}

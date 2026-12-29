@@ -186,23 +186,28 @@ public partial class DealOrForceGame
     private void RefreshOpenPanels()
     {
         using var timing = FrameSeams.Hud("hud_panels");
-        RefreshBattleDossier();
+        if (!InterfaceInteractionGuard.PressIn(_battleDetailControls)) RefreshBattleDossier();
         if (CanRefreshPanel(_ledgerLayer)) RefreshLedger();
         RefreshRecruitment();
         RefreshCabinetPanels();
         RefreshMilitaryPanels();
+        RefreshDevelopmentPanels();
+        if (_armyPanel is not { Visible: true }) RefreshVisibleDossier();
+        else if (!InterfaceInteractionGuard.PressIn(_armyPanel)) RefreshArmyPanel();
+    }
+
+    private void RefreshDevelopmentPanels()
+    {
         if (CanRefreshPanel(_tradeScreenLayer)) RefreshTradeScreen();
         if (CanRefreshPanel(_productionLayer)) RefreshProductionScreen();
         if (CanRefreshPanel(_supportLayer)) RefreshSupportScreen();
-        if (_researchLayer is { Visible: true }) RefreshResearchScreen();
-        if (_armyPanel is { Visible: true }) RefreshArmyPanel();
-        else RefreshVisibleDossier();
+        if (CanRefreshPanel(_researchLayer)) RefreshResearchScreen();
     }
 
     private void RefreshCabinetPanels()
     {
         if (CanRefreshPanel(_stateAffairsLayer)) RefreshStateAffairs();
-        if (_sovereignFinanceLayer is { Visible: true }) RefreshSovereignFinanceWorkspace();
+        if (CanRefreshPanel(_sovereignFinanceLayer)) RefreshSovereignFinanceWorkspace();
         if (CanRefreshPanel(_warLedgerLayer)) RefreshWarLedger();
         if (CanRefreshPanel(_diplomacyLayer)) RefreshDiplomacyScreen(periodic: true);
         if (CanRefreshPanel(_policyLayer)) RefreshPolicyWorkspace();
@@ -216,7 +221,7 @@ public partial class DealOrForceGame
 
     private void RefreshVisibleDossier()
     {
-        if (!_sidePanel.Visible || _openScreen is not ("Wars" or "Military" or "Economy" or "Nation" or "Decisions" or "Laws")
+        if (!CanRefreshPanel(_sidePanel) || _openScreen is not ("Wars" or "Military" or "Economy" or "Nation" or "Decisions" or "Laws")
             || !SideScreenDue()) return;
         var panel = _dossierScroll;
         var scroll = panel.ScrollVertical;

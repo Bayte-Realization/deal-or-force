@@ -38,6 +38,7 @@ internal sealed class GrandProjectsView
     private string _lastSignature = "";
 
     public bool IsVisible => _layer is { Visible: true };
+    internal bool HoldingAction => InterfaceInteractionGuard.PressIn(_layer);
 
     public GrandProjectsView(ShellContext ctx)
     {

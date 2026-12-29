@@ -66,6 +66,7 @@ internal sealed partial class ShellEconomyWorkspaceView
     private readonly Dictionary<string, BudgetRowNodes> _lineNodes = new(StringComparer.OrdinalIgnoreCase);
 
     public bool IsVisible => _layer is { Visible: true };
+    internal bool HoldingAction => InterfaceInteractionGuard.PressIn(_layer);
 
     public ShellEconomyWorkspaceView(ShellContext ctx)
     {

@@ -80,10 +80,8 @@ public static partial class Warfare
             // Frontage filter: divisions past combat width stand in reserve.
             var defines = campaign.Defines;
             var terrain = campaign.ProvinceMap?.TerrainAt(battle.ProvinceId) ?? TerrainCatalog.Get("plains");
-            var baseWidth = defines.CombatWidth * terrain.CombatWidth;
             var directions = CountAttackDirections(attacking);
-            var usableWidth = baseWidth + defines.CombatWidthPerDirection * terrain.CombatWidth *
-                M.Clamp(directions - 1, 0, M.Max(0, defines.MaxAttackDirections - 1));
+            var (baseWidth, usableWidth) = FrontageWidths(defines, terrain, directions);
 
             var attackerWantedWidth = WantedWidth(attacking);
             FrontageReady(attacking, usableWidth, AttackerLine, AttackerReserve, defines.BattleBreakOrganisation, campaign, battle, true);

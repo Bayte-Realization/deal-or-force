@@ -1,0 +1,19 @@
+{
+  "army.preview.badge": "Aperçu",
+  "army.preview.open": "Évaluer l’attaque",
+  "army.preview.tip": "Choisis une province voisine pour voir la première ligne et les réserves. Tes troupes resteront sur place.",
+  "army.preview.aim": "Aperçu · choisis une cible",
+  "army.preview.title": "Avant l’attaque",
+  "army.preview.assumes": "Cet aperçu suppose que la cible est défendue. Seules tes divisions sélectionnées sont prises en compte. Aucun ordre donné.",
+  "army.preview.width": "Largeur de front {0} sur {1} · axes d’attaque {2}",
+  "army.preview.line": "Première ligne",
+  "army.preview.reserve": "Réserve",
+  "army.preview.waiting": "Non engagées",
+  "army.preview.signal": "L’engagement des réserves dépend des transmissions, de la reconnaissance et de la cohésion.",
+  "army.preview.wait_reason": "La cible est à plus d’une province ou la division ne peut pas attaquer pour le moment.",
+  "army.preview.no_land": "Choisis une province terrestre.",
+  "army.preview.none": "Aucune division sélectionnée n’est prête à attaquer depuis une province voisine.",
+  "army.preview.people": "{0} hommes",
+  "army.preview.exhausted": "Moral sous le seuil requis",
+  "army.preview.no_order": "Aucun ordre donné."
+}

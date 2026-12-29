@@ -37,24 +37,36 @@ internal static class ButtonMotion
 
     private static void OnAdded(Node node)
     {
-        if (node is not BaseButton button || button is CheckBox or CheckButton) return;
+        if (node is not BaseButton button || button.IsNodeReady()) return;
+        if (button is CheckBox or CheckButton)
+        {
+            button.ButtonDown += () => InterfaceInteractionGuard.BeginPress(button);
+            button.ButtonUp += () => InterfaceInteractionGuard.EndPress(button);
+            return;
+        }
         button.MouseEntered += () => To(button, Lift, Ease);
         button.MouseExited += () => To(button, 1f, Ease * 1.6f);
         button.ButtonDown += () =>
         {
+            InterfaceInteractionGuard.BeginPress(button);
             LastPressed = button is Button { Text.Length: > 0 } labelled ? labelled.Text.Replace(" ", "_") : button.Name.ToString();
             LastPressedUsec = Time.GetTicksUsec();
             To(button, Dip, Ease * 0.5f);
         };
-        button.ButtonUp += () => To(button, button.IsHovered() ? Lift : 1f, Ease);
+        button.ButtonUp += () =>
+        {
+            InterfaceInteractionGuard.EndPress(button);
+            To(button, button.IsHovered() ? Lift : 1f, Ease);
+        };
     }
 
     // A scroll cancels the press without emitting ButtonUp. Restore only
     // brightness that this class changed, respecting custom tints and alpha.
     internal static void CancelPress(BaseButton button)
     {
-        if (GodotObject.IsInstanceValid(button) && button.HasMeta(Tween))
-            To(button, 1f, Ease);
+        if (!GodotObject.IsInstanceValid(button)) return;
+        InterfaceInteractionGuard.EndPress(button);
+        if (button.HasMeta(Tween)) To(button, 1f, Ease);
     }
 
     private static void To(BaseButton button, float level, float seconds)

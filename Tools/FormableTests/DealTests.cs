@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using DealOrForce.Simulation;
 
-static class DealTests
+static partial class DealTests
 {
     private static void Check(bool value, string label)
     {
@@ -196,7 +196,7 @@ static class DealTests
         Check(Ultimatum.ResolveDeal(c, a, b, mutual).Accepted && !embargo.EmbargoByA && !embargo.EmbargoByB,
             "reciprocal directional embargo relief is not a duplicate treaty");
         Check(!Ultimatum.ValidateDeal(c, a, b, mutual, out _), "already lifted embargoes cannot be promised again");
-        ReplayAndSnapshot();
+        ReviewAndReplay();
         (c, a, b) = Setup();
         a.IsHuman = false;
         a.Population = 100000; a.Gdp = 1;

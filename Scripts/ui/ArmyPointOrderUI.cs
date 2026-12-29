@@ -13,12 +13,17 @@ public partial class DealOrForceGame
     private bool CanSetArmyPointTarget() =>
         _armyStripMode == ArmyStripMode.Direct && !StripDrawing && CanOrderFromStrip();
 
-    private void ToggleArmyPointOrder()
+    private void ToggleArmyPointOrder() => StartSpecialTarget(PointIntent.Normal);
+
+    private void StartSpecialTarget(PointIntent intent)
     {
         if (CancelArmyPointOrder(includeToolbar: true) || !CanSetArmyPointTarget()) return;
         CollapseTouchRoster();
         EndDrawing();
         _redeploymentArmed = false;
+        // The touch adapter publishes its mode synchronously. A read-only
+        // preview must already have the right caption before that happens.
+        _pointIntent = intent;
         if (ArmyPointOrderUsesTouch && _globe.TouchAdapter is { } touch)
         {
             _stripTouchTarget = true;

@@ -269,9 +269,7 @@ public static class BattleTelemetry
         var directions = battle.LastAttackDirections > 0
             ? battle.LastAttackDirections
             : Math.Max(1, CountDistinctOriginProvinces(attackers, battle.ProvinceId));
-        var baseWidth = defines.CombatWidth * terrain.CombatWidth;
-        var usableWidth = baseWidth + defines.CombatWidthPerDirection * terrain.CombatWidth *
-            M.Clamp(directions - 1, 0, Math.Max(0, defines.MaxAttackDirections - 1));
+        var (baseWidth, usableWidth) = Warfare.FrontageWidths(defines, terrain, directions);
 
         var hasEncircledDef = false;
         var hasPocketCollapse = false;

@@ -1,0 +1,19 @@
+{
+  "army.preview.badge": "預覽",
+  "army.preview.open": "預覽進攻",
+  "army.preview.tip": "揀個相鄰嘅省份，睇吓邊啲部隊上前線，邊啲做預備隊。部隊會留喺原地。",
+  "army.preview.aim": "預覽 · 揀目標",
+  "army.preview.title": "進攻前",
+  "army.preview.assumes": "預覽假設目標有守軍，只計你揀咗嘅己方師團。未落命令。",
+  "army.preview.width": "戰線寬度 {0}/{1} · 進攻方向數 {2}",
+  "army.preview.line": "前線",
+  "army.preview.reserve": "預備隊",
+  "army.preview.waiting": "未參戰",
+  "army.preview.signal": "預備隊可唔可以參戰，要睇通訊、偵察同協同度。",
+  "army.preview.wait_reason": "目標唔喺相鄰嘅省份，或者呢個師暫時進攻唔到。",
+  "army.preview.no_land": "請揀一個陸地省份。",
+  "army.preview.none": "你揀嘅師團入面，冇一個可以由相鄰嘅省份發動進攻。",
+  "army.preview.people": "{0} 人",
+  "army.preview.exhausted": "士氣低過門檻",
+  "army.preview.no_order": "未落命令。"
+}

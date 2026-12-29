@@ -283,6 +283,10 @@ public partial class DealOrForceGame
         _armyRosterHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _armyRosterHint.MouseFilter = MouseFilterEnum.Pass;
         _armyOrderDetails.AddChild(_armyRosterHint);
+        _assaultPreviewButton = ActionButton("army.preview.open", BeginAssaultPreview, 0, ArmyTouch ? 44 : 36);
+        _assaultPreviewButton.Name = "ArmyPreviewAttack";
+        Tip(_assaultPreviewButton, "army.preview.tip");
+        _armyOrderDetails.AddChild(_assaultPreviewButton);
         _armyNuclearStrikeButton = ActionButton("ui.nuc.btn.tactical", OpenTacticalNuclearFromArmyPanel, 0, ArmyTouch ? 44 : 36);
         _armyNuclearStrikeButton.Name = "ArmyTacticalNuclearStrike";
         _armyNuclearStrikeButton.Visible = false;
@@ -507,6 +511,7 @@ public partial class DealOrForceGame
             {
                 PointIntent.Support => "army.strip.support",
                 PointIntent.Redeploy => "army.strip.rail",
+                PointIntent.Forecast => "army.preview.aim",
                 _ => "army.strip.move_hint"
             }) : _activePlans + _preparedPlans > 0 && _stripRecipients.Count > 0
                 ? PlanExecutionStatus() : Tr("army.strip.orders");
@@ -569,7 +574,11 @@ public partial class DealOrForceGame
         var divisions = _selectedArmies.Count > 0 ? _selectedArmies : new List<Army>();
         if (divisions.Count == 0 && _selectedArmy is not null) divisions.Add(_selectedArmy);
         bool book = _armyCommandTabs.CurrentTab == _armyDoctrineTab;
-        if (_rosterChoiceSource is not null && (book || observing || !RosterChoiceCurrent())) ResetRosterChoice();
+        if (_rosterChoiceSource is not null)
+        {
+            bool editable = !book && !observing;
+            if (!editable || !RosterChoiceCurrent()) ResetRosterChoice();
+        }
         if (!CanShowArmySelection(divisions, book, player)) return;
         SetArmyPanelVisible(true);
         var owner = divisions.Count == 0 ? null : _campaign.NationById(divisions[0].NationId);
@@ -578,10 +587,7 @@ public partial class DealOrForceGame
         UpdateRosterChoice(mine, divisions.Count);
         if (divisions.Count == 0)
         {
-            ArrangeArmyWorkspace(0);
-            _armyCommandFlag.Visible = false;
-            _armyPanelTitle.Text = Tr("DOCTRINES");
-            SetArmyCountCaption(player?.DisplayName ?? "");
+            ShowEmptyDoctrineBook(player);
             return;
         }
         var metrics = ArmySelectionMetrics.Read(divisions, _selectedHeadquarters);
@@ -595,18 +601,31 @@ public partial class DealOrForceGame
         // Even a full-height command page keeps the selection and scroll state.
         RefreshRoster(divisions, mine);
         if (timing is not null) timing.Roster = Time.GetTicksUsec();
-        if (_armyOrderDetails.IsVisibleInTree())
-        {
-            RefreshAssaultReadiness(divisions);
-            RefreshDivisionBrief(mine);
-        }
+        RefreshOrderDetails(divisions, mine);
         if (timing is not null) timing.Assault = Time.GetTicksUsec();
         RefreshArmyActions(metrics, player, mine, timing);
     }
 
+    private void ShowEmptyDoctrineBook(Nation player)
+    {
+        ArrangeArmyWorkspace(0);
+        _armyCommandFlag.Visible = false;
+        _armyPanelTitle.Text = Tr("DOCTRINES");
+        SetArmyCountCaption(player?.DisplayName ?? "");
+    }
+
+    private void RefreshOrderDetails(List<Army> divisions, bool mine)
+    {
+        if (!_armyOrderDetails.IsVisibleInTree()) return;
+        _assaultPreviewButton.Visible = mine && _rosterChoiceSource is null;
+        RefreshAssaultReadiness(divisions);
+        RefreshDivisionBrief(mine);
+    }
+
     private bool CanShowArmySelection(List<Army> divisions, bool book, Nation player)
     {
-        if (divisions.Count == 0 && (!book || player is null))
+        bool canBrowseBook = book && player is not null;
+        if (divisions.Count == 0 && !canBrowseBook)
         {
             SetArmyPanelVisible(false);
             return false;
@@ -618,7 +637,7 @@ public partial class DealOrForceGame
             LeaveArmyOrderMode();
         }
         if (book) _armyRosterCollapsed = false;
-        if (!_armyRosterCollapsed && !InterfaceInteractionGuard.Busy(_armyPanel)) return true;
+        if (!_armyRosterCollapsed && !InterfaceInteractionGuard.BusyEditing(_armyPanel)) return true;
         if (_armyRosterCollapsed && _armyStripMode == ArmyStripMode.More)
             RefreshReturnHome(divisions, matches);
         RefreshPlanningBar();

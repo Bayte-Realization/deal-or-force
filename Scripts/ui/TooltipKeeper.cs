@@ -249,7 +249,7 @@ public sealed partial class TooltipKeeper : Node
     }
 
     private const ulong HoldMilliseconds = 450;
-    private ulong _holdStarted;
+    private ulong _holdAt, _holdDuration;
     private const float HoldDrift = 14f;
     private const float TouchTipWidth = 640f;
     private bool _fingerDown, _holdSpent, _holdShown;
@@ -268,7 +268,8 @@ public sealed partial class TooltipKeeper : Node
         _eventPosition = position;
         _fingerDown = true;
         _holdSpent = _holdShown = false;
-        _holdStarted = Time.GetTicksMsec();
+        _holdAt = Time.GetTicksMsec();
+        _holdDuration = 0;
     }
 
     private void TouchHold()
@@ -284,13 +285,16 @@ public sealed partial class TooltipKeeper : Node
         else TryShowHold(finger);
     }
 
-    // Frame deltas can be capped on a busy map. Start at the actual press and
-    // also check at release so a missed frame never converts a hold into a tap.
+    // Sample a held finger across frames. During a long simulation stall there
+    // is no evidence the finger is still down. The release may already be queued.
     private void TryShowHold(Vector2 position)
     {
         if (!_fingerDown || _holdSpent) return;
         if (position.DistanceSquaredTo(_mouse) > HoldDrift * HoldDrift) { _holdSpent = true; return; }
-        if (Time.GetTicksMsec() - _holdStarted < HoldMilliseconds) return;
+        var now = Time.GetTicksMsec();
+        _holdDuration += System.Math.Min(80UL, now - _holdAt);
+        _holdAt = now;
+        if (_holdDuration < HoldMilliseconds) return;
         _holdSpent = true;
         var (source, text) = Find(GetTree().Root, _mouse);
         if (source is null) return;

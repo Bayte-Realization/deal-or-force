@@ -16,6 +16,7 @@ public partial class ExportVerification
         yield return new("--verify-named-loans-ui-only", () => VerifyNamedLoansUi(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-map-scaling-only", () => VerifyMapScaling(game), CheckAccess.Isolated);
         yield return new("--verify-geographic-picker-only", () => VerifyGeographicPicker(game), CheckAccess.IsolatedDevelopment);
+        yield return new("--verify-live-diplomacy-press-only", () => VerifyLiveDiplomacyPress(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-formations-1854-only", () => VerifyFormations1854(game, args));
         yield return new("--verify-atlas-1854-only", () => VerifyAtlas1854(game, args));
         yield return new("--verify-political-careers-only", () => VerifyPoliticalCareers(game), CheckAccess.Isolated);
@@ -42,8 +43,10 @@ public partial class ExportVerification
         yield return new("--verify-army-strip-only", () => VerifyArmyStrip(game));
         yield return new("--verify-plan-removal-only", () => VerifyPlanRemoval(game));
         yield return new("--verify-army-workspace-only", () => VerifyArmyWorkspace(game));
+        yield return new("--verify-assault-preview-only", () => VerifyAssaultPreview(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-dispatch-inbox-only", () => VerifyDispatchInbox(game));
         yield return new("--verify-player-mail-only", () => VerifyPlayerMail(game), CheckAccess.IsolatedDevelopment);
+        yield return new("--verify-inbox-consent-only", () => VerifyInboxConsent(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-capital-briefing-only", () => VerifyCapitalBriefing(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-deferred-decisions-only", () => VerifyDeferredDecisions(game));
         yield return new("--verify-room-menu-only", () => VerifyRoomMenu(game));

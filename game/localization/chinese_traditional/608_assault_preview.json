@@ -1,0 +1,19 @@
+{
+  "army.preview.badge": "預覽",
+  "army.preview.open": "預覽進攻",
+  "army.preview.tip": "選擇相鄰省份，查看哪些部隊在前線，哪些是預備隊。部隊將留在原地。",
+  "army.preview.aim": "預覽 · 選擇目標",
+  "army.preview.title": "進攻前",
+  "army.preview.assumes": "預覽假設目標有守軍，僅計入你選取的己方師級部隊。尚未下達命令。",
+  "army.preview.width": "戰鬥寬度 {0}/{1} · 進攻方向數 {2}",
+  "army.preview.line": "前線",
+  "army.preview.reserve": "預備隊",
+  "army.preview.waiting": "未參戰",
+  "army.preview.signal": "預備隊能否投入戰鬥，取決於通訊、偵察與協同度。",
+  "army.preview.wait_reason": "目標不在相鄰省份，或該師目前無法進攻。",
+  "army.preview.no_land": "請選擇陸地省份。",
+  "army.preview.none": "所選各師目前都無法從相鄰省份發動進攻。",
+  "army.preview.people": "{0} 人",
+  "army.preview.exhausted": "士氣低於門檻",
+  "army.preview.no_order": "尚未下達命令。"
+}
