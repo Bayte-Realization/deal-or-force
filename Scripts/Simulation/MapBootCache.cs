@@ -214,18 +214,8 @@ public static partial class MapBootCache
     private static bool IsStandardMapActive =>
         string.Equals(MapCatalog.ActiveMapId, MapCatalog.StandardId, StringComparison.Ordinal);
 
-    private static string ScopeDirectoryForActiveMap(string directory)
-    {
-        if (string.IsNullOrWhiteSpace(directory) || IsStandardMapActive) return directory;
-        var id = MapCatalog.ActiveMapId ?? MapCatalog.StandardId;
-        var safeChars = new char[id.Length];
-        for (var i = 0; i < id.Length; i++)
-            safeChars[i] = char.IsLetterOrDigit(id[i]) || id[i] is '_' or '-' ? id[i] : '_';
-        var safeId = new string(safeChars);
-        var packCount = MapCatalog.ActiveEntry?.CompiledProvinceCount ?? 0;
-        var folderName = packCount > 0 ? $"{safeId}_{packCount}" : safeId;
-        return Path.Combine(directory, "maps", folderName);
-    }
+    private static string ScopeDirectoryForActiveMap(string directory) =>
+        MapCacheScope.DirectoryFor(directory, MapCatalog.ActiveEntry);
 
     private static bool CanUseShippedFallback(string fileName, string shippedFallbackPath)
     {

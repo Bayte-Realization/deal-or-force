@@ -87,8 +87,8 @@ public sealed partial class GlobePresentation
         if (EditorDraft is null) Simulation.NuclearDetonations.Clear();
         // A country picked in the last campaign is an id in somebody else's world.
         _mapModeSubjectId = -1;
-        var differentPack = !string.IsNullOrEmpty(_builtMapId) &&
-            !string.Equals(_builtMapId, Simulation.MapCatalog.ActiveMapId, StringComparison.Ordinal);
+        // The same ID can refer to an enabled mod and later to the stock map again.
+        var differentPack = _builtMapPack is not null && _builtMapPack != Simulation.MapCatalog.ActiveEntry;
         if (_mapFailureReported || differentPack)
         {
             _mapTask = null;
@@ -234,13 +234,13 @@ public sealed partial class GlobePresentation
         }
     }
 
-    private string _builtMapId;
+    private MapPackEntry _builtMapPack;
 
     private void StartMapWorkerIfNeeded()
     {
         StartTerrainImages();
         if (_mapTask is not null) return;
-        _builtMapId = Simulation.MapCatalog.ActiveMapId;
+        _builtMapPack = Simulation.MapCatalog.ActiveEntry;
         var colors = new Dictionary<int, uint>(_colorByMapIndex);
         // Read here, not on the worker: the skin is a table the main thread may reload.
         var shades = Simulation.MapBorderStyles.PlateShades();

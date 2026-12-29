@@ -99,7 +99,7 @@
   "shell.ws.army.col_str": "戰力",
   "shell.ws.army.col_eqp": "裝備",
   "shell.ws.army.col_state": "狀態",
-  "shell.ws.army.merge_hq_btn": "合署+",
+  "shell.ws.army.merge_hq_btn": "合編+",
   "shell.ws.army.merge_hq_tip": "將所選各師整編納入單一軍團司令部。",
   "shell.ws.army.merge_hq_refusal": "請至少選取兩個我方師團，以組建聯合司令部。",
   "shell.ws.army.lead_tip": "領隊編制（優先接收指令的目標）。",

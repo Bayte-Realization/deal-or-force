@@ -126,8 +126,7 @@ public static class Waterfront
     private static Rules ForMap(ProvinceTopology map, Campaign campaign)
     {
         if (map.Width != WorldMapSource.Width || map.Height != WorldMapSource.Height) return default;
-        if ((campaign?.MapId ?? MapCatalog.ActiveMapId) is not
-                (MapCatalog.StandardId or MapCatalog.CompactId or MapCatalog.TacticalId)) return default;
+        if (!MapCatalog.IsShippedWorld(campaign?.MapId ?? MapCatalog.ActiveMapId)) return default;
         return new Rules(true, SeaPassageCatalog.Revision, campaign?.Defines?.SeaLaneIceLatitude ?? 80f,
             Math.Clamp(campaign?.Defines?.SeaLanePassageWidth ?? 2, 0, 8));
     }

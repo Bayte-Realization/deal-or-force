@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -11,13 +12,13 @@ namespace DealOrForce.Tools;
 internal static class MapCrosswalkReport
 {
     [SimBenchReport("--prepare-map-crosswalks", SimBenchPhase.PreCampaign,
-        Description = "Prepare standard-to-compact and tactical province tables in the supplied directory.")]
+        Description = "Prepare the province tables from Standard to all other shipped world maps.")]
     public static int Prepare(SimBenchContext ctx)
     {
         var folder = ctx.Arg("--prepare-map-crosswalks");
         if (string.IsNullOrWhiteSpace(folder)) return 2;
         Directory.CreateDirectory(folder);
-        foreach (var target in new[] { MapCatalog.CompactId, MapCatalog.TacticalId })
+        foreach (var target in MapCatalog.WorldIds.Where(id => id != MapCatalog.StandardId))
         {
             if (!MapCatalog.SetActiveMap(target)) return 2;
             var source = MapCatalog.StandardId;
@@ -53,7 +54,7 @@ internal static class MapCrosswalkReport
         Description = "Compare both directions of the raw and prepared tables in ABBA order, without local caches.")]
     public static int Benchmark(SimBenchContext ctx)
     {
-        foreach (var target in new[] { MapCatalog.CompactId, MapCatalog.TacticalId })
+        foreach (var target in MapCatalog.WorldIds.Where(id => id != MapCatalog.StandardId))
         {
             if (!MapCatalog.SetActiveMap(target)) return 2;
             ProvinceCrosswalk first = null;

@@ -15,6 +15,7 @@ public partial class ExportVerification
     {
         yield return new("--verify-named-loans-ui-only", () => VerifyNamedLoansUi(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-map-scaling-only", () => VerifyMapScaling(game), CheckAccess.Isolated);
+        yield return new("--verify-geographic-picker-only", () => VerifyGeographicPicker(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-formations-1854-only", () => VerifyFormations1854(game, args));
         yield return new("--verify-atlas-1854-only", () => VerifyAtlas1854(game, args));
         yield return new("--verify-political-careers-only", () => VerifyPoliticalCareers(game), CheckAccess.Isolated);

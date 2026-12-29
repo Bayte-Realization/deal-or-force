@@ -218,7 +218,7 @@ public sealed partial class GlobePresentation
             if (FlagChipImages.Remove(FlagChipOrder.Dequeue(), out var retired)) retired?.Dispose();
     }
 
-    private static void ClearFlagChipImages()
+    internal static void ClearFlagChipImages()
     {
         foreach (var image in FlagChipImages.Values) image?.Dispose();
         FlagChipImages.Clear(); FlagChipOrder.Clear();

@@ -108,6 +108,9 @@ public partial class DealOrForceGame : Control
         {
             FlagWorldRef.SetTarget(null);
             ReleaseUiPreviewCaches(lowMemory: true);
+            // Counter workers use their own copies. Retired CPU images need
+            // not stay alive through the menu or the next country's opening.
+            GlobePresentation.ClearFlagChipImages();
         }
     }
 

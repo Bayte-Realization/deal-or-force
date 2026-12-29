@@ -27,7 +27,7 @@ public static class MapPackTopologyLoadTests
     }
 
     [TestSuite("--map-pack-topology-only", Order = 3316, IncludeInDefaultRun = true,
-        Description = "Loads the province topology of Standard, Tactical and Compact including live switches under 1986.")]
+        Description = "Loads every shipped province grid, including live switches under 1986.")]
     public static void Run()
     {
         var previous = MapCatalog.ActiveMapId;
@@ -36,7 +36,8 @@ public static class MapPackTopologyLoadTests
             MapCatalog.RefreshCatalog();
             // Reproduce live switch inside 1986: Tactical -> Standard -> Compact -> Standard, forcing
             // ReleaseDecodedGrids() after 1986 has deleted RUS/UKR/SRB/CZE from the campaign.
-            foreach (var id in new[] { MapCatalog.TacticalId, MapCatalog.StandardId, MapCatalog.CompactId, MapCatalog.StandardId })
+            foreach (var id in new[] { MapCatalog.TacticalId, MapCatalog.StandardId, MapCatalog.CompactId,
+                         MapCatalog.StandardId, MapCatalog.GeographicId, MapCatalog.StandardId })
             {
                 Check(MapCatalog.SetActiveMap(id), id + " activates");
                 MapRasterCatalog.ResetCatalog();

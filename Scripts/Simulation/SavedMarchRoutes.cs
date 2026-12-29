@@ -144,8 +144,12 @@ internal sealed class SavedMarchRoutes
         if (!doc.RootElement.TryGetProperty(pack.Id, out var row) ||
             row.GetProperty("count").GetInt32() != map.ProvinceCount ||
             row.GetProperty("regions").GetString() != File.ReadAllText(stamp).Trim()) return result;
-        foreach (var edge in row.GetProperty("removed").EnumerateArray())
+        foreach (var edge in RetiredEdges(row).EnumerateArray())
             result.Add((edge[0].GetInt32(), edge[1].GetInt32()));
         return result;
     }
+
+    // Older packs stored the pairs under the now-reserved deletion alias.
+    private static JsonElement RetiredEdges(JsonElement row) =>
+        row.TryGetProperty("retired_edges", out var pairs) ? pairs : row.GetProperty("removed");
 }

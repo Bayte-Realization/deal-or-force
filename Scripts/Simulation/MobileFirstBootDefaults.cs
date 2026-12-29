@@ -99,7 +99,6 @@ public static class MobileFirstBootDefaults
         selected is { ProvinceCount: > 0, FormatVersion: SaveSystem.FormatVersion } &&
         !string.IsNullOrWhiteSpace(selected.Slot) && string.IsNullOrEmpty(selected.ModFingerprint) &&
         selected.MapDataVersion == SaveSystem.MapDataVersion &&
-        map is { Id: MapCatalog.CompactId or MapCatalog.StandardId or MapCatalog.TacticalId,
-            IsBuiltIn: true, IsMod: false, IsPlayable: true } &&
+        map is { IsShippedWorld: true, IsPlayable: true } &&
         selected.MapId == map.Id && selected.ProvinceCount == map.CompiledProvinceCount;
 }

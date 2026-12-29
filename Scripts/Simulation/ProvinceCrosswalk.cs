@@ -160,6 +160,12 @@ public sealed class ProvinceCrosswalk
     public static ProvinceCrosswalk Between(string fromMapId, string toMapId, MapProvinceGrid? known = null, string? cacheDirectory = null)
         => Resolve(fromMapId, toMapId, known, cacheDirectory, true, true, out _);
 
+    private static string? PreparedTable(string fromMapId, string toMapId)
+    {
+        if (fromMapId != MapCatalog.StandardId || !MapCatalog.IsShippedWorld(toMapId)) return null;
+        return GameDataLoader.FindDataFile("common", "map_crosswalks", $"{fromMapId}-{toMapId}.json");
+    }
+
     internal static ProvinceCrosswalk Resolve(string fromMapId, string toMapId, MapProvinceGrid? known,
         string? cacheDirectory, bool allowPrepared, bool useCache, out bool usedPrepared)
     {
@@ -174,9 +180,7 @@ public sealed class ProvinceCrosswalk
         var stamp = Stamp(fromFiles, toFiles);
         // A caller-supplied grid might be an edited map. Only the exact four
         // catalogue inputs can use a prepared correspondence.
-        if (allowPrepared && known is null && fromMapId == MapCatalog.StandardId &&
-            toMapId is MapCatalog.CompactId or MapCatalog.TacticalId &&
-            GameDataLoader.FindDataFile("common", "map_crosswalks", $"{fromMapId}-{toMapId}.json") is { } path)
+        if (allowPrepared && known is null && PreparedTable(fromMapId, toMapId) is { } path)
         {
             var input = InputDigest(fromFiles, toFiles);
             if (TryPrepared(path, fromMapId, toMapId, input, out var prepared))

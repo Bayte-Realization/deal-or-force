@@ -71,7 +71,8 @@ public static class ScenarioMapConversion
     };
 
     private static bool IsProvinceScalar(string name) =>
-        name.EndsWith("ProvinceId", StringComparison.Ordinal) || name is "Province" or "FromProvince" or "ToProvince";
+        name.EndsWith("ProvinceId", StringComparison.Ordinal) ||
+        name is "Province" or "FromProvince" or "ToProvince" or nameof(Army.RedeployTarget);
 
     private static bool IsProvinceList(string name) =>
         name.EndsWith("Provinces", StringComparison.Ordinal) || ProvinceSets.Contains(name);
@@ -126,6 +127,8 @@ public static class ScenarioMapConversion
             }
         }
         catch (JsonException) { }
+        // An author's MapId can follow a large political layer outside this prefix.
+        if (named is null && !final) return null;
         return count is null ? null : (count.Value, Resolve(named, count.Value));
     }
 

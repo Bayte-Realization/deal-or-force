@@ -467,7 +467,7 @@ public static class ModValidator
                 else if (!MapCatalog.TryGet(mapId, out _))
                     report.Add(ModDiagnosticSeverity.Warning, "WARN_SCENARIO_MAP_UNKNOWN", rel, "worlds." + mapId,
                         $"No map '{mapId}' is installed; this world is used only where it is.",
-                        "Use a map id from the map catalogue: world_standard, world_tactical, world_compact or a mod's map.");
+                        "Use a map id from the catalogue. The shipped maps are " + string.Join(", ", MapCatalog.WorldIds) + ".");
             }
 
             // Content layers of a v2 manifest must be folders that exist.

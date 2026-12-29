@@ -23,7 +23,7 @@ static partial class ContentShapeTests
     private static readonly Regex EraSkinFileRule = new(@"^skins/[a-z0-9_]+/skin\.json$", RegexOptions.Compiled);
     private static readonly Regex MapPackJsonFileRule = new(@"^maps/[a-z0-9_]+/(map|compiled)\.json$", RegexOptions.Compiled);
     private static readonly Regex TradeModelFileRule = new(@"^gfx/models/trade/[a-z0-9_]+\.json$", RegexOptions.Compiled);
-    private static readonly Regex CrosswalkFileRule = new(@"^common/map_crosswalks/world_standard-(world_compact|world_tactical)\.json\z", RegexOptions.Compiled);
+    private static readonly Regex CrosswalkFileRule = new(@"^common/map_crosswalks/world_standard-(world_compact|world_tactical|world_geographic)\.json\z", RegexOptions.Compiled);
     private static readonly Regex TagRule = new(@"^[A-Z0-9]{3}\z", RegexOptions.Compiled);
     private static readonly Regex ScenarioContentPrefixRule = new(@"^scenarios/(?:_eras/)?[a-z0-9_]+/content/(.+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 

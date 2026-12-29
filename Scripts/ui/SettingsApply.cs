@@ -446,10 +446,10 @@ public partial class DealOrForceGame
 
     private static string FormatMapPackLabel(MapPackEntry entry)
     {
-        var name = entry.LocalizedName(Loc.Language);
-        if (entry.CompiledProvinceCount > 0)
-            return $"{name} ({entry.CompiledProvinceCount:N0})";
-        return name;
+        if (entry.IsShippedWorld && entry.Id == MapCatalog.StandardId) return Loc.Get("map_pack.world_standard");
+        var name = entry.IsShippedWorld ? Loc.Get("map_pack." + entry.Id) : entry.LocalizedName(Loc.Language);
+        if (entry.CompiledProvinceCount <= 0) return name;
+        return $"{name} ({entry.CompiledProvinceCount.ToString("N0", Loc.InterfaceCulture)})";
     }
 
     internal static void SyncMapPackSettingChoices()

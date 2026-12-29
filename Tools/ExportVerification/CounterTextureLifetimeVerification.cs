@@ -63,12 +63,10 @@ public sealed partial class GlobePresentation
                 "army cache pruning preserves a shared fleet compact texture");
             check(fixture.CompactCounterTexture(live.FullPlateTexture, symbolBounds).GetInstanceId() == live.Plate.Texture.GetInstanceId(),
                 "retained compact counter reuses its native texture after pruning");
-            using (var image = live.FullPlateTexture.GetImage())
-                check(image.GetWidth() == 176 && image.GetHeight() == 104 && fullPixels.SequenceEqual(image.GetData()),
-                    "full counter pixels survive disposal of temporary images and cache pruning");
-            using (var image = live.Plate.Texture.GetImage())
-                check(image.GetWidth() == 72 && image.GetHeight() == 46 && compactPixels.SequenceEqual(image.GetData()),
-                    "compact counter pixels survive disposal of temporary images and cache pruning");
+            check(CounterPixelsMatch(live.FullPlateTexture, new(176, 104), fullPixels),
+                "full counter pixels survive disposal of temporary images and cache pruning");
+            check(CounterPixelsMatch(live.Plate.Texture, new(72, 46), compactPixels),
+                "compact counter pixels survive disposal of temporary images and cache pruning");
             using (var image = retired.Plate.Texture.GetImage())
                 check(!image.IsEmpty(), "retired sprite keeps its texture while waiting for node deletion");
 
@@ -76,28 +74,43 @@ public sealed partial class GlobePresentation
             fixture.PruneArmyCounterTextureCaches();
             check(fixture._armyCounterTextures.Count == 0 && fixture._compactCounterTextures.Count == 1,
                 "counter caches release all army identities while preserving the fleet card");
-            using (var image = live.Plate.Texture.GetImage())
-                check(compactPixels.SequenceEqual(image.GetData()), "dropping cache references does not dispose a sprite texture");
+            check(CounterPixelsMatch(live.Plate.Texture, new(72, 46), compactPixels),
+                "dropping cache references does not dispose a sprite texture");
 
-            Image first = null;
-            for (var index = 0; index < FlagChipImageLimit + 10; index++)
-            {
-                var image = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8);
-                image.Fill(Colors.White);
-                if (index == 0) first = image;
-                RememberFlagChipImage("verify_flag_cache_" + index, image);
-            }
-            check(FlagChipImages.Count == FlagChipImageLimit && !GodotObject.IsInstanceValid(first),
-                "decoded CPU flag copies have a 64-image bound and dispose evicted ownership");
-            check(FlagChipImages.Values.All(image => image.GetPixel(0,0) == Colors.White),
-                "retained CPU flag source pixels remain intact");
-            ClearFlagChipImages();
-            check(FlagChipImages.Count == 0 && FlagChipOrder.Count == 0,
-                "decoded flag cache can release all owned CPU images");
+            VerifyFlagChipLifetime(check);
         }
         finally
         {
             fixture.Free();
         }
+    }
+
+    private static bool CounterPixelsMatch(Texture2D texture, Vector2I size, byte[] pixels)
+    {
+        using var image = texture.GetImage();
+        return image.GetSize() == size && pixels.SequenceEqual(image.GetData());
+    }
+
+    private static void VerifyFlagChipLifetime(Action<bool, string> check)
+    {
+        Image first = null;
+        for (var index = 0; index < FlagChipImageLimit + 10; index++)
+        {
+            var image = Image.CreateEmpty(1, 1, false, Image.Format.Rgba8);
+            image.Fill(Colors.White);
+            if (index == 0) first = image;
+            RememberFlagChipImage("verify_flag_cache_" + index, image);
+        }
+        check(FlagChipImages.Count == FlagChipImageLimit && !GodotObject.IsInstanceValid(first),
+            $"decoded CPU flags evict and dispose images beyond the {FlagChipImageLimit} limit");
+        check(FlagChipImages.Values.All(image => image.GetPixel(0, 0) == Colors.White),
+            "retained CPU flag source pixels remain intact");
+        var borrowed = FlagChipImages.Values.First();
+        using var painting = Copied(borrowed);
+        ClearFlagChipImages();
+        ClearFlagChipImages();
+        check(FlagChipImages.Count == 0 && FlagChipOrder.Count == 0 && !GodotObject.IsInstanceValid(borrowed),
+            "repeated cleanup releases the cached originals");
+        check(painting.GetPixel(0, 0) == Colors.White, "a queued painter still owns its flag pixels");
     }
 }

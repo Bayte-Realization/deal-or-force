@@ -92,9 +92,9 @@ public partial class DealOrForceGame
         _pickerMapButtons.Clear();
         var btnH = touchBtn ? PickerTouchRowHeight : 30;
         var btnMinW = touchBtn ? 148 : 138;
-        foreach (var mapId in new[] { MapCatalog.StandardId, MapCatalog.TacticalId, MapCatalog.CompactId })
+        foreach (var mapId in MapCatalog.WorldIds)
         {
-            if (!MapCatalog.IsAvailable(mapId)) continue;
+            if (!MapCatalog.TryGet(mapId, out var map) || map is not { IsPlayable: true, IsShippedWorld: true }) continue;
             var btn = ActionButton(BuiltInMapButtonText(mapId), () => SelectPickerMapPack(mapId), btnMinW, btnH);
             btn.Name = $"PickerMapBtn_{mapId}";
             btn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -316,6 +316,7 @@ public partial class DealOrForceGame
     private string BuiltInMapButtonText(string mapId) => mapId switch
     {
         MapCatalog.StandardId => Tr("Standard · 34k"),
+        MapCatalog.GeographicId => Tr("map_pack.geographic_short"),
         MapCatalog.TacticalId => Tr("Tactical · 18.5k"),
         MapCatalog.CompactId => Tr("Compact · 10.4k"),
         _ => mapId
@@ -326,6 +327,7 @@ public partial class DealOrForceGame
         MapCatalog.CompactId => Tr("10,370 prov. · coarsened Siberia & poles · recommended for Android & fast runs"),
         MapCatalog.TacticalId => Tr("18,493 prov. · 45,386 edges · balanced front detail and speed"),
         MapCatalog.StandardId => Tr("34,140 prov. · maximum world detail · 100% legacy save compatibility"),
+        MapCatalog.GeographicId => Tr("map_pack.geographic_detail"),
         _ => ""
     };
 
@@ -364,9 +366,7 @@ public partial class DealOrForceGame
                 var customCount = 0;
                 foreach (var entry in MapCatalog.AvailableMaps)
                 {
-                    if (!entry.IsPlayable || (entry.IsBuiltIn && !entry.IsMod &&
-                        (entry.Id == MapCatalog.StandardId || entry.Id == MapCatalog.TacticalId || entry.Id == MapCatalog.CompactId)))
-                        continue;
+                if (!entry.IsPlayable || entry.IsShippedWorld) continue;
                     if (customCount == 0)
                     {
                         _pickerMapSelect.AddItem(Tr("Custom maps…"), 0);

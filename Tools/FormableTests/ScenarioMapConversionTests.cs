@@ -55,12 +55,31 @@ static partial class ScenarioMapConversionTests
         Check(walk.FromSource(3) == 2, "a province no cell reaches takes a province of its own region");
         var tie = ProvinceCrosswalk.Build("a", new ushort[] { 2, 1 }, 2, "b", new ushort[] { 1, 1 }, 1);
         Check(tie.FromSource(1) == 1, "a tie goes to the lower id, so the answer depends on the grids alone");
+        CheckRailDestination(tie);
         var same = ProvinceCrosswalk.Identity("a", 5);
         Check(same.IsIdentity && same.ToTarget(5) == 5 && same.FromSource(3) == 3, "a map laid over itself is itself");
         var refused = false;
         try { ProvinceCrosswalk.Build("a", new ushort[4], 1, "b", new ushort[5], 1); }
         catch (InvalidDataException) { refused = true; }
         Check(refused, "rasters of different sizes are refused");
+    }
+
+    private static void CheckRailDestination(ProvinceCrosswalk walk)
+    {
+        const string json = """
+            {"ProvinceCount":2,"ProvinceOwner":[0,1,1],"ProvinceState":[0,1,1],
+             "ProvinceController":[0,1,1],"ProvinceOccupation":[0,0,0],
+             "Armies":[{"OrderProvinceId":2,"RedeployTarget":2,"Route":[2]},{"RedeployTarget":-1}],
+             "ModState":{"RedeployTarget":2}}
+            """;
+        var converted = JsonNode.Parse(ScenarioMapConversion.Convert(json, walk, out _))!;
+        var armies = converted["Armies"]!.AsArray();
+        Check(armies[0]!["OrderProvinceId"]!.GetValue<int>() == 1 &&
+              armies[0]!["RedeployTarget"]!.GetValue<int>() == 1,
+            "the order and rail destination move to the same province");
+        Check(armies[1]!["RedeployTarget"]!.GetValue<int>() == -1 &&
+              converted["ModState"]!["RedeployTarget"]!.GetValue<int>() == 2,
+            "no destination and private mod data remain unchanged");
     }
 
     private static void RealMaps(string cache)
@@ -164,7 +183,7 @@ static partial class ScenarioMapConversionTests
         return json;
     }
 
-    // A country drawn on the compact map gets its province table on the other two maps as well.
+    // A country drawn on the compact map gets its province table on every shipped map.
     private static void CountryTablesOnEveryMap(string cache)
     {
         MapCatalog.SetActiveMap(MapCatalog.CompactId);
@@ -182,9 +201,9 @@ static partial class ScenarioMapConversionTests
         int[] Rows(string map) => Table(map).Split('\n').Select(l => l.Split(';')).Where(c => c.Length >= 2 && int.TryParse(c[0], out _))
             .Select(c => int.Parse(c[0])).ToArray();
         var onStandard = Rows(MapCatalog.StandardId);
-        Check(Rows(MapCatalog.CompactId).Length == mine.Count && onStandard.Length > 0 && Rows(MapCatalog.TacticalId).Length > 0 &&
+        Check(Rows(MapCatalog.CompactId).Length == mine.Count && MapCatalog.WorldIds.All(map => Rows(map).Length > 0) &&
               Table(MapCatalog.StandardId).Contains("Carried from the table drawn on world_compact", StringComparison.Ordinal),
-            $"a table drawn on the compact map is written for all three maps ({mine.Count} compact, {onStandard.Length} standard, {Rows(MapCatalog.TacticalId).Length} tactical rows)");
+            $"country tables per map: {string.Join(", ", MapCatalog.WorldIds.Select(map => $"{map} {Rows(map).Length}"))}");
         Check(onStandard.All(p => standard.StateOf[p] == region),
             "and on the standard map it holds provinces of the same region only");
         var root = Path.Combine(cache, "country");

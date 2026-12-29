@@ -34,9 +34,19 @@ public sealed record MapPackEntry(
         !string.IsNullOrWhiteSpace(ProvincesPath) && File.Exists(ProvincesPath) &&
         !string.IsNullOrWhiteSpace(DefinitionPath) && File.Exists(DefinitionPath);
 
+    public bool IsShippedWorld => IsBuiltIn && !IsMod && MapCatalog.WorldIds.Contains(Id);
+    internal bool AcceptsProvinceCount(int count) => CompiledProvinceCount <= 0 || CompiledProvinceCount == count;
+
     public bool IsPlayable =>
         string.Equals(Id, MapCatalog.StandardId, StringComparison.Ordinal) ||
-        (!string.IsNullOrWhiteSpace(Directory) && HasCustomProvinces);
+        (!string.IsNullOrWhiteSpace(Directory) && HasCustomProvinces && HasRequiredMapData());
+
+    private bool HasRequiredMapData()
+    {
+        if (Id != MapCatalog.GeographicId || !IsShippedWorld) return true;
+        // A missing file would let ProvinceOwnership apply Standard province IDs.
+        return CompiledProvinceCount > 0 && File.Exists(OwnershipPath);
+    }
 
     public string LocalizedName(string? language) =>
         string.Equals(language, "russian", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(NameRu)
@@ -63,8 +73,11 @@ public sealed record MapPackEntry(
 public static class MapCatalog
 {
     public const string StandardId = "world_standard";
+    public const string GeographicId = "world_geographic";
     public const string TacticalId = "world_tactical";
     public const string CompactId = "world_compact";
+    public static IReadOnlyList<string> WorldIds { get; } =
+        Array.AsReadOnly(new[] { StandardId, GeographicId, TacticalId, CompactId });
     public const string ManifestFile = "map.json";
     public const string RegionFingerprintFile = "region_fingerprint.txt";
 
@@ -103,6 +116,14 @@ public static class MapCatalog
 
     public static string ActiveMapId { get; private set; } = StandardId;
     public static MapPackEntry ActiveEntry { get; private set; } = null!;
+
+    internal static bool IsShippedWorld(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return false;
+        var active = ActiveEntry;
+        if (active.Id == id) return active.IsShippedWorld;
+        return TryGet(id, out var map) && map.IsShippedWorld;
+    }
 
     public static IReadOnlyList<MapPackEntry> AvailableMaps
     {
@@ -164,9 +185,13 @@ public static class MapCatalog
         lock (Sync)
         {
             if (Maps.Count == 0) RefreshCatalogLocked();
-            if (named.Length > 0 && ById.TryGetValue(NormalizeId(named), out var entry) &&
-                (entry.CompiledProvinceCount <= 0 || entry.CompiledProvinceCount == provinceCount))
-                return named;
+            // The caller can report a missing pack only while its explicit ID survives.
+            // Equal counts do not make a missing mod's provinces interchangeable.
+            if (named.Length > 0)
+            {
+                if (!ById.TryGetValue(named, out var entry)) return named;
+                if (entry.AcceptsProvinceCount(provinceCount)) return named;
+            }
             var match = Maps.FirstOrDefault(m => m.IsPlayable && m.CompiledProvinceCount == provinceCount);
             return match is null ? named : match.Id;
         }
@@ -225,23 +250,20 @@ public static class MapCatalog
 
     public static void RefreshCatalog()
     {
-        bool fellBackToStandard = false;
+        bool changed;
         lock (Sync)
         {
+            var previous = ActiveEntry;
             RefreshCatalogLocked();
-            if (ById.TryGetValue(ActiveMapId, out var current) && current.IsPlayable)
-            {
-                ActiveEntry = current;
-            }
-            else
-            {
-                fellBackToStandard = !string.Equals(ActiveMapId, StandardId, StringComparison.Ordinal);
-                ActiveMapId = StandardId;
-                ActiveEntry = ById[StandardId];
-            }
+            if (!ById.TryGetValue(ActiveMapId, out var current) || !current.IsPlayable)
+                current = ById[StandardId];
+            // Enabling or removing an override can change the files behind one ID.
+            changed = previous != current;
+            ActiveMapId = current.Id;
+            ActiveEntry = current;
         }
 
-        if (fellBackToStandard) InvalidateMapCaches();
+        if (changed) InvalidateMapCaches();
     }
 
     /// <summary>
@@ -467,44 +489,29 @@ public static class MapCatalog
 
     private static IReadOnlyList<string> CandidateModRootsLocked()
     {
-        var roots = new List<string>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        IEnumerable<string> roots = _modLoaderRootsSet ? ModLoaderRoots : DefaultModRoots();
+        return roots.Concat(RegisteredModRoots).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
 
-        if (_modLoaderRootsSet)
-        {
-            foreach (var dir in ModLoaderRoots)
-                if (seen.Add(dir)) roots.Add(dir);
-        }
-        else
-        {
-            foreach (var baseRoot in CandidateBaseRoots())
-            {
-                var modsDir = Path.Combine(baseRoot, "mods");
-                if (!Directory.Exists(modsDir)) continue;
-                foreach (var modDir in Directory.EnumerateDirectories(modsDir).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
-                    if (seen.Add(modDir)) roots.Add(modDir);
-            }
+    private static IEnumerable<string> DefaultModRoots()
+    {
+        foreach (var root in CandidateBaseRoots())
+            foreach (var mod in Subdirectories(Path.Combine(root, "mods")))
+                yield return mod;
+        foreach (var mod in DocumentMods()) yield return mod;
+    }
 
-            try
-            {
-                var docs = GameFolders.DesktopDocuments();
-                var docsMods = GameFolders.For(docs)?.Mods;
-                if (!string.IsNullOrWhiteSpace(docsMods) && Directory.Exists(docsMods))
-                {
-                    foreach (var modDir in Directory.EnumerateDirectories(docsMods).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
-                        if (seen.Add(modDir)) roots.Add(modDir);
-                }
-            }
-            catch (Exception)
-            {
-                // Ignore restricted Documents folders on sandboxed hosts.
-            }
-        }
+    private static IEnumerable<string> Subdirectories(string? directory) =>
+        Directory.Exists(directory)
+            ? Directory.EnumerateDirectories(directory).OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+            : Array.Empty<string>();
 
-        foreach (var reg in RegisteredModRoots)
-            if (seen.Add(reg)) roots.Add(reg);
-
-        return roots;
+    private static string[] DocumentMods()
+    {
+        // Materialize the enumeration here. Sandboxed desktops may deny listing
+        // Documents even when the path itself can be resolved.
+        try { return Subdirectories(GameFolders.For(GameFolders.DesktopDocuments())?.Mods).ToArray(); }
+        catch (Exception) { return Array.Empty<string>(); }
     }
 
     private static void ScanMapsDirectoryLocked(string mapsDir, bool isBuiltIn, bool isMod)

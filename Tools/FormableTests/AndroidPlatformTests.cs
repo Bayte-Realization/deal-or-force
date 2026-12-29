@@ -2637,13 +2637,7 @@ static class AndroidPlatformTests
               supportPres.Contains("vartargetMod=marker.DisplayFaded?CrowdedSupportTint:Colors.White;") &&
               supportPres.Contains("marker.Plate.Modulate=targetMod;"),
             "occupied support cards retain the same 45% tint through selection and repaint, clear cards restore white");
-        // The finder reserves three pixels. A previous slot keeps one pixel of
-        // clearance so a fractional pan cannot move the card to another side.
-        Check(supportLayout.Contains("TrySupportSlot(marker,room.Grow(3),previous,outvaroffset)") &&
-              supportLayout.Contains("previous.Length()<=CounterSlotRadius(reach)") &&
-              supportLayout.Contains("!CounterRoomOccupied(newRect2(room.Position+previous,room.Size).Grow(-2))&&OnMap(previous)") &&
-              supportLayout.Contains("!CounterRoomOccupied(placed.Grow(1))"),
-            "a previous support slot must stay nearby, on the map and clear after projection");
+        CheckSupportSlotReuse(supportLayout);
         Check(supportLayout.Contains("marker.Node.Position=anchor;") &&
               supportLayout.Contains("TryFindFreeCounterOffset(room,outoffset,AtBase)||TryFindFreeCounterOffset(room,outoffset,OnMap,reach)") &&
               supportLayout.Contains("marker.Plate.Position=local;") &&
@@ -2695,6 +2689,23 @@ static class AndroidPlatformTests
               pickerActionsWidth > 0f && pickerActionsWidth <= 620f &&
               panelsJson.Contains("\"picker.actions\"", StringComparison.Ordinal),
             $"CountryPickerWorldSetupUI defaults to compact 1-line collapsed brass World Format bar with drawer toggle, palette tokens, Tempo persistence, single-row action bar, and compact width ({pickerActionsWidth:0}px <= 620px)");
+    }
+
+    // Both the rescaled slot and the original pixel offset must pass the same
+    // guard. The rendered pan and zoom checks live in SupportZoomVerification.
+    private static void CheckSupportSlotReuse(string layout)
+    {
+        Check(layout.Contains("TrySupportSlot(marker,room.Grow(3),previous,outvaroffset)") &&
+              layout.Contains("floatradius=CounterSlotRadius(reach);") &&
+              layout.Contains("boolAvailable(Vector2delta)=>delta.LengthSquared()<=radius*radius&&" +
+                  "!CounterRoomOccupied(newRect2(room.Position+delta,room.Size).Grow(-2))&&OnMap(delta);") &&
+              layout.Contains("!CounterRoomOccupied(placed.Grow(1))"),
+            "reused support offsets stay within reach, on the map and clear after projection");
+        Check(layout.Contains("varpitch=room.Size+Vector2.One;") &&
+              layout.Contains("previous*(pitch/marker.SlotPitch);marker.SlotPitch=pitch;") &&
+              layout.Contains("offset=scaled;if(Available(scaled))returntrue;" +
+                  "offset=previous;if(!scaled.IsEqualApprox(previous)&&Available(previous))returntrue;"),
+            "try the same row at the new camera scale before falling back to the old pixel offset");
     }
 
     private static void RunS22HotfixRegressionTests()

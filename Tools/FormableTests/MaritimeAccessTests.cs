@@ -19,6 +19,8 @@ internal static class MaritimeAccessTests
             Geography(World("2024"));
             Settlers(World("1854"), "tg_p", "ARG", "BUE", "ar_e");
             Settlers(World("1619"), "mf_x00", "IRO", "ENG", "us_ny_4391");
+            Require(MapCatalog.SetActiveMap(MapCatalog.GeographicId), "geographic map");
+            Geography(World("2024"));
         }
         finally
         {

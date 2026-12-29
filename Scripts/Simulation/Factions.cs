@@ -1328,25 +1328,43 @@ public static class Factions
         {
             if (ring is null || ring.Length < 3) continue;
             if (result.Any(province => Inside(ring, topology.CenterOf(province).Longitude, topology.CenterOf(province).Latitude))) continue;
-            float midLon = 0f, midLat = 0f;
-            foreach (var (lon, lat) in ring) { midLon += lon; midLat += lat; }
-            midLon /= ring.Length; midLat /= ring.Length;
-            var nearest = -1;
-            var best = 1f;
-            for (var province = 1; province <= topology.ProvinceCount; province++)
-            {
-                if (topology.ProvinceToNation[province] != (ushort)parent.MapIndex || topology.IsWater(province)) continue;
-                var centre = topology.CenterOf(province);
-                var dLat = centre.Latitude - midLat;
-                var dLon = (centre.Longitude - midLon) * MathF.Cos(midLat * MathF.PI / 180f);
-                var distance = MathF.Sqrt(dLat * dLat + dLon * dLon);
-                if (distance >= best || except.Any(cut => Inside(cut, centre.Longitude, centre.Latitude))) continue;
-                best = distance;
-                nearest = province;
-            }
+            var nearest = NearbyProvince(topology, parent, ring, except);
             if (nearest > 0 && !result.Contains(nearest)) result.Add(nearest);
         }
         return result;
+    }
+
+    // Only the fallback for a ring with no province centre. A nearby district should
+    // not take the parent capital outside the ring when another district is available.
+    // Keep an explicit claim on the city, and the previous single-province fallback.
+    private static int NearbyProvince(ProvinceTopology topology, Nation parent,
+        (float Longitude, float Latitude)[] ring, List<(float Longitude, float Latitude)[]> except)
+    {
+        float midLon = 0f, midLat = 0f;
+        foreach (var (lon, lat) in ring) { midLon += lon; midLat += lat; }
+        midLon /= ring.Length;
+        midLat /= ring.Length;
+        var scale = MathF.Cos(midLat * MathF.PI / 180f);
+        var nearest = -1;
+        var capital = -1;
+        var best = 1f;
+        for (var province = 1; province <= topology.ProvinceCount; province++)
+        {
+            if (topology.ProvinceToNation[province] != (ushort)parent.MapIndex || topology.IsWater(province)) continue;
+            var centre = topology.CenterOf(province);
+            var dLat = centre.Latitude - midLat;
+            var dLon = (centre.Longitude - midLon) * scale;
+            var distance = MathF.Sqrt(dLat * dLat + dLon * dLon);
+            if (distance >= best || except.Any(cut => Inside(cut, centre.Longitude, centre.Latitude))) continue;
+            if (province == parent.CapitalProvinceId && !Inside(ring, parent.CapitalLongitude, parent.CapitalLatitude))
+            {
+                capital = province;
+                continue;
+            }
+            best = distance;
+            nearest = province;
+        }
+        return nearest > 0 ? nearest : capital;
     }
 
     /// <summary>Whether a point is inside a ring, by the even-odd rule.</summary>

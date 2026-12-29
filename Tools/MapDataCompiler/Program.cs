@@ -62,6 +62,17 @@ var output = isPackCompile
         ? Path.GetFullPath(outDirArg, projectRoot)
         : Path.Combine(projectRoot, "game", "map_data"));
 
+// Geographic preserves authored historical boundaries and uses physical areas.
+// The general cell-count compiler would silently replace that grid with Standard.
+var geographic = Path.GetFullPath(Path.Combine(projectRoot, "game", "maps", MapCatalog.GeographicId));
+if (!rebind && (string.Equals(mapPackId, MapCatalog.GeographicId, StringComparison.OrdinalIgnoreCase) ||
+    string.Equals(Path.TrimEndingDirectorySeparator(output), geographic, StringComparison.OrdinalIgnoreCase)))
+{
+    Console.Error.WriteLine("Use Tools/MapDataCompiler/Geographic to rebuild world_geographic.");
+    Environment.ExitCode = 2;
+    return;
+}
+
 var profile = isPackCompile ? MapCatalog.BuiltInProfileFor(mapPackId) : ProvinceBuildProfile.Standard;
 if (cellsOverride.HasValue || disputedCellsOverride.HasValue || siberiaMultOverride.HasValue ||
     polarMultOverride.HasValue || minCellsOverride.HasValue)

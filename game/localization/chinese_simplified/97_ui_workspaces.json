@@ -99,7 +99,7 @@
   "shell.ws.army.col_str": "兵力",
   "shell.ws.army.col_eqp": "装备",
   "shell.ws.army.col_state": "状态",
-  "shell.ws.army.merge_hq_btn": "合成集团军+",
+  "shell.ws.army.merge_hq_btn": "合编+",
   "shell.ws.army.merge_hq_tip": "将所选师团合并为一个集团军司令部。",
   "shell.ws.army.merge_hq_refusal": "请至少选择两个属于你方的师团以组建联合司令部。",
   "shell.ws.army.lead_tip": "领衔编队（首要指令目标）。",

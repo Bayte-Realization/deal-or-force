@@ -1,0 +1,18 @@
+{
+  "map_id": "world_geographic",
+  "name_en": "Geographic",
+  "name_ru": "Географическая",
+  "description_en": "34,000 provinces. Land is divided more evenly by area, with larger provinces toward both poles.",
+  "description_ru": "34 000 провинций. Площадь провинций распределена равномернее, к обоим полюсам они становятся крупнее.",
+  "target": 34000,
+  "min_cells": 24,
+  "fade_start": 42,
+  "fade_end": 80,
+  "polar_density": 0.26,
+  "relax": 6,
+  "salt": 496,
+  "lock_water": true,
+  "join_reefs": true,
+  "protected_ids": [],
+  "epochs": ["1619", "1854", "1986"]
+}
