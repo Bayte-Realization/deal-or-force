@@ -1,0 +1,20 @@
+{
+  "trade.week.title": "बिक्री के भाव पर साप्ताहिक संतुलन = निर्यात − आयात।",
+  "trade.week.totals": "{0} · आयात {1} · निर्यात {2} · संतुलन {3} · बजट आधार {4} · बाज़ार तक पहुँच {5}",
+  "trade.week.budget": "बजट आधार = नए भाव पर व्यापार संतुलन का {0} हिस्सा, बजट की इकाइयों में बदलकर और समुद्री नुकसान घटाकर। सीमा शुल्क अलग गिना जाता है।",
+  "trade.goods.net": "घरेलू = उत्पादन + भंडार से निकला माल। शेष = घरेलू + आयात − माँग − निर्यात।",
+  "trade.good.output": "उत्पादन {0} · माँग {1}",
+  "trade.good.stored": "उत्पादन {0} + भंडार से {1} · माँग {2}",
+  "trade.good.flows": "आयात {0} · निर्यात {1} · मूल्य {2}",
+  "trade.instructions.tip": "कोई वस्तु या व्यापार साझेदार चुनें। बदलाव अगले हफ़्ते लागू होंगे।",
+  "trade.partners.tip": "पिछले हफ़्ते के सौदों का बिक्री भाव पर मूल्य।",
+  "trade.column.good": "वस्तु",
+  "trade.column.local": "घरेलू",
+  "trade.column.demand": "माँग",
+  "trade.column.imports": "आयात",
+  "trade.column.exports": "निर्यात",
+  "trade.column.net": "शेष",
+  "trade.column.price": "मूल्य",
+  "trade.column.cover": "माँग की पूर्ति",
+  "trade.column.balance": "संतुलन"
+}

@@ -1,0 +1,23 @@
+{
+  "eco.hh.open_gdp": "Effet du PIB sur les recettes de la semaine",
+  "eco.hh.open_needs": "PIB par habitant et besoins des ménages",
+  "eco.hh.weekly": "Base · {0}/sem.",
+  "eco.hh.gdp_hint": "Ouvre le calcul pour voir quelle part de cette production revient au budget aux taux actuels.",
+  "eco.hh.title": "Ménages · {0}",
+  "eco.hh.coverage": "Besoins de base couverts",
+  "eco.hh.per_head": "Le PIB par habitant mesure la production annuelle moyenne par personne. Le niveau de vie d’un ménage dépend aussi de l’emploi, de ses ressources et de l’accès aux biens essentiels.",
+  "eco.hh.review": "Les derniers bilans régionaux couvrent {0} habitants sur {1}. La moyenne tient compte de la population de chaque région.",
+  "eco.hh.review_all": "Les bilans couvrent les {0} habitants. La moyenne tient compte de la population de chaque région.",
+  "eco.hh.pending": "En attente du premier bilan des ménages.",
+  "eco.hh.disabled": "Ce scénario désactive le bilan des ménages. Les poids sont donnés à titre indicatif.",
+  "eco.hh.empty": "Les régions actuelles n’ont aucun habitant à recenser.",
+  "eco.hh.market": "Biens essentiels sur le marché",
+  "eco.hh.good": "Bien",
+  "eco.hh.weight": "Poids",
+  "eco.hh.met": "Couverture",
+  "eco.hh.trade": "Ouvrir le marché ›",
+  "eco.hh.trade_good": "Marché · {0} ›",
+  "eco.hh.shortage": "C’est le manque de « {0} » qui pèse le plus sur le panier. Produire davantage dans le pays ou importer pourrait aider.",
+  "eco.hh.ok": "Aucune pénurie de ces trois biens essentiels sur le marché.",
+  "eco.hh.no_market": "Les données du marché sont incomplètes. Un tiret indique que la demande n’est pas encore connue."
+}

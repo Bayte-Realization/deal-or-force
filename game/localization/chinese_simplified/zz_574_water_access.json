@@ -1,0 +1,10 @@
+{
+  "works.yard.slips": "造船台 {0}",
+  "works.yard.ocean": "{0} · 可通大洋",
+  "works.yard.inland": "{0} · 内陆水域 · 通大洋时 {1}",
+  "works.yard.dry": "没有合适的岸线",
+  "works.yard.ocean_note": "{0}。这里的海岸直通大洋。若建在内陆水域，造船厂只能增加 {1}。",
+  "works.yard.inland_note": "{0}。在河流、湖泊或内陆海建厂，产能只有远洋船厂的 {1} (远洋船厂 {2})。",
+  "colony.route.origin": "双方不接壤。我方需要通往大洋的出海口，仅有内陆海不够。",
+  "colony.route.destination": "双方不接壤，移民也无法从大洋抵达这个地区。"
+}

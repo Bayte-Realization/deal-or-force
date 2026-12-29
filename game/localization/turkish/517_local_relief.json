@@ -1,0 +1,10 @@
+{
+  "Local relief committees": "Yerel yardım komiteleri",
+  "Lend building crews and depots to the towns to reopen kitchens and repair essential services. Stability rises by 4 points immediately. For 90 days, stability gains another 0.3 points a week and construction speed falls by 15%. No cash or political points required.": "Aşevlerini yeniden açmak ve temel hizmetleri geri getirmek için kentlere inşaat ekipleri ve depolardan malzeme gönder. İstikrar hemen 4 yüzde puan artar. Sonraki 90 gün boyunca her hafta 0,3 yüzde puan daha artar. Bu sürede inşaat hızı %15 düşer. Para veya siyasi puan gerekmez.",
+  "Available at 10% stability or less": "İstikrar %10 veya altındayken kullanılabilir",
+  "Crews on relief duty": "Yardım görevindeki ekipler",
+  "Public kitchens and basic repairs are restoring trust. Other building work has to wait for the crews to return.": "Sıcak yemek ve temel onarımlar halkın güvenini tazeliyor. Bazı inşaatlar ekipler dönene kadar beklemek zorunda.",
+  "relief.review": "Yerel yardımı incele",
+  "relief.summary": "İstikrar hemen +4 yüzde puan · 90 gün yavaş inşaat",
+  "relief.free": "Para veya siyasi puan gerekmez"
+}

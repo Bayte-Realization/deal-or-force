@@ -1,0 +1,10 @@
+{
+  "works.yard.slips": "船台 {0}",
+  "works.yard.ocean": "{0} · 直通大洋",
+  "works.yard.inland": "{0} · 內陸水域 · 通大洋就有 {1}",
+  "works.yard.dry": "冇合適嘅岸線",
+  "works.yard.ocean_note": "{0}。呢段海岸直通大洋。造船廠如果起喺內陸水域，就只可以增加 {1}。",
+  "works.yard.inland_note": "{0}。喺河流、湖泊或者內陸海起廠，產能只有遠洋船廠嘅 {1} (遠洋船廠 {2})。",
+  "colony.route.origin": "兩地唔接壤。我哋要有出海口通去大洋，淨係通到內陸海唔夠。",
+  "colony.route.destination": "兩地唔接壤，移民亦冇辦法由大洋去到呢個地區。"
+}

@@ -1,0 +1,16 @@
+{
+  "battle.nav.top": "सारांश",
+  "battle.nav.units": "इकाइयाँ",
+  "battle.nav.losses": "हानि · हमलावर {0} · रक्षक {1}",
+  "battle.nav.factors": "कारक",
+  "battle.nav.map": "नक्शा",
+  "battle.nav.war": "युद्ध",
+  "battle.nav.leave_all": "अपनी सभी टुकड़ियाँ हटाएँ",
+  "battle.nav.after": "लड़ाई के बाद · पड़ाव {0}",
+  "battle.nav.half": "½ पीछे हटाएँ",
+  "battle.nav.condition": "मनोबल {0}\nउपकरण {1}",
+  "battle.nav.retreat": "वापसी {0} तक · प्रांत #{1}",
+  "battle.nav.previous": "पिछली टुकड़ियाँ",
+  "battle.nav.next": "अगली टुकड़ियाँ",
+  "battle.nav.range": "{0}–{1} / {2}"
+}

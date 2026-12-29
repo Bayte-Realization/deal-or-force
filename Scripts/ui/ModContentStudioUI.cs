@@ -57,13 +57,51 @@ public partial class DealOrForceGame
         _ => "studio.categories_hdr"
     };
 
+    // The selector expands into free space. On a narrow touch canvas its
+    // minimum must leave the adjoining actions on the same line.
+    private static OptionButton StudioSelector(StringName name, Vector2 desktopSize) => new()
+    {
+        Name = name, FitToLongestItem = false, ClipText = true,
+        TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+        CustomMinimumSize = PlatformProfile.Current.IsTouchPrimary ? new Vector2(112, 40) : desktopSize,
+        SizeFlagsHorizontal = SizeFlags.ExpandFill
+    };
+
+    // Measure the selected option and wrap long captions inside their column.
+    // A hidden preset must not push the Save action outside the safe area.
+    private static void FitStudioCaption(Button button)
+    {
+        if (!PlatformProfile.Current.IsTouchPrimary) return;
+        if (button is OptionButton choice) choice.FitToLongestItem = false;
+        button.ClipText = false;
+        button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        button.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        button.CustomMinimumSize = new Vector2(button.CustomMinimumSize.X, Math.Max(44f, button.CustomMinimumSize.Y));
+    }
+
+    private static void FitStudioRows(VBoxContainer rows)
+    {
+        // Only the inner padding changes. The workshop panel still follows
+        // its authored rectangle and the live notch and gesture margins.
+        rows.AddThemeConstantOverride("separation", 4);
+        if (rows.GetParent() is not MarginContainer margin) return;
+        margin.AddThemeConstantOverride("margin_left", 6);
+        margin.AddThemeConstantOverride("margin_right", 6);
+        margin.AddThemeConstantOverride("margin_top", 4);
+        margin.AddThemeConstantOverride("margin_bottom", 4);
+    }
+
     private void OpenModContentStudio(ModStudioCategory initialCategory = ModStudioCategory.Event)
     {
         var touch = PlatformProfile.Current.IsTouchPrimary;
-        var btnH = touch ? 44f : 34f;
         var rows = AuthorWindow(Loc.Get("studio.window_title"),
             reopen: () => OpenModContentStudio(_studioDoc?.Category ?? initialCategory));
-        if (touch) TouchScrollController.EnsureInstalled(this);
+        if (touch)
+        {
+            TouchScrollController.EnsureInstalled(this);
+            FitStudioRows(rows);
+        }
         else rows.AddChild(Title(Loc.Get("studio.window_subtitle"), 13, Ui.Colour("text.muted")));
 
         _studioDoc = ModStudioDocument.CreateFromTemplate(initialCategory);
@@ -73,10 +111,16 @@ public partial class DealOrForceGame
         _studioSectionHeaders.Clear();
 
         // ---- Top Tool Switcher Strip
-        var toolStrip = new HFlowContainer { Name = "ModStudioToolStrip" };
-        toolStrip.AddThemeConstantOverride("h_separation", 8);
-        toolStrip.AddThemeConstantOverride("v_separation", 6);
-        rows.AddChild(toolStrip);
+        HFlowContainer Toolbar(VBoxContainer parent, StringName name)
+        {
+            var bar = new HFlowContainer { Name = name };
+            bar.AddThemeConstantOverride("h_separation", touch ? 4 : 8);
+            bar.AddThemeConstantOverride("v_separation", touch ? 4 : 6);
+            parent.AddChild(bar);
+            return bar;
+        }
+
+        var toolStrip = Toolbar(rows, "ModStudioToolStrip");
 
         void AddToolSwitch(string nodeName, string labelKey, Action openTarget, bool disabled = false)
         {
@@ -119,14 +163,14 @@ public partial class DealOrForceGame
         AddToolSwitch("StudioToolRaw", "studio.open_raw_editor", OpenContentEditor);
 
         var columns = new HBoxContainer { Name = "ModStudioColumns", SizeFlagsVertical = SizeFlags.ExpandFill };
-        columns.AddThemeConstantOverride("separation", 12);
+        columns.AddThemeConstantOverride("separation", touch ? 8 : 12);
         rows.AddChild(columns);
 
         // ---- Column 1: Guided Category Rail + Live Filter + Section Headers
         var catPanel = new PanelContainer
         {
             Name = "ModStudioCategoryColumn",
-            CustomMinimumSize = new Vector2(228, 0),
+            CustomMinimumSize = new Vector2(touch ? 200 : 228, 0),
             ClipContents = true
         };
         catPanel.AddThemeStyleboxOverride("panel",
@@ -178,10 +222,11 @@ public partial class DealOrForceGame
             {
                 var captured = template.Category;
                 var btn = ActionButton(Loc.Get(template.TitleKey),
-                    () => ConfirmStudioReplacement(() => SelectStudioCategory(captured)), 0, btnH);
+                    () => ConfirmStudioReplacement(() => SelectStudioCategory(captured)), 0, touch ? 44f : 34f);
                 btn.Name = "StudioCategory_" + captured;
                 btn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 btn.TooltipText = Ui.Tip(Loc.Get(template.DescriptionKey));
+                FitStudioCaption(btn);
                 catCol.AddChild(btn);
                 _studioCategoryButtons[captured] = btn;
             }
@@ -195,26 +240,13 @@ public partial class DealOrForceGame
             SizeFlagsStretchRatio = 1.65f,
             ClipContents = true
         };
-        centerCol.AddThemeConstantOverride("separation", 6);
+        centerCol.AddThemeConstantOverride("separation", touch ? 4 : 6);
         columns.AddChild(centerCol);
 
-        var savedBar = new HFlowContainer { Name = "ModStudioSavedBar" };
-        savedBar.AddThemeConstantOverride("h_separation", 8);
-        savedBar.AddThemeConstantOverride("v_separation", 6);
-        centerCol.AddChild(savedBar);
+        var savedBar = Toolbar(centerCol, "ModStudioSavedBar");
+        savedBar.AddChild(Title(Loc.Get("studio.saved_entries_lbl"), 12, Ui.Colour("text.muted")));
 
-        var savedLbl = Title(Loc.Get("studio.saved_entries_lbl"), 12, Ui.Colour("text.muted"));
-        savedBar.AddChild(savedLbl);
-
-        _studioSavedSelect = new OptionButton
-        {
-            Name = "ModStudioSavedSelect",
-            FitToLongestItem = false,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-            CustomMinimumSize = new Vector2(210, touch ? 40f : 30f),
-            SizeFlagsHorizontal = SizeFlags.ExpandFill
-        };
+        _studioSavedSelect = StudioSelector("ModStudioSavedSelect", new Vector2(210, 30));
         savedBar.AddChild(_studioSavedSelect);
 
         _studioLoadSavedBtn = ActionButton(Loc.Get("studio.load_saved_btn"),
@@ -226,21 +258,10 @@ public partial class DealOrForceGame
         dupBtn.Name = "ModStudioDuplicate";
         savedBar.AddChild(dupBtn);
 
-        var snippetBar = new HFlowContainer { Name = "ModStudioSnippetBar" };
-        snippetBar.AddThemeConstantOverride("h_separation", 8);
-        snippetBar.AddThemeConstantOverride("v_separation", 6);
-        centerCol.AddChild(snippetBar);
+        var snippetBar = Toolbar(centerCol, "ModStudioSnippetBar");
 
         if (!touch) snippetBar.AddChild(Title(Loc.Get("studio.snippet.bar_lbl"), 12, Ui.Colour("text.muted")));
-        _studioSnippetSelect = new OptionButton
-        {
-            Name = "ModStudioSnippetSelect",
-            FitToLongestItem = false,
-            ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-            CustomMinimumSize = new Vector2(220, touch ? 40f : 30f),
-            SizeFlagsHorizontal = SizeFlags.ExpandFill
-        };
+        _studioSnippetSelect = StudioSelector("ModStudioSnippetSelect", new Vector2(220, 30));
         foreach (var snip in ModStudioSnippets.All)
             _studioSnippetSelect.AddItem(Loc.Get(touch ? "studio.care." + snip.Id : snip.TitleKey));
         if (ModStudioSnippets.All.Count > 0) _studioSnippetSelect.Select(0);
@@ -356,6 +377,7 @@ public partial class DealOrForceGame
 
         var saveScriptBtn = ActionButton(Loc.Get("studio.snippet.save_script_btn"), SaveStudioScriptDraft, 0, touch ? 40f : 32f);
         saveScriptBtn.Name = "ModStudioSaveScript";
+        FitStudioCaption(saveScriptBtn);
         scriptBtnBar.AddChild(saveScriptBtn);
 
         _studioScriptDraft = new CodeEdit
@@ -372,11 +394,23 @@ public partial class DealOrForceGame
         var script = _studioScriptDraft;
         script.TextChanged += () => { if (script == _studioScriptDraft) UpdateStudioDirtyState(); };
 
-        // ---- Column 3: Live Validation, Save & Hot-Reload Inspector
+        BuildStudioInspector(columns);
+        _studioStatusLabel = Title("", 12, Ui.Colour("text.caption"));
+        _studioStatusLabel.Name = "ModStudioStatus";
+        _studioStatusLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        rows.AddChild(_studioStatusLabel);
+
+        RefreshStudioScriptedReference();
+        SelectStudioCategory(initialCategory);
+    }
+
+    private void BuildStudioInspector(HBoxContainer columns)
+    {
+        var touch = PlatformProfile.Current.IsTouchPrimary;
         var rightPanel = new PanelContainer
         {
             Name = "ModStudioInspectorColumn",
-            CustomMinimumSize = new Vector2(265, 0),
+            CustomMinimumSize = new Vector2(touch ? 230 : 265, 0),
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsStretchRatio = 0.85f,
             ClipContents = true
@@ -386,7 +420,7 @@ public partial class DealOrForceGame
         columns.AddChild(rightPanel);
 
         var rightCol = new VBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill, ClipContents = true };
-        rightCol.AddThemeConstantOverride("separation", 8);
+        rightCol.AddThemeConstantOverride("separation", touch ? 6 : 8);
         rightPanel.AddChild(rightCol);
 
         rightCol.AddChild(Title(Loc.Get("studio.validation_hdr"), 13, Ui.Colour("text.accent")));
@@ -414,35 +448,22 @@ public partial class DealOrForceGame
             ButtonPressed = true
         };
         _studioWriteLocToggle.Toggled += _ => RefreshStudioValidationAndPreview();
+        FitStudioCaption(_studioWriteLocToggle);
         rightCol.AddChild(_studioWriteLocToggle);
 
-        var validateBtn = ActionButton(Loc.Get("Validate"), () => RefreshStudioValidationAndPreview(), 0, touch ? 42f : 34f);
-        validateBtn.Name = "ModStudioValidate";
-        validateBtn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        rightCol.AddChild(validateBtn);
-
-        _studioSaveBtn = ActionButton(Loc.Get("studio.save_to_mod"), SaveStudioDocument, 0, touch ? 44f : 36f);
-        _studioSaveBtn.Name = "ModStudioSave";
-        _studioSaveBtn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        rightCol.AddChild(_studioSaveBtn);
-
-        _studioSaveReloadBtn = ActionButton(Loc.Get("studio.save_and_reload"), SaveAndReloadStudioCatalogs, 0, touch ? 46f : 38f, true);
-        _studioSaveReloadBtn.Name = "ModStudioSaveAndReload";
-        _studioSaveReloadBtn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        rightCol.AddChild(_studioSaveReloadBtn);
-
-        var openFolderBtn = ActionButton(Loc.Get("Open mod folder"), () => { ContentWorkbench.EnsureMod(AuthorRoot); OS.ShellOpen(AuthorRoot); }, 0, touch ? 42f : 32f);
-        openFolderBtn.Name = "ModStudioOpenFolder";
-        openFolderBtn.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        rightCol.AddChild(openFolderBtn);
-
-        _studioStatusLabel = Title("", 12, Ui.Colour("text.caption"));
-        _studioStatusLabel.Name = "ModStudioStatus";
-        _studioStatusLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(_studioStatusLabel);
-
-        RefreshStudioScriptedReference();
-        SelectStudioCategory(initialCategory);
+        Button AddAction(StringName name, Button button)
+        {
+            button.Name = name;
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            FitStudioCaption(button);
+            rightCol.AddChild(button);
+            return button;
+        }
+        AddAction("ModStudioValidate", ActionButton(Loc.Get("Validate"), () => RefreshStudioValidationAndPreview(), 0, touch ? 42f : 34f));
+        _studioSaveBtn = AddAction("ModStudioSave", ActionButton(Loc.Get("studio.save_to_mod"), SaveStudioDocument, 0, touch ? 44f : 36f));
+        _studioSaveReloadBtn = AddAction("ModStudioSaveAndReload", ActionButton(Loc.Get("studio.save_and_reload"), SaveAndReloadStudioCatalogs, 0, touch ? 46f : 38f, true));
+        AddAction("ModStudioOpenFolder", ActionButton(Loc.Get("Open mod folder"),
+            () => { ContentWorkbench.EnsureMod(AuthorRoot); OS.ShellOpen(AuthorRoot); }, 0, touch ? 42f : 32f));
     }
 
     private void ApplyStudioCategoryFilter()
@@ -596,6 +617,7 @@ public partial class DealOrForceGame
                 CustomMinimumSize = new Vector2(210, PlatformProfile.Current.IsTouchPrimary ? 38f : 30f),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill
             };
+            FitStudioCaption(presetOpt);
             presetOpt.AddItem(Loc.Get("studio.preset.none"));
             foreach (var p in presets) presetOpt.AddItem(Loc.Get(p.TitleKey));
             presetOpt.ItemSelected += idx =>
@@ -639,6 +661,7 @@ public partial class DealOrForceGame
                         Text = Loc.Get(field.LabelKey),
                         ButtonPressed = bool.TryParse(_studioDoc.GetField(field.Key), out var b) && b
                     };
+                    FitStudioCaption(cb);
                     cb.Toggled += on => Change(capturedKey, on ? "true" : "false");
                     box.AddChild(cb);
                     break;
@@ -651,6 +674,7 @@ public partial class DealOrForceGame
                         CustomMinimumSize = new Vector2(0, PlatformProfile.Current.IsTouchPrimary ? 40f : 32f),
                         SizeFlagsHorizontal = SizeFlags.ExpandFill
                     };
+                    FitStudioCaption(opt);
                     var cur = _studioDoc.GetField(field.Key);
                     var selectedIdx = -1;
                     for (var i = 0; i < field.Choices.Length; i++)

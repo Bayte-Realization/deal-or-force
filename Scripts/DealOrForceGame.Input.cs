@@ -11,7 +11,7 @@ public partial class DealOrForceGame
     {
         if (_menuWorkshopExit is not null)
         {
-            if (IsInstanceValid(_authorCanvas)) HandleWorkshopKeys(inputEvent);
+            HandleWorkshopKeys(inputEvent);
             return;
         }
         ObserveCampaignInput(inputEvent);

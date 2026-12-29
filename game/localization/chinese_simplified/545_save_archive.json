@@ -1,0 +1,16 @@
+{
+  "save.archive.current": "当前存档",
+  "save.archive.previous": "上一版",
+  "save.archive.tip": "这里显示各存档位上次覆盖前的副本。加载副本后，两个版本都会保留在磁盘上。",
+  "save.archive.read": "加载副本",
+  "save.archive.empty": "暂无上一版。覆盖存档后，原来的版本会保存在这里。",
+  "save.archive.gone": "此存档位已无上一版。请重新打开存档列表。",
+  "save.archive.overwrite": "覆盖“{0}”吗？当前存档将保留为上一版。",
+  "save.archive.confirm_delete": "删除“{0}”及其上一版？此操作无法撤销。",
+  "save.archive.no_results": "找不到匹配的存档。",
+  "save.archive.previous_hint": "加载副本后，当前存档仍会保留在磁盘上。",
+  "save.archive.error": "无法读取存档列表。{0}",
+  "save.archive.change_error": "无法更新存档位。{0}",
+  "save.archive.seed": "种子 {0}",
+  "save.archive.write_copy": "另存新档"
+}

@@ -1,0 +1,18 @@
+{
+  "works.size.short": "Capacidad · {0}% de la estándar",
+  "works.size.detail": "Capacidad fija del {0}% de una fábrica estándar. Los empleos no pueden superar ni un quinto de la mano de obra del país ni la mitad de la del mayor mercado laboral nacional. El precio, los empleos, los recursos necesarios y la producción se ajustan a ese tamaño.",
+  "works.first.short": "Aportación local · {0}",
+  "works.first.detail": "Primera fábrica civil · los inversores locales aportan {0} de {1}. El tesoro paga {2}. Las obras siguientes se pagan al precio íntegro de la región.",
+  "works.group.total": "{0} · total {1}",
+  "staff.peace.reserve": "En tiempos de paz, el Estado Mayor cuenta las formaciones que ya se están instruyendo. Si hay déficit, ampliar el ejército no puede costar más de {0} semanas de ingresos y debe quedar dinero para cubrir el déficit de ese periodo. No se aplica a las órdenes manuales ni a la reposición de bajas.",
+  "works.batch.total": "Pedido ×{0} · coste total {1}",
+  "works.group.title": "Regiones seleccionadas · {0}",
+  "works.group.choose": "Construir ×{0}",
+  "works.size.staff": "Ocupación prevista en fábricas · {0}",
+  "works.size.staff.detail": "Tras la obra se podría cubrir el {0} de los empleos en las fábricas de la región. El total de vacantes nuevas será de {1}. Algunas podrían quedar libres o atraer trabajadores de otras plantas.",
+  "works.size.sites": "El límite de obras simultáneas parte de {0} y aumenta en una por cada {1} fábricas estándar, hasta {3}. La capacidad actual equivale a {2} fábricas estándar.",
+  "works.size.method": "“{0}” · un {1} menos de personal",
+  "works.size.method.detail": "En {0}, compara el método “{1}”. Requiere un {2} menos de personal en las instalaciones de este tipo de todo el país.",
+  "works.size.inputs": "Comprueba el suministro de {0}.",
+  "works.size.founding": "La aportación local se agota al terminar la primera fábrica, aunque el país pierda la región más adelante."
+}

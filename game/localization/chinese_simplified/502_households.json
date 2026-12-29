@@ -1,0 +1,23 @@
+{
+  "eco.hh.open_gdp": "查看 GDP 如何影响每周收入",
+  "eco.hh.open_needs": "人均 GDP 与家庭需求",
+  "eco.hh.weekly": "周基数 · {0}",
+  "eco.hh.gdp_hint": "查看计算过程，了解按当前比率有多少产出会转化为财政收入。",
+  "eco.hh.title": "家庭 · {0}",
+  "eco.hh.coverage": "基本需求满足率",
+  "eco.hh.per_head": "人均 GDP 是每位居民的年均产出。家庭生活水平还取决于就业、财富和生活必需品是否容易获得。",
+  "eco.hh.review": "最新地区统计已覆盖 {0} 人，总人口为 {1} 人。平均值按各地区人口加权。",
+  "eco.hh.review_all": "地区统计已覆盖全部 {0} 名居民。平均值按各地区人口加权。",
+  "eco.hh.pending": "正在等待各地区首次家庭统计。",
+  "eco.hh.disabled": "本剧本未启用家庭统计。所列权重仅供参考。",
+  "eco.hh.empty": "当前地区没有可统计的居民。",
+  "eco.hh.market": "当前市场上的必需品",
+  "eco.hh.good": "商品",
+  "eco.hh.weight": "权重",
+  "eco.hh.met": "需求满足率",
+  "eco.hh.trade": "打开市场 ›",
+  "eco.hh.trade_good": "市场 · {0} ›",
+  "eco.hh.shortage": "这几种必需品中，{0}的短缺影响最大。增加国内生产或进口可能有帮助。",
+  "eco.hh.ok": "市场上这三种必需品供应充足。",
+  "eco.hh.no_market": "市场数据不完整。横线表示暂无需求数据。"
+}

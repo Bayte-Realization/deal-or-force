@@ -1,0 +1,13 @@
+{
+  "field_victory.title": "Askerî zafer",
+  "field_victory.terms": "İki taraf da savaş öncesindeki mevzilerine çekilir ve dört yıllık ateşkes yapar. Toprak veya para el değiştirmez.",
+  "field_victory.signed": "{0} düşman ordusunu püskürtüp savaşı kazandı. İki taraf da savaş öncesindeki mevzilerine çekildi.",
+  "field_victory.record": "Son {4} gün · {0} zafer, {1} muharebe · kendi toprağında {2} zafer, arada {3} gün",
+  "field_victory.leader": "Askerî zaferi yalnızca savaşta bir tarafa liderlik eden ülke ilan edebilir.",
+  "field_victory.early": "Askerî zafer için savaş en az {0} gün sürmüş olmalı.",
+  "field_victory.contests": "En az {0} muharebeyi ve büyük çarpışmaların en az üçte ikisini kazan. Yalnızca son {1} gün sayılır.",
+  "field_victory.home": "Kendi toprağında en az {0} gün arayla iki zafer kazan.",
+  "field_victory.stale": "Kendi toprağındaki son zaferin üzerinden 45 günden fazla geçti.",
+  "field_victory.cost": "Düşman kaybı {0:N0}, gereken {1:N0}. Düşmanın kaybı seninkinden en az %15 fazla olmalı.",
+  "field_victory.occupation": "Kendi topraklarında denetim oranını en az {0} düzeyinde tut."
+}

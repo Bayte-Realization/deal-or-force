@@ -15,35 +15,12 @@ public static class WorldMapSource
     public static int CellCount => Width * Height;
 
     private static readonly object SyncLock = new();
-    private static ushort[] _control;
-    private static ushort[] _states;
+    private static readonly RasterCache<ushort[]> ControlLayer = new();
+    private static readonly RasterCache<ushort[]> StateLayer = new();
     private static Dictionary<int, ushort> _disputes;
 
-    public static ushort[] Control
-    {
-        get
-        {
-            var cached = Volatile.Read(ref _control);
-            if (cached is not null) return cached;
-            lock (SyncLock)
-            {
-                return GetOrLoadControlLocked();
-            }
-        }
-    }
-
-    public static ushort[] States
-    {
-        get
-        {
-            var cached = Volatile.Read(ref _states);
-            if (cached is not null) return cached;
-            lock (SyncLock)
-            {
-                return GetOrLoadStatesLocked();
-            }
-        }
-    }
+    public static ushort[] Control => GetLayer(ControlLayer, loadControl: true);
+    public static ushort[] States => GetLayer(StateLayer, loadControl: false);
 
     /// <summary>2D row-major view over <see cref="Control"/> (<c>[row, col]</c>).</summary>
     public static ReadOnlySpan2D<ushort> ControlGrid => new(Control, Height, Width);
@@ -51,39 +28,26 @@ public static class WorldMapSource
     /// <summary>2D row-major view over <see cref="States"/> (<c>[row, col]</c>).</summary>
     public static ReadOnlySpan2D<ushort> StatesGrid => new(States, Height, Width);
 
-    internal static ushort[] PeekControlIfLoaded() => Volatile.Read(ref _control);
-    internal static ushort[] PeekStatesIfLoaded() => Volatile.Read(ref _states);
+    internal static ushort[] PeekControlIfLoaded() => ControlLayer.Value;
+    internal static ushort[] PeekStatesIfLoaded() => StateLayer.Value;
 
-    private static ushort[] GetOrLoadStatesLocked()
+    private static ushort[] GetLayer(RasterCache<ushort[]> layer, bool loadControl)
     {
-        if (_states is not null) return _states;
-        if (TerritorialTopology.TryReadBootRasterFromCache(Width, Height, loadControl: false, out var cachedStates, out var lakes))
-        {
-            TerritorialTopology.MarkPreRepaired(cachedStates);
-            TerritorialTopology.SyncBootLakes(lakes);
-            Volatile.Write(ref _states, cachedStates);
-            return cachedStates;
-        }
-        if (TryLoadAndRepairBootPairLocked(loadControl: false, out var repaired)) return repaired;
-        var raw = Read(MapRasterCatalog.SourceStatesPath, "source_states");
-        Volatile.Write(ref _states, raw);
-        return raw;
+        if (layer.Value is { } cached) return cached;
+        lock (SyncLock) return layer.Value ??= ReadLayerLocked(loadControl);
     }
 
-    private static ushort[] GetOrLoadControlLocked()
+    private static ushort[] ReadLayerLocked(bool loadControl)
     {
-        if (_control is not null) return _control;
-        if (TerritorialTopology.TryReadBootRasterFromCache(Width, Height, loadControl: true, out var cachedControl, out var lakes))
+        if (TerritorialTopology.TryReadBootRasterFromCache(Width, Height, loadControl, out var cached, out var lakes))
         {
-            TerritorialTopology.MarkPreRepaired(cachedControl);
+            TerritorialTopology.MarkPreRepaired(cached);
             TerritorialTopology.SyncBootLakes(lakes);
-            Volatile.Write(ref _control, cachedControl);
-            return cachedControl;
+            return cached;
         }
-        if (TryLoadAndRepairBootPairLocked(loadControl: true, out var repaired)) return repaired;
-        var raw = Read(MapRasterCatalog.SourceControlPath, "source_control");
-        Volatile.Write(ref _control, raw);
-        return raw;
+        if (TryLoadAndRepairBootPairLocked(loadControl, out var repaired)) return repaired;
+        return loadControl ? Read(MapRasterCatalog.SourceControlPath, "source_control")
+            : Read(MapRasterCatalog.SourceStatesPath, "source_states");
     }
 
     private static bool TryLoadAndRepairBootPairLocked(bool loadControl, out ushort[] requested)
@@ -101,13 +65,13 @@ public static class WorldMapSource
                 return false;
         }
 
-        var control = _control ?? Read(MapRasterCatalog.SourceControlPath, "source_control");
-        var states = _states ?? Read(MapRasterCatalog.SourceStatesPath, "source_states");
+        var control = ControlLayer.Value ?? Read(MapRasterCatalog.SourceControlPath, "source_control");
+        var states = StateLayer.Value ?? Read(MapRasterCatalog.SourceStatesPath, "source_states");
         if (!TerritorialTopology.IsPreRepaired(control) || !TerritorialTopology.IsPreRepaired(states))
             TerritorialTopology.RepairRawGridsForBoot(control, states, Width, Height);
 
-        Volatile.Write(ref _control, control);
-        Volatile.Write(ref _states, states);
+        ControlLayer.Value = control;
+        StateLayer.Value = states;
         requested = loadControl ? control : states;
         return true;
     }
@@ -144,8 +108,8 @@ public static class WorldMapSource
     {
         lock (SyncLock)
         {
-            Volatile.Write(ref _control, null);
-            Volatile.Write(ref _states, null);
+            ControlLayer.Value = null;
+            StateLayer.Value = null;
             Volatile.Write(ref _disputes, null);
         }
     }

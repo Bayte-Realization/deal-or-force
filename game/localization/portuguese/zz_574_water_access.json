@@ -1,0 +1,10 @@
+{
+  "works.yard.slips": "Carreiras {0}",
+  "works.yard.ocean": "{0} · acesso ao oceano",
+  "works.yard.inland": "{0} · águas interiores · oceano {1}",
+  "works.yard.dry": "Sem margem adequada",
+  "works.yard.ocean_note": "{0}. Este litoral dá acesso ao oceano. Em águas interiores, o estaleiro acrescentaria {1}.",
+  "works.yard.inland_note": "{0}. Em um rio, lago ou mar fechado, um estaleiro oferece {1} da capacidade de um estaleiro com acesso ao oceano ({2}).",
+  "colony.route.origin": "Não há fronteira comum. Precisamos de acesso ao oceano. Um mar fechado não basta.",
+  "colony.route.destination": "Não há fronteira comum. Os colonos não conseguem chegar a esta região pelo oceano."
+}

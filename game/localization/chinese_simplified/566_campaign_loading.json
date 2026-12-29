@@ -1,0 +1,16 @@
+{
+  "loading.start": "准备加载",
+  "loading.save_header": "正在检查存档和地图包",
+  "loading.wait_write": "正在等待上次存档写入完成",
+  "loading.bind_world": "正在应用剧本和模组设置",
+  "loading.workspaces": "正在准备战役界面",
+  "loading.safe_cancel": "切换到新世界前，可以取消加载。",
+  "loading.installing": "正在切换到新世界，已无法取消。",
+  "loading.cancel": "取消加载",
+  "loading.cancelling": "正在取消…",
+  "loading.drain": "正在等待当前步骤结束。不会打开新世界。",
+  "loading.cancelled": "已取消加载。",
+  "loading.return_archive": "返回战役档案库",
+  "loading.file_missing": "找不到“{0}”。请检查剧本文件和已启用的模组。",
+  "loading.world_changed": "加载期间世界状态发生了变化。请返回菜单重试。"
+}

@@ -41,6 +41,7 @@ internal static class WorkshopScenarioLoader
 
         // Match StartCampaignAsync and BindCampaignMods, without binding a globe,
         // starting a simulation worker, issuing commands or touching a save slot.
+        using var load = new WorkshopMapLoad();
         var seed = SettingsCatalog.Flag("fresh_world_each_game") ? CampaignSeedSelection.Roll() : 20260830;
         var switches = new MechanicPlan().StartSwitches();
         var world = await Task.Run(() => ScenarioLibrary.Create(entry, seed, startSwitches: switches), token);
@@ -71,7 +72,7 @@ internal static class WorkshopScenarioLoader
             token.ThrowIfCancellationRequested();
             if (MapRasterCatalog.TryLoadHydrology(WorldMapSource.Width, WorldMapSource.Height, out var hydrology, out _))
                 topology.AttachHydrology(hydrology);
-            world.AttachProvinceTopology(topology);
+            load.Attach(world, topology);
             token.ThrowIfCancellationRequested();
             // A country may control no province at this resolution (SLV, compact
             // 1986). The simulation leaves its undeployed units at (-1, -1).

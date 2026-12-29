@@ -1,0 +1,5 @@
+{
+  "works.sales": "Absatz der Mehrproduktion bei aktueller Nachfrage",
+  "works.sales.low": "Nachfrage deckt {0} · Käufer suchen",
+  "works.sales.detail": "Bei heutiger Nachfrage ließen sich zu Basispreisen {0} der Mehrproduktion absetzen, auch als Ersatz für Importe. Für den Rest brauchst du womöglich weitere Käufer oder Exporte. Neue Stellen · {1}."
+}

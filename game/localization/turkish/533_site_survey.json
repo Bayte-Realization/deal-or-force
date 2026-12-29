@@ -1,0 +1,11 @@
+{
+  "site.terms": "{0} · {1} iş günü\n{2}/hafta · Projeler {3}/{4}",
+  "site.compare": "Karşılaştır",
+  "site.comparing": "✓ Karşılaştırma",
+  "site.confirm": "Buraya inşa et",
+  "site.catalogue": "Katalog",
+  "site.finish": "Bitti",
+  "site.prompt": "Maliyeti ve üretimi görmek için bir bölgeye dokun. İnşaat emri ancak “Buraya inşa et” düğmesine basınca verilir.",
+  "site.tap": "Kendi bölgene dokunduğunda inşaat hemen başlar. Önce maliyeti ve işçi ihtiyacını görmek için “Karşılaştır” düğmesine bas.",
+  "site.queued": "Sıraya alındı: {0} · {1} · {2}"
+}

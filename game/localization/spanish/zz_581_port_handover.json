@@ -1,0 +1,16 @@
+{
+  "succession.port.day": "{0} · {1} · Traspaso de poderes",
+  "succession.death.handover": "{2} · Tras la muerte de {0}, {1} asumió el cargo.",
+  "succession.election.handover": "{2} · Tras las elecciones, {1} sucedió a {0}.",
+  "succession.appointment.handover": "{2} · Nombraron a {1} en sustitución de {0}.",
+  "succession.change.handover": "{2} · {1} sucedió a {0}.",
+  "succession.port.arrears": "{0} · Un impago del alquiler había desatado una disputa por el puerto.",
+  "succession.port.claim": "{0} · La disputa surgió cuando el arrendatario reclamó el puerto.",
+  "succession.port.term": "El arriendo debía terminar el {0}.",
+  "succession.port.open": "El arriendo no tenía fecha de vencimiento.",
+  "succession.port.choice": "“{1}” · El {0}, el gobierno anterior eligió “{2}”.",
+  "succession.port.scheduled": "En el traspaso de poderes, el arrendatario ({0}) tenía derecho a responder. La vista se había fijado en un principio para el {1}.",
+  "succession.port.delivered": "En el traspaso de poderes, el arrendatario ({0}) tenía hasta el {1} para responder.",
+  "Great Qing": "Imperio Qing",
+  "Southern Guangdong": "Guangdong del Sur"
+}

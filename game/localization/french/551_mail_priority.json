@@ -1,0 +1,10 @@
+{
+  "mail.badge.days": "{0}j",
+  "mail.kind.Demand": "Ultimatum",
+  "mail.kind.Deal": "Proposition d’accord",
+  "mail.kind.Assistance": "Demande d’aide",
+  "mail.kind.Shipment": "Demande d’armes",
+  "mail.kind.Agreement": "Proposition de traité",
+  "mail.kind.DiplomaticAct": "Demande diplomatique",
+  "mail.map_tip": "Ouvrir la première demande. Le nombre près de l’enveloppe indique les réponses attendues. Le rouge signale la guerre, la paix, les ultimatums et les échéances dans deux jours ou moins."
+}

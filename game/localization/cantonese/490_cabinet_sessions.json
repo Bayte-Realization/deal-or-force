@@ -1,0 +1,23 @@
+{
+  "cabinet.music.before_the_vote": "表決前夕",
+  "cabinet.music.before_the_vote.purpose": "主選單 · 鋼琴配上弦樂，低音帶出四拍節奏。",
+  "cabinet.music.ferry_at_seven": "七點嗰班渡輪",
+  "cabinet.music.ferry_at_seven.purpose": "和平同重建 · 主選單主題曲嘅八六拍變奏。",
+  "Opening music": "選單開場曲",
+  "Choose the first track in the menu. The rest of the playlist stays on rotation. Manual playback takes priority.": "揀入主選單嗰陣播邊首曲。其餘曲目會輪流播。你喺播放器揀嘅曲會優先播。",
+  "Shuffle": "隨機播放",
+  "Cabinet sounds": "內閣音效",
+  "Use softer clicks, paper and seals for orders, and new countryside, snow and coastal ambience. Switch off to hear the classic recordings.": "落命令嗰陣，撳掣、翻紙同蓋印嘅聲音都會柔和啲。仲有全新嘅田野、雪山同海岸環境聲。閂咗呢個選項就會用返原版音效。",
+  "player.keep_playing": "喺遊戲入面播",
+  "player.back": "上一首",
+  "player.next": "下一首",
+  "player.pause": "暫停",
+  "player.resume": "繼續播",
+  "player.auto": "自動",
+  "Tap the waveform to seek.": "撳一下波形圖，就會跳去嗰個位置。",
+  "Campaign soundtrack · {0}": "戰役配樂 · {0}",
+  "Campaign music is muted during preview.": "試聽嗰陣，戰役配樂會靜音。",
+  "Restart preview": "由頭試聽",
+  "menu.player.playing": "播放緊",
+  "menu.player.paused": "音樂已暫停"
+}

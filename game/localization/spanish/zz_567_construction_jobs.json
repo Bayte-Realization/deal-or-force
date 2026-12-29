@@ -1,0 +1,15 @@
+{
+  "works.staff.workshop": "Sin empleo {0} · puestos cubiertos en fábricas {1}",
+  "works.staff.price": "{0} {1}d",
+  "works.staff.next": "Siguiente nivel · empleos +{0}",
+  "works.staff.level": "Niv. {0}",
+  "works.staff.standing": "Niv. {0} · empleos totales {1}",
+  "works.staff.region": "{0} · niveles {1} · empleos totales {2}",
+  "works.staff.total": "Niveles actuales · empleos totales {0}",
+  "works.staff.add": "Empleos +{0}",
+  "works.staff.fill": "Empleos +{0} · cubiertos ≈{1}",
+  "works.staff.free": "Sin empleo {0}",
+  "works.staff.estimate": "Con la mano de obra actual, la cifra de nuevos puestos cubiertos rondaría {0}, incluidos los traslados. Personas sin empleo en la región · {1}.",
+  "works.staff.sales": "Con la demanda actual se podría vender el {0} de la producción adicional a precios base, incluso sustituyendo importaciones. Para el resto quizá haya que buscar nuevos compradores o exportar.",
+  "works.staff.return": "Valor añadido {0}/sem. · {1} anual · amortización en ≈{2} años"
+}

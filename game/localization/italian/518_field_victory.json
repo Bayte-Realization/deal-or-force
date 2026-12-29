@@ -1,0 +1,13 @@
+{
+  "field_victory.title": "Vittoria militare",
+  "field_victory.terms": "Entrambe le parti tornano alle posizioni prebelliche e concordano una tregua di quattro anni. Nessuna cessione di terre o denaro.",
+  "field_victory.signed": "{0} ha respinto l’esercito nemico e vinto la guerra. Entrambe le parti sono tornate alle posizioni prebelliche.",
+  "field_victory.record": "Ultimi {4} giorni · Vittorie {0}, battaglie {1} · In patria {2} in {3} g",
+  "field_victory.leader": "Solo chi guida uno schieramento può dichiarare la vittoria militare.",
+  "field_victory.early": "Per la vittoria militare servono almeno {0} giorni di guerra.",
+  "field_victory.contests": "Vinci almeno {0} battaglie e due terzi degli scontri principali negli ultimi {1} giorni.",
+  "field_victory.home": "Vinci due volte in patria ad almeno {0} giorni di distanza.",
+  "field_victory.stale": "Sono passati più di 45 giorni dall’ultima vittoria in patria.",
+  "field_victory.cost": "Perdite nemiche {0:N0} su {1:N0} richieste. Devono superare le tue di almeno il 15%.",
+  "field_victory.occupation": "Mantieni una quota del tuo territorio pari ad almeno {0}."
+}

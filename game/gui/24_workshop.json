@@ -3,6 +3,8 @@
     "workshop.panel": { "anchors": [0,0,1,1], "offsets": [40,30,-40,-30] }
   },
   "metrics": {
+    // Inside the safe area of the touch scenario library. Other editors use workshop.panel.
+    "workshop.library.touch_inset": 8,
     "map.country_font_size": 64,
     "map.country_tracking": 0.86,
     // The province line. It used to be the heaviest stroke on the map - 2 px at 85 % against a

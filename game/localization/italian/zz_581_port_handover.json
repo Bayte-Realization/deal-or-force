@@ -1,0 +1,16 @@
+{
+  "succession.port.day": "{0} · {1} · Passaggio di consegne",
+  "succession.death.handover": "{2} · Dopo la morte di {0}, {1} ha assunto la carica.",
+  "succession.election.handover": "{2} · Dopo le elezioni, {1} ha preso il posto di {0}.",
+  "succession.appointment.handover": "{2} · {1} ha ricevuto l’incarico al posto di {0}.",
+  "succession.change.handover": "{2} · {1} ha preso il posto di {0}.",
+  "succession.port.arrears": "{0} · Un mancato pagamento del canone aveva scatenato una disputa sul porto.",
+  "succession.port.claim": "{0} · La controversia è nata quando il locatario ha rivendicato il porto.",
+  "succession.port.term": "La scadenza dell’affitto era prevista per il {0}.",
+  "succession.port.open": "L’affitto non aveva una scadenza fissa.",
+  "succession.port.choice": "“{1}” · Il {0} il governo precedente ha scelto “{2}”.",
+  "succession.port.scheduled": "Al passaggio di consegne il locatario ({0}) aveva diritto di risposta. L’udienza era stata fissata in origine per il {1}.",
+  "succession.port.delivered": "Al passaggio di consegne il locatario ({0}) aveva tempo fino al {1} per rispondere.",
+  "Great Qing": "Impero Qing",
+  "Southern Guangdong": "Guangdong del Sud"
+}

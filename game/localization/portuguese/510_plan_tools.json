@@ -1,0 +1,21 @@
+{
+  "army.plan.guard_area": "Área a defender",
+  "army.plan.review": "Limpar planos…",
+  "army.plan.review_tip": "Escolha os planos das divisões selecionadas ou todos os planos do país. Confira quantas unidades serão afetadas antes de confirmar.",
+  "army.plan.clear_all": "Limpar todos os planos…",
+  "army.plan.all_tip": "Revise todos os planos do país, inclusive os que não têm divisões designadas. Confirme para apagá-los.",
+  "army.plan.erase_tip": "Clique em uma linha para apagar o plano. Clique em uma seta de ataque para remover o objetivo e manter a frente.",
+  "army.plan.changed": "Os planos ou as divisões designadas mudaram. Confira de novo.",
+  "army.plan.none": "Seu país não tem planos de batalha para apagar.",
+  "army.plan.country": "Todos os planos do meu país",
+  "army.plan.confirm_country": "Apagar todos os planos do seu país?",
+  "army.plan.confirm_selection": "Apagar os planos das divisões selecionadas?",
+  "army.plan.remove_all": "Apagar todos",
+  "army.plan.remove": "Apagar planos",
+  "army.plan.country_count": "Planos do país: {0}. Divisões designadas: {1}.\nFora da seleção: {2}.",
+  "army.plan.selected_count": "Planos selecionados: {0}. Divisões designadas: {1}.\nFora da seleção: {2}.",
+  "army.plan.keep": "Divisões que mantêm ordens independentes: {0}.",
+  "army.plan.battles": "Os movimentos previstos nesses planos vão parar. As batalhas em curso vão continuar.",
+  "army.plan.done_all": "Todos os planos de batalha do seu país foram apagados.",
+  "army.plan.done_selection": "Os planos das divisões selecionadas foram apagados."
+}

@@ -1,0 +1,6 @@
+{
+  "movement.unfunded": "Spese senza copertura",
+  "movement.unfunded.help": "Il movimento non ha potuto coprire queste spese. Ha speso solo il denaro disponibile. La differenza non diventa debito pubblico.",
+  "movement.debt.closed": "Il movimento non ha debito pubblico. Con la perdita dell’ultima provincia sono cessati i prestiti e i pagamenti del debito del vecchio governo. Potrai richiedere nuovi prestiti pubblici quando sarà ripristinato lo Stato.",
+  "movement.fund.writeoff": "Credito di {0} cancellato quando il debitore ha perso l’ultima provincia."
+}

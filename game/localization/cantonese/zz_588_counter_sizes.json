@@ -1,0 +1,9 @@
+{
+  "Army counter size": "師級部隊標記大小",
+  "Long-range counter size": "遠程部隊標記大小",
+  "Fleet counter size": "艦隊標記大小",
+  "counter.sizes.types": "按類型",
+  "counter.sizes.inherit": "用統一大小",
+  "counter.sizes.reset": "全部用統一大小",
+  "counter.sizes.note": "每類標記都可以分開較大細。戰鬥標記用統一大小。喺觸控螢幕上，細標記唔會縮到細過最小尺寸。"
+}

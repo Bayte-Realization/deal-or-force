@@ -1,0 +1,10 @@
+{
+  "works.yard.slips": "Kızaklar {0}",
+  "works.yard.ocean": "{0} · okyanusa çıkış",
+  "works.yard.inland": "{0} · iç sular · okyanus kıyısında {1}",
+  "works.yard.dry": "Uygun kıyı yok",
+  "works.yard.ocean_note": "{0}. Bu kıyıdan okyanusa çıkış var. Tersane iç sularda olsaydı {1} sağlardı.",
+  "works.yard.inland_note": "{0}. Nehir, göl ya da kapalı deniz kıyısında kapasite, okyanus tersanesine ({2}) göre {1} düzeyindedir.",
+  "colony.route.origin": "Ortak sınır yok. Okyanusa çıkışımız olmalı. Kapalı deniz yetmez.",
+  "colony.route.destination": "Ortak sınır yok. Yerleşimciler okyanustan bu bölgeye ulaşamıyor."
+}

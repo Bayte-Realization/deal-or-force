@@ -1,0 +1,20 @@
+{
+  "trade.week.title": "Solde de la semaine = exportations − importations aux prix de vente.",
+  "trade.week.totals": "{0} · Importations {1} · Exportations {2} · Solde {3} · Base budgétaire {4} · Accès au marché {5}",
+  "trade.week.budget": "Base budgétaire = {0} du solde commercial aux prix actualisés, converti en unités budgétaires, déduction faite des pertes en mer. Les droits de douane sont comptés à part.",
+  "trade.goods.net": "Local = production + prélèvements sur les stocks. Net = local + importations − demande − exportations.",
+  "trade.good.output": "Production {0} · Demande {1}",
+  "trade.good.stored": "Production {0} + stocks utilisés {1} · Demande {2}",
+  "trade.good.flows": "Importations {0} · Exportations {1} · Prix {2}",
+  "trade.instructions.tip": "Choisis un bien ou un partenaire. Les changements prendront effet la semaine prochaine.",
+  "trade.partners.tip": "Valeur des échanges de la semaine passée aux prix de vente.",
+  "trade.column.good": "Bien",
+  "trade.column.local": "Local",
+  "trade.column.demand": "Besoin",
+  "trade.column.imports": "Import",
+  "trade.column.exports": "Export",
+  "trade.column.net": "Net",
+  "trade.column.price": "Prix",
+  "trade.column.cover": "Couverture",
+  "trade.column.balance": "Solde"
+}

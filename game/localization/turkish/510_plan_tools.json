@@ -1,0 +1,21 @@
+{
+  "army.plan.guard_area": "Savunma bölgesi",
+  "army.plan.review": "Planları sil…",
+  "army.plan.review_tip": "Seçili tümenlerin planlarını ya da ülkenin tüm planlarını seç. Onaylamadan önce hangi birliklerin etkileneceğini kontrol et.",
+  "army.plan.clear_all": "Tüm planları sil…",
+  "army.plan.all_tip": "Hiç tümen atanmamış olanlar dâhil ülkenin tüm planlarını gözden geçir. Silmek için onayla.",
+  "army.plan.erase_tip": "Planı silmek için çizgiye tıkla. Taarruz okuna tıklarsan yalnızca hedef silinir, cephe korunur.",
+  "army.plan.changed": "Planlar veya atanan tümenler değişti. Tekrar gözden geçir.",
+  "army.plan.none": "Ülkenin silinecek muharebe planı yok.",
+  "army.plan.country": "Ülkemin tüm planları",
+  "army.plan.confirm_country": "Ülkenin tüm planları silinsin mi?",
+  "army.plan.confirm_selection": "Seçili tümenlerin planları silinsin mi?",
+  "army.plan.remove_all": "Tümünü sil",
+  "army.plan.remove": "Planları sil",
+  "army.plan.country_count": "Ülkenin tüm planları: {0}. Atanan tümenler: {1}.\nSeçim dışındaki tümenler: {2}.",
+  "army.plan.selected_count": "Seçili planlar: {0}. Atanan tümenler: {1}.\nSeçim dışındaki tümenler: {2}.",
+  "army.plan.keep": "Bağımsız emirleri sürecek tümen sayısı: {0}.",
+  "army.plan.battles": "Bu planlara göre ilerleyen birlikler durur. Başlamış muharebeler sürer.",
+  "army.plan.done_all": "Ülkenin tüm muharebe planları silindi.",
+  "army.plan.done_selection": "Seçili tümenlerin planları silindi."
+}

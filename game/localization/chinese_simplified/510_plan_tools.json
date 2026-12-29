@@ -1,0 +1,21 @@
+{
+  "army.plan.guard_area": "防区",
+  "army.plan.review": "清除计划…",
+  "army.plan.review_tip": "可以只清除所选师参与的计划，也可以清除本国所有计划。确认前请核对受影响的部队。",
+  "army.plan.clear_all": "清除全部计划…",
+  "army.plan.all_tip": "查看本国所有计划，包括尚未指派部队的计划。确认后全部清除。",
+  "army.plan.erase_tip": "点击线条可清除计划。点击进攻箭头只会移除目标，保留原有战线。",
+  "army.plan.changed": "计划或部队分配有变，请重新核对。",
+  "army.plan.none": "本国没有可清除的作战计划。",
+  "army.plan.country": "本国所有计划",
+  "army.plan.confirm_country": "清除本国所有计划？",
+  "army.plan.confirm_selection": "清除所选师参与的计划？",
+  "army.plan.remove_all": "全部清除",
+  "army.plan.remove": "清除计划",
+  "army.plan.country_count": "全国共 {0} 项计划，已指派 {1} 个师。\n其中 {2} 个师未选中。",
+  "army.plan.selected_count": "将清除 {0} 项计划，涉及 {1} 个师。\n其中 {2} 个师未选中。",
+  "army.plan.keep": "有 {0} 个师将保留独立命令。",
+  "army.plan.battles": "部队将不再按这些计划移动，已开始的战斗仍会继续。",
+  "army.plan.done_all": "已清除本国所有作战计划。",
+  "army.plan.done_selection": "已清除所选师参与的计划。"
+}

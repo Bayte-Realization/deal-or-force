@@ -224,6 +224,7 @@ public static partial class TradeNetwork
         internal int FiledCount;
         internal readonly Dictionary<int, List<TradeRoute>> Touching = new();
         internal readonly List<CommodityBuffer> CommodityBuffers = new();
+        internal bool NativeOffersIndexed;
         // Each country's customs unions this week: the organisations it belongs to that have
         // chosen a common market (doctrine "common_market").
         internal readonly Dictionary<int, List<int>> CustomsUnions = new();
@@ -1227,24 +1228,6 @@ public static partial class TradeNetwork
         route.Volume = volume;
         route.Value = volume * MathF.Max(0.0001f, sellerQuote.Price);
         buf.Deltas.Add(new TradeDelta(seller.Id, buyer.Id, route.Value));
-    }
-
-    /// <summary>Nobody in the world has a surplus of this. Everyone falls back on smuggling.</summary>
-    private static void GreyMarketOnly(Campaign campaign, Commodity commodity, TradeWorkspace work)
-    {
-        var trading = CollectionsMarshal.AsSpan(work.TradingNations);
-        var impById = work.ImportAccessById;
-        var greyScale = M.Clamp01(GreyMarketAccess * campaign.Defines.WorldMarketAccess);
-        for (var i = 0; i < trading.Length; i++)
-        {
-            var nation = trading[i];
-            if (!nation.Market.TryGetValue(commodity, out var quote)) continue;
-            var imp = (uint)nation.Id < (uint)impById.Length ? impById[nation.Id] : TradePolicyRules.ImportAccess(nation.TradePolicy);
-            var deficit = Importable(quote, imp, Ceiling(campaign, nation, work),
-                TradeDesk.ForGood(nation, commodity, TradeDesk.ImportCeiling)) - quote.Imports;
-            if (deficit <= 0.0001f) continue;
-            quote.Imports += deficit * greyScale;
-        }
     }
 
     /// <summary>

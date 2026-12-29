@@ -1,0 +1,13 @@
+{
+  "field_victory.title": "Victoire militaire",
+  "field_victory.terms": "Les deux camps se replient sur leurs positions d’avant-guerre et concluent une trêve de quatre ans. Aucun transfert de territoire ni d’argent.",
+  "field_victory.signed": "{0} a repoussé l’armée adverse et gagné la guerre. Les deux camps ont regagné leurs positions d’avant-guerre.",
+  "field_victory.record": "Sur {4} j · victoires {0} sur {1} · sur ton sol {2} en {3} j",
+  "field_victory.leader": "Seul le chef de l’un des camps peut revendiquer la victoire militaire.",
+  "field_victory.early": "La victoire militaire exige au moins {0} j de guerre.",
+  "field_victory.contests": "Gagne au moins {0} batailles et au moins deux tiers des affrontements majeurs sur les {1} derniers jours.",
+  "field_victory.home": "Remporte deux victoires sur ton sol avec au moins {0} j d’écart.",
+  "field_victory.stale": "Ta dernière victoire sur ton sol remonte à plus de 45 jours.",
+  "field_victory.cost": "Pertes adverses {0:N0} sur {1:N0} requises. Elles doivent dépasser les tiennes d’au moins 15 %.",
+  "field_victory.occupation": "Garde le contrôle d’au moins {0} de ton territoire."
+}

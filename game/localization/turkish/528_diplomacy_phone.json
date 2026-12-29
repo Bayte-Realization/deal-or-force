@@ -1,0 +1,10 @@
+{
+  "diplomacy.phone.inbox": "Posta",
+  "diplomacy.phone.inbox_count": "Posta ({0})",
+  "diplomacy.phone.incoming": "Gönderen: {0} · {1} gün kaldı",
+  "diplomacy.phone.demand": "Ültimatom · {0} gün kaldı",
+  "diplomacy.phone.answers": "Otomatik yanıtlar ({0})",
+  "diplomacy.phone.history": "Yanıt geçmişi ({0})",
+  "diplomacy.phone.letters": "Postaya dön",
+  "diplomacy.phone.balance": "İmza sonrası · Hazinen {0} · Ortağının hazinesi {1}"
+}

@@ -1,0 +1,11 @@
+{
+  "site.terms": "{0} · {1} j de travail\n{2}/sem. · Projets {3}/{4}",
+  "site.compare": "Comparer les sites",
+  "site.comparing": "✓ Comparaison",
+  "site.confirm": "Construire ici",
+  "site.catalogue": "Catalogue",
+  "site.finish": "Terminé",
+  "site.prompt": "Touche une région pour voir les coûts et la production. Seul « Construire ici » lance le chantier.",
+  "site.tap": "Touche une de tes régions pour bâtir aussitôt. Choisis « Comparer les sites » pour vérifier d’abord le prix et les effectifs requis.",
+  "site.queued": "En file dans la région {0} · {1} · {2}"
+}

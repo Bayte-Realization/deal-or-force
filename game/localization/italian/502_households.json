@@ -1,0 +1,23 @@
+{
+  "eco.hh.open_gdp": "Vedi come il PIL incide sulle entrate settimanali",
+  "eco.hh.open_needs": "PIL pro capite e bisogni delle famiglie",
+  "eco.hh.weekly": "Base sett. · {0}",
+  "eco.hh.gdp_hint": "Apri il calcolo per vedere quanta parte della produzione entra in bilancio ai tassi attuali.",
+  "eco.hh.title": "Famiglie · {0}",
+  "eco.hh.coverage": "Bisogni di base soddisfatti",
+  "eco.hh.per_head": "Il PIL pro capite è la produzione annua per abitante. Il tenore di vita di una famiglia dipende anche dal lavoro, dal patrimonio e dall’accesso ai beni essenziali.",
+  "eco.hh.review": "Gli ultimi dati regionali coprono {0} abitanti su {1}. La media è ponderata in base alla popolazione.",
+  "eco.hh.review_all": "I dati regionali coprono tutti gli abitanti, in totale {0}. La media è ponderata in base alla popolazione.",
+  "eco.hh.pending": "In attesa della prima valutazione regionale delle famiglie.",
+  "eco.hh.disabled": "In questo scenario la valutazione delle famiglie è disattivata. I pesi sono solo indicativi.",
+  "eco.hh.empty": "Nelle regioni attuali non ci sono abitanti da valutare.",
+  "eco.hh.market": "Beni essenziali oggi sul mercato",
+  "eco.hh.good": "Beni",
+  "eco.hh.weight": "Peso",
+  "eco.hh.met": "Copertura",
+  "eco.hh.trade": "Apri mercato ›",
+  "eco.hh.trade_good": "Mercato · {0} ›",
+  "eco.hh.shortage": "La carenza che pesa di più sul paniere riguarda {0}. Può essere utile aumentare la produzione interna o le importazioni.",
+  "eco.hh.ok": "Sul mercato non scarseggia nessuno di questi tre beni essenziali.",
+  "eco.hh.no_market": "I dati di mercato sono incompleti. Un trattino indica che manca il dato sulla domanda."
+}

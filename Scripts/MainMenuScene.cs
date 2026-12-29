@@ -83,8 +83,6 @@ public partial class MainMenuScene : Control
     /// <summary>The menu itself, the credits and the options - one visible at a time.</summary>
     private PanelContainer _menu;
     private CreditsModalView _creditsView;
-    private PanelContainer _creditsPanel;
-    private Control _credits;
     private PanelContainer _settingsPanel;
     private Control _settings;
     private PanelContainer _archivePanel;
@@ -451,7 +449,7 @@ public partial class MainMenuScene : Control
             AddChild(_nowPlaying);
             _nowPlaying.Bind(_menuMusic, _menu, _modActions, touch);
         }
-        BuildCreditsModal();
+        _creditsView = CreditsModalView.Create(this, IsMobileOrTouchPlatform, HideCredits);
         BuildSettings();
         BuildArchive();
         Resized += LayoutMainMenuChrome;
@@ -470,136 +468,6 @@ public partial class MainMenuScene : Control
             _generationAtReturn = null;
             _returnMemory = new AndroidMenuMemory(generation, Time.GetTicksMsec());
         }
-    }
-
-    private System.Threading.Tasks.Task<IReadOnlyList<ScenarioEntry>> ReadScenarioList()
-    {
-        var roots = _menuMods.Packages.Select(p => p.PhysicalRoot).ToArray();
-        var folder = Path.Combine(ScenarioWorkspace, "scenarios");
-        return System.Threading.Tasks.Task.Run(() => ScenarioLibrary.Discover(roots, folder));
-    }
-
-    /// <summary>Only the list of manifests is prepared ahead of navigation, never a campaign.</summary>
-    private async void ShowScenarioChooser()
-    {
-        if (_scenarioChooser is not null) return;
-        var started = Time.GetTicksUsec();
-        var root = ScenarioWorkspace;
-        var pending = _pendingScenarios ?? ReadScenarioList();
-        _pendingScenarios = null;
-        var chooser = new Control { Name = "ScenarioChooser", MouseFilter = MouseFilterEnum.Stop };
-        AddChild(chooser);
-        chooser.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        _scenarioChooser = chooser;
-        // The campaign HUD installs its own drag handler later. Here the card
-        // buttons would otherwise consume a swipe before it reached the list.
-        if (IsMobileOrTouchPlatform) TouchScrollController.EnsureInstalled(chooser);
-        _menu.Hide();
-        var panel = new PanelContainer { Name = "ScenarioMenuPlate", ClipContents = true };
-        var compact = IsMobileOrTouchPlatform || chooser.Size.Y < 835;
-        MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: compact ? 17 : 26, padY: compact ? 12 : 22);
-        chooser.AddChild(panel);
-        void Fit()
-        {
-            var size = chooser.Size;
-            var margin = Mathf.Clamp(size.X * .045f, 20f, 84f);
-            var width = Mathf.Min(Mathf.Clamp(size.X * .72f, 1030f, 1220f), size.X - 2 * margin);
-            var height = Mathf.Min(814f, size.Y - (compact ? 30f : 80f));
-            panel.Size = new Vector2(width, height);
-            panel.Position = new Vector2(margin, (size.Y - height) * .5f);
-        }
-        chooser.Resized += Fit;
-        Fit();
-        var rows = new VBoxContainer();
-        rows.AddThemeConstantOverride("separation", compact ? 6 : 11);
-        panel.AddChild(rows);
-        var header = new HBoxContainer();
-        header.AddThemeConstantOverride("separation", 14);
-        rows.AddChild(header);
-        var caption = MenuCaption("Scenarios & workshop", compact ? 23 : 29, MenuChromeTheme.Paper, serif: true);
-        caption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        caption.HorizontalAlignment = HorizontalAlignment.Left;
-        caption.ClipText = true;
-        header.AddChild(caption);
-        var destination = MenuCaption("", 13, MenuChromeTheme.PaperDim);
-        var packageName = DealOrForceGame.AuthorPackageName(root);
-        destination.Text = compact ? packageName : Loc.Format("Editing mod: {0}", packageName);
-        destination.CustomMinimumSize = new Vector2(compact ? 185 : 256, 0);
-        destination.ClipText = true;
-        destination.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        destination.TooltipText = root;
-        header.AddChild(destination);
-        var mod = MenuAction("Create / select mod", () =>
-            DealOrForceGame.ShowPackagePicker(chooser, root, GamePaths.Mods, chosen =>
-            {
-                _scenarioModRoot = chosen;
-                HideScenarioChooser();
-                ShowScenarioChooser();
-            }), IsMobileOrTouchPlatform ? 46 : compact ? 42 : 44);
-        mod.Name = "ChooseScenarioMod";
-        mod.CustomMinimumSize = new Vector2(188, mod.CustomMinimumSize.Y);
-        header.AddChild(mod);
-        var back = MenuAction("Back", HideScenarioChooser, IsMobileOrTouchPlatform ? 46 : compact ? 42 : 44);
-        back.Name = "ScenarioBack";
-        back.CustomMinimumSize = new Vector2(104, back.CustomMinimumSize.Y);
-        header.AddChild(back);
-        rows.AddChild(MenuChromeTheme.CreateEngravedRule("ScenarioHeaderRule", 1f));
-        IReadOnlyList<ScenarioEntry> entries;
-        try { entries = await pending; }
-        catch (Exception ex)
-        {
-            LogMenuError("ScenarioLibrary.Discover", ex);
-            if (IsInstanceValid(chooser) && _scenarioChooser == chooser)
-                rows.AddChild(MenuCaption("Could not open scenario", 16, MenuChromeTheme.Paper));
-            return;
-        }
-        if (!IsInstanceValid(chooser) || _scenarioChooser != chooser || !chooser.IsInsideTree()) return;
-        var options = new DealOrForceGame.BrowserOptions(entries.Count > 0, compact, root);
-        var browser = new DealOrForceGame.ScenarioBrowser(rows, options, id => _selectedScenarioId = id,
-            (action, entry, error) =>
-            {
-                if (_enteringScenario) return;
-                if (action is DealOrForceGame.ScenarioAction.Studio or DealOrForceGame.ScenarioAction.Flag
-                    or DealOrForceGame.ScenarioAction.Content or DealOrForceGame.ScenarioAction.Layout
-                    or DealOrForceGame.ScenarioAction.SourceHistory or DealOrForceGame.ScenarioAction.SourceBorders)
-                {
-                    OpenFrontWorkshop(action, entry, root, error);
-                    return;
-                }
-                if (action is DealOrForceGame.ScenarioAction.EditFile or DealOrForceGame.ScenarioAction.Map)
-                {
-                    if (entry is null) return;
-                    if (!EditorNeedsCodeMods())
-                    {
-                        OpenMenuMapEditor(entry, root, action == DealOrForceGame.ScenarioAction.Map, error);
-                        return;
-                    }
-                    // Executable mods require the campaign's host. A generated scenario
-                    // has no file to update, so edit a copy of that selected world.
-                    if (entry.WorldFile.Length == 0) action = DealOrForceGame.ScenarioAction.Map;
-                    GD.Print($"[scenario-editor] route=mod-host source={entry.Id} action={action}");
-                }
-                _enteringScenario = true;
-                WantedScenarioAction = action;
-                WantedAuthorRoot = action is DealOrForceGame.ScenarioAction.EditFile or DealOrForceGame.ScenarioAction.Map
-                    ? root : _scenarioModRoot;
-                Enter(action == DealOrForceGame.ScenarioAction.Play ? MenuIntent.NewCampaign : MenuIntent.Scenarios,
-                    entry?.Id ?? "");
-            });
-        browser.Show(entries, _selectedScenarioId);
-        GD.Print($"[scenario-menu] entries={entries.Count} build_us={Time.GetTicksUsec() - started}");
-    }
-
-    private void HideScenarioChooser()
-    {
-        if (_scenarioChooser is null) return;
-        _scenarioChooser.Hide();
-        // A newly selected workspace can reopen the chooser in this same frame.
-        // Release the stable node name before Godot queues the old tree for deletion.
-        RemoveChild(_scenarioChooser);
-        _scenarioChooser.QueueFree();
-        _scenarioChooser = null;
-        _menu.Show();
     }
 
     /// <summary>
@@ -681,19 +549,21 @@ public partial class MainMenuScene : Control
         // on a section button through the same controller as in the campaign.
         if (IsMobileOrTouchPlatform) TouchScrollController.EnsureInstalled(veil);
 
-        var panel = new PanelContainer { ClipContents = true };
         var touch = IsMobileOrTouchPlatform;
+        var frame = BuildSettingsFrame(veil, touch);
+        AddSettingsContents(frame, touch);
+        AddSettingsActions(frame, touch);
+    }
+
+    private VBoxContainer BuildSettingsFrame(Control veil, bool touch)
+    {
+        var panel = new PanelContainer { ClipContents = true };
         MenuChromeTheme.StyleArchitecturalPlate(panel, brassCorners: true, padX: touch ? 14 : 26, padY: touch ? 10 : 20);
         panel.SetAnchorsPreset(LayoutPreset.Center);
-        panel.AnchorLeft = panel.AnchorTop = 0.5f;
-        panel.AnchorRight = panel.AnchorBottom = 0.5f;
         panel.GrowHorizontal = GrowDirection.Both;
         panel.GrowVertical = GrowDirection.Both;
         veil.AddChild(panel);
         _settingsPanel = panel;
-        // 1000 by 660 where the screen has them, and the screen less a margin where it has not: at a
-        // large interface size a phone's canvas is 600 high, and a fixed 660 ran past both edges. 1000
-        // since the table of contents (0.9.4): its column and a row's name, control and reading.
         FitSettingsPanel(GetViewportRect().Size);
         veil.Resized += () => FitSettingsPanel(veil.Size);
 
@@ -701,12 +571,15 @@ public partial class MainMenuScene : Control
         frame.AddThemeConstantOverride("separation", touch ? 5 : 10);
         panel.AddChild(frame);
 
-        // Title case, as every window head since 0.9.4.1 (the menu's copy kept the capitals).
         var title = MenuCaption("Settings", 24, MenuChromeTheme.Paper, serif: true);
         title.HorizontalAlignment = HorizontalAlignment.Left;
         frame.AddChild(title);
         if (!touch) frame.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsHeaderRule", 1f));
+        return frame;
+    }
 
+    private void AddSettingsContents(VBoxContainer frame, bool touch)
+    {
         // The table of contents down the left, the open section's page beside it: the campaign's
         // settings screen in the menu's own frame (SettingsContents, shared by both).
         var bodyLine = new HBoxContainer { Name = "SettingsBody", SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -733,26 +606,30 @@ public partial class MainMenuScene : Control
         _settingsRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _settingsRows.AddThemeConstantOverride("separation", touch ? 4 : 12);
         scroll.AddChild(_settingsRows);
+    }
 
+    private void AddSettingsActions(VBoxContainer frame, bool touch)
+    {
         var actions = new HBoxContainer();
         actions.AddThemeConstantOverride("separation", 10);
         frame.AddChild(actions);
         var back = MenuAction("Back", HideSettings, 40, primary: true);
         back.CustomMinimumSize = new Vector2(140, touch ? 48 : 40);
         actions.AddChild(back);
-        var reset = MenuAction("Reset this page", () =>
+        _settingsReset = MenuAction("Reset this page", ResetCurrentSettings, 40);
+        _settingsReset.CustomMinimumSize = new Vector2(180, touch ? 48 : 40);
+        actions.AddChild(_settingsReset);
+    }
+
+    private void ResetCurrentSettings()
+    {
+        if (_settingsCategory == SettingsSections.ModsId)
         {
-            if (_settingsCategory == "mods")
-            {
-                ModManagerRows.Reset();
-                RefreshModFrontendMenu();
-            }
-            else SettingsRows.ResetCategory(_settingsCategory, ApplyMenuSetting);
-            ShowSettingsCategory(_settingsCategory);
-        }, 40);
-        reset.CustomMinimumSize = new Vector2(180, touch ? 48 : 40);
-        actions.AddChild(reset);
-        _settingsReset = reset;
+            ModManagerRows.Reset();
+            RefreshModFrontendMenu();
+        }
+        else SettingsRows.ResetCategory(_settingsCategory, ApplyMenuSetting);
+        ShowSettingsCategory(_settingsCategory);
     }
 
     private void FitSettingsPanel(Vector2 view)
@@ -761,8 +638,7 @@ public partial class MainMenuScene : Control
         var touch = IsMobileOrTouchPlatform;
         var x = Mathf.Min(touch ? 700f : 500f, (view.X - 48f) * .5f);
         var y = Mathf.Min(touch ? 440f : 330f, view.Y * .5f - (touch ? 10f : 24f));
-        (_settingsPanel.OffsetLeft, _settingsPanel.OffsetRight, _settingsPanel.OffsetTop, _settingsPanel.OffsetBottom) =
-            (-x, x, -y, y);
+        CenterPanel(_settingsPanel, x, y);
     }
 
     private void ShowSettings()
@@ -773,7 +649,7 @@ public partial class MainMenuScene : Control
         if (_settingsCategory.Length == 0 || !SettingsSections.Contents().Contains(_settingsCategory, StringComparer.OrdinalIgnoreCase))
             _settingsCategory = SettingsSections.Contents().FirstOrDefault() ?? "game";
         if (_menu is not null) _menu.Visible = false;
-        if (_credits is not null) _credits.Visible = false;
+        _creditsView?.Hide();
         if (_settings is not null) _settings.Visible = true;
         ShowSettingsCategory(_settingsCategory);
     }
@@ -989,23 +865,15 @@ public partial class MainMenuScene : Control
 
     private void ShowCredits()
     {
-        if (_creditsView is { } view) view.Show();
-        else if (_credits is not null) _credits.Visible = true;
+        if (_creditsView is null) return;
+        _creditsView.Show();
         if (_menu is not null) _menu.Visible = false;
     }
 
     private void HideCredits()
     {
         _creditsView?.Hide();
-        if (_credits is not null) _credits.Visible = false;
         if (_menu is not null) _menu.Visible = true;
-    }
-
-    private void BuildCreditsModal()
-    {
-        _creditsView = CreditsModalView.Create(this, IsMobileOrTouchPlatform, HideCredits);
-        _credits = _creditsView.Root;
-        _creditsPanel = _creditsView.Panel;
     }
 
     /// <summary>
@@ -1226,7 +1094,7 @@ public partial class MainMenuScene : Control
         else if (_scenarioChooser is not null) HideScenarioChooser();
         else if (_settings is { Visible: true }) HideSettings();
         else if (_archive is { Visible: true }) HideArchive();
-        else if (_creditsView is { IsVisible: true } || _credits is { Visible: true }) HideCredits();
+        else if (_creditsView is { IsVisible: true }) HideCredits();
         else return;
         GetViewport().SetInputAsHandled();
     }
@@ -1348,62 +1216,44 @@ public partial class MainMenuScene : Control
     private void LayoutMainMenuChrome()
     {
         var view = Size.X > 100 && Size.Y > 100 ? Size : GetViewportRect().Size;
-        if (_menu is not null)
-        {
-            var left = Mathf.Clamp(view.X * 0.045f, 28f, 84f);
-            var width = Mathf.Clamp(view.X * 0.30f, 360f, 428f);
-            var height = Mathf.Clamp(view.Y - 116f, 480f, 624f);
-            var top = Mathf.Max(22f, (view.Y - 64f - height) * 0.5f);
-            if (IsMobileOrTouchPlatform)
-            {
-                // A phone held sideways has 720 lines: the column takes all of them and is wider,
-                // so its buttons can be finger-sized two by two.
-                width = Mathf.Clamp(view.X * 0.38f, 440f, 600f);
-                top = 12f;
-                height = view.Y - 24f;
-            }
-            _menu.OffsetLeft = left;
-            _menu.OffsetRight = left + width;
-            _menu.OffsetTop = top;
-            _menu.OffsetBottom = top + height;
-            if (_logoRect is not null)
-                _logoRect.CustomMinimumSize = new Vector2(0,
-                    IsMobileOrTouchPlatform ? TouchLogoHeight : view.Y <= 780f ? 164f : 204f);
-            // On a short canvas (a phone at 120%: 600 lines) the logo gives up height first, so the ways
-            // in keep their finger size and stay on the screen; past that the column is drawn smaller as
-            // a whole. Settings, language, credits and Exit stood under the phone's bottom edge.
-            var need = _menu.GetCombinedMinimumSize().Y;
-            if (_logoRect is not null && need > height)
-                _logoRect.CustomMinimumSize = new Vector2(0, MathF.Max(84f, _logoRect.CustomMinimumSize.Y - (need - height)));
-            WindowFit.Contain(_menu);
-            _nowPlaying?.Fit(view);
-        }
-
+        if (_menu is not null) LayoutMenuColumn(view);
         if (_archivePanel is not null)
-        {
-            var halfW = Mathf.Min(410f, (view.X - 48f) * 0.5f);
-            var halfH = Mathf.Min(310f, (view.Y - 48f) * 0.5f);
-            _archivePanel.OffsetLeft = -halfW;
-            _archivePanel.OffsetRight = halfW;
-            _archivePanel.OffsetTop = -halfH;
-            _archivePanel.OffsetBottom = halfH;
-        }
-
+            CenterPanel(_archivePanel, MathF.Min(410f, (view.X - 48f) * .5f), MathF.Min(310f, (view.Y - 48f) * .5f));
         FitSettingsPanel(view);
+        _creditsView?.Layout(view);
+    }
 
-        if (_creditsView is not null)
-        {
-            _creditsView.Layout(view);
-        }
-        else if (_creditsPanel is not null)
-        {
-            var halfW = Mathf.Min(340f, (view.X - 48f) * 0.5f);
-            var halfH = Mathf.Min(250f, (view.Y - 40f) * 0.5f);
-            _creditsPanel.OffsetLeft = -halfW;
-            _creditsPanel.OffsetRight = halfW;
-            _creditsPanel.OffsetTop = -halfH;
-            _creditsPanel.OffsetBottom = halfH;
-        }
+    private static void CenterPanel(Control panel, float halfWidth, float halfHeight)
+    {
+        panel.OffsetLeft = -halfWidth;
+        panel.OffsetRight = halfWidth;
+        panel.OffsetTop = -halfHeight;
+        panel.OffsetBottom = halfHeight;
+    }
+
+    private void LayoutMenuColumn(Vector2 view)
+    {
+        var touch = IsMobileOrTouchPlatform;
+        var left = Mathf.Clamp(view.X * .045f, 28f, 84f);
+        var width = touch ? Mathf.Clamp(view.X * .38f, 440f, 600f) : Mathf.Clamp(view.X * .30f, 360f, 428f);
+        var height = touch ? view.Y - 24f : Mathf.Clamp(view.Y - 116f, 480f, 624f);
+        var top = touch ? 12f : Mathf.Max(22f, (view.Y - 64f - height) * .5f);
+        _menu.OffsetLeft = left;
+        _menu.OffsetRight = left + width;
+        _menu.OffsetTop = top;
+        _menu.OffsetBottom = top + height;
+        FitMenuLogo(height, touch ? TouchLogoHeight : view.Y <= 780f ? 164f : 204f);
+        WindowFit.Contain(_menu);
+        _nowPlaying?.Fit(view);
+    }
+
+    // Give up logo height first so every menu action keeps its touch target.
+    private void FitMenuLogo(float available, float preferred)
+    {
+        if (_logoRect is null) return;
+        _logoRect.CustomMinimumSize = new Vector2(0, preferred);
+        var excess = _menu.GetCombinedMinimumSize().Y - available;
+        if (excess > 0) _logoRect.CustomMinimumSize = new Vector2(0, MathF.Max(84f, preferred - excess));
     }
 }
 

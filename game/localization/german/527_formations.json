@@ -1,0 +1,10 @@
+{
+  "agenda.inspected.readonly": "Du kannst die Lage dieses Landes einsehen. Nur seine Regierung darf hier Befehle erteilen.",
+  "formation.touch.search": "Name oder Kürzel…",
+  "formation.touch.all": "Alle Länder",
+  "formation.touch.treaty": "Per Vertrag",
+  "formation.touch.count": "Projekte gefunden · {0}     Provinzen unter Kontrolle / gesamt",
+  "formation.touch.guide": "Eine stabile Regierung braucht ein Mandat und die Kontrolle über das nötige Gebiet. Partner können per Vertrag beitreten. Eine Proklamation allein überträgt dir kein fremdes Land.",
+  "formation.touch.none": "Keine passenden Projekte. Leere die Suche oder zeige alle Länder an.",
+  "formation.touch.reference": "Dein Land kann diesen Staat nicht gründen. Du kannst dennoch die Voraussetzungen prüfen und das Gebiet auf der Karte ansehen."
+}

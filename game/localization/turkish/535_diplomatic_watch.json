@@ -1,0 +1,20 @@
+{
+  "watch.diplomacy": "Diplomasi",
+  "watch.opinion": "İlişkiler {0:+0;-0;0}",
+  "watch.short": "Ödeme aksayabilir",
+  "watch.reached": "Bonus üst sınırda",
+  "watch.eta": "sınıra ~{0} gün",
+  "watch.peak": "beklenen zirve +{0}",
+  "watch.mission": "{0}/{1} gün · +{2}/{3} · {4}",
+  "watch.eta.detail": "Ödemeler, gerilim ve siyasi tutum değişmezse misyon bonusu yaklaşık {0} gün içinde üst sınıra ulaşır. İlişkiler başka koşullara da bağlıdır.",
+  "watch.no_limit": "Bu hızla misyon, bonus üst sınıra ulaşmadan sona erecek. Beklenen en yüksek bonus +{0:0.#}.",
+  "watch.bill": "{0} gün sonra misyon için {1} ve {2:0.##} siyasi kredi gerekecek.",
+  "watch.short.detail": "Para veya siyasi kredi yetersiz. Tek bir ödeme bile aksarsa misyon sona erer.",
+  "watch.paused": "Duraklatıldı",
+  "watch.elapsed": "{0}/{1} gün",
+  "watch.joint": "Ortak program · {0}/{1} gün · bütünlük {2}",
+  "watch.site.eta": "{0} · ~{1} gün kaldı",
+  "watch.site.frozen": "{0} · finansman askıda",
+  "watch.folded": "Takipte {0} · Diplomasi {1}",
+  "watch.gain": "Misyon bonusu +{0:0.#}, üst sınır +{1:0.#}"
+}

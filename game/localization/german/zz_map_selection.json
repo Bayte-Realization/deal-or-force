@@ -1,0 +1,5 @@
+{
+  "map.pick.waiting": "Warte auf die Karte…",
+  "map.pick.expired": "Die Karte hat nicht rechtzeitig reagiert. Wähle erneut aus.",
+  "map.pick.owner_changed": "Die Provinz hat den Besitzer gewechselt. Wähle erneut aus."
+}

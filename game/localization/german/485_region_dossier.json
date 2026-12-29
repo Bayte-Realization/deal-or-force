@@ -1,0 +1,9 @@
+{
+  "shell.region.build": "Bauen",
+  "shell.region.recruit": "Rekrutieren",
+  "shell.region.province_count": "{0:N0} Provinz",
+  "shell.region.province_count|few": "{0:N0} Provinzen",
+  "shell.region.province_count|many": "{0:N0} Provinzen",
+  "shell.region.page_up": "Im Regionsdossier nach oben scrollen",
+  "shell.region.page_down": "Im Regionsdossier nach unten scrollen"
+}

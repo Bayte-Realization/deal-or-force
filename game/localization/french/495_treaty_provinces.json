@@ -1,0 +1,20 @@
+{
+  "peace.transfer.received": "{0} reçoit par traité {1} province ({2})",
+  "peace.transfer.received|few": "{0} reçoit par traité {1} provinces ({2})",
+  "peace.transfer.received|many": "{0} reçoit par traité {1} provinces ({2})",
+  "peace.transfer.took": "{0} annexe {1} province ({2})",
+  "peace.transfer.took|few": "{0} annexe {1} provinces ({2})",
+  "peace.transfer.took|many": "{0} annexe {1} provinces ({2})",
+  "peace.transfer.takes": "{0} obtiendra {1} province ({2}).",
+  "peace.transfer.takes|few": "{0} obtiendra {1} provinces ({2}).",
+  "peace.transfer.takes|many": "{0} obtiendra {1} provinces ({2}).",
+  "peace.transfer.receives": "{0} recevra {1} province.",
+  "peace.transfer.receives|few": "{0} recevra {1} provinces.",
+  "peace.transfer.receives|many": "{0} recevra {1} provinces.",
+  "peace.border.drawn": "Frontière du traité · {0} province selon le tracé.",
+  "peace.border.drawn|few": "Frontière du traité · {0} provinces selon le tracé.",
+  "peace.border.drawn|many": "Frontière du traité · {0} provinces selon le tracé.",
+  "peace.border.rounded": "Frontière du traité · {0} province. Ajustement aux limites régionales : {1} en plus, {2} en moins.",
+  "peace.border.rounded|few": "Frontière du traité · {0} provinces. Ajustement aux limites régionales : {1} en plus, {2} en moins.",
+  "peace.border.rounded|many": "Frontière du traité · {0} provinces. Ajustement aux limites régionales : {1} en plus, {2} en moins."
+}

@@ -1,0 +1,10 @@
+{
+  "diplomacy.phone.inbox": "Post",
+  "diplomacy.phone.inbox_count": "Post ({0})",
+  "diplomacy.phone.incoming": "Von {0} · Noch {1} T.",
+  "diplomacy.phone.demand": "Ultimatum · Noch {0} T.",
+  "diplomacy.phone.answers": "Autoantworten ({0})",
+  "diplomacy.phone.history": "Antwortprotokoll ({0})",
+  "diplomacy.phone.letters": "Zurück zur Post",
+  "diplomacy.phone.balance": "Nach Unterzeichnung · Deine Staatskasse {0} · Staatskasse des Partners {1}"
+}

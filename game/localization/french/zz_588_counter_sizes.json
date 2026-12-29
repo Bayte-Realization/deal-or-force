@@ -1,0 +1,9 @@
+{
+  "Army counter size": "Taille des pions de division",
+  "Long-range counter size": "Taille des pions à longue portée",
+  "Fleet counter size": "Taille des pions de flotte",
+  "counter.sizes.types": "Par type",
+  "counter.sizes.inherit": "Taille commune",
+  "counter.sizes.reset": "Même taille pour tous",
+  "counter.sizes.note": "Règle la taille des pions par type. Les batailles gardent la taille commune. Sur écran tactile, les petits pions conservent une taille minimale."
+}

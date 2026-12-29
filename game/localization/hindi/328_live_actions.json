@@ -43,8 +43,8 @@
   "Connected. Receiving the host's scenario before country selection.": "कनेक्ट हो गया. देश चयन से पहले होस्ट का परिदृश्य प्राप्त हो रहा है.",
   "Camera inertia": "कैमरा जड़त्व",
   "A short, smoothly fading glide after releasing the map. Applies to the globe and flat map immediately. Disable for an immediate stop; dragging remains precise at every zoom.": "मानचित्र छोड़ने के बाद हल्की, धीरे-धीरे थमने वाली सरकन. ग्लोब और समतल मानचित्र पर तुरंत लागू होती है. तुरंत रुकने के लिए बंद करें; हर ज़ूम स्तर पर खींचना सटीक बना रहता है.",
-  "The war is on your border and the attacker is a dangerous rival.": "युद्ध आपकी सीमा पर है और हमलावर एक ख़तरनाक प्रतिद्वंद्वी है.",
-  "An ally needs your forces to turn the tide of war.": "युद्ध का रुख मोड़ने के लिए एक मित्र राष्ट्र को आपकी सेनाओं की आवश्यकता है.",
-  "You guaranteed their sovereignty against foreign aggression.": "आपने विदेशी आक्रमण के विरुद्ध उनकी संप्रभुता की गारंटी दी है.",
-  "You are bound by a mutual defence charter.": "आप एक पारस्परिक रक्षा चार्टर से बंधे हैं."
+  "The war is on your border and the attacker is a dangerous rival.": "लड़ाई आपकी सीमा पर हो रही है और इसमें आपका एक प्रतिद्वंद्वी भी शामिल है।",
+  "An ally needs your forces to turn the tide of war.": "एक सहयोगी ने आपसे सैन्य सहायता माँगी है।",
+  "You guaranteed their sovereignty against foreign aggression.": "आपने उनकी स्वतंत्रता की गारंटी दी है।",
+  "You are bound by a mutual defence charter.": "दोनों देश आपसी रक्षा के चार्टर से बँधे हैं।"
 }

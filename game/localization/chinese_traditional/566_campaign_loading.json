@@ -1,0 +1,16 @@
+{
+  "loading.start": "準備載入",
+  "loading.save_header": "正在檢查存檔與地圖包",
+  "loading.wait_write": "等待上次存檔寫入完成",
+  "loading.bind_world": "正在套用劇本與模組設定",
+  "loading.workspaces": "正在準備戰役畫面",
+  "loading.safe_cancel": "切換至新世界前可以取消載入。",
+  "loading.installing": "正在切換至新世界，已無法取消。",
+  "loading.cancel": "取消載入",
+  "loading.cancelling": "正在取消…",
+  "loading.drain": "正在等待目前的步驟完成。新世界不會開啟。",
+  "loading.cancelled": "已取消載入。",
+  "loading.return_archive": "返回戰役檔案庫",
+  "loading.file_missing": "找不到“{0}”。請檢查劇本檔案與已啟用的模組。",
+  "loading.world_changed": "載入期間世界狀態有變。請返回選單再試一次。"
+}

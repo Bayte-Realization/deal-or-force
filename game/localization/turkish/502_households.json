@@ -1,0 +1,23 @@
+{
+  "eco.hh.open_gdp": "GSYİH’nin haftalık gelire etkisini gör",
+  "eco.hh.open_needs": "Kişi başına GSYİH ve hane ihtiyaçları",
+  "eco.hh.weekly": "Baz · {0}/hf.",
+  "eco.hh.gdp_hint": "Bu haftalık matrahtır. Mevcut oranlarla bütçeye ne kadar gelir aktarılacağını görmek için hesabı aç.",
+  "eco.hh.title": "Hane halkları · {0}",
+  "eco.hh.coverage": "Temel ihtiyaçların karşılanma oranı",
+  "eco.hh.per_head": "Kişi başına GSYİH, bir yılda kişi başına düşen ortalama üretimdir. Ailenin yaşam düzeyi istihdama, maddi duruma ve temel mallara erişime de bağlıdır.",
+  "eco.hh.review": "Son incelemelere dâhil olan nüfus {0}, toplam nüfus {1}. Ortalamada her bölgenin ağırlığı nüfusuna bağlıdır.",
+  "eco.hh.review_all": "Nüfusun tamamı, yani {0} kişi hesaba katıldı. Ortalamada her bölgenin ağırlığı nüfusuna bağlıdır.",
+  "eco.hh.pending": "Haneler için ilk bölgesel değerlendirme bekleniyor.",
+  "eco.hh.disabled": "Bu senaryoda hane değerlendirmeleri kapalı. Ağırlıklar yalnızca bilgi amaçlı gösteriliyor.",
+  "eco.hh.empty": "Mevcut bölgelerde değerlendirilecek nüfus yok.",
+  "eco.hh.market": "Piyasadaki temel malların durumu",
+  "eco.hh.good": "Mal",
+  "eco.hh.weight": "Ağırlık",
+  "eco.hh.met": "Karşılama",
+  "eco.hh.trade": "Piyasayı aç ›",
+  "eco.hh.trade_good": "Piyasa · {0} ›",
+  "eco.hh.shortage": "Sepette en büyük açık şu üründe: {0}. Yerli üretimi veya ithalatı artırmak yardımcı olabilir.",
+  "eco.hh.ok": "Piyasada bu üç temel malın hiçbirinde kıtlık yok.",
+  "eco.hh.no_market": "Piyasa verileri eksik. Çizgi, talep verisinin bulunmadığını gösterir."
+}

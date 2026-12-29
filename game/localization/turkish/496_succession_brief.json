@@ -1,0 +1,14 @@
+{
+  "succession.title": "Görevdeki ilk gün",
+  "succession.first": "{0} · {1} · Hükûmet merkezi — {2}",
+  "succession.state": "Devlet başkanı",
+  "succession.cabinet": "Hükûmet başkanı",
+  "succession.death": "{2} · {0} hayatını kaybetti, {1} görevi devraldı.",
+  "succession.election": "{2} · Seçim sonucunda {1} göreve geldi, {0} görevden ayrıldı.",
+  "succession.appointment": "{2} · Göreve {1} atandı, {0} görevden ayrıldı.",
+  "succession.change": "{2} · {1} görevi devraldı, {0} görevden ayrıldı.",
+  "succession.policy": "“{0}” yürürlükte kaldı. Başlangıç tarihi {1}, öngörülen bitiş tarihi {2}.",
+  "succession.day": "sefer günü {0}",
+  "ledger.touch.import": "İthalat riski",
+  "ledger.touch.purpose": "Raporları burada oku. Politika değiştirmek için Devlet İşleri bölümünü aç."
+}

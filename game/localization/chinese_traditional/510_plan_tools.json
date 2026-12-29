@@ -1,0 +1,21 @@
+{
+  "army.plan.guard_area": "防區",
+  "army.plan.review": "清除計畫…",
+  "army.plan.review_tip": "可只清除所選各師參與的計畫，也可清除我國所有計畫。確認前請先核對受影響的部隊。",
+  "army.plan.clear_all": "清除所有計畫…",
+  "army.plan.all_tip": "檢視我國所有計畫，包括尚未指派部隊的計畫。確認後全部清除。",
+  "army.plan.erase_tip": "點選線條即可清除計畫。點選進攻箭頭只會移除目標，保留原有戰線。",
+  "army.plan.changed": "計畫或部隊調派已有變動，請重新核對。",
+  "army.plan.none": "我國沒有可清除的作戰計畫。",
+  "army.plan.country": "我國所有計畫",
+  "army.plan.confirm_country": "要清除我國所有計畫嗎？",
+  "army.plan.confirm_selection": "要清除所選各師參與的計畫嗎？",
+  "army.plan.remove_all": "全部清除",
+  "army.plan.remove": "清除計畫",
+  "army.plan.country_count": "全國共 {0} 項計畫，已指派 {1} 個師。\n其中有 {2} 個師未選取。",
+  "army.plan.selected_count": "將清除 {0} 項計畫，涉及 {1} 個師。\n其中有 {2} 個師未選取。",
+  "army.plan.keep": "有 {0} 個師會保留個別命令。",
+  "army.plan.battles": "部隊不再依這些計畫移動，已開始的戰鬥仍會繼續。",
+  "army.plan.done_all": "已清除我國所有作戰計畫。",
+  "army.plan.done_selection": "已清除所選各師參與的計畫。"
+}

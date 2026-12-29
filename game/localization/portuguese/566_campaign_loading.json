@@ -1,0 +1,16 @@
+{
+  "loading.start": "Preparando o carregamento",
+  "loading.save_header": "Verificando a partida salva e o pacote de mapas",
+  "loading.wait_write": "Aguardando o fim do salvamento anterior",
+  "loading.bind_world": "Aplicando as configurações do cenário e dos mods",
+  "loading.workspaces": "Preparando as telas da campanha",
+  "loading.safe_cancel": "Você pode cancelar antes de ativar o novo mundo.",
+  "loading.installing": "Ativando o novo mundo. Não é mais possível cancelar.",
+  "loading.cancel": "Cancelar carregamento",
+  "loading.cancelling": "Cancelando…",
+  "loading.drain": "Aguardando o fim da etapa atual. O novo mundo não será aberto.",
+  "loading.cancelled": "Carregamento cancelado.",
+  "loading.return_archive": "Voltar ao arquivo de campanhas",
+  "loading.file_missing": "Não foi possível encontrar “{0}”. Confira os arquivos do cenário e os mods ativos.",
+  "loading.world_changed": "O mundo mudou durante o carregamento. Volte ao menu e tente de novo."
+}

@@ -1,0 +1,10 @@
+{
+  "diplomacy.phone.inbox": "Correio",
+  "diplomacy.phone.inbox_count": "Correio ({0})",
+  "diplomacy.phone.incoming": "De {0} · vence em {1}d",
+  "diplomacy.phone.demand": "Ultimato · vence em {0}d",
+  "diplomacy.phone.answers": "Respostas automáticas ({0})",
+  "diplomacy.phone.history": "Histórico de respostas ({0})",
+  "diplomacy.phone.letters": "Voltar ao correio",
+  "diplomacy.phone.balance": "Após a assinatura · Seu tesouro {0} · Tesouro do parceiro {1}"
+}

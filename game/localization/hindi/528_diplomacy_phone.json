@@ -1,0 +1,10 @@
+{
+  "diplomacy.phone.inbox": "इनबॉक्स",
+  "diplomacy.phone.inbox_count": "इनबॉक्स ({0})",
+  "diplomacy.phone.incoming": "{0} की ओर से · {1} दिन शेष",
+  "diplomacy.phone.demand": "अल्टीमेटम · {0} दिन शेष",
+  "diplomacy.phone.answers": "स्वचालित जवाब ({0})",
+  "diplomacy.phone.history": "जवाबों का रिकॉर्ड ({0})",
+  "diplomacy.phone.letters": "पत्रों पर लौटें",
+  "diplomacy.phone.balance": "हस्ताक्षर के बाद · आपका राजकोष {0} · साझेदार का राजकोष {1}"
+}

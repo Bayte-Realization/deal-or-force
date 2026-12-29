@@ -1,0 +1,21 @@
+{
+  "army.plan.guard_area": "Zona da difendere",
+  "army.plan.review": "Cancella piani…",
+  "army.plan.review_tip": "Scegli i piani delle divisioni selezionate o tutti quelli del paese. Prima di confermare, controlla quante unità saranno coinvolte.",
+  "army.plan.clear_all": "Cancella tutti i piani…",
+  "army.plan.all_tip": "Esamina tutti i piani del paese, anche quelli senza divisioni assegnate. Conferma per cancellarli.",
+  "army.plan.erase_tip": "Fai clic su una linea per cancellare il piano. Se fai clic su una freccia d’attacco, rimuovi l’obiettivo e mantieni il fronte.",
+  "army.plan.changed": "I piani o le divisioni assegnate sono cambiati. Controlla di nuovo.",
+  "army.plan.none": "Il tuo paese non ha piani di battaglia da cancellare.",
+  "army.plan.country": "Tutti i piani del mio paese",
+  "army.plan.confirm_country": "Cancellare tutti i piani del tuo paese?",
+  "army.plan.confirm_selection": "Cancellare i piani delle divisioni selezionate?",
+  "army.plan.remove_all": "Cancella tutti",
+  "army.plan.remove": "Cancella piani",
+  "army.plan.country_count": "Piani del paese: {0}. Divisioni assegnate: {1}.\nFuori dalla selezione: {2}.",
+  "army.plan.selected_count": "Piani selezionati: {0}. Divisioni assegnate: {1}.\nFuori dalla selezione: {2}.",
+  "army.plan.keep": "Divisioni che mantengono ordini indipendenti: {0}.",
+  "army.plan.battles": "Si fermeranno i movimenti previsti da questi piani. Le battaglie in corso continueranno.",
+  "army.plan.done_all": "Tutti i piani di battaglia del tuo paese sono stati cancellati.",
+  "army.plan.done_selection": "I piani delle divisioni selezionate sono stati cancellati."
+}

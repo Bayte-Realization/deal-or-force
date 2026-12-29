@@ -1,0 +1,10 @@
+{
+  "works.yard.slips": "Hellinge {0}",
+  "works.yard.ocean": "{0} · Zugang zum Ozean",
+  "works.yard.inland": "{0} · Binnengewässer · am Ozean {1}",
+  "works.yard.dry": "Kein geeignetes Ufer",
+  "works.yard.ocean_note": "{0}. Diese Küste hat Zugang zum Ozean. Eine Binnenwerft würde {1} hinzufügen.",
+  "works.yard.inland_note": "{0}. An einem Fluss, See oder Binnenmeer erreicht eine Werft {1} der Kapazität einer Werft mit Zugang zum Ozean ({2}).",
+  "colony.route.origin": "Keine gemeinsame Grenze. Wir brauchen Zugang zum Ozean. Ein Binnenmeer genügt nicht.",
+  "colony.route.destination": "Keine gemeinsame Grenze. Die Siedler können diese Region vom Ozean aus nicht erreichen."
+}

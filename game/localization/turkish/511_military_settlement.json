@@ -1,0 +1,23 @@
+{
+  "peace.err.imposed_terms": "Düşman daha çok toprak işgal etti. Taleplerini {0:0.##} puan azalt ya da taviz ver. Uzun bir ateşkes iki tarafın da yararına.",
+  "peace.region.other_front": "{2} bölgesinde {0}/{1} vilayet devredilebilir. Kalanlar başka bir savaşta üçüncü bir ülkenin işgalinde. Talebini geri çekmek için tekrar seç.",
+  "peace.err.other_front": "Bu toprakları başka bir savaşta üçüncü bir ülke işgal etti. Antlaşmadan çıkar.",
+  "peace.err.unoccupied_score": "İşgal etmediğin topraklar için savaş skoru ve tekliflerin toplamı {0:0.##} puan eksik. Daha az toprak iste ya da daha çok taviz ver.",
+  "peace.err.local_control": "Düşman daha çok toprak işgal etti. Talep ettiğin her bölgede en az {0:P0} denetim sağla ya da {1:0.##} puan daha taviz ver.",
+  "peace.err.local_provinces": "Düşman daha çok toprak işgal etti. Yalnızca senin tarafının elindeki vilayetleri iste ya da {0:0.##} puan daha taviz ver.",
+  "peace.err.subject_score": "Savaş skoru ve tekliflerin toplamı {0:0.##} puan eksik. Tabiiyet talebinden vazgeç ya da daha çok taviz ver.",
+  "peace.err.local_subject": "Tabiiyet talep etmek için o ülkenin topraklarına gir ve en az düşman kadar vilayeti elinde tut. Yoksa {0:0.##} puan daha taviz ver.",
+  "peace.offer.payment": "{0} sana {1} savaş tazminatı ödemeyi teklif ediyor.",
+  "peace.offer.trade": "On yıl boyunca ticaret tavizlerinden yararlanacaksın.",
+  "peace.offer.demobilise": "{0} askerlerinin bir kısmını terhis etmeyi kabul ediyor.",
+  "peace.offer.renounce": "{0}, {1} bölgesi üzerindeki hak iddiasından vazgeçiyor.",
+  "peace.err.cannot_renounce": "Mevcut bir hak iddiasından yalnızca saldıran taraf vazgeçebilir. Tartışmalı bölgeyi taleplerinden çıkar.",
+  "peace.err.cannot_disarm": "Teklifi yapan tarafın terhis edecek askeri kalmadı. Silahsızlanma teklifini çıkar.",
+  "peace.status.unchanged": "Kazanan olmadı. Sınır değişmedi.",
+  "peace.status.transfers": "Kazanan olmadı. {0} vilayet el değiştirdi.",
+  "peace.status.transfers|few": "Kazanan olmadı. {0} vilayet el değiştirdi.",
+  "peace.status.transfers|many": "Kazanan olmadı. {0} vilayet el değiştirdi.",
+  "peace.status.victory": "Kazanan {0}. Karşı taraf son toprağını da devretti.",
+  "peace.status.last_offer": "Şimdi imzalarsan {0} kazanır. Karşı taraf son toprağını kaybeder.",
+  "peace.offer.field_winner": "Antlaşmaya göre galip taraf {0}."
+}

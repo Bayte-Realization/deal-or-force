@@ -1,0 +1,6 @@
+{
+  "atlas.direction.north": "Kuzey {0}",
+  "atlas.direction.south": "Güney {0}",
+  "atlas.direction.west": "Batı {0}",
+  "atlas.direction.east": "Doğu {0}"
+}

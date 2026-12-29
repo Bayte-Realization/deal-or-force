@@ -1,0 +1,22 @@
+{
+  "clock.dispatch.reason": "Auto-Pause · {0} · Weiter",
+  "clock.dispatch.ready": "Tempo gewählt. Zum Fortsetzen tippen.",
+  "clock.dispatch.auto": "Auto-Pause",
+  "clock.dispatch.cause": "Pausengrund",
+  "clock.dispatch.header": "Meldungen",
+  "clock.dispatch.news": "Nachrichten",
+  "clock.dispatch.powers": "Mächte",
+  "clock.dispatch.quiet": "RUHIG",
+  "clock.dispatch.any": "Pause bei jeder Kriegserklärung.",
+  "clock.dispatch.ours": "Pause bei unserem Kriegseintritt.",
+  "clock.dispatch.none": "Bei Kriegsausbruch läuft die Zeit weiter.",
+  "clock.dispatch.war": "Krieg erklärt",
+  "clock.dispatch.defending": "Uns wurde der Krieg erklärt",
+  "clock.dispatch.attacking": "Wir haben den Krieg erklärt",
+  "clock.dispatch.ultimatum": "Ultimatum",
+  "clock.dispatch.nuclear": "Atomschlag",
+  "clock.dispatch.peace": "Frieden",
+  "clock.dispatch.encirclement": "Einkesselung",
+  "clock.dispatch.battle": "Schlacht verloren",
+  "clock.dispatch.research": "Forschung beendet"
+}

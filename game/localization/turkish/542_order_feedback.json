@@ -1,0 +1,5 @@
+{
+  "batch.budget.adjusted": "Güncellenen bütçe kalemleri · {0}",
+  "batch.sent": "İstek sunucuya gönderildi.",
+  "batch.refused": "Hiçbir emir kabul edilmedi."
+}

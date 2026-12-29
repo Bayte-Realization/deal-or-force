@@ -1,0 +1,10 @@
+{
+  "mail.badge.days": "{0}g",
+  "mail.kind.Demand": "Ültimatom",
+  "mail.kind.Deal": "Anlaşma teklifi",
+  "mail.kind.Assistance": "Yardım talebi",
+  "mail.kind.Shipment": "Silah talebi",
+  "mail.kind.Agreement": "Antlaşma teklifi",
+  "mail.kind.DiplomaticAct": "Diplomatik talep",
+  "mail.map_tip": "İlk talebi aç. Zarfın yanında kaç mektubun yanıt beklediği yazar. Savaş, barış ve ültimatomlar kırmızıyla işaretlenir. Yanıt süresi iki gün içinde dolacak talepler de kırmızıdır."
+}

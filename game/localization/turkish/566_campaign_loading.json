@@ -1,0 +1,16 @@
+{
+  "loading.start": "Yükleme hazırlığı",
+  "loading.save_header": "Kayıt ve harita paketi denetleniyor",
+  "loading.wait_write": "Önceki kaydın bitmesi bekleniyor",
+  "loading.bind_world": "Senaryo ve mod ayarları uygulanıyor",
+  "loading.workspaces": "Sefer ekranları hazırlanıyor",
+  "loading.safe_cancel": "Yeni dünya devreye girmeden önce yüklemeyi iptal edebilirsin.",
+  "loading.installing": "Yeni dünya devreye giriyor. Artık iptal edemezsin.",
+  "loading.cancel": "Yüklemeyi iptal et",
+  "loading.cancelling": "İptal ediliyor…",
+  "loading.drain": "Geçerli adımın bitmesi bekleniyor. Yeni dünya açılmayacak.",
+  "loading.cancelled": "Yükleme iptal edildi.",
+  "loading.return_archive": "Sefer arşivine dön",
+  "loading.file_missing": "“{0}” bulunamadı. Senaryo dosyalarını ve etkin modları kontrol et.",
+  "loading.world_changed": "Yükleme sırasında dünya değişti. Menüye dönüp tekrar dene."
+}

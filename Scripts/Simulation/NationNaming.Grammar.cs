@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -405,8 +406,8 @@ public static partial class NationNaming
         return string.IsNullOrWhiteSpace(basis) ? basis : WithoutStackedWrappers(basis);
     }
 
-    private static readonly string[] CompassSides =
-        { "Northeast", "Northwest", "Southeast", "Southwest", "North", "South", "East", "West" };
+    private static readonly string[] CompassPrefixes =
+        { "Northeast ", "Northwest ", "Southeast ", "Southwest ", "North ", "South ", "East ", "West " };
 
     /// <summary>
     /// Peel every form of state a previous composition put on, and nothing else.
@@ -604,62 +605,51 @@ public static partial class NationNaming
     {
         if (string.IsNullOrWhiteSpace(name)) return name ?? "";
         var current = name.Trim();
-        bool changed;
-        do
+        while (true)
         {
-            changed = false;
-            if (HistoricalNouns.TryGetValue(current, out var noun))
-                return noun;
-            foreach (var prefix in FormPrefixes)
-            {
-                if (current.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    var inner = current[prefix.Length..].Trim();
-                    if (inner.Length > 0 && inner.Length <= 64)
-                    {
-                        current = inner;
-                        changed = true;
-                        break;
-                    }
-                }
-            }
-            if (changed) continue;
-            foreach (var suffix in HistoricalSuffixes)
-            {
-                if (!current.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) continue;
-                var inner = current[..^suffix.Length].Trim();
-                if (inner.Length is 0 or > 64) continue;
-                current = inner;
-                changed = true;
-                break;
-            }
-        } while (changed);
-
-        // Also check if a directional prefix was attached to a country that carried a state form:
-        // e.g. "South Republic of India" -> "South India", "Южная Республика Индия" -> "Южная Индия".
-        foreach (var dir in CompassSides)
-        {
-            var prefix = dir + " ";
-            if (current.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            {
-                var rest = current[prefix.Length..].Trim();
-                var cleanedRest = WithoutFormOfState(rest);
-                if (!cleanedRest.Equals(rest, StringComparison.OrdinalIgnoreCase))
-                    current = prefix + cleanedRest;
-            }
-        }
-        foreach (var (prefix, _) in LegacyDirections)
-        {
-            if (current.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            {
-                var rest = current[prefix.Length..].Trim();
-                var cleanedRest = WithoutFormOfState(rest);
-                if (!cleanedRest.Equals(rest, StringComparison.OrdinalIgnoreCase))
-                    current = prefix + cleanedRest;
-            }
+            if (HistoricalNouns.TryGetValue(current, out var noun)) return noun;
+            var inner = UnwrapForm(current, true) ?? UnwrapForm(current, false);
+            if (inner is null) break;
+            current = inner;
         }
 
+        // A direction stays part of the name even when its country loses a wrapper.
+        return CleanDirections(current);
+    }
+
+    private static string CleanDirections(string current)
+    {
+        foreach (var prefix in CompassPrefixes) current = CleanAfterDirection(current, prefix);
+        foreach (var (prefix, _) in LegacyDirections) current = CleanAfterDirection(current, prefix);
         return current.Trim();
+    }
+
+    private static string CleanAfterDirection(string current, string prefix)
+    {
+        if (!current.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return current;
+        var rest = current[prefix.Length..].Trim();
+        var cleaned = WithoutFormOfState(rest);
+        return cleaned.Equals(rest, StringComparison.OrdinalIgnoreCase) ? current : prefix + cleaned;
+    }
+
+    private static ReadOnlySpan<string> FormsAtEdge(string current, bool prefix)
+    {
+        var forms = prefix ? PrefixesByInitial : SuffixesByEnding;
+        var edge = current.AsSpan(prefix ? 0 : current.Length - 1, 1);
+        return forms.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(edge, out var matches) ? matches : [];
+    }
+
+    private static string UnwrapForm(string current, bool prefix)
+    {
+        foreach (var form in FormsAtEdge(current, prefix))
+        {
+            var fits = prefix ? current.StartsWith(form, StringComparison.OrdinalIgnoreCase)
+                              : current.EndsWith(form, StringComparison.OrdinalIgnoreCase);
+            if (!fits) continue;
+            var inner = (prefix ? current.AsSpan(form.Length) : current.AsSpan(0, current.Length - form.Length)).Trim();
+            if (inner.Length is > 0 and <= 64) return inner.ToString();
+        }
+        return null;
     }
 
     // Only whole names whose Russian adjective cannot be peeled off as a prefix.
@@ -712,5 +702,15 @@ public static partial class NationNaming
         "大公国", "大公國", "公国", "公國", "侯国", "侯國"
     };
 
-    private static readonly string[] FormPhrases = FormPrefixes.Select(prefix => prefix.Trim()).ToArray();
+    // The full checks stay ordinal and in catalogue order, including overlapping suffixes.
+    private static readonly Dictionary<string, string[]> PrefixesByInitial = IndexForms(FormPrefixes, 0);
+    private static readonly Dictionary<string, string[]> SuffixesByEnding = IndexForms(HistoricalSuffixes, ^1);
+
+    private static Dictionary<string, string[]> IndexForms(string[] forms, Index edge) =>
+        forms.GroupBy(form => form[edge].ToString(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.ToArray(), StringComparer.OrdinalIgnoreCase);
+
+    private static readonly SearchValues<string> FormPhrases = SearchValues.Create(
+        FormPrefixes.Select(prefix => prefix.Trim()).Where(phrase => phrase.Length >= 3).ToArray(),
+        StringComparison.OrdinalIgnoreCase);
 }

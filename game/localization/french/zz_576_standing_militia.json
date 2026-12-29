@@ -1,0 +1,7 @@
+{
+  "militia.standing": "Permanente",
+  "militia.local": "Levée locale",
+  "militia.standing_terms": "Reste en service en temps de paix. Les renforts viennent de la réserve.",
+  "militia.local_terms": "Se disperse après {0} jours de calme. Les volontaires locaux remplacent les pertes.",
+  "militia.mixed": "Impossible de fusionner la milice permanente avec une levée locale."
+}

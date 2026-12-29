@@ -1,0 +1,9 @@
+{
+  "Army counter size": "Größe der Divisionssymbole",
+  "Long-range counter size": "Symbolgröße der Langstreckeneinheiten",
+  "Fleet counter size": "Größe der Flottensymbole",
+  "counter.sizes.types": "Nach Typ",
+  "counter.sizes.inherit": "Gemeinsame Größe",
+  "counter.sizes.reset": "Eine Größe für alle",
+  "counter.sizes.note": "Lege für jeden Typ eine Größe fest. Gefechte nutzen die gemeinsame Größe. Auf Touchscreens gilt für kleine Symbole eine Mindestgröße."
+}

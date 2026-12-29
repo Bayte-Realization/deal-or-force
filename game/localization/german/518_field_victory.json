@@ -1,0 +1,13 @@
+{
+  "field_victory.title": "Militärischer Sieg",
+  "field_victory.terms": "Beide Seiten ziehen sich auf ihre Vorkriegspositionen zurück. Der Waffenstillstand gilt vier Jahre. Land und Geld bleiben beim Besitzer.",
+  "field_victory.signed": "{0} hat die gegnerische Armee zurückgeschlagen und den Krieg gewonnen. Beide Seiten zogen sich auf ihre Vorkriegspositionen zurück.",
+  "field_victory.record": "Letzte {4} T. · Siege {0} von {1} · auf eigenem Boden {2} in {3} T.",
+  "field_victory.leader": "Nur wer eine Kriegspartei anführt, kann den militärischen Sieg beanspruchen.",
+  "field_victory.early": "Für einen militärischen Sieg muss der Krieg mindestens {0} Tage dauern.",
+  "field_victory.contests": "Gewinne mindestens {0} Schlachten und mindestens zwei Drittel aller größeren Gefechte der letzten {1} Tage.",
+  "field_victory.home": "Gewinne zweimal auf eigenem Boden mit mindestens {0} Tagen Abstand.",
+  "field_victory.stale": "Der letzte Sieg auf eigenem Boden liegt über 45 Tage zurück.",
+  "field_victory.cost": "Gegnerische Verluste {0:N0} von mindestens {1:N0}. Sie müssen deine um mindestens 15 % übersteigen.",
+  "field_victory.occupation": "Halte mindestens {0} deines eigenen Gebiets."
+}

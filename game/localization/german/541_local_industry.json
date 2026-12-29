@@ -1,0 +1,18 @@
+{
+  "works.size.short": "Kapazität · {0} % des Standards",
+  "works.size.detail": "Die Kapazität ist auf {0} % einer Standardfabrik festgelegt. Für Stellen gelten zwei Obergrenzen: ein Fünftel der Arbeitskräfte des Landes und die Hälfte der Arbeitskräfte auf dem größten regionalen Arbeitsmarkt. Die niedrigere zählt. Preis, Stellen, Materialbedarf und Produktion richten sich danach.",
+  "works.first.short": "Lokaler Beitrag · {0}",
+  "works.first.detail": "Erste Zivilfabrik · Investoren vor Ort übernehmen {0} von {1}. Die Staatskasse zahlt {2}. Weitere Bauvorhaben kosten den vollen regionalen Preis.",
+  "works.group.total": "{0} · insgesamt {1}",
+  "staff.peace.reserve": "Im Frieden zählt der Generalstab Verbände in Ausbildung mit. Bei einem Defizit darf der Ausbau höchstens die Einnahmen von {0} Wochen kosten. Die Staatskasse muss danach das Defizit für denselben Zeitraum decken können. Manuelle Befehle und der Ersatz von Verlusten sind ausgenommen.",
+  "works.batch.total": "Auftrag ×{0} · Gesamtkosten {1}",
+  "works.group.title": "Ausgewählte Regionen · {0}",
+  "works.group.choose": "Bauen ×{0}",
+  "works.size.staff": "Voraussichtliche Auslastung · {0}",
+  "works.size.staff.detail": "Nach dem Bau könnte die Region {0} ihrer Fabrikstellen besetzen. Ein Teil der {1} neuen Stellen könnte offen bleiben oder Arbeitskräfte von anderen Standorten abziehen.",
+  "works.size.sites": "Das Land kann an {0} Standorten zugleich bauen. Je {1} Standardfabriken kommt ein Standort hinzu, bis zu einem Maximum von {3}. Die aktuelle Kapazität entspricht {2} Standardfabriken.",
+  "works.size.method": "„{0}“ · {1} weniger Arbeitskräfte",
+  "works.size.method.detail": "Vergleiche unter „{0}“ das Verfahren „{1}“. Es senkt den Personalbedarf an allen Standorten dieser Art im Land um {2}.",
+  "works.size.inputs": "Prüfe die Versorgung mit {0}.",
+  "works.size.founding": "Mit der Fertigstellung der ersten Fabrik ist der lokale Beitrag aufgebraucht, auch wenn das Land die Region später verliert."
+}

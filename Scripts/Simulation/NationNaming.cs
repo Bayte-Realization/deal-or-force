@@ -422,11 +422,7 @@ public static partial class NationNaming
             trimmed.StartsWith("Republic ", StringComparison.OrdinalIgnoreCase) ||
             trimmed.Contains("Республика", StringComparison.OrdinalIgnoreCase)) return true;
         var nameSpan = name.AsSpan();
-        foreach (var phrase in FormPhrases)
-        {
-            if (phrase.Length >= 3 && nameSpan.Contains(phrase, StringComparison.OrdinalIgnoreCase))
-                return true;
-        }
+        if (nameSpan.ContainsAny(FormPhrases)) return true;
         foreach (var key in StateFormKeys)
         {
             if (!Loc.Has(key)) continue;

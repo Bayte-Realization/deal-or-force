@@ -1,0 +1,23 @@
+{
+  "cabinet.music.before_the_vote": "Oylamadan Önce",
+  "cabinet.music.before_the_vote.purpose": "Ana menü · Piyano, yaylı tınıları ve pes seslerde dört vuruşlu bir ritim.",
+  "cabinet.music.ferry_at_seven": "Saat Yedi Vapuru",
+  "cabinet.music.ferry_at_seven.purpose": "Barış ve toparlanma · Ana menü temasının altı sekizlik ölçüde bir çeşitlemesi.",
+  "Opening music": "Menünün ilk parçası",
+  "Choose the first track in the menu. The rest of the playlist stays on rotation. Manual playback takes priority.": "Menüde ilk çalacak parçayı seç. Ardından listedeki diğer parçalar sırayla çalar. Oynatıcıda kendin seçtiğin parça önceliklidir.",
+  "Shuffle": "Rastgele",
+  "Cabinet sounds": "Makam odası sesleri",
+  "Use softer clicks, paper and seals for orders, and new countryside, snow and coastal ambience. Switch off to hear the classic recordings.": "Emir verirken hafif tıklamalar, kâğıt hışırtısı ve mühür sesi duyarsın. Kırlar, karlı dağlar ve kıyılar için de yeni ortam sesleri var. Eski kayıtları duymak için kapat.",
+  "player.keep_playing": "Oyunda çal",
+  "player.back": "Önceki",
+  "player.next": "Sonraki",
+  "player.pause": "Duraklat",
+  "player.resume": "Sürdür",
+  "player.auto": "Otomatik",
+  "Tap the waveform to seek.": "İstediğin ana gitmek için ses dalgasına dokun.",
+  "Campaign soundtrack · {0}": "Sefer müziği · {0}",
+  "Campaign music is muted during preview.": "Önizleme sırasında sefer müziği sessize alınır.",
+  "Restart preview": "Baştan dinle",
+  "menu.player.playing": "Şimdi çalıyor",
+  "menu.player.paused": "Müzik duraklatıldı"
+}

@@ -1,0 +1,22 @@
+{
+  "clock.dispatch.reason": "स्वतः विराम · {0} · जारी रखने के लिए टैप करें",
+  "clock.dispatch.ready": "गति तय है। जारी रखने के लिए यहाँ टैप करें।",
+  "clock.dispatch.auto": "स्वतः विराम",
+  "clock.dispatch.cause": "खेल क्यों रुका?",
+  "clock.dispatch.header": "बुलेटिन",
+  "clock.dispatch.news": "समाचार",
+  "clock.dispatch.powers": "महाशक्तियाँ",
+  "clock.dispatch.quiet": "शांत",
+  "clock.dispatch.any": "युद्ध की हर घोषणा पर खेल रोकें।",
+  "clock.dispatch.ours": "हमारा देश युद्ध में उतरे तो खेल रोकें।",
+  "clock.dispatch.none": "युद्ध छिड़ने पर भी समय चलता रहेगा।",
+  "clock.dispatch.war": "युद्ध घोषित",
+  "clock.dispatch.defending": "हमारे विरुद्ध युद्ध घोषित",
+  "clock.dispatch.attacking": "हमने युद्ध घोषित किया",
+  "clock.dispatch.ultimatum": "अल्टीमेटम",
+  "clock.dispatch.nuclear": "परमाणु हमला",
+  "clock.dispatch.peace": "शांति",
+  "clock.dispatch.encirclement": "घेराबंदी",
+  "clock.dispatch.battle": "लड़ाई हारे",
+  "clock.dispatch.research": "अनुसंधान पूरा"
+}

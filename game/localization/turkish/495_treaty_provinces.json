@@ -1,0 +1,20 @@
+{
+  "peace.transfer.received": "{0} antlaşmayla {1} vilayet aldı ({2})",
+  "peace.transfer.received|few": "{0} antlaşmayla {1} vilayet aldı ({2})",
+  "peace.transfer.received|many": "{0} antlaşmayla {1} vilayet aldı ({2})",
+  "peace.transfer.took": "{0} topraklarına {1} vilayet kattı ({2})",
+  "peace.transfer.took|few": "{0} topraklarına {1} vilayet kattı ({2})",
+  "peace.transfer.took|many": "{0} topraklarına {1} vilayet kattı ({2})",
+  "peace.transfer.takes": "{0} toplam {1} vilayet alacak ({2}).",
+  "peace.transfer.takes|few": "{0} toplam {1} vilayet alacak ({2}).",
+  "peace.transfer.takes|many": "{0} toplam {1} vilayet alacak ({2}).",
+  "peace.transfer.receives": "{0} toplam {1} vilayet alacak.",
+  "peace.transfer.receives|few": "{0} toplam {1} vilayet alacak.",
+  "peace.transfer.receives|many": "{0} toplam {1} vilayet alacak.",
+  "peace.border.drawn": "Antlaşma sınırı · çizime göre {0} vilayet.",
+  "peace.border.drawn|few": "Antlaşma sınırı · çizime göre {0} vilayet.",
+  "peace.border.drawn|many": "Antlaşma sınırı · çizime göre {0} vilayet.",
+  "peace.border.rounded": "Antlaşma sınırı · {0} vilayet. Bölge sınırlarına uyarlanınca {1} vilayet eklendi, {2} vilayet çıkarıldı.",
+  "peace.border.rounded|few": "Antlaşma sınırı · {0} vilayet. Bölge sınırlarına uyarlanınca {1} vilayet eklendi, {2} vilayet çıkarıldı.",
+  "peace.border.rounded|many": "Antlaşma sınırı · {0} vilayet. Bölge sınırlarına uyarlanınca {1} vilayet eklendi, {2} vilayet çıkarıldı."
+}

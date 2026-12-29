@@ -1,0 +1,22 @@
+{
+  "clock.dispatch.reason": "Oto. duraklatma · {0} · Devam için dokun",
+  "clock.dispatch.ready": "Hız seçildi. Devam için buraya dokun.",
+  "clock.dispatch.auto": "Oto. duraklatma",
+  "clock.dispatch.cause": "Neden durdu?",
+  "clock.dispatch.header": "Bildirimler",
+  "clock.dispatch.news": "Haberler",
+  "clock.dispatch.powers": "Güçler",
+  "clock.dispatch.quiet": "SAKİN",
+  "clock.dispatch.any": "Her savaş ilanında oyunu duraklat.",
+  "clock.dispatch.ours": "Ülkemiz savaşa girerse oyunu duraklat.",
+  "clock.dispatch.none": "Savaş çıkınca da zaman ilerler.",
+  "clock.dispatch.war": "Savaş ilan edildi",
+  "clock.dispatch.defending": "Bize savaş açıldı",
+  "clock.dispatch.attacking": "Savaş ilan ettik",
+  "clock.dispatch.ultimatum": "Ültimatom",
+  "clock.dispatch.nuclear": "Nükleer saldırı",
+  "clock.dispatch.peace": "Barış",
+  "clock.dispatch.encirclement": "Kuşatma",
+  "clock.dispatch.battle": "Muharebe kaybedildi",
+  "clock.dispatch.research": "Araştırma bitti"
+}

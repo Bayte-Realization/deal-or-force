@@ -1,0 +1,15 @@
+{
+  "works.staff.workshop": "失業 {0} 人 · 工廠職位填補率 {1}",
+  "works.staff.price": "{0} {1}日",
+  "works.staff.next": "下一級 · 職位 +{0}",
+  "works.staff.level": "{0} 級",
+  "works.staff.standing": "{0} 級 · 共 {1} 個職位",
+  "works.staff.region": "{0} · {1} 級 · 共 {2} 個職位",
+  "works.staff.total": "現有級數合共 · {0} 個職位",
+  "works.staff.add": "職位 +{0}",
+  "works.staff.fill": "職位 +{0} · 可填補 ≈{1} 個",
+  "works.staff.free": "失業 {0} 人",
+  "works.staff.estimate": "計埋由其他廠調過嚟嘅工人，現有人手可以填補大約 {0} 個新職位。區內失業人數 · {1}。",
+  "works.staff.sales": "照而家嘅需求計，新增產出有 {0} 可以按基本價格賣出，包括取代進口貨嗰部分。其餘產品可能要另搵買家或者出口。",
+  "works.staff.return": "增值額 {0}/週 · 年回報率 {1} · 回本 ≈{2} 年"
+}

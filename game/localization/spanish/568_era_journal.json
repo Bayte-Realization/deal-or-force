@@ -1,0 +1,8 @@
+{
+  "era.story.path": "{0} · El mundo cambió de época gracias a {1}. No hizo falta alcanzar el umbral de adopción de “{2}”.",
+  "era.story.adopter": "{0} · El mundo cambió de época gracias a {1}. El {2}, {4} tenía el mayor PIB entre los países con la tecnología “{3}”.",
+  "era.story.open": "{0} · Aún no has investigado “{1}”. Puedes empezar hoy.",
+  "era.story.via": "{0} · Ya puedes investigar “{2}” para avanzar hacia “{1}”.",
+  "era.story.government": "{0} · La forma de gobierno actual impide investigar “{1}”.",
+  "era.story.active": "{0} · La investigación de “{1}” ya está en curso."
+}

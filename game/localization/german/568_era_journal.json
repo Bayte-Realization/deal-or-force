@@ -1,0 +1,8 @@
+{
+  "era.story.path": "{0} · Epochenwechsel durch {1}. Dafür musste „{2}“ die Verbreitungsschwelle nicht erreichen.",
+  "era.story.adopter": "{0} · Epochenwechsel durch {1}. Am {2} hatte {4} das höchste BIP unter den Ländern, die „{3}“ beherrschten.",
+  "era.story.open": "{0} · Du hast „{1}“ noch nicht erforscht. Du kannst heute damit beginnen.",
+  "era.story.via": "{0} · Du kannst jetzt „{2}“ erforschen, um „{1}“ näherzukommen.",
+  "era.story.government": "{0} · Die aktuelle Regierungsform schließt die Forschung an „{1}“ aus.",
+  "era.story.active": "{0} · Die Forschung an „{1}“ läuft bereits."
+}

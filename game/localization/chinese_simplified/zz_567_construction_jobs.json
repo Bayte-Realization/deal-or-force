@@ -1,0 +1,15 @@
+{
+  "works.staff.workshop": "失业 {0} 人 · 工厂岗位填补率 {1}",
+  "works.staff.price": "{0} {1}天",
+  "works.staff.next": "下一级 · 岗位 +{0}",
+  "works.staff.level": "{0} 级",
+  "works.staff.standing": "{0} 级 · 共 {1} 个岗位",
+  "works.staff.region": "{0} · {1} 级 · 共 {2} 个岗位",
+  "works.staff.total": "现有等级合计 · {0} 个岗位",
+  "works.staff.add": "岗位 +{0}",
+  "works.staff.fill": "岗位 +{0} · 可填补 ≈{1} 个",
+  "works.staff.free": "失业 {0} 人",
+  "works.staff.estimate": "计入从其他工厂调来的工人，现有人手可填补约 {0} 个新增岗位。当地失业人数 · {1}。",
+  "works.staff.sales": "按当前需求，新增产出的 {0} 可按基础价格售出，含替代进口的部分。其余产品可能需要寻找新买家或出口。",
+  "works.staff.return": "增加值 {0}/周 · 年回报率 {1} · 回本 ≈{2} 年"
+}

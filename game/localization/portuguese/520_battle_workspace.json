@@ -1,0 +1,16 @@
+{
+  "battle.nav.top": "Visão geral",
+  "battle.nav.units": "Unidades",
+  "battle.nav.losses": "Baixas · atacante {0} · defensor {1}",
+  "battle.nav.factors": "Fatores",
+  "battle.nav.map": "Mapa",
+  "battle.nav.war": "Guerra",
+  "battle.nav.leave_all": "Retirar nossas forças",
+  "battle.nav.after": "Após a batalha · pontos de rota {0}",
+  "battle.nav.half": "Recuar ½",
+  "battle.nav.condition": "Moral {0}\nEquipamento {1}",
+  "battle.nav.retreat": "Recuo para {0} · província #{1}",
+  "battle.nav.previous": "Formações anteriores",
+  "battle.nav.next": "Próximas formações",
+  "battle.nav.range": "{0}–{1} / {2}"
+}

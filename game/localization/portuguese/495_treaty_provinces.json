@@ -1,0 +1,20 @@
+{
+  "peace.transfer.received": "{0} recebeu por tratado {1} província em {2}",
+  "peace.transfer.received|few": "{0} recebeu por tratado {1} províncias em {2}",
+  "peace.transfer.received|many": "{0} recebeu por tratado {1} províncias em {2}",
+  "peace.transfer.took": "{0} anexou {1} província em {2}",
+  "peace.transfer.took|few": "{0} anexou {1} províncias em {2}",
+  "peace.transfer.took|many": "{0} anexou {1} províncias em {2}",
+  "peace.transfer.takes": "{0} receberá {1} província em {2}.",
+  "peace.transfer.takes|few": "{0} receberá {1} províncias em {2}.",
+  "peace.transfer.takes|many": "{0} receberá {1} províncias em {2}.",
+  "peace.transfer.receives": "{0} receberá {1} província.",
+  "peace.transfer.receives|few": "{0} receberá {1} províncias.",
+  "peace.transfer.receives|many": "{0} receberá {1} províncias.",
+  "peace.border.drawn": "Fronteira do tratado · {0} província conforme o traçado.",
+  "peace.border.drawn|few": "Fronteira do tratado · {0} províncias conforme o traçado.",
+  "peace.border.drawn|many": "Fronteira do tratado · {0} províncias conforme o traçado.",
+  "peace.border.rounded": "Fronteira do tratado · {0} província. O ajuste aos limites regionais inclui {1} e exclui {2}.",
+  "peace.border.rounded|few": "Fronteira do tratado · {0} províncias. O ajuste aos limites regionais inclui {1} e exclui {2}.",
+  "peace.border.rounded|many": "Fronteira do tratado · {0} províncias. O ajuste aos limites regionais inclui {1} e exclui {2}."
+}

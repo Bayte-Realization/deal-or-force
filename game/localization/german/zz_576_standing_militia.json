@@ -1,0 +1,7 @@
+{
+  "militia.standing": "Ständig im Dienst",
+  "militia.local": "Lokales Aufgebot",
+  "militia.standing_terms": "Bleibt im Frieden im Dienst. Ersatz kommt aus der Reserve.",
+  "militia.local_terms": "Wird nach {0} ruhigen Tagen aufgelöst. Freiwillige vor Ort ersetzen die Verluste.",
+  "militia.mixed": "Eine stehende Miliz lässt sich nicht mit einem lokalen Aufgebot zusammenlegen."
+}

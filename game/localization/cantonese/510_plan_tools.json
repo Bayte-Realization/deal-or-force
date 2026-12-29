@@ -1,0 +1,21 @@
+{
+  "army.plan.guard_area": "駐防區域",
+  "army.plan.review": "清除計劃…",
+  "army.plan.review_tip": "可以淨係清除揀中嗰批師有份嘅計劃，亦可以清除全國所有計劃。確認前睇清楚會影響邊啲部隊。",
+  "army.plan.clear_all": "清除全部計劃…",
+  "army.plan.all_tip": "睇晒全國所有計劃，包括仲未派部隊嘅計劃。確認之後就會全部清除。",
+  "army.plan.erase_tip": "撳條線就會清除計劃。撳進攻箭咀淨係會清走目標，原本條戰線會保留。",
+  "army.plan.changed": "計劃或者部隊調派有變，請再睇一次。",
+  "army.plan.none": "我哋冇作戰計劃可以清除。",
+  "army.plan.country": "全國所有計劃",
+  "army.plan.confirm_country": "要清除全國所有計劃？",
+  "army.plan.confirm_selection": "要清除揀中嗰批師有份嘅計劃？",
+  "army.plan.remove_all": "全部清除",
+  "army.plan.remove": "清除計劃",
+  "army.plan.country_count": "全國有 {0} 個計劃，派咗 {1} 個師。\n當中有 {2} 個師冇揀到。",
+  "army.plan.selected_count": "會清除 {0} 個計劃，涉及 {1} 個師。\n當中有 {2} 個師冇揀到。",
+  "army.plan.keep": "有 {0} 個師會保留各自嘅命令。",
+  "army.plan.battles": "部隊唔會再跟呢啲計劃移動。打緊嘅仗會繼續。",
+  "army.plan.done_all": "已經清除晒全國嘅作戰計劃。",
+  "army.plan.done_selection": "揀中嗰批師有份嘅計劃已經清除晒。"
+}

@@ -1,0 +1,17 @@
+{
+  "muster.head": "{0} · District de {1} · {2}",
+  "muster.petition": "La veuve verse une poignée de grains sur le rôle de la milice. « Vous avez {0} noms sur cette liste. J’ai déjà versé des arrhes à {1} d’entre eux pour les labours. Dois-je aussi envoyer les charrues au gué ? »\nRenvoie une partie de la garde aux champs jusqu’à la moisson, loue d’autres bras ou laisse tout le monde au gué. Sans réponse, toute la compagnie reste à son poste.",
+  "muster.leave": "{0} aux semailles · {1} de garde · {2} j",
+  "muster.hire": "Engager {0} ouvriers pour {1} · {2} j",
+  "muster.guard": "{0} de garde · il manquera {1} bras pendant {2} j",
+  "muster.cut_off": "La compagnie ne peut libérer toute une équipe",
+  "muster.short_cash": "Fonds insuffisants pour {0} ouvriers · coût {1}",
+  "muster.back": "À la moisson, on a refait les comptes. {0} hommes ont travaillé aux champs pendant {1} jours. Le capitaine en a repris {2} dans les rangs. Aucune recrue n’a remplacé les absents.",
+  "muster.paid": "À la moisson, on a refait les comptes. Le Trésor a versé {1} pour engager {0} ouvriers. Les {2} hommes de garde sont restés à leur poste pendant les semailles. Chaque charrue a eu son laboureur.",
+  "muster.short": "À la moisson, on a refait les comptes. Les {0} miliciens sont restés de garde pendant les semailles. Le district a manqué de {1} bras pendant {2} jours, soit {3} journées de travail perdues.",
+  "muster.closed": "L’accord sur la levée a expiré. Personne n’a rejoint les rangs.",
+  "muster.militia": "Milice n° {0}",
+  "muster.reply_closed": "La requête du district pour les travaux des champs est close.",
+  "muster.terms": "Pour que les hommes reviennent, leur compagnie doit être à terre, ravitaillée, hors des combats et libre de tout encerclement. La perte du district ou un changement d’époque met fin à l’accord.",
+  "muster.war": "L’accord prend aussi fin avec cette guerre."
+}

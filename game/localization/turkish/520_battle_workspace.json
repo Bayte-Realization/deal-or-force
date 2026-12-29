@@ -1,0 +1,16 @@
+{
+  "battle.nav.top": "Özet",
+  "battle.nav.units": "Birlikler",
+  "battle.nav.losses": "Kayıplar · saldıran {0} · savunan {1}",
+  "battle.nav.factors": "Etkenler",
+  "battle.nav.map": "Harita",
+  "battle.nav.war": "Savaş",
+  "battle.nav.leave_all": "Tüm birlikleri çek",
+  "battle.nav.after": "Muharebe sonu · {0} durak",
+  "battle.nav.half": "½ geri çek",
+  "battle.nav.condition": "Moral {0}\nTeçhizat {1}",
+  "battle.nav.retreat": "Çekilme hedefi {0} · vilayet #{1}",
+  "battle.nav.previous": "Önceki birlikler",
+  "battle.nav.next": "Sonraki birlikler",
+  "battle.nav.range": "{0}–{1} / {2}"
+}

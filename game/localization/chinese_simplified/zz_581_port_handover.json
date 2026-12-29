@@ -1,0 +1,16 @@
+{
+  "succession.port.day": "{0} · {1} · 政务交接",
+  "succession.death.handover": "{2} · {0} 逝世后，{1} 接任。",
+  "succession.election.handover": "{2} · 选举后，{1} 接替了 {0}。",
+  "succession.appointment.handover": "{2} · {1} 获任命接替 {0}。",
+  "succession.change.handover": "{2} · {1} 接替了 {0}。",
+  "succession.port.arrears": "{0} · 港口争端源于一笔逾期未付的租金。",
+  "succession.port.claim": "{0} · 承租国声称拥有这座港口，引发争端。",
+  "succession.port.term": "租约原定于 {0} 到期。",
+  "succession.port.open": "租约没有固定到期日。",
+  "succession.port.choice": "“{1}” · 上届政府于 {0} 选择了“{2}”。",
+  "succession.port.scheduled": "交接时，承租国 ({0}) 仍有权答复。原定开庭日期为 {1}。",
+  "succession.port.delivered": "交接时，承租国 ({0}) 的答复期限为 {1}。",
+  "Great Qing": "大清",
+  "Southern Guangdong": "广东南部"
+}

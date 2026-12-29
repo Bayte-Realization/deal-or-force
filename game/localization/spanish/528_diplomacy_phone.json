@@ -1,0 +1,10 @@
+{
+  "diplomacy.phone.inbox": "Buzón",
+  "diplomacy.phone.inbox_count": "Buzón ({0})",
+  "diplomacy.phone.incoming": "De {0} · vence en {1}d",
+  "diplomacy.phone.demand": "Ultimátum · vence en {0}d",
+  "diplomacy.phone.answers": "Respuestas automáticas ({0})",
+  "diplomacy.phone.history": "Historial de respuestas ({0})",
+  "diplomacy.phone.letters": "Volver al buzón",
+  "diplomacy.phone.balance": "Tras la firma · Tu tesoro {0} · Tesoro del socio {1}"
+}

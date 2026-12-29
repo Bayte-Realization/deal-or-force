@@ -1,0 +1,20 @@
+{
+  "trade.week.title": "Satış fiyatlarıyla haftalık denge = ihracat − ithalat.",
+  "trade.week.totals": "{0} · İthalat {1} · İhracat {2} · Denge {3} · Bütçe tabanı {4} · Piyasaya erişim {5}",
+  "trade.week.budget": "Bütçe tabanı = güncel fiyatlarla ticaret dengesinin {0} kadarı. Tutar bütçe birimine çevrilir ve denizdeki kayıplar düşülür. Gümrük vergileri ayrı hesaplanır.",
+  "trade.goods.net": "Yerli = üretim + kullanılan stok. Net = yerli + ithalat − talep − ihracat.",
+  "trade.good.output": "Üretim {0} · Talep {1}",
+  "trade.good.stored": "Üretim {0} + stoktan {1} · Talep {2}",
+  "trade.good.flows": "İthalat {0} · İhracat {1} · Fiyat {2}",
+  "trade.instructions.tip": "Bir mal veya ticaret ortağı seç. Değişiklikler gelecek hafta uygulanır.",
+  "trade.partners.tip": "Geçen haftaki işlemlerin satış fiyatlarıyla değeri.",
+  "trade.column.good": "Mal",
+  "trade.column.local": "Yerli",
+  "trade.column.demand": "Talep",
+  "trade.column.imports": "İthalat",
+  "trade.column.exports": "İhracat",
+  "trade.column.net": "Net",
+  "trade.column.price": "Fiyat",
+  "trade.column.cover": "Karşılama",
+  "trade.column.balance": "Denge"
+}

@@ -1,0 +1,16 @@
+{
+  "save.archive.current": "Spielstände",
+  "save.archive.previous": "Vorversionen",
+  "save.archive.tip": "Jeder Speicherplatz behält die zuletzt überschriebene Version. Beim Laden bleiben beide Versionen gespeichert.",
+  "save.archive.read": "Kopie laden",
+  "save.archive.empty": "Noch keine Vorversionen. Überschreibst du einen Spielstand, erscheint die alte Version hier.",
+  "save.archive.gone": "Für diesen Speicherplatz gibt es keine Vorversion mehr. Öffne das Archiv erneut.",
+  "save.archive.overwrite": "„{0}“ überschreiben? Der aktuelle Spielstand wird zur Vorversion.",
+  "save.archive.confirm_delete": "„{0}“ und die Vorversion löschen? Das lässt sich nicht rückgängig machen.",
+  "save.archive.no_results": "Keine passenden Spielstände.",
+  "save.archive.previous_hint": "Beim Laden einer Kopie bleibt der aktuelle Spielstand erhalten.",
+  "save.archive.error": "Archiv konnte nicht gelesen werden. {0}",
+  "save.archive.change_error": "Speicherplatz konnte nicht aktualisiert werden. {0}",
+  "save.archive.seed": "Seed {0}",
+  "save.archive.write_copy": "Kopie speichern"
+}

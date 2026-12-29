@@ -1,0 +1,14 @@
+{
+  "succession.title": "पद पर पहला दिन",
+  "succession.first": "{0} · {1} · सरकार का मुख्यालय — {2}",
+  "succession.state": "राष्ट्राध्यक्ष",
+  "succession.cabinet": "शासनाध्यक्ष",
+  "succession.death": "{2} · {0} के निधन के बाद {1} ने पद सँभाला।",
+  "succession.election": "{2} · चुनाव के बाद {1} ने {0} की जगह ली।",
+  "succession.appointment": "{2} · {1} की नियुक्ति {0} की जगह हुई।",
+  "succession.change": "{2} · {1} ने {0} की जगह पद सँभाला।",
+  "succession.policy": "“{0}” लागू रहा। इसकी अवधि {1} से {2} तक तय थी।",
+  "succession.day": "अभियान का दिन {0}",
+  "ledger.touch.import": "आयात जोखिम",
+  "ledger.touch.purpose": "यहाँ रिपोर्ट पढ़ें। नीति बदलने के लिए राजकीय कार्य खोलें।"
+}

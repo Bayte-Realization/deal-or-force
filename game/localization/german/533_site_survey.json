@@ -1,0 +1,11 @@
+{
+  "site.terms": "{0} · {1} Arbeitstage\n{2}/Woche · Projekte {3}/{4}",
+  "site.compare": "Standorte vergleichen",
+  "site.comparing": "✓ Vergleich",
+  "site.confirm": "Hier bauen",
+  "site.catalogue": "Katalog",
+  "site.finish": "Fertig",
+  "site.prompt": "Tippe auf eine Region, um Kosten und Produktion zu sehen. Nur „Hier bauen“ erteilt den Auftrag.",
+  "site.tap": "Ein Tipp auf eine eigene Region startet sofort den Bau. Wähle „Standorte vergleichen“, um zuerst Kosten und Personalbedarf zu prüfen.",
+  "site.queued": "Eingereiht in {0} · {1} · {2}"
+}

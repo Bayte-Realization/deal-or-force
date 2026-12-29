@@ -1,0 +1,14 @@
+{
+  "succession.title": "Primo giorno in carica",
+  "succession.first": "{0} · {1} · Sede del governo — {2}",
+  "succession.state": "Capo di Stato",
+  "succession.cabinet": "Capo di governo",
+  "succession.death": "{2} · Dopo la morte di {0}, {1} ha assunto la carica.",
+  "succession.election": "{2} · Dopo le elezioni, {1} ha preso il posto di {0}.",
+  "succession.appointment": "{2} · {1} ha ricevuto l’incarico al posto di {0}.",
+  "succession.change": "{2} · {1} ha preso il posto di {0}.",
+  "succession.policy": "“{0}” restava in vigore. La misura decorreva dal {1} e doveva scadere il {2}.",
+  "succession.day": "giorno {0} di campagna",
+  "ledger.touch.import": "Importazioni",
+  "ledger.touch.purpose": "Qui puoi leggere i rapporti. Per cambiare le politiche, apri Affari di Stato."
+}

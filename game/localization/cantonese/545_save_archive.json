@@ -1,0 +1,16 @@
+{
+  "save.archive.current": "現有存檔",
+  "save.archive.previous": "上一版",
+  "save.archive.tip": "呢度會顯示每個存檔位上次覆蓋之前嘅副本。載入副本之後，兩個版本都會留喺磁碟度。",
+  "save.archive.read": "載入副本",
+  "save.archive.empty": "暫時未有舊版。覆蓋存檔之後，上一版就會留喺呢度。",
+  "save.archive.gone": "呢個存檔位已經冇上一版。請重新打開存檔清單。",
+  "save.archive.overwrite": "要覆蓋“{0}”？而家呢份存檔會留低做上一版。",
+  "save.archive.confirm_delete": "要將“{0}”同上一版一齊刪除？刪咗就還原唔到。",
+  "save.archive.no_results": "搵唔到符合搜尋條件嘅存檔。",
+  "save.archive.previous_hint": "載入副本之後，而家呢份存檔仍然會留喺磁碟度。",
+  "save.archive.error": "讀唔到存檔清單。{0}",
+  "save.archive.change_error": "更新唔到存檔位。{0}",
+  "save.archive.seed": "種子碼 {0}",
+  "save.archive.write_copy": "另存新檔"
+}

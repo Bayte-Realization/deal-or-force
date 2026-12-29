@@ -1,0 +1,11 @@
+{
+  "site.terms": "{0} · {1} días de trabajo\n{2}/sem. · Proyectos {3}/{4}",
+  "site.compare": "Comparar zonas",
+  "site.comparing": "✓ Comparando",
+  "site.confirm": "Construir aquí",
+  "site.catalogue": "Catálogo",
+  "site.finish": "Listo",
+  "site.prompt": "Toca una región para ver los costes y la producción. Solo “Construir aquí” confirma el pedido.",
+  "site.tap": "Toca una de tus regiones para construir de inmediato. Pulsa “Comparar zonas” para ver antes el coste y el personal necesario.",
+  "site.queued": "En la cola de {0} · {1} · {2}"
+}

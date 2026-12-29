@@ -1,0 +1,13 @@
+{
+  "IF BOTH SIGN": "अगर दोनों हस्ताक्षर करें",
+  "No conflicting public alliances found.": "ज्ञात गठबंधनों की ज़िम्मेदारियों में कोई टकराव नहीं मिला।",
+  "{1} and {2} would cease to be rivals. Their common ally {0} would face one fewer conflict.": "{1} और {2} की प्रतिद्वंद्विता ख़त्म होगी। उनके साझा सहयोगी {0} के लिए एक दुविधा कम होगी।",
+  "{1} and {2} are at war. Both would count on {0} for support.": "{1} और {2} के बीच युद्ध चल रहा है। दोनों को {0} से मदद की उम्मीद होगी।",
+  "{1} and {2} are rivals. Both would count on {0} for support.": "{1} और {2} प्रतिद्वंद्वी हैं। दोनों को {0} से मदद की उम्मीद होगी।",
+  "Automatic alliance reviews are disabled.": "गठबंधनों की स्वचालित समीक्षा बंद है।",
+  "Alliance cohesion after one review under current conditions": "मौजूदा हालात में एक समीक्षा के बाद गठबंधन की एकजुटता",
+  "{0} and {1} keep their cohesion private.": "{0} और {1} अपने गठबंधन की एकजुटता सार्वजनिक नहीं करते।",
+  "{0} – {1} · {2:P1} at signing → {3:P1} after review. Long-term target {4:P1}.": "{0} – {1} · हस्ताक्षर के समय {2:P1} → समीक्षा के बाद {3:P1}। दीर्घकालीन लक्ष्य {4:P1}।",
+  "{0} – {1} · {2:P1} with the new alliance, {3:P1} without it. Long-term target {4:P1}.": "{0} – {1} · नए गठबंधन के साथ {2:P1}, उसके बिना {3:P1}। दीर्घकालीन लक्ष्य {4:P1}।",
+  "{0} – {1} · Programme payments can change the next review. Cohesion target {2:P1}.": "{0} – {1} · साझा कार्यक्रम के भुगतान से अगली समीक्षा का नतीजा बदल सकता है। एकजुटता का लक्ष्य {2:P1}।"
+}

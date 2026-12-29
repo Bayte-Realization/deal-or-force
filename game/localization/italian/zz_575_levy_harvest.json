@@ -1,0 +1,17 @@
+{
+  "muster.head": "{0} · Distretto di {1} · {2}",
+  "muster.petition": "La vedova versa una manciata di grano sul ruolino della milizia. “Sul vostro elenco ci sono {0} nomi. Ho già dato un anticipo a {1} di loro per arare i nostri campi. Volete che mandi anche gli aratri al guado?”\nPuoi mandare a casa una squadra fino al raccolto, assumere altri braccianti o tenere tutti di guardia. Senza risposta, tutta la compagnia resta al suo posto.",
+  "muster.leave": "{0} alla semina · {1} di guardia · {2} giorni",
+  "muster.hire": "Assumi {0} per {1} · {2} giorni",
+  "muster.guard": "{0} di guardia · mancano {1} braccianti per {2} g",
+  "muster.cut_off": "La compagnia non può congedare una squadra",
+  "muster.short_cash": "Impossibile assumere {0} · servono {1}",
+  "muster.back": "Al raccolto si rifà l’appello. Nei campi hanno lavorato {0} persone per {1} giorni. Il capitano ne ha riprese {2} in servizio. Nessuno è stato reclutato al posto degli assenti.",
+  "muster.paid": "Al raccolto si rifà l’appello. L’erario ha pagato {1} per assumere {0} braccianti. Alla semina tutti e {2} erano di guardia. Nel distretto non è rimasto fermo un solo aratro.",
+  "muster.short": "Al raccolto si rifà l’appello. Tutti i {0} miliziani sono rimasti di guardia durante la semina. Al distretto sono mancati {1} lavoratori per {2} giorni. Si sono perse {3} giornate di lavoro.",
+  "muster.closed": "L’accordo di mobilitazione non è più valido. Nessuno è stato aggiunto ai ranghi.",
+  "muster.militia": "Milizia n. {0}",
+  "muster.reply_closed": "La petizione del distretto per il raccolto è chiusa.",
+  "muster.terms": "Per riprenderli in servizio, la stessa compagnia deve essere a terra, rifornita, senza combattere e libera da accerchiamenti. L’accordo decade se perdi il distretto o cambia l’epoca.",
+  "muster.war": "Decade anche alla fine di questa guerra."
+}

@@ -1,0 +1,8 @@
+{
+  "era.story.path": "{0} · Facteurs du changement d’époque : {1}. Le monde a pu avancer sans atteindre le seuil de diffusion de « {2} ».",
+  "era.story.adopter": "{0} · Facteurs du changement d’époque : {1}. Le {2}, {4} avait le PIB le plus élevé parmi les pays qui maîtrisaient « {3} ».",
+  "era.story.open": "{0} · Tu n’as pas encore étudié « {1} ». Tu peux commencer aujourd’hui.",
+  "era.story.via": "{0} · Tu peux étudier « {2} » dès maintenant pour progresser vers « {1} ».",
+  "era.story.government": "{0} · Le régime actuel ne permet pas de lancer la recherche « {1} ».",
+  "era.story.active": "{0} · La recherche « {1} » est déjà en cours."
+}

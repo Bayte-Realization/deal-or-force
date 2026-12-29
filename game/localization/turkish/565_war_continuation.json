@@ -1,0 +1,11 @@
+{
+  "war.continue.title": "Denetiminde vilayet kalmadı",
+  "war.continue.forces": "Sahadaki birlikler {0}  •  Gizlenen savaşçılar {1}  •  Savaş desteği {2}",
+  "war.continue.owned": "Hukuken hâlâ sana ait vilayetler · {0}. İşgal tek başına bu savaşı bitirmez.",
+  "war.continue.arms": "Artık sana ait vilayet yok. Kalan savaşçıların ve halkın desteği savaşı sürdürmeye hâlâ yetiyor.",
+  "war.continue.return": "Kurulabilecek müfrezeler · {0}. Savaşçılar her hafta yeniden toplanmayı dener. Düşman garnizonları geri dönüşlerini engelleyebilir.",
+  "war.continue.wait": "Şu anda hiçbir müfreze saklandığı yerden dönemiyor.",
+  "war.continue.deadline": "Barış teklifine yanıt vermek için kalan gün · {0}.",
+  "war.continue.offer": "Barış teklifini oku",
+  "war.continue.options": "Barış seçenekleri"
+}

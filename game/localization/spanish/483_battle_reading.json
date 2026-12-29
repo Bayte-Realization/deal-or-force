@@ -1,0 +1,13 @@
+{
+  "Defender advantage": "Ventaja del defensor",
+  "National modifiers": "Modificadores nacionales",
+  "battle.depth.explanation": "Solo dispara la primera línea. Los relevos pueden elevar su moral media. Los suministros ayudan a las reservas a protegerse del bombardeo. El cálculo incluye las reservas listas.",
+  "battle.depth.line": "Al frente {0} · tropas {1} · suministros {2:P0}",
+  "battle.depth.ready": "Reservas listas {0}/{1} · tropas {2}",
+  "battle.depth.line_org": "Moral del frente",
+  "battle.depth.total_org": "Moral general",
+  "battle.depth.rotated": "Hubo relevos en primera línea. Subió la moral media.",
+  "battle.depth.restored": "Las mismas unidades recuperaron moral entre rondas.",
+  "battle.depth.holdout": "Resistir hasta el fin · formaciones {0}. De media, suministros gastados {1:P1}, moral conservada {2:P1}.",
+  "battle.depth.history": "Día {0} · bajas {1:N0}/{2:N0} · moral en primera línea {3:P0}/{4:P0}"
+}

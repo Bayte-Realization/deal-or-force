@@ -1,0 +1,16 @@
+{
+  "save.archive.current": "Salvataggi attuali",
+  "save.archive.previous": "Versioni precedenti",
+  "save.archive.tip": "Quando sovrascrivi un salvataggio, qui resta la versione precedente. Se la carichi, entrambe le versioni rimangono sul disco.",
+  "save.archive.read": "Apri copia",
+  "save.archive.empty": "Nessuna versione precedente. Quando sovrascrivi un salvataggio, qui appare la versione precedente.",
+  "save.archive.gone": "Questo slot non ha più una versione precedente. Aggiorna l’archivio.",
+  "save.archive.overwrite": "Sovrascrivere “{0}”? Il salvataggio attuale diventerà la versione precedente.",
+  "save.archive.confirm_delete": "Eliminare “{0}” e la versione precedente? L’operazione è irreversibile.",
+  "save.archive.no_results": "Nessun salvataggio corrisponde alla ricerca.",
+  "save.archive.previous_hint": "Se apri una copia, il salvataggio attuale resta sul disco.",
+  "save.archive.error": "Impossibile leggere l’archivio. {0}",
+  "save.archive.change_error": "Impossibile aggiornare lo slot. {0}",
+  "save.archive.seed": "seed del mondo {0}",
+  "save.archive.write_copy": "Salva copia"
+}

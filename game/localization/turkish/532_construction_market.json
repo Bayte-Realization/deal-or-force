@@ -1,0 +1,5 @@
+{
+  "works.sales": "Mevcut talebin karşıladığı ek üretim",
+  "works.sales.low": "Talebin karşıladığı pay {0} · Alıcı bul",
+  "works.sales.detail": "İthalatın yerini alacak ürünler dâhil, ek üretimin {0} kadarı mevcut taleple temel fiyatlardan satılabilir. Kalanı için yeni alıcılar veya ihracat gerekebilir. Yeni iş sayısı · {1}."
+}

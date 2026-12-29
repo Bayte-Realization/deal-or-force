@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "Courrier",
+  "dispatch.inbox.matters": "Dossiers · {0}",
+  "dispatch.inbox.standoff": "Bras de fer · {0}",
+  "dispatch.inbox.review": "Vérifie les conditions avant de signer. Lire une lettre ne t’engage à rien.",
+  "dispatch.inbox.score": "Évaluation {0} · seuil {1}",
+  "dispatch.inbox.deadline": "Envoyé le {0} · Répondre avant le {1} · Encore {2} jour",
+  "dispatch.inbox.deadline|few": "Envoyé le {0} · Répondre avant le {1} · Encore {2} jours",
+  "dispatch.inbox.deadline|many": "Envoyé le {0} · Répondre avant le {1} · Encore {2} jours",
+  "dispatch.inbox.closed": "Envoyé le {0} · Clos le {1}",
+  "dispatch.inbox.hide": "▴ Masquer",
+  "dispatch.inbox.hide.name": "Masquer les dépêches",
+  "dispatch.inbox.hide.tip": "Les dépêches resteront masquées jusqu’à ce que tu les réaffiches. Les infos iront aux archives. Les demandes et décisions resteront visibles.",
+  "dispatch.inbox.show": "▾ Afficher les dépêches",
+  "dispatch.inbox.show.short": "Voir les\ndépêches",
+  "dispatch.inbox.show.tip": "Afficher à nouveau les dépêches sur la carte.",
+  "dispatch.inbox.archive": "Infos · {0}",
+  "dispatch.inbox.archive.name": "Archives des dépêches ({0})"
+}

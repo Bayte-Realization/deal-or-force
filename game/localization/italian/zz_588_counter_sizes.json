@@ -1,0 +1,9 @@
+{
+  "Army counter size": "Dimensioni pedine delle divisioni",
+  "Long-range counter size": "Dimensioni pedine a lungo raggio",
+  "Fleet counter size": "Dimensioni pedine delle flotte",
+  "counter.sizes.types": "Per tipo",
+  "counter.sizes.inherit": "Usa misura comune",
+  "counter.sizes.reset": "Comune per tutte",
+  "counter.sizes.note": "Imposta le dimensioni per tipo. Le battaglie usano la misura comune. Sugli schermi tattili le pedine piccole mantengono una dimensione minima."
+}

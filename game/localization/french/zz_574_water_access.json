@@ -1,0 +1,10 @@
+{
+  "works.yard.slips": "Cales {0}",
+  "works.yard.ocean": "{0} · accès à l’océan",
+  "works.yard.inland": "{0} · eaux intérieures · sur l’océan {1}",
+  "works.yard.dry": "Aucune rive adaptée",
+  "works.yard.ocean_note": "{0}. Cette côte donne sur l’océan. Un chantier naval en eaux intérieures ajouterait {1}.",
+  "works.yard.inland_note": "{0}. Sur un fleuve, un lac ou une mer fermée, un chantier naval offre {1} de la capacité d’un chantier ouvert sur l’océan ({2}).",
+  "colony.route.origin": "Pas de frontière commune. Il nous faut un accès à l’océan. Une mer fermée ne suffit pas.",
+  "colony.route.destination": "Pas de frontière commune. Les colons ne peuvent pas atteindre cette région depuis l’océan."
+}

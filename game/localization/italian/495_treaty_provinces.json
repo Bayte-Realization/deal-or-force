@@ -1,0 +1,20 @@
+{
+  "peace.transfer.received": "{0} ha ricevuto per trattato {1} provincia in {2}",
+  "peace.transfer.received|few": "{0} ha ricevuto per trattato {1} province in {2}",
+  "peace.transfer.received|many": "{0} ha ricevuto per trattato {1} province in {2}",
+  "peace.transfer.took": "{0} ha annesso {1} provincia in {2}",
+  "peace.transfer.took|few": "{0} ha annesso {1} province in {2}",
+  "peace.transfer.took|many": "{0} ha annesso {1} province in {2}",
+  "peace.transfer.takes": "{0} riceverà {1} provincia in {2}.",
+  "peace.transfer.takes|few": "{0} riceverà {1} province in {2}.",
+  "peace.transfer.takes|many": "{0} riceverà {1} province in {2}.",
+  "peace.transfer.receives": "{0} riceverà {1} provincia.",
+  "peace.transfer.receives|few": "{0} riceverà {1} province.",
+  "peace.transfer.receives|many": "{0} riceverà {1} province.",
+  "peace.border.drawn": "Confine del trattato · {0} provincia come da tracciato.",
+  "peace.border.drawn|few": "Confine del trattato · {0} province come da tracciato.",
+  "peace.border.drawn|many": "Confine del trattato · {0} province come da tracciato.",
+  "peace.border.rounded": "Confine del trattato · {0} provincia. L’adeguamento ai confini regionali ne aggiunge {1} e ne esclude {2}.",
+  "peace.border.rounded|few": "Confine del trattato · {0} province. L’adeguamento ai confini regionali ne aggiunge {1} e ne esclude {2}.",
+  "peace.border.rounded|many": "Confine del trattato · {0} province. L’adeguamento ai confini regionali ne aggiunge {1} e ne esclude {2}."
+}

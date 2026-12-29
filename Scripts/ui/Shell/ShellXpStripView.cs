@@ -24,6 +24,7 @@ internal sealed class ShellXpStripView
 
     private ShellLayoutProfile _profile;
     private bool _observerFitsInStrip = true;
+    private ShellRect _xpBounds;
     private StyleBoxEmpty _emptyStyle;
     private StyleBoxFlat _hoverStyle;
     private StyleBoxFlat _observerNormalStyle;
@@ -371,19 +372,29 @@ internal sealed class ShellXpStripView
             c.SepGroove?.QueueRedraw();
         }
 
-        var obsX = rect.Right + (compact ? 4f : 6f);
-        var obsMargin = compact ? 6f : 10f;
-        var maxRight = profile.NewsCard.X - obsMargin;
-        if (profile.TouchModeBar.W > 0f && profile.TouchModeBar.Bottom > rect.Y)
-            maxRight = Math.Min(maxRight, profile.TouchModeBar.X - obsMargin);
-        var obsAvail = maxRight - obsX;
-        _observerFitsInStrip = obsAvail >= 60f;
-        var obsW = _observerFitsInStrip ? MathF.Min(compact ? 128f : 212f, obsAvail) : 0f;
-        ShellContext.PlaceRect(_observerBadge, new ShellRect(obsX, rect.Y, obsW, rect.H));
-        if (!_observerFitsInStrip) _observerBadge.Visible = false;
+        _xpBounds = rect;
         _observerIcon.CustomMinimumSize = new Vector2(compact ? 12 : 15, compact ? 12 : 15);
         _observerLabel.AddThemeFontSizeOverride("font_size", Ui.ChromeText(compact ? 11 : 13));
         _hasObsSig = false;
+        if (_ctx.World is { } world)
+            RefreshObserverBadge(world, world.Player, _ctx.IsWatchingWorld?.Invoke() == true || world.Player is null);
+    }
+
+    private bool PlaceObserverBadge(bool watchingWorld)
+    {
+        // World view has no national XP. Reuse its safe row instead of squeezing
+        // the caption into the space left between that row and the touch controls.
+        var compact = _profile.Compact;
+        var obsX = watchingWorld ? _xpBounds.X : _xpBounds.Right + (compact ? 4f : 6f);
+        var maxRight = StripRight(_profile, _xpBounds.Y, compact ? 6f : 10f);
+        var obsAvail = maxRight - obsX;
+        _observerFitsInStrip = obsAvail >= 60f;
+        _observerBadge.Visible = _observerFitsInStrip;
+        if (!_observerFitsInStrip) return false;
+        var preferred = watchingWorld ? MathF.Max(212f, _xpBounds.W) : compact ? 128f : 212f;
+        var height = _profile.TouchMode ? MathF.Max(44f, _xpBounds.H) : _xpBounds.H;
+        ShellContext.PlaceRect(_observerBadge, new ShellRect(obsX, _xpBounds.Y, MathF.Min(preferred, obsAvail), height));
+        return true;
     }
 
     private bool _showingEconomy;
@@ -398,9 +409,8 @@ internal sealed class ShellXpStripView
     {
         if (_strip is null || world is null) return;
         var compact = _profile?.Compact ?? false;
-        RefreshObserverBadge(world, player, compact);
-
         var watchingWorld = (_ctx.IsWatchingWorld?.Invoke() ?? false) || player is null;
+        RefreshObserverBadge(world, player, watchingWorld);
         var hidden = watchingWorld || _showingEconomy;
         if (_strip.Visible == hidden) _strip.Visible = !hidden;
         if (hidden) return;
@@ -548,25 +558,24 @@ internal sealed class ShellXpStripView
         }
     }
 
-    private void RefreshObserverBadge(Campaign world, Nation player, bool compact)
+    private void RefreshObserverBadge(Campaign world, Nation player, bool watchingWorld)
     {
-        if (_observerBadge is null) return;
+        if (_observerBadge is null || _profile is null) return;
         var observing = _ctx.IsObserverMode?.Invoke() ?? world.ObserverMode;
-        if (!observing || !_observerFitsInStrip)
+        if (!observing)
         {
             if (_observerBadge.Visible) _observerBadge.Visible = false;
             _hasObsSig = false;
             return;
         }
-        if (!_observerBadge.Visible) _observerBadge.Visible = true;
-
-        var watchingWorld = _ctx.IsWatchingWorld?.Invoke() ?? false;
         var watched = _ctx.GetObservedNation?.Invoke();
         var note = _ctx.GetObserverTransientNote?.Invoke() ?? "";
-        var sig = (watchingWorld, watched?.Id ?? -1, player?.Id ?? -1, compact, Loc.Language, note);
+        var sig = (watchingWorld, watched?.Id ?? -1, player?.Id ?? -1, _profile.Compact, Loc.Language, note);
         if (_hasObsSig && _lastObsSig.Equals(sig)) return;
         _hasObsSig = true;
         _lastObsSig = sig;
+        // A paused observer can change subjects without a viewport layout.
+        if (!PlaceObserverBadge(watchingWorld)) return;
 
         var subject = watched ?? player;
         if (watchingWorld || subject is null)
@@ -618,6 +627,14 @@ internal sealed class ShellXpStripView
         return price;
     }
 
+    private static float StripRight(ShellLayoutProfile profile, float y, float margin)
+    {
+        var right = profile.NewsCard.X;
+        if (profile.TouchModeBar.W > 0f && profile.TouchModeBar.Bottom > y)
+            right = Math.Min(right, profile.TouchModeBar.X);
+        return right - margin;
+    }
+
     internal static ShellRect ResolveStripRect(ShellLayoutProfile profile)
     {
         var fallback = ShellLayout.XpStripRect(profile);
@@ -630,10 +647,7 @@ internal sealed class ShellXpStripView
                 var compact = profile.Compact;
                 var x = Math.Max(r.X + profile.TopPlate.X, profile.CornerNode.Right + (compact ? 4f : 6f));
                 var y = Math.Max(r.Y + profile.TopPlate.Y, profile.TopPlate.Bottom + (compact ? 2f : 4f));
-                var margin = compact ? 8f : 12f;
-                var rightLimit = profile.NewsCard.X - margin;
-                if (profile.TouchModeBar.W > 0f && profile.TouchModeBar.Bottom > y)
-                    rightLimit = Math.Min(rightLimit, profile.TouchModeBar.X - margin);
+                var rightLimit = StripRight(profile, y, compact ? 8f : 12f);
                 var w = rightLimit > x + 120f ? Math.Min(r.W, rightLimit - x) : Math.Min(r.W, fallback.W);
                 return new ShellRect(x, y, w, r.H);
             }

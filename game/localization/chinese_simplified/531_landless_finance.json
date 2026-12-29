@@ -1,0 +1,6 @@
+{
+  "movement.unfunded": "支出缺口",
+  "movement.unfunded.help": "该运动的资金不足以支付这些费用，只花了手头的现金。差额不会计入国债。",
+  "movement.debt.closed": "该运动没有主权债务。失去最后一个省份后，原政府不再借款，也不再偿债。恢复国家地位后才能重新以政府名义借款。",
+  "movement.fund.writeoff": "借款方失去最后一个省份，已核销 {0}。"
+}

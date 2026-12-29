@@ -1,0 +1,13 @@
+{
+  "field_victory.title": "軍事勝利",
+  "field_victory.terms": "雙方撤回戰前陣地，休戰四年。不移轉領土，也不支付款項。",
+  "field_victory.signed": "{0} 擊退敵軍，贏得戰爭。雙方都已撤回戰前陣地。",
+  "field_victory.record": "近 {4} 天 · 獲勝 {0} 場，共 {1} 場 · 本土 {2} 勝，首尾相隔 {3} 天",
+  "field_victory.leader": "只有交戰雙方的主導國能宣告軍事勝利。",
+  "field_victory.early": "開戰至少 {0} 天後才能宣告軍事勝利。",
+  "field_victory.contests": "須至少獲勝 {0} 場，且主要戰鬥的勝率至少達三分之二。只計入最近 {1} 天。",
+  "field_victory.home": "在本土取得兩場勝利，至少相隔 {0} 天。",
+  "field_victory.stale": "距上次在本土獲勝已超過 45 天。",
+  "field_victory.cost": "敵方損失 {0:N0} 人，至少須達 {1:N0} 人。敵方損失須比我方高出至少 15%。",
+  "field_victory.occupation": "至少守住我國 {0} 的領土。"
+}

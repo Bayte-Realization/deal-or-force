@@ -1,0 +1,10 @@
+{
+  "agenda.inspected.readonly": "你可以查看该国事务，但只有该国政府能在此下达命令。",
+  "formation.touch.search": "名称或国家代码…",
+  "formation.touch.all": "所有国家",
+  "formation.touch.treaty": "条约途径",
+  "formation.touch.count": "找到的方案 · {0}     已控制省份 / 总数",
+  "formation.touch.guide": "政府必须稳定，取得建国授权并控制所需领土。伙伴国可通过条约加入。单方面宣布建国不能取得他国领土。",
+  "formation.touch.none": "没有匹配的方案。请清空搜索框或选择显示所有国家。",
+  "formation.touch.reference": "我国无法按这个方案建国，但仍可查看所需条件和领土范围。"
+}

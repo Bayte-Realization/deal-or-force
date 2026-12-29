@@ -1,0 +1,6 @@
+{
+  "movement.unfunded": "Dépenses non couvertes",
+  "movement.unfunded.help": "Le mouvement n’a dépensé que les fonds dont il disposait. La part non couverte de ces dépenses ne s’ajoute pas à la dette publique.",
+  "movement.debt.closed": "Le mouvement n’a pas de dette publique. La perte de la dernière province a mis fin aux emprunts et aux remboursements de l’ancien gouvernement. L’État pourra de nouveau emprunter une fois rétabli.",
+  "movement.fund.writeoff": "Créances annulées à la perte de la dernière province de l’emprunteur : {0}."
+}

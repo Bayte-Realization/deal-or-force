@@ -1520,38 +1520,65 @@ public static class SecessionEvents
             if (Available(candidate)) return candidate;
         }
         var prefix = letters[..1];
+        var taken = ReservedTags(campaign, avoid);
+        return NumberedTag(taken, prefix) ?? LetterAndDigitTag(taken, prefix) ?? AnyInitialTag(taken);
+    }
+
+    // The fallback can try thousands of tags. Include every alias and
+    // retired country, just as NationByTag does, for this proposal only.
+    private static HashSet<string> ReservedTags(Campaign campaign, string avoid)
+    {
+        var taken = new HashSet<string>(campaign.Nations.Count + 1, StringComparer.OrdinalIgnoreCase) { avoid };
+        foreach (var nation in campaign.Nations)
+        {
+            taken.Add(nation.Tag);
+            taken.Add(nation.Iso);
+        }
+        return taken;
+    }
+
+    private static string NumberedTag(HashSet<string> taken, string prefix)
+    {
         for (var suffix = 1; suffix <= 99; suffix++)
         {
             var candidate = $"{prefix}{suffix:00}";
-            if (Available(candidate)) return candidate;
+            if (!taken.Contains(candidate)) return candidate;
         }
+        return null;
+    }
+
+    private static string LetterAndDigitTag(HashSet<string> taken, string prefix)
+    {
         for (var second = 'A'; second <= 'Z'; second++)
             for (var digit = 0; digit <= 9; digit++)
             {
                 var candidate = $"{prefix}{second}{digit}";
-                if (Available(candidate)) return candidate;
+                if (!taken.Contains(candidate)) return candidate;
             }
+        return null;
+    }
+
+    private static string AnyInitialTag(HashSet<string> taken)
+    {
         for (var initial = 'A'; initial <= 'Z'; initial++)
-            for (var suffix = 1; suffix <= 99; suffix++)
-            {
-                var candidate = $"{initial}{suffix:00}";
-                if (Available(candidate)) return candidate;
-            }
+            if (NumberedTag(taken, initial.ToString()) is { } tag) return tag;
         return "";
     }
 
-    /// <summary>
-    /// A colour index the political map can paint, above everything the scenario and its
-    /// mods declared. The palette holds 65,535 of them and 261 are in use, so this is only
-    /// ever about not standing on somebody.
-    /// </summary>
+    /// <summary>The first unused dynamic map index, or zero when the palette is full.</summary>
     internal static int FreeMapIndex(Campaign campaign)
     {
-        var taken = new HashSet<int>();
-        foreach (var nation in campaign.Nations) taken.Add(nation.MapIndex);
-        for (var index = FirstDynamicMapIndex; index < 65535; index++)
-            if (!taken.Contains(index)) return index;
-        return 0;
+        // N countries can occupy at most N of the first N + 1 slots.
+        var slots = Math.Min(ushort.MaxValue - FirstDynamicMapIndex, campaign.Nations.Count + 1);
+        var taken = new bool[slots];
+        foreach (var nation in campaign.Nations)
+        {
+            int index = nation.MapIndex;
+            if (index >= FirstDynamicMapIndex && index < FirstDynamicMapIndex + slots)
+                taken[index - FirstDynamicMapIndex] = true;
+        }
+        int first = Array.IndexOf(taken, false);
+        return first < 0 ? 0 : FirstDynamicMapIndex + first;
     }
 
     /// <summary>

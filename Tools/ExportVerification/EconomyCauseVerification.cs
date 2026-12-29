@@ -14,9 +14,10 @@ public partial class ExportVerification
     {
         if (!HasIsolatedDocuments) throw new InvalidOperationException("Economy verification needs isolated documents.");
         await ConfigureVerificationWindow();
-        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") is "english" or "russian")
+        var language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+        if (language is not null && Loc.Languages.Contains(language, StringComparer.Ordinal))
         {
-            Loc.Language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+            Loc.Language = language;
             game.Call("RefreshLocalisedText");
         }
         var world = game.VerificationWorld;
@@ -73,14 +74,7 @@ public partial class ExportVerification
         var before = CampaignFingerprint.Of(world);
         var initial = Statement();
         CheckLayout("budget");
-        if (Platform.PlatformProfile.Current?.IsTouchPrimary == true &&
-            Find("ShellMonetaryPolicyTab")?.GetParent() is HBoxContainer tabs)
-        {
-            Check(tabs.GetChildren().OfType<Button>().All(tab => tab.Size.Y >= 44 &&
-                tab.GetThemeFont("font").GetStringSize(tab.Text, fontSize: tab.GetThemeFontSize("font_size")).X +
-                tab.GetThemeStylebox("normal").GetMinimumSize().X <= tab.Size.X + 1),
-                "every economic tab fits its full caption at touch size");
-        }
+        CheckEconomicHeader(panel, "ShellEconomy", 6);
         if (!await Press("ShellEconomyIncomeLink")) return;
         await Wait(.15);
         CheckLayout("output");
@@ -170,6 +164,7 @@ public partial class ExportVerification
         if (!await ClickCampaignIdentity(target, "open Silesian construction from the GDP readout")) return;
         await Wait(.25);
         var selector = game.FindChild("ShellConstructionRegionSelect", true, false) as OptionButton;
+        CheckEconomicHeader(game, "ShellConstruction", 5);
         Check(selector?.IsVisibleInTree() == true && selector.GetSelectedId() == state.MapIndex &&
             world.Construction.Count == projects && n.Treasury == funds, "region link selects the correct site without ordering another building");
         Check(game.FindChild("ShellConstructionTitle", true, false) is Label title && title.Text == Loc.Get("shell.tab_build") &&
@@ -221,6 +216,27 @@ public partial class ExportVerification
                 "the complete revenue estimate fits in the construction list");
         }
         await Capture("economy-region-construction");
+    }
+
+    private void CheckEconomicHeader(Node root, string prefix, int count)
+    {
+        var title = root.FindChild(prefix + "Title", true, false) as Label;
+        Check(title is not null && title.IsVisibleInTree() && !string.IsNullOrWhiteSpace(title.Text) &&
+              title.Size.Y >= title.GetLineHeight() && GetViewport().GetVisibleRect().Grow(1).Encloses(title.GetGlobalRect()),
+            $"{prefix} shows the heading '{title?.Text}' at {title?.GetGlobalRect()}");
+        if (Platform.PlatformProfile.Current?.IsTouchPrimary != true) return;
+        var bar = root.FindChild(prefix + "Tabs", true, false) as HBoxContainer;
+        var buttons = bar?.GetChildren().OfType<Button>().ToArray() ?? Array.Empty<Button>();
+        Check(buttons.Length == count, $"{prefix} has all {count} tabs");
+        foreach (var button in buttons) CheckEconomicTab(button);
+    }
+
+    private void CheckEconomicTab(Button tab)
+    {
+        var text = tab.GetThemeFont("font").GetStringSize(tab.Text, fontSize: tab.GetThemeFontSize("font_size"));
+        var expected = text.X + tab.GetThemeStylebox("normal").GetMinimumSize().X;
+        Check(tab.IsVisibleInTree() && tab.Size.Y >= 44 && tab.Size.X + 1 >= expected,
+            $"economic tab '{tab.Text}' needs {expected:0.#} px at {tab.GetGlobalRect()}");
     }
 
     // Keep the small-country checks independent of the player's economy and map.

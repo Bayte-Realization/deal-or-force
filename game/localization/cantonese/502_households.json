@@ -1,0 +1,23 @@
+{
+  "eco.hh.open_gdp": "睇下 GDP 點樣影響每週收入",
+  "eco.hh.open_needs": "人均 GDP 同家庭需要",
+  "eco.hh.weekly": "週基數 · {0}",
+  "eco.hh.gdp_hint": "打開計算詳情，睇下按而家嘅比率，有幾多產出會變成政府收入。",
+  "eco.hh.title": "家庭 · {0}",
+  "eco.hh.coverage": "基本需求滿足率",
+  "eco.hh.per_head": "人均 GDP 係每位居民平均一年嘅產出。一家人生活過得點，仲要睇有冇工開、有幾多資產，同埋買唔買到生活必需品。",
+  "eco.hh.review": "最新地區統計已經計咗 {0} 人，總人口有 {1} 人。平均值按各區人口加權。",
+  "eco.hh.review_all": "地區統計已經計齊全部 {0} 名居民。平均值按各區人口加權。",
+  "eco.hh.pending": "等緊各區第一次家庭統計。",
+  "eco.hh.disabled": "呢個劇本冇開家庭統計。列出嘅權重只供參考。",
+  "eco.hh.empty": "而家各區都冇居民可以統計。",
+  "eco.hh.market": "而家市場上嘅必需品",
+  "eco.hh.good": "商品",
+  "eco.hh.weight": "權重",
+  "eco.hh.met": "需求滿足率",
+  "eco.hh.trade": "打開市場 ›",
+  "eco.hh.trade_good": "市場 · {0} ›",
+  "eco.hh.shortage": "呢幾種必需品入面，缺少{0}嘅影響最大。增加本地生產或者進口可能有幫助。",
+  "eco.hh.ok": "市場上呢三種必需品嘅供應都夠。",
+  "eco.hh.no_market": "市場數據未齊。橫線代表暫時未有需求數據。"
+}

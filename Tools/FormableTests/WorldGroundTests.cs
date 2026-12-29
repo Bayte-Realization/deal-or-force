@@ -871,18 +871,19 @@ public static class WorldGroundTests
         var ragged = snow > 0 ? full.IndexOf("atlas_noise(UV, 320.0, flat_projection) - 0.5) * 0.16", snow, StringComparison.Ordinal) : -1;
         Check(snow > 0 && ragged > snow && rivers > ragged && borders > rivers,
             "summer pays for one comparison; the snow lies under the rivers, and both under every border and line drawn after");
-        Check(full.Contains("float river_spill = river_line.g > 0.0 ? flood_here * river_shown", StringComparison.Ordinal) &&
-              full.Contains("inland_water = mix(inland_water, vec3(0.62, 0.70, 0.76), ice_here * 0.75);", StringComparison.Ordinal),
-            "a river in flood is wider and stands on its meadows; a lake in winter is ice");
+        CheckSeasonalWater("the full map", full);
         var wrapped = MapColorSpaceShader.Build(full);
         foreach (var (name, code) in new[]
                  {
                      ("the desktop's packed map", PackedMapShader.Build(full)),
                      ("a phone's map on the baked ground", PackedMapShader.Build(wrapped, holes: false, phone: true, phoneGround: true))
                  })
+        {
             Check(Regex.Matches(code, @"uniform\s+sampler\w+\s+").Count == PackedMapShader.TextureUnits && code.Contains("uniform vec4 world_season = vec4(0.0);", StringComparison.Ordinal) &&
                   Regex.Matches(code, @"\bworld_(season|frost)\b").Count == Regex.Matches(full, @"\bworld_(season|frost)\b").Count,
                 $"{name} draws the seasons from numbers alone: no picture, no texture unit");
+            CheckSeasonalWater(name, code);
+        }
         using var settings = JsonDocument.Parse(Source("game", "common", "settings", "10_map_visibility.json"));
         var setting = settings.RootElement.GetProperty("map_seasons");
         Check(setting.GetProperty("kind").GetString() == "toggle" && setting.GetProperty("default").GetBoolean() &&
@@ -896,6 +897,53 @@ public static class WorldGroundTests
                     .All(key => table.RootElement.TryGetProperty(key!, out var text) && text.GetString()!.Length > 0),
                 $"and is named and described in {language}");
         }
+    }
+
+    private static void CheckSeasonalWater(string name, string shader)
+    {
+        // Check the path into the map colour, ignoring comments and line wrapping.
+        var code = Regex.Replace(shader, @"//[^\r\n]*|/\*[\s\S]*?\*/|\s+", "").Split(';', '{', '}');
+        static string Statement(string text) => text.Replace(" ", "").TrimEnd(';');
+        bool InOrder(params string[] steps)
+        {
+            int after = 0;
+            foreach (var step in steps)
+            {
+                int at = Array.IndexOf(code, Statement(step), after);
+                if (at < 0) return false;
+                after = at + 1;
+            }
+            return true;
+        }
+
+        Check(InOrder(
+            "float flood_here = season_here.y * clamp((season_latitude - 15.0) / 35.0, 0.0, 1.0);",
+            "float river_overview = atlas_look * smoothstep(0.90, 2.65, river_texel_px);",
+            "float river_half = max(mix(0.25, 1.0, river_size) * river_real_half, " +
+                "mix(river_thread_px, river_great_px, river_size) * river_texel_px * (1.0 - 0.64 * river_overview)) * (1.0 + 0.7 * flood_here);",
+            "float river_distance = river_line.g > 0.0 ? river_centre - river_half : 1.0e4;",
+            "float river_shown = smoothstep(river_need - 0.07, river_need + 0.05, river_importance);",
+            "river_shown *= 1.0 - river_overview * mix(0.72, 0.32, river_size);",
+            "river_water = (1.0 - smoothstep(-river_edge, river_edge, river_distance)) * river_shown;",
+            "float river_spill = river_line.g > 0.0 ? flood_here * river_shown * (1.0 - river_water) * (1.0 - lake_water) * " +
+                "(1.0 - smoothstep(river_half, river_half * 3.0 + river_edge * 2.0, river_centre)) : 0.0;",
+            "base = mix(base, river_color, river_spill * 0.42);",
+            "base = mix(base, river_color, river_water * river_opacity * (1.0 - lake_water));"),
+            $"{name} widens a flooded river and wets the meadows beyond its banks");
+        // Grain and ripples may modulate the frozen lake, but a new colour
+        // assignment before compositing would discard the ice altogether.
+        var ice = Statement("inland_water = mix(inland_water, vec3(0.62, 0.70, 0.76), ice_here * (0.75 - 0.45 * lake_overview));");
+        var lake = Statement("base = mix(base, inland_water, lake_water);");
+        var surface = code.TakeWhile(s => s != lake)
+            .LastOrDefault(s => s.StartsWith("inland_water=", StringComparison.Ordinal));
+        Check(surface == ice && InOrder(
+            "float ice_here = season_here.w * clamp((season_latitude - 35.0) / 25.0, 0.0, 1.0);",
+            "float hydro_px = max(max(length(uv_dx * hydro_size), length(uv_dy * hydro_size)), 0.0001);",
+            "lake_water = 1.0 - smoothstep(-lake_edge, lake_edge, lake_distance);",
+            "float lake_overview = atlas_look * smoothstep(0.90, 2.65, hydro_px);",
+            "lake_water *= 1.0 - lake_overview * (0.32 - 0.18 * lake_water);",
+            ice, lake),
+            $"{name} shows winter ice on lakes at 75% up close and 30% in the atlas overview");
     }
 
     /// <summary>The setting's key, as the settings file must spell it (the class that owns it needs the engine).</summary>

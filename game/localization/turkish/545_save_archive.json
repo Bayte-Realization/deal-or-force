@@ -1,0 +1,16 @@
+{
+  "save.archive.current": "Güncel kayıtlar",
+  "save.archive.previous": "Önceki sürümler",
+  "save.archive.tip": "Her yuvada üzerine yazılan son kaydı gösterir. Kopyayı açtığında iki sürüm de diskte kalır.",
+  "save.archive.read": "Kopyayı aç",
+  "save.archive.empty": "Henüz önceki sürüm yok. Bir kaydın üzerine yazdığında eski sürümü burada görünür.",
+  "save.archive.gone": "Bu yuvanın önceki sürümü artık yok. Arşivi yenile.",
+  "save.archive.overwrite": "“{0}” kaydının üzerine yazılsın mı? Güncel kayıt önceki sürüm olarak saklanır.",
+  "save.archive.confirm_delete": "“{0}” ve önceki sürümü silinsin mi? Bu işlem geri alınamaz.",
+  "save.archive.no_results": "Aramanla eşleşen kayıt yok.",
+  "save.archive.previous_hint": "Kopyayı açtığında güncel kayıt diskte kalır.",
+  "save.archive.error": "Arşiv okunamadı. {0}",
+  "save.archive.change_error": "Kayıt yuvası güncellenemedi. {0}",
+  "save.archive.seed": "tohum {0}",
+  "save.archive.write_copy": "Ayrı kaydet"
+}

@@ -1,0 +1,5 @@
+{
+  "works.sales": "Producción adicional con demanda actual",
+  "works.sales.low": "Demanda {0} · Busca compradores",
+  "works.sales.detail": "La demanda actual cubriría el {0} de la producción adicional a precios base, incluso sustituyendo importaciones. Para el resto quizá haya que buscar compradores o exportar. Nuevos empleos · {1}."
+}

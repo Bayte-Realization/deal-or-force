@@ -1,0 +1,6 @@
+{
+  "movement.unfunded": "Ungedeckte Ausgaben",
+  "movement.unfunded.help": "Das Geld der Bewegung reichte für diese Ausgaben nicht aus. Sie gab nur aus, was sie hatte. Der Fehlbetrag wird nicht zur Staatsschuld.",
+  "movement.debt.closed": "Die Bewegung hat keine Staatsschulden. Mit dem Verlust der letzten Provinz endeten Kreditaufnahme und Schuldendienst der früheren Regierung. Erst nach Wiederherstellung des Staates sind neue Staatskredite möglich.",
+  "movement.fund.writeoff": "{0} abgeschrieben, als der Schuldner seine letzte Provinz verlor."
+}

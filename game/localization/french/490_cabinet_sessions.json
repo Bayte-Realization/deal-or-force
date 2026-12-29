@@ -1,0 +1,23 @@
+{
+  "cabinet.music.before_the_vote": "Avant le vote",
+  "cabinet.music.before_the_vote.purpose": "Menu principal · Piano, cordes frottées et pulsation grave à quatre temps.",
+  "cabinet.music.ferry_at_seven": "Le bac de sept heures",
+  "cabinet.music.ferry_at_seven.purpose": "Paix et reconstruction · Variation en six-huit sur le thème du menu.",
+  "Opening music": "Musique d’ouverture",
+  "Choose the first track in the menu. The rest of the playlist stays on rotation. Manual playback takes priority.": "Choisis le premier morceau du menu. Les autres défileront ensuite en boucle. Ton choix dans le lecteur reste prioritaire.",
+  "Shuffle": "Aléatoire",
+  "Cabinet sounds": "Sons du cabinet",
+  "Use softer clicks, paper and seals for orders, and new countryside, snow and coastal ambience. Switch off to hear the classic recordings.": "Des clics plus doux, le froissement du papier et le bruit du tampon accompagnent tes ordres. Nouvelles ambiances sonores des champs, des montagnes enneigées et du littoral. Désactive cette option pour retrouver les sons d’origine.",
+  "player.keep_playing": "Lire en jeu",
+  "player.back": "Précédent",
+  "player.next": "Suivant",
+  "player.pause": "Pause",
+  "player.resume": "Reprendre",
+  "player.auto": "Auto",
+  "Tap the waveform to seek.": "Touche la forme d’onde pour avancer ou reculer.",
+  "Campaign soundtrack · {0}": "Musique de campagne · {0}",
+  "Campaign music is muted during preview.": "La musique de campagne se coupe pendant l’écoute de l’extrait.",
+  "Restart preview": "Réécouter",
+  "menu.player.playing": "Lecture en cours",
+  "menu.player.paused": "Musique en pause"
+}

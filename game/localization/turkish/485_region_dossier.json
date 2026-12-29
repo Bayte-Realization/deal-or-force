@@ -1,0 +1,9 @@
+{
+  "shell.region.build": "İnşa",
+  "shell.region.recruit": "Asker alımı",
+  "shell.region.province_count": "{0:N0} vilayet",
+  "shell.region.province_count|few": "{0:N0} vilayet",
+  "shell.region.province_count|many": "{0:N0} vilayet",
+  "shell.region.page_up": "Bölge dosyasını yukarı kaydır",
+  "shell.region.page_down": "Bölge dosyasını aşağı kaydır"
+}

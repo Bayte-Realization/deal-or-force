@@ -1,0 +1,20 @@
+{
+  "trade.week.title": "每周贸易差额 = 出口额 − 进口额，按成交价计算。",
+  "trade.week.totals": "{0} · 进口 {1} · 出口 {2} · 差额 {3} · 预算基数 {4} · 市场准入 {5}",
+  "trade.week.budget": "预算基数 = 按新价格计算的贸易差额的 {0}，按产出规模折算后扣除海运损失。关税另计。",
+  "trade.goods.net": "自供 = 产出 + 动用库存。余量 = 自供 + 进口 − 需求 − 出口。",
+  "trade.good.output": "产出 {0} · 需求 {1}",
+  "trade.good.stored": "产出 {0} + 动用库存 {1} · 需求 {2}",
+  "trade.good.flows": "进口 {0} · 出口 {1} · 价格 {2}",
+  "trade.instructions.tip": "选择商品或贸易伙伴。更改将在下周生效。",
+  "trade.partners.tip": "按成交价计算的上周各路线贸易额。",
+  "trade.column.good": "商品",
+  "trade.column.local": "自供",
+  "trade.column.demand": "需求",
+  "trade.column.imports": "进口",
+  "trade.column.exports": "出口",
+  "trade.column.net": "余量",
+  "trade.column.price": "价格",
+  "trade.column.cover": "需求满足率",
+  "trade.column.balance": "差额"
+}

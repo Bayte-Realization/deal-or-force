@@ -117,7 +117,7 @@ public static class LakeRegions
     private sealed record CachedLakeBody(int[] Cells, int[] BoundaryNeighbors, string Name);
 
     private static readonly object BootCacheGate = new();
-    private static bool[] _water;
+    private static readonly RasterCache<bool[]> Water = new();
     private static ulong _waterLakes;
     private static int _waterWidth, _waterHeight;
     private static CachedLakeBody[] _cachedBodies;
@@ -127,7 +127,7 @@ public static class LakeRegions
     {
         lock (BootCacheGate)
         {
-            _water = null;
+            Water.Value = null;
             _cachedBodies = null;
         }
     }
@@ -141,8 +141,8 @@ public static class LakeRegions
     private static bool[] LakeWater(int width, int height)
     {
         var lakes = HydrologyCatalog.LakeFingerprint;
-        if (_water is not null && _waterLakes == lakes && _waterWidth == width && _waterHeight == height)
-            return _water;
+        if (_waterLakes == lakes && _waterWidth == width && _waterHeight == height && Water.Value is { } existing)
+            return existing;
         HydrologyRaster hydrology;
         try { hydrology = HydrologyCatalog.BuildVectorRaster(width, height); }
         catch (Exception) { return null; }
@@ -150,7 +150,7 @@ public static class LakeRegions
         var water = new bool[width * height];
         var pixels = hydrology.Pixels;
         for (var cell = 0; cell < water.Length; cell++) water[cell] = pixels[cell * 2] > 0;
-        (_water, _waterLakes, _waterWidth, _waterHeight) = (water, lakes, width, height);
+        (Water.Value, _waterLakes, _waterWidth, _waterHeight) = (water, lakes, width, height);
         _cachedBodies = null;
         return water;
     }

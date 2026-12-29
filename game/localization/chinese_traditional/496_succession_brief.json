@@ -1,0 +1,14 @@
+{
+  "succession.title": "上任首日",
+  "succession.first": "{0} · {1} · 政府駐地 — {2}",
+  "succession.state": "國家元首",
+  "succession.cabinet": "政府首腦",
+  "succession.death": "{2} · {0} 逝世後，由 {1} 接任。",
+  "succession.election": "{2} · 選舉後，{1} 接替了 {0}。",
+  "succession.appointment": "{2} · {1} 獲任命接替 {0}。",
+  "succession.change": "{2} · {1} 接替了 {0}。",
+  "succession.policy": "“{0}”仍然有效。這項決議自 {1} 起實施，原定於 {2} 到期。",
+  "succession.day": "戰役第 {0} 天",
+  "ledger.touch.import": "進口風險",
+  "ledger.touch.purpose": "在這裡檢視報告。若要調整政策，請開啟「國家事務」。"
+}

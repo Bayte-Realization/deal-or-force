@@ -1,0 +1,23 @@
+{
+  "peace.err.imposed_terms": "O adversário ocupa mais território. Reduza suas exigências em {0:0.##} pontos ou ofereça concessões. Uma trégua mais longa beneficia os dois lados.",
+  "peace.region.other_front": "É possível transferir {0}/{1} províncias de {2}. Outro país ocupa as demais em uma guerra à parte. Selecione a região de novo para retirar a reivindicação.",
+  "peace.err.other_front": "Um terceiro país ocupa essas terras em outra guerra. Retire-as do tratado.",
+  "peace.err.unoccupied_score": "Com o placar da guerra e as concessões atuais, faltam {0:0.##} pontos para obter terras não ocupadas. Exija menos ou ofereça mais.",
+  "peace.err.local_control": "O adversário ocupa mais território. Controle pelo menos {0:P0} de cada região reivindicada ou ofereça mais {1:0.##} pontos em concessões.",
+  "peace.err.local_provinces": "O adversário ocupa mais território. Reivindique apenas províncias sob controle do seu lado ou ofereça mais {0:0.##} pontos em concessões.",
+  "peace.err.subject_score": "Com o placar da guerra e as concessões atuais, faltam {0:0.##} pontos para exigir submissão. Retire a exigência ou ofereça mais.",
+  "peace.err.local_subject": "Para exigir submissão, ocupe parte do território inimigo e controle ao menos o mesmo número de províncias que o adversário. Caso contrário, ofereça mais {0:0.##} pontos em concessões.",
+  "peace.offer.payment": "{0} oferece a você {1} em reparações.",
+  "peace.offer.trade": "Você receberá concessões comerciais por dez anos.",
+  "peace.offer.demobilise": "{0} aceita a desmobilização parcial.",
+  "peace.offer.renounce": "{0} retira sua reivindicação sobre {1}.",
+  "peace.err.cannot_renounce": "Só o atacante pode retirar uma reivindicação existente. Retire a região em disputa das exigências.",
+  "peace.err.cannot_disarm": "Quem propõe o tratado não tem mais tropas para desmobilizar. Retire a oferta de desarmamento.",
+  "peace.status.unchanged": "Não houve vencedor. A fronteira não mudou.",
+  "peace.status.transfers": "Não houve vencedor. {0} província mudou de proprietário.",
+  "peace.status.transfers|few": "Não houve vencedor. {0} províncias mudaram de proprietário.",
+  "peace.status.transfers|many": "Não houve vencedor. {0} províncias mudaram de proprietário.",
+  "peace.status.victory": "Vitória de {0}. O adversário cedeu seu último território.",
+  "peace.status.last_offer": "Assinar agora daria a vitória a {0}. O outro lado perderia seu último território.",
+  "peace.offer.field_winner": "O tratado reconhece a vitória de {0}."
+}

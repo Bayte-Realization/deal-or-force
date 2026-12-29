@@ -1,0 +1,5 @@
+{
+  "map.pick.waiting": "正在等待地图响应…",
+  "map.pick.expired": "地图响应超时，请重新选择。",
+  "map.pick.owner_changed": "省份归属已变更，请重新选择。"
+}

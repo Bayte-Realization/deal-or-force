@@ -1,0 +1,10 @@
+{
+  "agenda.inspected.readonly": "Você pode consultar os dados deste país. Só o governo dele pode dar ordens aqui.",
+  "formation.touch.search": "Nome ou sigla do país…",
+  "formation.touch.all": "Todos os países",
+  "formation.touch.treaty": "Por tratado",
+  "formation.touch.count": "Projetos · {0}     Províncias sob controle / total",
+  "formation.touch.guide": "É preciso ter um governo estável, um mandato fundador e o controle do território exigido. Parceiros podem aderir por tratado. Uma proclamação por si só não transfere terras alheias.",
+  "formation.touch.none": "Nenhum projeto encontrado. Limpe a busca ou inclua todos os países.",
+  "formation.touch.reference": "Seu país não pode fundar este Estado. Você ainda pode consultar os requisitos e ver o território."
+}

@@ -1,0 +1,13 @@
+{
+  "field_victory.title": "軍事勝利",
+  "field_victory.terms": "雙方撤返戰前陣地，停戰四年。唔使割地，兩邊都唔使畀錢。",
+  "field_victory.signed": "{0} 擊退敵軍，打贏咗呢場仗。雙方都撤返戰前陣地。",
+  "field_victory.record": "近 {4} 日 · 贏咗 {0} 場，共打 {1} 場 · 本土贏咗 {2} 場，首尾相隔 {3} 日",
+  "field_victory.leader": "交戰雙方各自嘅主導國先可以宣布軍事勝利。",
+  "field_victory.early": "開戰至少 {0} 日後先可以宣布軍事勝利。",
+  "field_victory.contests": "至少要贏 {0} 場，主要戰鬥亦要贏到三分之二或以上。兩項都只計最近 {1} 日。",
+  "field_victory.home": "喺本土打贏兩場仗，至少要相隔 {0} 日。",
+  "field_victory.stale": "上次喺本土打勝仗已經係超過 45 日前。",
+  "field_victory.cost": "敵方損失咗 {0:N0} 人，最少要有 {1:N0} 人。敵方損失要比我方多至少 15%。",
+  "field_victory.occupation": "至少要守住我哋 {0} 嘅領土。"
+}

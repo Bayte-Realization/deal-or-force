@@ -1,0 +1,15 @@
+{
+  "works.staff.workshop": "Disoccupati {0} · posti coperti in fabbrica {1}",
+  "works.staff.price": "{0} {1}g",
+  "works.staff.next": "Prossimo livello · posti +{0}",
+  "works.staff.level": "Liv. {0}",
+  "works.staff.standing": "Liv. {0} · posti totali {1}",
+  "works.staff.region": "{0} · livelli {1} · posti totali {2}",
+  "works.staff.total": "Livelli esistenti · posti totali {0}",
+  "works.staff.add": "Posti +{0}",
+  "works.staff.fill": "Posti +{0} · coperti ≈{1}",
+  "works.staff.free": "Disoccupati {0}",
+  "works.staff.estimate": "Con il personale disponibile, i nuovi posti coperti sarebbero circa {0}, compresi i trasferimenti. Disoccupati nella regione · {1}.",
+  "works.staff.sales": "La domanda attuale potrebbe assorbire il {0} della produzione aggiuntiva ai prezzi di base, anche sostituendo le importazioni. Per il resto potrebbero servire nuovi acquirenti o esportazioni.",
+  "works.staff.return": "Valore aggiunto {0}/sett. · {1} annuo · rientro in ≈{2} anni"
+}

@@ -1,0 +1,13 @@
+{
+  "Defender advantage": "Verteidigervorteil",
+  "National modifiers": "Nationale Modifikatoren",
+  "battle.depth.explanation": "Nur die vorderste Linie feuert. Frische Einheiten können ihre mittlere Moral heben. Nachschub hilft Reserven, vor Beschuss in Deckung zu gehen. Die Prognose berücksichtigt einsatzbereite Reserven.",
+  "battle.depth.line": "Frontlinie {0} · {1} Mann · Nachschub {2:P0}",
+  "battle.depth.ready": "Reserven bereit {0}/{1} · {2} Mann",
+  "battle.depth.line_org": "Moral der Frontlinie",
+  "battle.depth.total_org": "Gesamtmoral",
+  "battle.depth.rotated": "Nach dem Wechsel an der Front ist die mittlere Moral gestiegen.",
+  "battle.depth.restored": "Dieselben Einheiten haben zwischen den Runden wieder Moral gewonnen.",
+  "battle.depth.holdout": "Bis zum Äußersten · Verbände {0}. Im Schnitt {1:P1} Nachschub verbraucht und {2:P1} Moral bewahrt.",
+  "battle.depth.history": "Tag {0} · Verluste {1:N0}/{2:N0} · Frontmoral {3:P0}/{4:P0}"
+}

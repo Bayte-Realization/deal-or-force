@@ -263,11 +263,11 @@ public static class MapRasterCatalog
         Dictionary<int, int> ColorToProvince);
 
     private static readonly object PrefetchLock = new();
-    private static PrefetchedProvinceMap _prefetched;
+    private static readonly RasterCache<PrefetchedProvinceMap> Prefetched = new();
 
     private static void ClearPrefetch()
     {
-        lock (PrefetchLock) _prefetched = null;
+        lock (PrefetchLock) Prefetched.Value = null;
     }
 
     public static void ReleasePrefetch() => ClearPrefetch();
@@ -277,8 +277,8 @@ public static class MapRasterCatalog
     {
         lock (PrefetchLock)
         {
-            var cached = _prefetched;
-            _prefetched = null;
+            var cached = Prefetched.Value;
+            Prefetched.Value = null;
             if (cached is not null &&
                 string.Equals(cached.ProvincePath, provincePath, StringComparison.Ordinal) &&
                 string.Equals(cached.DefinitionPath, definitionPath, StringComparison.Ordinal))
@@ -552,7 +552,7 @@ public static class MapRasterCatalog
                     control[cell] = authoredControl[cell];
 
             lock (PrefetchLock)
-                _prefetched = new PrefetchedProvinceMap(provincePath, definitionPath, raster, colorToProvince);
+                Prefetched.Value = new PrefetchedProvinceMap(provincePath, definitionPath, raster, colorToProvince);
             return true;
         }
         catch

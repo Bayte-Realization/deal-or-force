@@ -1,0 +1,20 @@
+{
+  "watch.diplomacy": "Diplomazia",
+  "watch.opinion": "Relazioni {0:+0;-0;0}",
+  "watch.short": "Pagamento a rischio",
+  "watch.reached": "Bonus al massimo",
+  "watch.eta": "limite tra ~{0} g",
+  "watch.peak": "picco previsto +{0}",
+  "watch.mission": "{0}/{1} g · +{2}/{3} · {4}",
+  "watch.eta.detail": "Il bonus della missione dovrebbe raggiungere il limite in circa {0} g se pagamenti, tensione e linea politica restano invariati. Altri fattori influiscono sulle relazioni.",
+  "watch.no_limit": "Di questo passo la missione finirà prima di raggiungere il limite. Il bonus massimo previsto è di +{0:0.#}.",
+  "watch.bill": "Tra {0} g la missione costerà {1} e {2:0.##} di credito politico.",
+  "watch.short.detail": "I fondi o il credito politico non bastano. Se salti un pagamento, la missione termina.",
+  "watch.paused": "In pausa",
+  "watch.elapsed": "{0}/{1} g",
+  "watch.joint": "Programma congiunto · {0}/{1} giorni · coesione {2}",
+  "watch.site.eta": "{0} · fine tra ~{1} g",
+  "watch.site.frozen": "{0} · fondi sospesi",
+  "watch.folded": "Seguiti {0} · Diplomazia {1}",
+  "watch.gain": "Bonus missione +{0:0.#} su +{1:0.#}"
+}

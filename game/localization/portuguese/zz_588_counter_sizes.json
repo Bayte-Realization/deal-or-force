@@ -1,0 +1,9 @@
+{
+  "Army counter size": "Tamanho das peças de divisão",
+  "Long-range counter size": "Tamanho das peças de longo alcance",
+  "Fleet counter size": "Tamanho das peças de frota",
+  "counter.sizes.types": "Por tipo",
+  "counter.sizes.inherit": "Usar tamanho geral",
+  "counter.sizes.reset": "Geral para todas",
+  "counter.sizes.note": "Defina o tamanho por tipo. As batalhas usam o tamanho geral. Em telas sensíveis ao toque, as peças pequenas mantêm um tamanho mínimo."
+}

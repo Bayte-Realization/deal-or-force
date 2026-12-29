@@ -1,0 +1,20 @@
+{
+  "trade.week.title": "每週貿易結餘 = 出口額 − 進口額，按成交價計算。",
+  "trade.week.totals": "{0} · 進口 {1} · 出口 {2} · 結餘 {3} · 預算基數 {4} · 市場准入 {5}",
+  "trade.week.budget": "預算基數 = 按新價格計出嘅貿易結餘嘅 {0}，按產出規模換算之後扣除海運損失。關稅另外計。",
+  "trade.goods.net": "自供 = 產出 + 動用庫存。餘量 = 自供 + 進口 − 需求 − 出口。",
+  "trade.good.output": "產出 {0} · 需求 {1}",
+  "trade.good.stored": "產出 {0} + 動用庫存 {1} · 需求 {2}",
+  "trade.good.flows": "進口 {0} · 出口 {1} · 價格 {2}",
+  "trade.instructions.tip": "揀商品或者貿易夥伴。改動下星期生效。",
+  "trade.partners.tip": "上星期各條路線按成交價計嘅貿易額。",
+  "trade.column.good": "商品",
+  "trade.column.local": "自供",
+  "trade.column.demand": "需求",
+  "trade.column.imports": "進口",
+  "trade.column.exports": "出口",
+  "trade.column.net": "餘量",
+  "trade.column.price": "價格",
+  "trade.column.cover": "需求滿足率",
+  "trade.column.balance": "結餘"
+}

@@ -1,0 +1,5 @@
+{
+  "batch.budget.adjusted": "已更新的预算项目 · {0}",
+  "batch.sent": "请求已发送至主机。",
+  "batch.refused": "未接受任何命令。"
+}

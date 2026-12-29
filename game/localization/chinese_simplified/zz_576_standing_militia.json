@@ -1,0 +1,7 @@
+{
+  "militia.standing": "常备",
+  "militia.local": "地方征召",
+  "militia.standing_terms": "和平时期继续服役，由预备役人员补充兵力。",
+  "militia.local_terms": "连续 {0} 天平安无事后解散。缺额由当地志愿者补充。",
+  "militia.mixed": "常备民兵和地方民兵不能合编。"
+}

@@ -1,0 +1,16 @@
+{
+  "succession.port.day": "{0} · {1} · Görev devri",
+  "succession.death.handover": "{2} · {0} hayatını kaybetti, {1} görevi devraldı.",
+  "succession.election.handover": "{2} · Seçim sonucunda {1} göreve geldi, {0} görevden ayrıldı.",
+  "succession.appointment.handover": "{2} · Göreve {1} atandı, {0} görevden ayrıldı.",
+  "succession.change.handover": "{2} · {1} görevi devraldı, {0} görevden ayrıldı.",
+  "succession.port.arrears": "{0} · Liman anlaşmazlığı bir kira ödemesinin aksamasıyla başlamıştı.",
+  "succession.port.claim": "{0} · Anlaşmazlık kiracının limanda hak iddia etmesiyle başlamıştı.",
+  "succession.port.term": "Sözleşmeye göre kira {0} tarihinde sona erecekti.",
+  "succession.port.open": "Kiranın bitiş tarihi belirlenmemişti.",
+  "succession.port.choice": "“{1}” · Önceki hükûmet {0} tarihinde “{2}” seçeneğini tercih etti.",
+  "succession.port.scheduled": "Görev devrinde yanıt hakkı kiracıdaydı ({0}). İlk duruşma tarihi {1} olarak belirlenmişti.",
+  "succession.port.delivered": "Görev devrinde kiracının ({0}) yanıt vermek için {1} tarihine kadar süresi vardı.",
+  "Great Qing": "Büyük Qing İmparatorluğu",
+  "Southern Guangdong": "Güney Guangdong"
+}

@@ -1,0 +1,21 @@
+{
+  "army.plan.guard_area": "Zona a defender",
+  "army.plan.review": "Borrar planes…",
+  "army.plan.review_tip": "Elige los planes de las divisiones seleccionadas o todos los del país. Antes de confirmar, comprueba cuántas unidades se verán afectadas.",
+  "army.plan.clear_all": "Borrar todos los planes…",
+  "army.plan.all_tip": "Revisa todos los planes del país, incluidos los que no tienen divisiones asignadas. Confirma para borrarlos.",
+  "army.plan.erase_tip": "Haz clic en una línea para borrar el plan. Si haces clic en una flecha de ataque, quitas el objetivo y mantienes el frente.",
+  "army.plan.changed": "Han cambiado los planes o las divisiones asignadas. Vuelve a revisarlos.",
+  "army.plan.none": "Tu país no tiene planes de batalla que borrar.",
+  "army.plan.country": "Todos los planes de mi país",
+  "army.plan.confirm_country": "¿Borrar todos los planes de tu país?",
+  "army.plan.confirm_selection": "¿Borrar los planes de las divisiones seleccionadas?",
+  "army.plan.remove_all": "Borrar todos",
+  "army.plan.remove": "Borrar planes",
+  "army.plan.country_count": "Planes del país: {0}. Divisiones asignadas: {1}.\nFuera de la selección: {2}.",
+  "army.plan.selected_count": "Planes seleccionados: {0}. Divisiones asignadas: {1}.\nFuera de la selección: {2}.",
+  "army.plan.keep": "Divisiones que conservan sus órdenes independientes: {0}.",
+  "army.plan.battles": "Se detendrán los movimientos previstos en estos planes. Los combates en curso continuarán.",
+  "army.plan.done_all": "Se han borrado todos los planes de batalla de tu país.",
+  "army.plan.done_selection": "Se han borrado los planes de las divisiones seleccionadas."
+}

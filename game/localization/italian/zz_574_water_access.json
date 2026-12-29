@@ -1,0 +1,10 @@
+{
+  "works.yard.slips": "Scali {0}",
+  "works.yard.ocean": "{0} · accesso all’oceano",
+  "works.yard.inland": "{0} · acque interne · oceano {1}",
+  "works.yard.dry": "Nessuna riva adatta",
+  "works.yard.ocean_note": "{0}. Questa costa dà accesso all’oceano. Nelle acque interne il cantiere navale aggiungerebbe {1}.",
+  "works.yard.inland_note": "{0}. Su un fiume, un lago o un mare chiuso, il cantiere ha il {1} della capacità di uno con accesso all’oceano ({2}).",
+  "colony.route.origin": "Non c’è un confine comune. Serve uno sbocco sull’oceano. Un mare chiuso non basta.",
+  "colony.route.destination": "Non c’è un confine comune. I coloni non possono raggiungere questa regione dall’oceano."
+}

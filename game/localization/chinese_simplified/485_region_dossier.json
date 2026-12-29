@@ -1,0 +1,9 @@
+{
+  "shell.region.build": "建造",
+  "shell.region.recruit": "招募",
+  "shell.region.province_count": "{0:N0} 个省份",
+  "shell.region.province_count|few": "{0:N0} 个省份",
+  "shell.region.province_count|many": "{0:N0} 个省份",
+  "shell.region.page_up": "向上滚动地区档案",
+  "shell.region.page_down": "向下滚动地区档案"
+}

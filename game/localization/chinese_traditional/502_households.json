@@ -1,0 +1,23 @@
+{
+  "eco.hh.open_gdp": "查看 GDP 如何影響每週收入",
+  "eco.hh.open_needs": "人均 GDP 與家戶需求",
+  "eco.hh.weekly": "週基數 · {0}",
+  "eco.hh.gdp_hint": "查看計算過程，瞭解按目前比率有多少產出會轉為財政收入。",
+  "eco.hh.title": "家戶 · {0}",
+  "eco.hh.coverage": "基本需求滿足率",
+  "eco.hh.per_head": "人均 GDP 是每位居民平均一年的產出。家戶生活水準也取決於就業、財富，以及能否取得生活必需品。",
+  "eco.hh.review": "最新地區統計已涵蓋 {0} 人，總人口為 {1} 人。平均值依各地區人口加權。",
+  "eco.hh.review_all": "地區統計已涵蓋全部 {0} 位居民。平均值依各地區人口加權。",
+  "eco.hh.pending": "等待各地區首次家戶統計。",
+  "eco.hh.disabled": "此劇本未啟用家戶統計。所列權重僅供參考。",
+  "eco.hh.empty": "目前各地區都沒有可統計的居民。",
+  "eco.hh.market": "目前市場上的必需品",
+  "eco.hh.good": "商品",
+  "eco.hh.weight": "權重",
+  "eco.hh.met": "需求滿足率",
+  "eco.hh.trade": "開啟市場 ›",
+  "eco.hh.trade_good": "市場 · {0} ›",
+  "eco.hh.shortage": "這幾種必需品中，{0}的短缺影響最大。增加國內生產或進口可能有幫助。",
+  "eco.hh.ok": "市場上這三種必需品供應充足。",
+  "eco.hh.no_market": "市場資料不完整。橫線表示缺少需求資料。"
+}

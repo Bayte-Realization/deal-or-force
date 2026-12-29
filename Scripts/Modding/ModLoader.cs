@@ -319,50 +319,35 @@ public sealed partial class ModLoader
         foreach (var warning in GameDataLoader.DrainWarnings()) Write(warning);
     }
 
-    private void ApplyBuildings(ModPackage package)
+    private void ApplyBuildings(ModPackage package) =>
+        ApplyCatalogue(package, "buildings", "building", ApplyBuilding);
+
+    private static void ApplyBuilding(CatalogueEntry entry)
     {
-        foreach (var path in DataFiles(package, "common", "buildings"))
-        try
+        if (GameDataLoader.IsRemoved(entry.Value, $"common/buildings:{entry.Name}"))
         {
-            using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/buildings", path), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
-            foreach (var entry in document.RootElement.EnumerateObject())
-            {
-                if (entry.Value.ValueKind != JsonValueKind.Object)
-                {
-                    package.Errors.Add($"{Where(package, path)}: building '{entry.Name}' is not an object");
-                    continue;
-                }
-                var value = entry.Value;
-                if (GameDataLoader.IsRemoved(value, $"common/buildings:{entry.Name}"))
-                {
-                    BuildingCatalog.Remove(entry.Name);
-                    continue;
-                }
-                string Text(string key) => value.TryGetProperty(key, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
-                float? Number(string key) => NumberField(entry, key, package, path);
-                int? Integer(string key) => WholeField(entry, key, package, path);
-                // Declare rather than override: a name this catalog has not seen is a new
-                // building, provided it says what it costs and how long it takes. Without
-                // those it is a typo, and refusing typos is most of what a catalog is for.
-                bool? checkInputCosts = null;
-                if (value.TryGetProperty("ai_check_input_costs", out var check))
-                {
-                    if (check.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-                    {
-                        package.Errors.Add($"{Where(package, path)}: building '{entry.Name}' needs a boolean ai_check_input_costs");
-                        continue;
-                    }
-                    checkInputCosts = check.GetBoolean();
-                }
-                if (!BuildingCatalog.Declare(entry.Name, Text("name"), Number("cost"), Integer("days"),
-                        Number("capacity_gain"), Text("description"), needsWater: null, jobs: Number("jobs"),
-                        aiCheckInputCosts: checkInputCosts))
-                    package.Errors.Add($"{Where(package, path)}: building '{entry.Name}' is neither a " +
-                                       "valid change to an existing one nor a complete new one " +
-                                       "(a new building needs name, cost and days)");
-            }
+            BuildingCatalog.Remove(entry.Name);
+            return;
         }
-        catch (Exception exception) { package.Errors.Add($"{Where(package, path)}: {exception.Message}"); }
+
+        // A bad switch rejects this entry before any numeric fields are read.
+        // An omitted switch leaves an existing building's AI policy intact.
+        bool? checkInputCosts = null;
+        if (entry.Value.TryGetProperty("ai_check_input_costs", out var check))
+        {
+            if (check.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+            {
+                entry.Error($"building '{entry.Name}' needs a boolean ai_check_input_costs");
+                return;
+            }
+            checkInputCosts = check.GetBoolean();
+        }
+
+        if (!BuildingCatalog.Declare(entry.Name, entry.Text("name"), entry.Number("cost"), entry.Whole("days"),
+                entry.Number("capacity_gain"), entry.Text("description"), needsWater: null, jobs: entry.Number("jobs"),
+                aiCheckInputCosts: checkInputCosts))
+            entry.Error($"building '{entry.Name}' is neither a valid change to an existing one nor a complete new one " +
+                        "(a new building needs name, cost and days)");
     }
 
     /// <summary>
@@ -929,11 +914,12 @@ public sealed partial class ModLoader
     private static void ApplyProperties<T>(ModPackage package, string folder, T target,
         Action<ModPackage, string, T, JsonProperty> apply)
     {
-        foreach (var path in DataFiles(package, "common", folder))
+        var (category, files) = DataFolder(package, "common", folder);
+        foreach (var path in files)
         {
             try
             {
-                var json = ReadPatchedModJson(package, "common/" + folder, path);
+                var json = ReadPatchedModJson(package, category, path);
                 using var document = JsonDocument.Parse(json, GameDataLoader.ForgivingJson);
                 foreach (var entry in document.RootElement.EnumerateObject())
                     apply(package, path, target, entry);
@@ -997,33 +983,19 @@ public sealed partial class ModLoader
         }
     }
 
-    private void ApplyGoods(ModPackage package)
+    private void ApplyGoods(ModPackage package) =>
+        ApplyCatalogue(package, "goods", "good", ApplyGood);
+
+    private static void ApplyGood(CatalogueEntry entry)
     {
-        foreach (var path in DataFiles(package, "common", "goods"))
+        if (!CommodityCatalog.Override(entry.Name, entry.Text("name"), entry.Text("icon"),
+                entry.Number("base_price"), entry.Number("essential_weight"), entry.Text("description")))
         {
-            try
-            {
-                using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/goods", path), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
-                foreach (var good in document.RootElement.EnumerateObject())
-                {
-                    if (good.Value.ValueKind != JsonValueKind.Object)
-                    {
-                        package.Errors.Add($"{Where(package, path)}: good '{good.Name}' is not an object");
-                        continue;
-                    }
-                    var value = good.Value;
-                    string Text(string key) => value.TryGetProperty(key, out var element) && element.ValueKind == JsonValueKind.String ? element.GetString() : null;
-                    float? Number(string key) => NumberField(good, key, package, path);
-                    if (!CommodityCatalog.Override(good.Name, Text("name"), Text("icon"), Number("base_price"), Number("essential_weight"), Text("description")))
-                        package.Errors.Add($"{Where(package, path)}: unknown good '{good.Name}'");
-                    else { CommodityCatalog.ReadLeverage(good.Name, value); CommodityCatalog.ReadWorldPrice(good.Name, value); }
-                }
-            }
-            catch (Exception exception)
-            {
-                package.Errors.Add($"{Where(package, path)}: {exception.Message}");
-            }
+            entry.Error($"unknown good '{entry.Name}'");
+            return;
         }
+        CommodityCatalog.ReadLeverage(entry.Name, entry.Value);
+        CommodityCatalog.ReadWorldPrice(entry.Name, entry.Value);
     }
 
     /// <summary>
@@ -1069,56 +1041,108 @@ public sealed partial class ModLoader
 
     private static bool ApplyNationValue(Nation nation, string key, JsonElement value)
     {
-        switch (Normalize(key))
+        var field = Normalize(key);
+        if (field.StartsWith("capital", StringComparison.Ordinal)) return ApplyCapital(nation, field, value);
+        // NewCountries assigns regions when the map is attached.
+        if (value.ValueKind == JsonValueKind.Array) return field == "regions";
+        if (value.ValueKind == JsonValueKind.Number) return ApplyNationNumber(nation, field, value);
+        if (value.ValueKind != JsonValueKind.String) return false;
+        if (field is not ("governmentform" or "government")) return ApplyNationText(nation, field, value);
+
+        // The starting government is written at this loader site (RegimeWriterTests).
+        var form = value.GetString().Trim();
+        if (form.Length == 0 || !GovernmentCatalog.Knows(form)) return false;
+        nation.Government = form;
+        return true;
+    }
+
+    private static bool ApplyCapital(Nation nation, string field, JsonElement value)
+    {
+        switch (field)
         {
-            case "name" when value.ValueKind == JsonValueKind.String: nation.Name = value.GetString() ?? nation.Name; return true;
-            case "color" or "colour" when value.ValueKind == JsonValueKind.String: nation.Color = value.GetString() ?? nation.Color; return true;
-            case "description" when value.ValueKind == JsonValueKind.String: return true;
-            // A new country's own ground, given it when the map is attached (NewCountries).
-            case "regions" when value.ValueKind == JsonValueKind.Array: return true;
-            case "governmentform" or "government" when value.ValueKind == JsonValueKind.String:
-            {
-                var gf = (value.GetString() ?? "").Trim();
-                if (gf.Length == 0 || !GovernmentCatalog.Knows(gf)) return false;
-                nation.Government = gf;
-                return true;
-            }
-            case "course" when value.ValueKind == JsonValueKind.String:
-            {
-                var course = (value.GetString() ?? "").Trim();
-                if (course.Length == 0) return true;
-                if (NationalCourseCatalog.Find(course) is null) return false;
-                nation.NationalCourse.Dominant = course;
-                nation.NationalCourse.Initialized = true;
-                return true;
-            }
-            case "capitalregion" when value.ValueKind == JsonValueKind.String: return true;
-            // Numbers through TryNumber: a quoted "500" is then an invalid field, not the end of the file.
-            case "startingtreasury" when TryNumber(value, out var startingTreasury):
-                nation.Treasury = startingTreasury; return true;
-            case "capitalcity" when value.ValueKind == JsonValueKind.String: CapitalCore.Author(nation, value.GetString()); return true;
-            case "capitalname" when value.ValueKind == JsonValueKind.String: nation.CapitalName = value.GetString() ?? nation.CapitalName; return true;
-            // The base game's common/countries reads these two (CountryDefinitions); a mod's copy
-            // of the same folder reported them as unknown fields and dropped them, so a mod could
-            // rename a capital but never move one.
+            case "capitalregion": return value.ValueKind == JsonValueKind.String;
+            case "capitalcity" when value.ValueKind == JsonValueKind.String:
+                CapitalCore.Author(nation, value.GetString()); break;
+            case "capitalname" when value.ValueKind == JsonValueKind.String:
+                nation.CapitalName = value.GetString() ?? nation.CapitalName; break;
             case "capitallatitude" when TryNumber(value, out var latitude):
-                nation.CapitalLatitude = Math.Clamp(latitude, -90f, 90f); return true;
+                nation.CapitalLatitude = Math.Clamp(latitude, -90f, 90f); break;
             case "capitallongitude" when TryNumber(value, out var longitude):
-                nation.CapitalLongitude = Math.Clamp(longitude, -180f, 180f); return true;
-            case "population" when value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var population): nation.Population = Math.Max(0, population); return true;
-            case "treasury" when TryNumber(value, out var treasury): nation.Treasury = treasury; return true;
-            case "publicdebt" when TryNumber(value, out var debt): nation.PublicDebt = Math.Max(0, debt); return true;
-            case "debtarrears" when TryNumber(value, out var arrears): nation.DebtArrears = Math.Max(0, arrears); return true;
-            case "paymentarrears" when TryNumber(value, out var primary): nation.PaymentArrears = Math.Max(0, primary); return true;
-            case "creditconfidence" when TryNumber(value, out var confidence): nation.CreditConfidence = Math.Clamp(confidence, 0, 1); return true;
-            case "gdp" when TryNumber(value, out var gdp): nation.Gdp = Math.Max(0, gdp); return true;
-            case "militaryspending" when TryNumber(value, out var spending): nation.MilitarySpending = Math.Clamp(spending, 0f, 1f); return true;
-            case "taxrate" when TryNumber(value, out var tax): nation.TaxRate = Math.Clamp(tax, 0f, 1f); return true;
-            case "stability" when TryNumber(value, out var stability): nation.Stability = Math.Clamp(stability, 0f, 1f); return true;
-            case "warsupport" when TryNumber(value, out var support): nation.WarSupport = Math.Clamp(support, 0f, 1f); return true;
-            case "manpower" when TryNumber(value, out var manpower): nation.ManpowerReserve = Math.Max(0f, manpower); return true;
+                nation.CapitalLongitude = Math.Clamp(longitude, -180f, 180f); break;
             default: return false;
         }
+        return true;
+    }
+
+    private static bool ApplyNationText(Nation nation, string field, JsonElement value)
+    {
+        switch (field)
+        {
+            case "name": nation.Name = value.GetString() ?? nation.Name; break;
+            case "color" or "colour": nation.Color = value.GetString() ?? nation.Color; break;
+            case "description": break;
+            case "course": return ApplyNationalCourse(nation, value.GetString());
+            default: return false;
+        }
+        return true;
+    }
+
+    private static bool ApplyNationalCourse(Nation nation, string source)
+    {
+        var course = (source ?? "").Trim();
+        if (course.Length == 0) return true;
+        if (NationalCourseCatalog.Find(course) is null) return false;
+        nation.NationalCourse.Dominant = course;
+        nation.NationalCourse.Initialized = true;
+        return true;
+    }
+
+    private static bool ApplyNationNumber(Nation nation, string field, JsonElement value)
+    {
+        // Keep population exact, including counts beyond the precision of a float.
+        if (field == "population")
+        {
+            if (!value.TryGetInt64(out var people)) return false;
+            nation.Population = Math.Max(0, people);
+            return true;
+        }
+        if (!TryNumber(value, out var number)) return false;
+        if (field is "startingtreasury" or "treasury")
+        {
+            nation.Treasury = number;
+            return true;
+        }
+        return ApplyNationAmount(nation, field, number) || ApplyNationShare(nation, field, number);
+    }
+
+    private static bool ApplyNationAmount(Nation nation, string field, float number)
+    {
+        var amount = Math.Max(0f, number);
+        switch (field)
+        {
+            case "publicdebt": nation.PublicDebt = amount; break;
+            case "debtarrears": nation.DebtArrears = amount; break;
+            case "paymentarrears": nation.PaymentArrears = amount; break;
+            case "gdp": nation.Gdp = amount; break;
+            case "manpower": nation.ManpowerReserve = amount; break;
+            default: return false;
+        }
+        return true;
+    }
+
+    private static bool ApplyNationShare(Nation nation, string field, float number)
+    {
+        var share = Math.Clamp(number, 0f, 1f);
+        switch (field)
+        {
+            case "creditconfidence": nation.CreditConfidence = share; break;
+            case "militaryspending": nation.MilitarySpending = share; break;
+            case "taxrate": nation.TaxRate = share; break;
+            case "stability": nation.Stability = share; break;
+            case "warsupport": nation.WarSupport = share; break;
+            default: return false;
+        }
+        return true;
     }
 
     /// <summary>
@@ -1235,10 +1259,15 @@ public sealed partial class ModLoader
     /// Files inside deeper subfolders are ignored with a warning on the package so modders see
     /// immediately why a nested folder did not load.
     /// </summary>
-    private static IEnumerable<string> DataFiles(ModPackage package, params string[] parts)
+    private static IEnumerable<string> DataFiles(ModPackage package, params string[] parts) =>
+        DataFolder(package, parts).Files;
+
+    // Discovery and declarative patches must use the same category, including on Windows.
+    private static (string Category, IEnumerable<string> Files) DataFolder(ModPackage package, params string[] parts)
     {
         var directory = parts.Aggregate(package.PhysicalRoot, Path.Combine);
-        return GameDataLoader.TopLevelDataFiles(directory, string.Join("/", parts), package.Errors);
+        var category = string.Join("/", parts);
+        return (category, GameDataLoader.TopLevelDataFiles(directory, category, package.Errors));
     }
 
     /// <summary>
@@ -1277,25 +1306,41 @@ public sealed partial class ModLoader
         return value.ValueKind == JsonValueKind.Number && value.TryGetSingle(out number) && float.IsFinite(number);
     }
 
-    /// <summary>
-    /// A numeric field of an entry: absent is null and says nothing, present but not a number is
-    /// null and says which file, entry and field.
-    /// </summary>
-    private static float? NumberField(JsonProperty entry, string key, ModPackage package, string path)
-    {
-        if (!entry.Value.TryGetProperty(key, out var value)) return null;
-        if (TryNumber(value, out var number)) return number;
-        package.Errors.Add($"{Where(package, path)}: '{entry.Name}.{key}' must be a number, not {Shown(value)}");
-        return null;
-    }
+    // Buildings and goods share the same file order, object check and field diagnostics.
+    private static void ApplyCatalogue(ModPackage package, string folder, string kind, Action<CatalogueEntry> read) =>
+        ApplyProperties(package, folder, (kind, read), static (owner, path, table, entry) =>
+        {
+            if (entry.Value.ValueKind != JsonValueKind.Object)
+                owner.Errors.Add($"{Where(owner, path)}: {table.kind} '{entry.Name}' is not an object");
+            else table.read(new CatalogueEntry(owner, path, entry));
+        });
 
-    /// <summary>The same for a count of something, such as days.</summary>
-    private static int? WholeField(JsonProperty entry, string key, ModPackage package, string path)
+    // A missing numeric field leaves the original value untouched. Report a malformed
+    // field in place so the remaining properties and entries can still apply.
+    private readonly struct CatalogueEntry(ModPackage package, string path, JsonProperty entry)
     {
-        if (!entry.Value.TryGetProperty(key, out var value)) return null;
-        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var whole)) return whole;
-        package.Errors.Add($"{Where(package, path)}: '{entry.Name}.{key}' must be a whole number, not {Shown(value)}");
-        return null;
+        internal string Name => entry.Name;
+        internal JsonElement Value => entry.Value;
+        internal void Error(string message) => package.Errors.Add($"{Where(package, path)}: {message}");
+
+        internal string Text(string key) =>
+            Value.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+        internal float? Number(string key)
+        {
+            if (!Value.TryGetProperty(key, out var value)) return null;
+            if (TryNumber(value, out var number)) return number;
+            Error($"'{Name}.{key}' must be a number, not {Shown(value)}");
+            return null;
+        }
+
+        internal int? Whole(string key)
+        {
+            if (!Value.TryGetProperty(key, out var value)) return null;
+            if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var whole)) return whole;
+            Error($"'{Name}.{key}' must be a whole number, not {Shown(value)}");
+            return null;
+        }
     }
 
     /// <summary>A value as the modder typed it, short, for an error message.</summary>

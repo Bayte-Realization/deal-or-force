@@ -43,8 +43,8 @@
   "Connected. Receiving the host's scenario before country selection.": "已經連上。收緊房主個劇本準備揀國家。",
   "Camera inertia": "鏡頭慣性",
   "A short, smoothly fading glide after releasing the map. Applies to the globe and flat map immediately. Disable for an immediate stop; dragging remains precise at every zoom.": "放手唔拉張地圖之後留返少少慢慢停低嘅滑行感。即刻套用喺地球儀同平面地圖。熄咗佢就一放手即刻停；無論縮放到邊個位拖地圖依然一樣準。",
-  "The war is on your border and the attacker is a dangerous rival.": "場仗就喺我哋邊境打緊，而開打嗰個正正係個危險宿敵。",
-  "An ally needs your forces to turn the tide of war.": "盟友急需我哋支軍隊出手扭轉戰局。",
-  "You guaranteed their sovereignty against foreign aggression.": "你哋之前保證過會保住佢主權唔俾外敵侵略。",
-  "You are bound by a mutual defence charter.": "你哋受共同防禦憲章約束要出手相助。"
+  "The war is on your border and the attacker is a dangerous rival.": "場仗喺我哋邊境打緊，仲牽涉到我哋嘅對手。",
+  "An ally needs your forces to turn the tide of war.": "盟友想我哋提供軍事支援。",
+  "You guaranteed their sovereignty against foreign aggression.": "我哋承諾過會保障對方獨立。",
+  "You are bound by a mutual defence charter.": "兩國都受共同防禦憲章約束。"
 }

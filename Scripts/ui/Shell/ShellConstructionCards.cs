@@ -114,10 +114,11 @@ internal static class ShellConstructionCards
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             ClipContents = true
         };
-        var pad = isTouch ? 5 : 8;
-        card.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.plate_bottom", "shell.engrave", 1, 3, 10, pad, 10, pad));
+        var pad = isTouch ? 3 : 8;
+        var side = isTouch ? 8 : 10;
+        card.AddThemeStyleboxOverride("panel", ctx.BorderedBox("shell.plate_bottom", "shell.engrave", 1, 3, side, pad, side, pad));
         var content = new HBoxContainer { ClipContents = true };
-        content.AddThemeConstantOverride("separation", 10);
+        content.AddThemeConstantOverride("separation", side);
         card.AddChild(content);
         var col = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true,
             SizeFlagsVertical = isTouch ? Control.SizeFlags.ShrinkCenter : Control.SizeFlags.Fill };
@@ -142,15 +143,10 @@ internal static class ShellConstructionCards
             top.AddChild(iconRect);
         }
 
-        var nameLbl = new Label
-        {
-            Text = Loc.Get(def.Name), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            VerticalAlignment = VerticalAlignment.Center, ClipText = true,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
-        };
-        nameLbl.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        nameLbl.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 16 : 14));
-        nameLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        var nameLbl = OfferLabel(ctx, Loc.Get(def.Name), isTouch, heading: true);
+        nameLbl.Name = "ShellBuildName_" + id;
+        nameLbl.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        nameLbl.VerticalAlignment = VerticalAlignment.Center;
         top.AddChild(nameLbl);
 
         var badge = new Label
@@ -164,7 +160,7 @@ internal static class ShellConstructionCards
         badge.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
         badge.AddThemeFontSizeOverride("font_size", Ui.Text(11));
         badge.AddThemeColorOverride("font_color", Ui.Colour(standingHere > 0 ? "shell.brass_hi" : "shell.paper_faint"));
-        top.AddChild(badge);
+        if (!isTouch) top.AddChild(badge);
 
         var quote = ConstructionCost.Quote(world, nation, targetState, kind);
         var cost = quote.Cost;
@@ -175,26 +171,20 @@ internal static class ShellConstructionCards
             Name = "ShellBuildCost_" + id,
             Text = Loc.Format("shell.ws.build.cost_line_fmt", Fmt.Money(cost), days, Fmt.Money(weekly)) +
                 ConstructionRoiHelper.LocalWorks(quote, brief: true),
-            ClipText = !isTouch,
-            AutowrapMode = isTouch ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off,
-            TextOverrunBehavior = isTouch ? TextServer.OverrunBehavior.NoTrimming : TextServer.OverrunBehavior.TrimEllipsis
+            ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
         };
         costLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
         costLbl.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 13 : 11));
         costLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
-        col.AddChild(costLbl);
+        if (isTouch) AddTouchPrice(col, costLbl, badge);
+        else col.AddChild(costLbl);
 
         var fullTip = Loc.Get(def.Description) + ConstructionRoiHelper.LocalWorks(quote) +
             (string.IsNullOrEmpty(outlook.Text) ? "" : "\n\n" + outlook.Text);
-        var effectLbl = new Label
-        {
-            Text = string.IsNullOrEmpty(outlook.Summary) ? Loc.Get(def.Description) : outlook.Summary,
-            ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-            MouseFilter = Control.MouseFilterEnum.Pass, TooltipText = Ui.Tip(fullTip)
-        };
-        effectLbl.AddThemeFontOverride("font", ctx.Font("shell.sans"));
-        effectLbl.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 12 : 11));
-        effectLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
+        var effectLbl = OfferLabel(ctx, string.IsNullOrEmpty(outlook.Summary) ? Loc.Get(def.Description) : outlook.Summary, isTouch);
+        effectLbl.Name = "ShellBuildSummary_" + id;
+        effectLbl.MouseFilter = Control.MouseFilterEnum.Pass;
+        effectLbl.TooltipText = Ui.Tip(fullTip);
         col.AddChild(effectLbl);
         var roi = ConstructionRoiHelper.Evaluate(world, nation, targetState, kind);
         if (!string.IsNullOrEmpty(roi.CompactLine))
@@ -240,6 +230,52 @@ internal static class ShellConstructionCards
         return card;
     }
 
+    private static Label OfferLabel(ShellContext ctx, string text, bool touch, bool heading = false)
+    {
+        var label = new Label
+        {
+            Text = text, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+        };
+        label.AddThemeFontOverride("font", ctx.Font(heading ? "shell.serif_semibold" : "shell.sans"));
+        label.AddThemeFontSizeOverride("font_size", Ui.Text(heading ? (touch ? 16 : 14) : (touch ? 12 : 11)));
+        var secondary = touch ? "shell.paper_muted" : "shell.paper_faint";
+        label.AddThemeColorOverride("font_color", Ui.Colour(heading ? "shell.paper" : secondary));
+        WrapTouchLabel(label, touch);
+        return label;
+    }
+
+    private static void WrapTouchLabel(Label label, bool touch)
+    {
+        if (!touch) return;
+        label.ClipText = false;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+        label.AddThemeConstantOverride("line_spacing", 0);
+        label.CustomMinimumSize = new Vector2(0, label.GetLineHeight());
+    }
+
+    private static void StyleMapOrCancel(Button button, bool touch)
+    {
+        button.AddThemeFontSizeOverride("font_size", touch ? Math.Max(14, Ui.Text(12)) : Ui.Text(12));
+        if (!touch) return;
+        button.ClipText = false;
+        button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        button.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+    }
+
+    // Keep the whole name beside the icon. The local level and workforce fit
+    // beside the price without taking a separate line on compact offers.
+    private static void AddTouchPrice(VBoxContainer column, Label price, Label standing)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 6);
+        price.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        WrapTouchLabel(price, touch: true);
+        row.AddChild(price);
+        row.AddChild(standing);
+        column.AddChild(row);
+    }
+
     private static void BuildCardActionRow(
         ShellContext ctx, VBoxContainer col, Campaign world, Nation nation, ScenarioState targetState,
         BuildingKind kind, string id, ConstructionCost.SitePrice quote, string price, int standingHere, bool observer, bool isTouch, ConstructionCardActions actions)
@@ -253,7 +289,7 @@ internal static class ShellConstructionCards
         }
         var row = ActionRow();
 
-        var btnH = isTouch ? 44 : 34;
+        var btnH = isTouch ? 48 : 34;
         var ruleRefusal = BuildingRules.Refusal(world, nation, kind);
         var admissionRefusal = observer
             ? Loc.Get("obs.ui.action.readonly")
@@ -277,13 +313,13 @@ internal static class ShellConstructionCards
         placeBtn.AddThemeStyleboxOverride("normal", ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_top", "shell.brass_hi", 3));
         placeBtn.AddThemeStyleboxOverride("hover", ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_hover", "shell.paper", 3));
         placeBtn.AddThemeFontOverride("font", ctx.Font("shell.serif_semibold"));
-        placeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
+        StyleMapOrCancel(placeBtn, isTouch);
         placeBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         placeBtn.Pressed += () => { ctx.PlayCue?.Invoke("ui_select"); actions.PlaceOnMap(kind); };
         row.AddChild(placeBtn);
 
         var amounts = isTouch ? ActionRow() : row;
-        var oneBtn = CreateSmallActionBtn(ctx, "ShellBuildOne_" + id, "+1", isTouch ? 44 : 38, btnH, !canBuild,
+        var oneBtn = CreateSmallActionBtn(ctx, "ShellBuildOne_" + id, "+1", isTouch ? 48 : 38, btnH, !canBuild,
             canBuild ? Loc.Format("shell.ws.build.build_one_tip_fmt", targetState.DisplayName, Fmt.Money(quote.Cost)) +
                 ConstructionRoiHelper.LocalWorks(quote) : admissionRefusal,
             () => actions.BuildOne(kind));
@@ -291,14 +327,10 @@ internal static class ShellConstructionCards
 
         var slots = ConstructionAdmission.OpenSlots(world, nation);
         int quantity = canBuild ? quote.Admitted(Math.Min(3, slots), nation.Treasury) : 0;
-        var threeBtn = CreateSmallActionBtn(ctx, "ShellBuildThree_" + id, quantity == 2 ? "×2" : "×3", isTouch ? 46 : 40, btnH, quantity < 2,
+        var threeBtn = CreateSmallActionBtn(ctx, "ShellBuildThree_" + id, quantity == 2 ? "×2" : "×3", isTouch ? 50 : 40, btnH, quantity < 2,
             canBuild ? targetState.DisplayName + "\n" + ConstructionRoiHelper.BatchTip(quote, 3, slots, nation) : admissionRefusal,
             () => actions.BuildThree(kind));
         amounts.AddChild(threeBtn);
-        oneBtn.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 16 : 14));
-        threeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 16 : 14));
-        oneBtn.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
-        threeBtn.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
 
         if (!canBuild)
         {
@@ -326,9 +358,20 @@ internal static class ShellConstructionCards
         var demolishTip = observer ? Loc.Get("obs.ui.action.readonly")
             : !canDemolish ? Loc.Get("shell.ws.build.demolish_none")
             : Loc.Format("shell.ws.build.demolish_tip_fmt", targetState.DisplayName, Fmt.Money(ConstructionCost.DemolitionProceeds(world, nation, targetState, kind)));
-        var demBtn = CreateSmallActionBtn(ctx, "ShellDemolishOne_" + id, "−", isTouch ? 44 : 34, btnH, !canDemolish,
+        var demBtn = CreateSmallActionBtn(ctx, "ShellDemolishOne_" + id, "−", isTouch ? 48 : 34, btnH, !canDemolish,
             demolishTip, () => actions.DemolishOne(kind));
         amounts.AddChild(demBtn);
+        StyleAmountButtons(oneBtn, threeBtn, demBtn, isTouch);
+    }
+
+    private static void StyleAmountButtons(Button one, Button batch, Button demolish, bool touch)
+    {
+        var size = Ui.Text(touch ? 16 : 14);
+        one.AddThemeFontSizeOverride("font_size", size);
+        batch.AddThemeFontSizeOverride("font_size", size);
+        if (touch) demolish.AddThemeFontSizeOverride("font_size", size);
+        one.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
+        batch.AddThemeColorOverride("font_disabled_color", Ui.Colour("shell.paper_faint"));
     }
 
     // Alternative sites are checked only on inspection. Never pick a new target for the player.
@@ -433,10 +476,11 @@ internal static class ShellConstructionCards
 
         var projectId = project.Id;
         var cancelBtn = CreateSmallActionBtn(ctx, "ShellCancelConstruction_" + projectId,
-            Loc.Get("shell.ws.build.queue_cancel"), isTouch ? 88 : 76, isTouch ? 34 : 26, observer,
+            Loc.Get("shell.ws.build.queue_cancel"), isTouch ? 88 : 76, isTouch ? 44 : 26, observer,
             observer ? Loc.Get("obs.ui.action.readonly")
                 : Loc.Format("shell.ws.build.queue_cancel_tip_fmt", Fmt.Money(project.Paid), Fmt.Money(MathF.Max(0f, project.Cost - project.Paid))),
             () => onCancel(projectId));
+        StyleMapOrCancel(cancelBtn, isTouch);
         mid.AddChild(cancelBtn);
 
         var paidLbl = new Label
@@ -447,6 +491,7 @@ internal static class ShellConstructionCards
         paidLbl.AddThemeFontOverride("font", ctx.Font("shell.sans", tabular: true));
         paidLbl.AddThemeFontSizeOverride("font_size", Ui.Text(10));
         paidLbl.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_faint"));
+        WrapTouchLabel(paidLbl, isTouch);
         col.AddChild(paidLbl);
 
         var statusLbl = new Label

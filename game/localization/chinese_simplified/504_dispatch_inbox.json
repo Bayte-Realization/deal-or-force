@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "收件箱",
+  "dispatch.inbox.matters": "要事 · {0}",
+  "dispatch.inbox.standoff": "对峙 · {0}",
+  "dispatch.inbox.review": "签署前请核对条款。打开信件不代表同意。",
+  "dispatch.inbox.score": "评分 {0} · 门槛 {1}",
+  "dispatch.inbox.deadline": "{0} 发出 · 请在 {1} 前回复 · 还剩 {2} 天",
+  "dispatch.inbox.deadline|few": "{0} 发出 · 请在 {1} 前回复 · 还剩 {2} 天",
+  "dispatch.inbox.deadline|many": "{0} 发出 · 请在 {1} 前回复 · 还剩 {2} 天",
+  "dispatch.inbox.closed": "{0} 发出 · {1} 办结",
+  "dispatch.inbox.hide": "▴ 收起",
+  "dispatch.inbox.hide.name": "收起快讯",
+  "dispatch.inbox.hide.tip": "收起后，快讯将不再弹出，直到你重新开启。新闻仍会归档，请求和决议照常显示。",
+  "dispatch.inbox.show": "▾ 显示快讯",
+  "dispatch.inbox.show.short": "显示\n快讯",
+  "dispatch.inbox.show.tip": "重新在地图上显示快讯。",
+  "dispatch.inbox.archive": "新闻 · {0}",
+  "dispatch.inbox.archive.name": "新闻档案 ({0})"
+}

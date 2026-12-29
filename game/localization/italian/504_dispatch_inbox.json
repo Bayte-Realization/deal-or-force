@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "Posta",
+  "dispatch.inbox.matters": "Questioni · {0}",
+  "dispatch.inbox.standoff": "Crisi · {0}",
+  "dispatch.inbox.review": "Controlla le condizioni prima di firmare. Aprire una lettera non ti impegna a nulla.",
+  "dispatch.inbox.score": "Punteggio {0} · soglia {1}",
+  "dispatch.inbox.deadline": "Invio {0} · Scadenza {1} · Resta {2} giorno",
+  "dispatch.inbox.deadline|few": "Invio {0} · Scadenza {1} · Restano {2} giorni",
+  "dispatch.inbox.deadline|many": "Invio {0} · Scadenza {1} · Restano {2} giorni",
+  "dispatch.inbox.closed": "Invio {0} · Chiusura {1}",
+  "dispatch.inbox.hide": "▴ Nascondi",
+  "dispatch.inbox.hide.name": "Nascondi i bollettini",
+  "dispatch.inbox.hide.tip": "I bollettini non compariranno finché non li riattivi. Le notizie resteranno in archivio. Richieste e decisioni saranno ancora visibili.",
+  "dispatch.inbox.show": "▾ Mostra i bollettini",
+  "dispatch.inbox.show.short": "Mostra\nbollettini",
+  "dispatch.inbox.show.tip": "Mostra di nuovo sulla mappa i bollettini in arrivo.",
+  "dispatch.inbox.archive": "Notizie · {0}",
+  "dispatch.inbox.archive.name": "Archivio notizie ({0})"
+}

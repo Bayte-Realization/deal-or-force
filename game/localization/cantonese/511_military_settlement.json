@@ -1,0 +1,23 @@
+{
+  "peace.err.imposed_terms": "敵方佔嘅地多啲。請將要求減低 {0:0.##} 點，或者作出讓步。延長停戰期對雙方都有好處。",
+  "peace.region.other_front": "有 {0}/{1} 個省份可以移交，全部喺 {2}。其餘省份畀第三國喺另一場仗入面佔咗。再揀一次就可以撤回要求。",
+  "peace.err.other_front": "呢幅地畀第三國喺另一場仗入面佔咗，請喺和約入面剔走呢幅地。",
+  "peace.err.unoccupied_score": "要攞到未佔領嘅土地，戰爭分數加埋讓步仲差 {0:0.##} 點。要少啲地，或者再讓步。",
+  "peace.err.local_control": "敵方佔嘅地多啲。你要求取得嘅每個地區，都要控制最少 {0:P0} 嘅土地，或者再讓步 {1:0.##} 點。",
+  "peace.err.local_provinces": "敵方佔嘅地多啲。請淨係要求取得我哋控制嘅省份，或者再讓步 {0:0.##} 點。",
+  "peace.err.subject_score": "要對方做附庸國，戰爭分數加埋讓步仲差 {0:0.##} 點。請撤回呢項要求，或者再讓步。",
+  "peace.err.local_subject": "要對方做附庸國，就要佔領佢哋部分領土，佔嘅省份仲要唔少過敵方。否則要再讓步 {0:0.##} 點。",
+  "peace.offer.payment": "{0} 提議畀你 {1} 作為戰爭賠款。",
+  "peace.offer.trade": "對方會畀你十年貿易優惠。",
+  "peace.offer.demobilise": "{0} 同意安排部分軍人復員。",
+  "peace.offer.renounce": "{0} 放棄對 {1} 嘅領土宣稱。",
+  "peace.err.cannot_renounce": "只有進攻方先可以放棄原有嘅領土宣稱。請喺要求入面剔走有爭議嘅地區。",
+  "peace.err.cannot_disarm": "提出和約嗰方已經冇部隊可以復員，請撤回裁軍提議。",
+  "peace.status.unchanged": "雙方不分勝負，邊界冇變。",
+  "peace.status.transfers": "雙方不分勝負。按和約，有 {0} 個省份易手。",
+  "peace.status.transfers|few": "雙方不分勝負。按和約，有 {0} 個省份易手。",
+  "peace.status.transfers|many": "雙方不分勝負。按和約，有 {0} 個省份易手。",
+  "peace.status.victory": "{0} 勝出。對方割讓埋最後一片領土。",
+  "peace.status.last_offer": "而家簽和約，{0} 就會贏，對方就會失去埋最後一片領土。",
+  "peace.offer.field_winner": "和約確認 {0} 係勝方。"
+}

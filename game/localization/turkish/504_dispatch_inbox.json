@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "Posta",
+  "dispatch.inbox.matters": "Gündem · {0}",
+  "dispatch.inbox.standoff": "Gerginlik · {0}",
+  "dispatch.inbox.review": "İmzalamadan önce şartları incele. Mektubu açmak seni bağlamaz.",
+  "dispatch.inbox.score": "Puan {0} · eşik {1}",
+  "dispatch.inbox.deadline": "Gönderim {0} · {1} tarihinden önce yanıtla · {2} gün kaldı",
+  "dispatch.inbox.deadline|few": "Gönderim {0} · {1} tarihinden önce yanıtla · {2} gün kaldı",
+  "dispatch.inbox.deadline|many": "Gönderim {0} · {1} tarihinden önce yanıtla · {2} gün kaldı",
+  "dispatch.inbox.closed": "Gönderim {0} · Kapanış {1}",
+  "dispatch.inbox.hide": "▴ Gizle",
+  "dispatch.inbox.hide.name": "Bildirimleri gizle",
+  "dispatch.inbox.hide.tip": "Yeniden açana kadar haritada bildirim çıkmaz. Haberler arşive kaydedilir. Talepler ve kararlar görünür kalır.",
+  "dispatch.inbox.show": "▾ Bildirimleri göster",
+  "dispatch.inbox.show.short": "Bildirimleri\ngöster",
+  "dispatch.inbox.show.tip": "Yeni bildirimleri haritada tekrar göster.",
+  "dispatch.inbox.archive": "Haberler · {0}",
+  "dispatch.inbox.archive.name": "Haber arşivi ({0})"
+}

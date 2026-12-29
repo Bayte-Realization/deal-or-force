@@ -1,0 +1,17 @@
+{
+  "muster.head": "{0} · Distrito de {1} · {2}",
+  "muster.petition": "La viuda deja caer un puñado de grano sobre la lista de la milicia. “Ahí tiene {0} nombres. A {1} de ellos ya les pagué un adelanto por arar nuestras tierras. ¿Le mando también los arados al vado?”\nPuedes dar permiso a un turno hasta la cosecha, contratar a otros jornaleros o mantener a todos de guardia. Si no respondes, toda la compañía seguirá en su puesto.",
+  "muster.leave": "{0} a sembrar · {1} de guardia · {2} días",
+  "muster.hire": "Contratar a {0} por {1} · {2} días",
+  "muster.guard": "{0} de guardia · faltan {1} jornaleros por {2} d",
+  "muster.cut_off": "No se puede dar permiso a un turno",
+  "muster.short_cash": "Sin fondos para contratar a {0} · coste {1}",
+  "muster.back": "Recuento de la cosecha. Trabajaron en los campos {0} personas durante {1} días. El capitán reincorporó a {2}. No se reclutó a nadie para cubrir las ausencias.",
+  "muster.paid": "Recuento de la cosecha. El tesoro pagó {1} por contratar a {0} jornaleros. En la siembra, los {2} seguían de guardia. En el distrito no quedó un solo arado sin labrador.",
+  "muster.short": "Recuento de la cosecha. Los {0} milicianos siguieron de guardia durante la siembra. Al distrito le faltaron {1} trabajadores durante {2} días. Se perdieron {3} jornadas de trabajo.",
+  "muster.closed": "El acuerdo de movilización ya no está en vigor. Nadie se incorporó a filas.",
+  "muster.militia": "Milicia n.º {0}",
+  "muster.reply_closed": "Se ha cerrado la petición del distrito para la cosecha.",
+  "muster.terms": "Solo podrán volver a su compañía si está en tierra, tiene suministros y no está en combate ni cercada. Si pierdes el distrito o cambia la época, el acuerdo queda sin efecto.",
+  "muster.war": "También queda sin efecto al terminar esta guerra."
+}

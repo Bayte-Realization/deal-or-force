@@ -1,0 +1,13 @@
+{
+  "Defender advantage": "防守方优势",
+  "National modifiers": "国家修正值",
+  "battle.depth.explanation": "只有前线部队开火。生力军加入后，前线平均士气可能上升。补给有助于预备队躲避炮击。预测已计入就绪的预备队。",
+  "battle.depth.line": "前线 {0} 支部队 · {1} 人 · 补给 {2:P0}",
+  "battle.depth.ready": "预备队就绪 {0}/{1} · {2} 人",
+  "battle.depth.line_org": "前线士气",
+  "battle.depth.total_org": "整体士气",
+  "battle.depth.rotated": "前线部队轮换后，平均士气提高了。",
+  "battle.depth.restored": "原有部队在两轮战斗之间恢复了士气。",
+  "battle.depth.holdout": "死守不退 · {0} 支部队。平均消耗 {1:P1} 补给，少损失 {2:P1} 士气。",
+  "battle.depth.history": "第 {0} 天 · 损失 {1:N0}/{2:N0} · 前线士气 {3:P0}/{4:P0}"
+}

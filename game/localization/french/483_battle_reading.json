@@ -1,0 +1,13 @@
+{
+  "Defender advantage": "Avantage du défenseur",
+  "National modifiers": "Modificateurs nationaux",
+  "battle.depth.explanation": "Seule la première ligne tire. La relève peut faire monter son moral moyen. Le ravitaillement aide les réserves à se mettre à l’abri des tirs. Les réserves prêtes au combat comptent dans la prévision.",
+  "battle.depth.line": "En ligne {0} · {1} hommes · ravitaillement {2:P0}",
+  "battle.depth.ready": "Réserves prêtes {0}/{1} · {2} hommes",
+  "battle.depth.line_org": "Moral en première ligne",
+  "battle.depth.total_org": "Moral général",
+  "battle.depth.rotated": "Après la relève, le moral moyen de la première ligne a augmenté.",
+  "battle.depth.restored": "Les mêmes unités ont repris du moral entre deux phases de combat.",
+  "battle.depth.holdout": "Dernier carré · unités {0}. En moyenne, ravitaillement consommé {1:P1}, moral préservé {2:P1}.",
+  "battle.depth.history": "Jour {0} · pertes {1:N0}/{2:N0} · moral en première ligne {3:P0}/{4:P0}"
+}

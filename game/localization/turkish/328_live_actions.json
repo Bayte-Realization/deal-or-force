@@ -43,8 +43,8 @@
   "Connected. Receiving the host's scenario before country selection.": "Bağlandı. Ülke seçiminden önce kurucunun senaryosu alınıyor.",
   "Camera inertia": "Kamera eylemsizliği",
   "A short, smoothly fading glide after releasing the map. Applies to the globe and flat map immediately. Disable for an immediate stop; dragging remains precise at every zoom.": "Haritayı bıraktıktan sonra kısa ve yumuşakça sönümlenen bir kayma. Küreye ve düz haritaya anında uygulanır. Anında durma için devre dışı bırak; sürükleme her yakınlaştırmada hassas kalır.",
-  "The war is on your border and the attacker is a dangerous rival.": "Savaş sınırında ve saldıran taraf tehlikeli bir rakip.",
-  "An ally needs your forces to turn the tide of war.": "Bir müttefikin savaşın gidişatını çevirmek için kuvvetlerine ihtiyacı var.",
-  "You guaranteed their sovereignty against foreign aggression.": "Dış saldırganlığa karşı egemenliklerini garanti altına aldın.",
-  "You are bound by a mutual defence charter.": "Karşılıklı bir savunma antlaşmasıyla bağlısın."
+  "The war is on your border and the attacker is a dangerous rival.": "Sınırında çatışmalar sürüyor. Rakiplerinden biri de savaşta.",
+  "An ally needs your forces to turn the tide of war.": "Bir müttefikin askerî destek istiyor.",
+  "You guaranteed their sovereignty against foreign aggression.": "Bağımsızlıklarını güvence altına aldın.",
+  "You are bound by a mutual defence charter.": "İki ülke de karşılıklı savunma tüzüğüne bağlı."
 }

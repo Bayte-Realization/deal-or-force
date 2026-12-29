@@ -1,0 +1,11 @@
+{
+  "site.terms": "{0} · {1} 個工作天\n{2}/週 · 專案 {3}/{4}",
+  "site.compare": "比較選址",
+  "site.comparing": "✓ 比較中",
+  "site.confirm": "在此興建",
+  "site.catalogue": "目錄",
+  "site.finish": "完成",
+  "site.prompt": "點按地區查看成本與產出。只有按下“在此興建”才會下單。",
+  "site.tap": "點按我國的地區就會立即下單興建。若想先查看成本與人力需求，請選擇“比較選址”。",
+  "site.queued": "已加入 {0} 的建造佇列 · {1} · {2}"
+}

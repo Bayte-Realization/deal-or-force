@@ -1,0 +1,20 @@
+{
+  "peace.transfer.received": "{0} erhält laut Vertrag {1} Provinz ({2})",
+  "peace.transfer.received|few": "{0} erhält laut Vertrag {1} Provinzen ({2})",
+  "peace.transfer.received|many": "{0} erhält laut Vertrag {1} Provinzen ({2})",
+  "peace.transfer.took": "{0} annektiert {1} Provinz ({2})",
+  "peace.transfer.took|few": "{0} annektiert {1} Provinzen ({2})",
+  "peace.transfer.took|many": "{0} annektiert {1} Provinzen ({2})",
+  "peace.transfer.takes": "{0} erhält {1} Provinz ({2}).",
+  "peace.transfer.takes|few": "{0} erhält {1} Provinzen ({2}).",
+  "peace.transfer.takes|many": "{0} erhält {1} Provinzen ({2}).",
+  "peace.transfer.receives": "{0} erhält {1} Provinz.",
+  "peace.transfer.receives|few": "{0} erhält {1} Provinzen.",
+  "peace.transfer.receives|many": "{0} erhält {1} Provinzen.",
+  "peace.border.drawn": "Vertragsgrenze · {0} Provinz wie eingezeichnet.",
+  "peace.border.drawn|few": "Vertragsgrenze · {0} Provinzen wie eingezeichnet.",
+  "peace.border.drawn|many": "Vertragsgrenze · {0} Provinzen wie eingezeichnet.",
+  "peace.border.rounded": "Vertragsgrenze · {0} Provinz. Anpassung an die Regionsgrenzen: {1} hinzugefügt, {2} entfernt.",
+  "peace.border.rounded|few": "Vertragsgrenze · {0} Provinzen. Anpassung an die Regionsgrenzen: {1} hinzugefügt, {2} entfernt.",
+  "peace.border.rounded|many": "Vertragsgrenze · {0} Provinzen. Anpassung an die Regionsgrenzen: {1} hinzugefügt, {2} entfernt."
+}

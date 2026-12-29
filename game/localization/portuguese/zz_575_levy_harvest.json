@@ -1,0 +1,17 @@
+{
+  "muster.head": "{0} · Distrito de {1} · {2}",
+  "muster.petition": "A viúva derrama um punhado de sementes sobre a lista da milícia. “Nessa lista há {0} nomes. Já adiantei o pagamento a {1} deles para arar nossas terras. Quer que eu mande os arados para o vau também?”\nVocê pode dispensar um turno até a colheita, contratar outros trabalhadores ou manter todos de guarda. Sem resposta, a companhia inteira fica no posto.",
+  "muster.leave": "{0} na semeadura · {1} de guarda · {2} dias",
+  "muster.hire": "Contratar {0} por {1} · {2} dias",
+  "muster.guard": "{0} de guarda · faltam {1} trabalhadores por {2} d",
+  "muster.cut_off": "Não dá para dispensar um turno",
+  "muster.short_cash": "Sem verba para contratar {0} · custo {1}",
+  "muster.back": "Balanço da colheita. Trabalharam nos campos {0} pessoas por {1} dias. O capitão reincorporou {2} às fileiras. Ninguém foi recrutado para substituir os ausentes.",
+  "muster.paid": "Balanço da colheita. O tesouro pagou {1} pela contratação de {0} trabalhadores. Na semeadura, todos os {2} ficaram de guarda. No distrito, nenhum arado ficou parado.",
+  "muster.short": "Balanço da colheita. Todos os {0} milicianos ficaram de guarda na semeadura. Faltaram {1} trabalhadores no distrito por {2} dias. Perderam-se {3} jornadas de trabalho.",
+  "muster.closed": "O acordo de mobilização perdeu a validade. Ninguém foi incorporado às fileiras.",
+  "muster.militia": "Milícia nº {0}",
+  "muster.reply_closed": "O pedido do distrito para a colheita foi encerrado.",
+  "muster.terms": "Para que possam voltar, a mesma companhia deve estar em terra, com suprimentos, sem combater e sem estar cercada. O acordo termina se você perder o distrito ou mudar de era.",
+  "muster.war": "O acordo também termina com o fim desta guerra."
+}

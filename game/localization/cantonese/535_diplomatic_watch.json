@@ -1,0 +1,20 @@
+{
+  "watch.diplomacy": "外交",
+  "watch.opinion": "關係 {0:+0;-0;0}",
+  "watch.short": "經費告急",
+  "watch.reached": "加成已到上限",
+  "watch.eta": "仲有 ~{0} 日到上限",
+  "watch.peak": "預計最高 +{0}",
+  "watch.mission": "{0}/{1} 日 · +{2}/{3} · {4}",
+  "watch.eta.detail": "如果撥款、緊張程度同政治路線冇變，使團加成大約 {0} 日後就會到上限。兩國關係仲會受其他因素影響。",
+  "watch.no_limit": "照而家嘅進度，到任務完結嗰陣，使團加成都未到上限。預計最高係 +{0:0.#}。",
+  "watch.bill": "{0} 日後要為使團支付 {1}，仲要用 {2:0.##} 政治信用。",
+  "watch.short.detail": "而家資金或者政治信用唔夠。到期畀唔到，任務就會結束。",
+  "watch.paused": "已暫停",
+  "watch.elapsed": "{0}/{1} 日",
+  "watch.joint": "聯合計劃 · {0}/{1} 日 · 凝聚力 {2}",
+  "watch.site.eta": "{0} · 仲有 ~{1} 日",
+  "watch.site.frozen": "{0} · 暫停撥款",
+  "watch.folded": "跟進 {0} · 外交 {1}",
+  "watch.gain": "使團加成 +{0:0.#}，上限 +{1:0.#}"
+}

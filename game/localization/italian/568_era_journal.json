@@ -1,0 +1,8 @@
+{
+  "era.story.path": "{0} · Il mondo è passato a una nuova epoca grazie a {1}. Non è stato necessario raggiungere la soglia di diffusione di “{2}”.",
+  "era.story.adopter": "{0} · Il mondo è passato a una nuova epoca grazie a {1}. In data {2}, {4} aveva il PIL più alto tra i paesi con la tecnologia “{3}”.",
+  "era.story.open": "{0} · Non hai ancora studiato “{1}”. Puoi iniziare oggi.",
+  "era.story.via": "{0} · Puoi già studiare “{2}” per avvicinarti a “{1}”.",
+  "era.story.government": "{0} · L’attuale forma di governo impedisce la ricerca su “{1}”.",
+  "era.story.active": "{0} · La ricerca su “{1}” è già in corso."
+}

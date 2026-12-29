@@ -1,0 +1,7 @@
+{
+  "militia.standing": "Permanente",
+  "militia.local": "Leva local",
+  "militia.standing_terms": "Sigue en servicio en tiempos de paz. Los reemplazos proceden de las reservas.",
+  "militia.local_terms": "Se disuelve tras {0} días de calma. Los voluntarios locales cubren las vacantes.",
+  "militia.mixed": "No se pueden fusionar la milicia permanente y la local."
+}

@@ -1,0 +1,18 @@
+{
+  "works.size.short": "Capacité · {0} % de la norme",
+  "works.size.detail": "La capacité est fixée à {0} % de celle d’une usine standard. Les emplois sont plafonnés au plus bas de deux seuils : un cinquième de la main-d’œuvre du pays ou la moitié de celle du plus grand bassin d’emploi. Le prix, les effectifs, les ressources nécessaires et la production en tiennent compte.",
+  "works.first.short": "Apport local · {0}",
+  "works.first.detail": "Première usine civile · les investisseurs locaux apportent {0} sur {1}. Le Trésor paie {2}. Les prochains chantiers seront au plein tarif de la région.",
+  "works.group.total": "{0} · total {1}",
+  "staff.peace.reserve": "En temps de paix, l’état-major compte les unités en formation. En cas de déficit, le renforcement de l’armée est limité à {0} semaines de recettes. Le Trésor doit aussi pouvoir couvrir le déficit sur cette durée. Les ordres manuels et le remplacement des pertes sont exemptés.",
+  "works.batch.total": "Commande ×{0} · coût total {1}",
+  "works.group.title": "Régions sélectionnées · {0}",
+  "works.group.choose": "Construire ×{0}",
+  "works.size.staff": "Postes pourvus en usine après travaux · {0}",
+  "works.size.staff.detail": "Après les travaux, la région pourrait pourvoir {0} des postes en usine. Une partie des {1} nouveaux postes risque de rester vacante ou d’attirer du personnel d’autres sites.",
+  "works.size.sites": "Le pays peut mener {0} chantiers à la fois, plus un par tranche de {1} usines standard, dans la limite de {3}. La capacité actuelle équivaut à {2} usines standard.",
+  "works.size.method": "« {0} » · {1} de main-d’œuvre en moins",
+  "works.size.method.detail": "Dans « {0} », compare la méthode « {1} ». Elle réduit de {2} les besoins en main-d’œuvre de tous les sites de ce type dans le pays.",
+  "works.size.inputs": "Vérifie les livraisons de {0}.",
+  "works.size.founding": "Une fois la première usine achevée, l’apport local est épuisé, même si le pays perd ensuite la région."
+}

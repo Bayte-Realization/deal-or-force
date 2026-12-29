@@ -1,0 +1,16 @@
+{
+  "succession.port.day": "{0} · {1} · कार्यभार का हस्तांतरण",
+  "succession.death.handover": "{2} · {0} के निधन के बाद {1} ने पद सँभाला।",
+  "succession.election.handover": "{2} · चुनाव के बाद {1} ने {0} की जगह ली।",
+  "succession.appointment.handover": "{2} · {1} की नियुक्ति {0} की जगह हुई।",
+  "succession.change.handover": "{2} · {1} ने {0} की जगह पद सँभाला।",
+  "succession.port.arrears": "{0} · किराये की एक क़िस्त चूकने पर बंदरगाह को लेकर विवाद शुरू हुआ था।",
+  "succession.port.claim": "{0} · किरायेदार के दावे से बंदरगाह को लेकर विवाद छिड़ा था।",
+  "succession.port.term": "समझौते के अनुसार पट्टा {0} को समाप्त होना था।",
+  "succession.port.open": "पट्टा समाप्त होने की कोई तारीख़ तय नहीं थी।",
+  "succession.port.choice": "“{1}” · पिछली सरकार ने {0} को “{2}” चुना था।",
+  "succession.port.scheduled": "कार्यभार सौंपते समय किरायेदार ({0}) को जवाब देने का अधिकार था। सुनवाई पहले {1} को तय थी।",
+  "succession.port.delivered": "कार्यभार सौंपते समय किरायेदार ({0}) के पास जवाब देने के लिए {1} तक का समय था।",
+  "Great Qing": "चिंग साम्राज्य",
+  "Southern Guangdong": "दक्षिणी गुआंगदोंग"
+}

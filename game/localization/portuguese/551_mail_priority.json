@@ -1,0 +1,10 @@
+{
+  "mail.badge.days": "{0}d",
+  "mail.kind.Demand": "Ultimato",
+  "mail.kind.Deal": "Proposta de acordo",
+  "mail.kind.Assistance": "Pedido de ajuda",
+  "mail.kind.Shipment": "Pedido de armas",
+  "mail.kind.Agreement": "Proposta de tratado",
+  "mail.kind.DiplomaticAct": "Solicitação diplomática",
+  "mail.map_tip": "Abra o primeiro pedido. O número ao lado do envelope indica quantos aguardam resposta. O vermelho sinaliza guerra, paz, ultimatos ou prazos que vencem em até dois dias."
+}

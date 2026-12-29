@@ -1,0 +1,16 @@
+{
+  "save.archive.current": "Partidas guardadas",
+  "save.archive.previous": "Versiones anteriores",
+  "save.archive.tip": "Al sobrescribir una partida, aquí se guarda la versión anterior. Si la cargas, ambas versiones quedan en el disco.",
+  "save.archive.read": "Abrir copia",
+  "save.archive.empty": "Aún no hay versiones anteriores. Cuando sobrescribas una partida, aquí aparecerá la versión anterior.",
+  "save.archive.gone": "Esta ranura ya no tiene una versión anterior. Actualiza el archivo.",
+  "save.archive.overwrite": "¿Sobrescribir “{0}”? La partida actual pasará a ser la versión anterior.",
+  "save.archive.confirm_delete": "¿Eliminar “{0}” y su versión anterior? No se puede deshacer.",
+  "save.archive.no_results": "Ninguna partida coincide con la búsqueda.",
+  "save.archive.previous_hint": "Al cargar una copia, la partida actual se conserva en el disco.",
+  "save.archive.error": "No se puede leer el archivo. {0}",
+  "save.archive.change_error": "No se pudo actualizar la ranura. {0}",
+  "save.archive.seed": "semilla {0}",
+  "save.archive.write_copy": "Guardar copia"
+}

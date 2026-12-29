@@ -1,0 +1,14 @@
+{
+  "succession.title": "Erster Tag im Amt",
+  "succession.first": "{0} · {1} · Regierungssitz — {2}",
+  "succession.state": "Staatsoberhaupt",
+  "succession.cabinet": "Regierungschef",
+  "succession.death": "{2} · Nach dem Tod von {0} übernimmt {1} das Amt.",
+  "succession.election": "{2} · Nach der Wahl folgt {1} auf {0}.",
+  "succession.appointment": "{2} · {1} wird anstelle von {0} ins Amt berufen.",
+  "succession.change": "{2} · {1} folgt auf {0}.",
+  "succession.policy": "„{0}“ blieb in Kraft. Die Maßnahme galt seit dem {1} und sollte am {2} enden.",
+  "succession.day": "Kampagnentag {0}",
+  "ledger.touch.import": "Importrisiko",
+  "ledger.touch.purpose": "Hier liest du Berichte. Um die Politik zu ändern, öffne „Staatsgeschäfte“."
+}

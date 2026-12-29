@@ -1,0 +1,13 @@
+{
+  "IF BOTH SIGN": "SI LES DEUX PARTIES SIGNENT",
+  "No conflicting public alliances found.": "Aucune obligation contradictoire parmi les alliances connues.",
+  "{1} and {2} would cease to be rivals. Their common ally {0} would face one fewer conflict.": "La rivalité entre {1} et {2} prendrait fin. Leur allié commun, {0}, aurait une source de conflit de moins.",
+  "{1} and {2} are at war. Both would count on {0} for support.": "{1} et {2} se font la guerre. Les deux camps compteraient sur le soutien de {0}.",
+  "{1} and {2} are rivals. Both would count on {0} for support.": "{1} et {2} sont rivaux. Tous deux compteraient sur le soutien de {0}.",
+  "Automatic alliance reviews are disabled.": "Le réexamen automatique des alliances est désactivé.",
+  "Alliance cohesion after one review under current conditions": "Cohésion de l’alliance après un réexamen dans les conditions actuelles",
+  "{0} and {1} keep their cohesion private.": "{0} et {1} ne révèlent pas la cohésion de leur alliance.",
+  "{0} – {1} · {2:P1} at signing → {3:P1} after review. Long-term target {4:P1}.": "{0} – {1} · {2:P1} à la signature → {3:P1} après réexamen. Objectif à long terme {4:P1}.",
+  "{0} – {1} · {2:P1} with the new alliance, {3:P1} without it. Long-term target {4:P1}.": "{0} – {1} · {2:P1} avec la nouvelle alliance, {3:P1} sans elle. Objectif à long terme {4:P1}.",
+  "{0} – {1} · Programme payments can change the next review. Cohesion target {2:P1}.": "{0} – {1} · Les versements du programme commun peuvent modifier le prochain bilan. Cohésion visée {2:P1}."
+}

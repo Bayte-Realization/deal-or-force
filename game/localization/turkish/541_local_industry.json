@@ -1,0 +1,18 @@
+{
+  "works.size.short": "Kapasite · standarda göre %{0}",
+  "works.size.detail": "Standart fabrikaya göre kapasite oranı %{0} olarak sabittir. İstihdamın iki sınırı var: ülke iş gücünün beşte biri ve ülkenin en büyük iş gücü piyasasındaki çalışanların yarısı. Düşük olan sınır geçerlidir. Fiyat, istihdam, girdiler ve üretim bu ölçeğe göre belirlenir.",
+  "works.first.short": "Yerel katkı · {0}",
+  "works.first.detail": "İlk sivil fabrika · yerel yatırımcıların katkısı {0}, toplam bedel {1}. Hazine {2} öder. Sonraki şantiyelerde bölgenin tam fiyatı uygulanır.",
+  "works.group.total": "{0} · toplam {1}",
+  "staff.peace.reserve": "Barışta karargâh, eğitimdeki birlikleri de sayar. Bütçe açık veriyorsa orduyu büyütmenin maliyeti {0} haftalık geliri aşamaz. Aynı süredeki açığı kapatacak para da kalmalıdır. Doğrudan verdiğin emirler ve kayıpların telafisi bu sınırın dışındadır.",
+  "works.batch.total": "Sipariş ×{0} · toplam maliyet {1}",
+  "works.group.title": "Seçili bölgeler · {0}",
+  "works.group.choose": "İnşa et ×{0}",
+  "works.size.staff": "Beklenen kapasite kullanımı · {0}",
+  "works.size.staff.detail": "İnşaat bitince bölgedeki fabrika kadrolarının {0} kadarı dolabilir. Açılacak {1} yeni kadronun bir kısmı boş kalabilir veya başka tesislerden işçi çekebilir.",
+  "works.size.sites": "Ülke aynı anda {0} şantiyede çalışabilir. Her {1} standart fabrika için bir şantiye daha açılır, üst sınır {3}. Mevcut kapasite {2} standart fabrikaya eşdeğer.",
+  "works.size.method": "“{0}” · {1} daha az işçi",
+  "works.size.method.detail": "{0} bölümünde “{1}” yöntemini karşılaştır. Bu yöntemle ülke genelinde bu tür tesislere {2} daha az işçi gerekir.",
+  "works.size.inputs": "Şu ürünlerin tedarikini kontrol et: {0}.",
+  "works.size.founding": "İlk fabrika tamamlanınca yerel katkı kullanılmış olur. Ülke bölgeyi sonradan kaybetse bile bu katkı tekrarlanmaz."
+}

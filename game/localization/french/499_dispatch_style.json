@@ -1,0 +1,11 @@
+{
+  "Dispatch style": "Style des dépêches",
+  "Choose a typeface and frame for events and news. “From the era” follows the original period when known.": "Choisis la police et le cadre des événements et des infos. L’option « Selon l’époque » adapte le style à la date d’origine de la dépêche, si elle est connue.",
+  "From the era": "Selon l’époque",
+  "Neutral panels": "Sans ornement",
+  "Printed folio": "Feuillet imprimé",
+  "Newspaper edition": "Édition du journal",
+  "dispatch.press.masthead": "La Chronique",
+  "dispatch.press.review": "La Revue",
+  "Cable bulletin": "Télégramme"
+}

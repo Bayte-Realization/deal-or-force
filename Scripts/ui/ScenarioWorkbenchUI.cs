@@ -45,7 +45,7 @@ public partial class DealOrForceGame
     /// <summary>Whether the campaign was already paused when the workshop opened.</summary>
     private bool _authorPausedBefore;
 
-    private VBoxContainer AuthorWindow(string heading, Action onClose = null, string closeLabel = "Close", Action reopen = null, bool readable = false, bool scenarioLibrary = false, bool countryDock = false, bool packageBar = true)
+    private Control OpenAuthorSurface()
     {
         var pausedBefore = _authorCanvas is null
             ? _campaign is not null && _campaign.IsPaused
@@ -61,47 +61,106 @@ public partial class DealOrForceGame
         var cover = FullLayer("WorkshopSurface");
         _authorCanvas.AddChild(cover);
         TouchSafeFrame.Protect(cover);
+        return cover;
+    }
+
+    private VBoxContainer AuthorWindow(string heading, Action onClose = null, string closeLabel = "Close", Action reopen = null, bool readable = false, bool scenarioLibrary = false, bool countryDock = false, bool packageBar = true)
+    {
+        var cover = OpenAuthorSurface();
         var panel = TexturedPanel(cover);
-        if (countryDock) PlaceCountryDock(panel, cover);
-        else Ui.Place(panel, "workshop.panel");
-        var rows = countryDock ? PanelRows(panel, 14, 10, 7) : PanelRows(panel, 20, 16, 10);
+        var layout = new AuthorHeaderLayout(scenarioLibrary, countryDock, Platform.PlatformProfile.Current);
+        var rows = AuthorRows(panel, cover, layout);
         var header = new HBoxContainer();
         rows.AddChild(header);
         var title = Title(heading, countryDock ? 18 : 25, Ui.Colour("text.accent"));
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        header.AddChild(title);
+        reopen ??= OpenScenarioLibrary;
+        if (layout.TouchLibrary && packageBar)
+        {
+            header.Name = "WorkshopLibraryHeader";
+            title.Name = "WorkshopLibraryTitle";
+            AddAuthorPackageBar(header, reopen, title, layout.Height);
+        }
+        else header.AddChild(title);
+        AddAuthorNavigation(header, layout, onClose, closeLabel);
+        if (packageBar && !layout.TouchLibrary) AddAuthorPackageBar(rows, reopen);
+        if (readable)
+            panel.CallDeferred(Node.MethodName.AddChild, new DecisionDialogLayout { Name = "WorkshopReadability", Panel = panel, LayoutKey = "workshop.panel" });
+        return rows;
+    }
+
+    private readonly record struct AuthorHeaderLayout(bool Library, bool CountryDock, Platform.PlatformProfile Profile)
+    {
+        internal bool TouchLibrary => Library && Profile.IsTouchPrimary;
+        internal float ExitWidth => CountryDock ? 132 : Profile.IsTouchPrimary ? 236f : 220f;
+        internal float CloseSide => Profile.IsTouchPrimary ? MathF.Max(44f, Height) : 36f;
+        internal float Height => TouchLibrary ? MathF.Max(Profile.RecommendedCloseButtonPx, MathF.Max(44f, Ui.Metric("atlas.touch", 44))) :
+            Profile.IsTouchPrimary ? MathF.Max(42f, Profile.RecommendedCloseButtonPx) : 36f;
+    }
+
+    private void AddAuthorNavigation(HBoxContainer header, AuthorHeaderLayout layout, Action onClose, string closeLabel)
+    {
         // Navigation is explicit, not inherited from the window being replaced.
         // Otherwise a child of the library inherits "main menu" as its Close action,
         // while the same editor opened from a campaign only hides its canvas.
-        var touch = DealOrForce.Platform.PlatformProfile.Current.IsTouchPrimary;
-        var navHeight = touch ? MathF.Max(42f, DealOrForce.Platform.PlatformProfile.Current.RecommendedCloseButtonPx) : 36f;
-        var closeSide = touch ? MathF.Max(44f, DealOrForce.Platform.PlatformProfile.Current.RecommendedCloseButtonPx) : 36f;
-        var closeHeight = touch ? MathF.Max(42f, DealOrForce.Platform.PlatformProfile.Current.RecommendedCloseButtonPx) : 36f;
         _authorExit = onClose ?? OpenScenarioLibrary;
-        if (!scenarioLibrary && onClose is not null && closeLabel == "Back")
-        {
-            var previous = ActionButton(countryDock ? "Back" : "Back to previous editor", () => ConfirmAuthorExit(onClose), countryDock ? 72 : touch ? 220f : 200f, navHeight);
-            previous.Name = "WorkshopPreviousEditor";
-            header.AddChild(previous);
-        }
-        Action scenariosExit = !scenarioLibrary && closeLabel != "Back to scenarios" ? OpenScenarioLibrary : _authorExit;
-        var navigation = ActionButton(scenarioLibrary ? closeLabel : "Back to scenarios", () => ConfirmAuthorExit(scenariosExit), countryDock ? 132 : touch ? 236f : 220f, navHeight);
-        if (countryDock)
+        if (!layout.Library && closeLabel == "Back") AddAuthorPrevious(header, layout, onClose);
+        header.AddChild(AuthorNavigationButton(layout, closeLabel));
+        var closeBtn = ActionButton("×", () => ConfirmAuthorExit(_authorExit), layout.CloseSide, layout.Height);
+        closeBtn.Name = "WorkshopCloseButton";
+        closeBtn.TooltipText = Ui.Tip(Loc.Get("Close"));
+        header.AddChild(closeBtn);
+    }
+
+    private void AddAuthorPrevious(HBoxContainer header, AuthorHeaderLayout layout, Action onClose)
+    {
+        if (onClose is null) return;
+        var width = layout.CountryDock ? 72 : layout.Profile.IsTouchPrimary ? 220f : 200f;
+        var previous = ActionButton(layout.CountryDock ? "Back" : "Back to previous editor",
+            () => ConfirmAuthorExit(onClose), width, layout.Height);
+        previous.Name = "WorkshopPreviousEditor";
+        header.AddChild(previous);
+    }
+
+    private Button AuthorNavigationButton(AuthorHeaderLayout layout, string closeLabel)
+    {
+        Action scenariosExit = !layout.Library && closeLabel != "Back to scenarios" ? OpenScenarioLibrary : _authorExit;
+        var navigation = ActionButton(layout.Library ? closeLabel : "Back to scenarios",
+            () => ConfirmAuthorExit(scenariosExit), layout.ExitWidth, layout.Height);
+        if (layout.TouchLibrary) navigation.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        if (layout.CountryDock)
         {
             navigation.ClipText = true;
             navigation.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             navigation.TooltipText = navigation.Text;
         }
-        navigation.Name = scenarioLibrary ? "WorkshopMainMenu" : "WorkshopScenarios";
-        header.AddChild(navigation);
-        var closeBtn = ActionButton("×", () => ConfirmAuthorExit(_authorExit), closeSide, closeHeight);
-        closeBtn.Name = "WorkshopCloseButton";
-        closeBtn.TooltipText = Ui.Tip(Loc.Get("Close"));
-        header.AddChild(closeBtn);
-        if (packageBar) AddAuthorPackageBar(rows, reopen ?? OpenScenarioLibrary);
-        if (readable)
-            panel.CallDeferred(Node.MethodName.AddChild, new DecisionDialogLayout { Name = "WorkshopReadability", Panel = panel, LayoutKey = "workshop.panel" });
-        return rows;
+        navigation.Name = layout.Library ? "WorkshopMainMenu" : "WorkshopScenarios";
+        return navigation;
+    }
+
+    private VBoxContainer AuthorRows(PanelContainer panel, Control cover, AuthorHeaderLayout layout)
+    {
+        if (layout.CountryDock)
+        {
+            PlaceCountryDock(panel, cover);
+            return PanelRows(panel, 14, 10, 7);
+        }
+        Ui.Place(panel, "workshop.panel");
+        if (!layout.TouchLibrary) return PanelRows(panel, 20, 16, 10);
+        InsetTouchLibrary(panel);
+        return PanelRows(panel, 20, 8, 4);
+    }
+
+    private static void InsetTouchLibrary(PanelContainer panel)
+    {
+        // The cover already excludes the notch and gesture bar. Keep an authored
+        // rectangle intact when a mod moved this panel or supplied a touch layout.
+        const string layout = "workshop.panel";
+        var inset = Ui.Metric("workshop.library.touch_inset", -1);
+        if (inset < 0 || !float.IsFinite(inset)) return;
+        if (Ui.ForDevice(layout) != layout || InterfaceSkin.MovedPanels.Contains(layout, StringComparer.OrdinalIgnoreCase)) return;
+        panel.OffsetLeft = panel.OffsetTop = inset;
+        panel.OffsetRight = panel.OffsetBottom = -inset;
     }
 
     /// <param name="restoreClock">

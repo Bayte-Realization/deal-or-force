@@ -1,0 +1,22 @@
+{
+  "clock.dispatch.reason": "自动暂停 · {0} · 点按继续",
+  "clock.dispatch.ready": "已设好速度，点此继续。",
+  "clock.dispatch.auto": "自动暂停",
+  "clock.dispatch.cause": "为何暂停？",
+  "clock.dispatch.header": "快讯",
+  "clock.dispatch.news": "新闻",
+  "clock.dispatch.powers": "大国",
+  "clock.dispatch.quiet": "静默",
+  "clock.dispatch.any": "任何国家宣战时暂停。",
+  "clock.dispatch.ours": "我国参战时暂停。",
+  "clock.dispatch.none": "开战时不暂停。",
+  "clock.dispatch.war": "有国家宣战",
+  "clock.dispatch.defending": "他国向我方宣战",
+  "clock.dispatch.attacking": "我方宣战",
+  "clock.dispatch.ultimatum": "最后通牒",
+  "clock.dispatch.nuclear": "核打击",
+  "clock.dispatch.peace": "和平提议",
+  "clock.dispatch.encirclement": "部队被围",
+  "clock.dispatch.battle": "战斗失利",
+  "clock.dispatch.research": "研究完成"
+}

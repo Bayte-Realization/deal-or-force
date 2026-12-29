@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "Correio",
+  "dispatch.inbox.matters": "Assuntos · {0}",
+  "dispatch.inbox.standoff": "Impasse · {0}",
+  "dispatch.inbox.review": "Confira os termos antes de assinar. Abrir uma carta não cria nenhuma obrigação.",
+  "dispatch.inbox.score": "Pontuação {0} · mínimo {1}",
+  "dispatch.inbox.deadline": "Envio {0} · Responda antes de {1} · Falta {2} dia",
+  "dispatch.inbox.deadline|few": "Envio {0} · Responda antes de {1} · Faltam {2} dias",
+  "dispatch.inbox.deadline|many": "Envio {0} · Responda antes de {1} · Faltam {2} dias",
+  "dispatch.inbox.closed": "Envio {0} · Encerramento {1}",
+  "dispatch.inbox.hide": "▴ Ocultar",
+  "dispatch.inbox.hide.name": "Ocultar despachos",
+  "dispatch.inbox.hide.tip": "Os despachos só voltarão a aparecer quando você os reativar. As notícias continuarão no arquivo. Solicitações e decisões ficarão visíveis.",
+  "dispatch.inbox.show": "▾ Mostrar despachos",
+  "dispatch.inbox.show.short": "Mostrar\ndespachos",
+  "dispatch.inbox.show.tip": "Voltar a exibir no mapa os despachos recebidos.",
+  "dispatch.inbox.archive": "Notícias · {0}",
+  "dispatch.inbox.archive.name": "Arquivo de notícias ({0})"
+}

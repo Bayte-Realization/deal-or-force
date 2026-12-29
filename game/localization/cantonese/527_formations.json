@@ -1,0 +1,10 @@
+{
+  "agenda.inspected.readonly": "你可以睇呢個國家嘅事務，但淨係當地政府先可以喺度落命令。",
+  "formation.touch.search": "名稱或國家代碼…",
+  "formation.touch.all": "所有國家",
+  "formation.touch.treaty": "簽約途徑",
+  "formation.touch.count": "搵到嘅方案 · {0}     已控制省份 / 總數",
+  "formation.touch.guide": "要有穩定嘅政府、立國資格，仲要控制所需領土。夥伴國可以簽約加入。淨係宣布立國，唔會得到其他國家嘅領土。",
+  "formation.touch.none": "搵唔到符合條件嘅方案。清空搜尋欄，或者揀顯示所有國家。",
+  "formation.touch.reference": "我哋唔可以按呢個方案立國，但仍然可以睇立國條件同領土範圍。"
+}

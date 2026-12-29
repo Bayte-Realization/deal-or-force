@@ -1,0 +1,10 @@
+{
+  "mail.badge.days": "{0}g",
+  "mail.kind.Demand": "Ultimatum",
+  "mail.kind.Deal": "Proposta di accordo",
+  "mail.kind.Assistance": "Richiesta di aiuto",
+  "mail.kind.Shipment": "Richiesta di armi",
+  "mail.kind.Agreement": "Proposta di trattato",
+  "mail.kind.DiplomaticAct": "Richiesta diplomatica",
+  "mail.map_tip": "Apri la prima richiesta. Il numero accanto alla busta indica quante attendono risposta. Il rosso segnala guerra, pace, ultimatum o scadenze entro due giorni."
+}

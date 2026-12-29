@@ -1,0 +1,16 @@
+{
+  "succession.port.day": "{0} · {1} · Amtsübergabe",
+  "succession.death.handover": "{2} · Nach dem Tod von {0} übernimmt {1} das Amt.",
+  "succession.election.handover": "{2} · Nach der Wahl folgt {1} auf {0}.",
+  "succession.appointment.handover": "{2} · {1} wird anstelle von {0} ins Amt berufen.",
+  "succession.change.handover": "{2} · {1} folgt auf {0}.",
+  "succession.port.arrears": "{0} · Eine ausgebliebene Pachtzahlung hatte den Streit um den Hafen ausgelöst.",
+  "succession.port.claim": "{0} · Der Anspruch des Pächters auf den Hafen hatte zum Streit geführt.",
+  "succession.port.term": "Der Pachtvertrag sollte am {0} auslaufen.",
+  "succession.port.open": "Der Pachtvertrag war unbefristet.",
+  "succession.port.choice": "„{1}“ · Am {0} entschied sich die vorige Regierung für „{2}“.",
+  "succession.port.scheduled": "Bei der Amtsübergabe durfte der Pächter ({0}) noch antworten. Die Verhandlung war ursprünglich für den {1} angesetzt.",
+  "succession.port.delivered": "Bei der Amtsübergabe hatte der Pächter ({0}) bis zum {1} Zeit für seine Antwort.",
+  "Great Qing": "Großes Qing-Reich",
+  "Southern Guangdong": "Süd-Guangdong"
+}

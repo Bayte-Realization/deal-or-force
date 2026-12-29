@@ -1,0 +1,11 @@
+{
+  "site.terms": "{0} · {1} 個工作日\n{2}/星期 · 工程 {3}/{4}",
+  "site.compare": "比較選址",
+  "site.comparing": "✓ 比較緊",
+  "site.confirm": "喺度建造",
+  "site.catalogue": "目錄",
+  "site.finish": "搞掂",
+  "site.prompt": "撳一個地區就睇到成本同產出。要撳“喺度建造”先會落單。",
+  "site.tap": "撳自己嘅地區就會即刻落單建造。想先睇成本同要用幾多人，就揀“比較選址”。",
+  "site.queued": "已加入 {0} 嘅工程清單 · {1} · {2}"
+}

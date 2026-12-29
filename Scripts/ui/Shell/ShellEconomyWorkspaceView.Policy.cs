@@ -84,18 +84,6 @@ internal sealed partial class ShellEconomyWorkspaceView
         var bank = _tabButtons[^1];
         bank.Text = Loc.Get(HistoricalFinance.BankTab(world));
         bank.TooltipText = Ui.Tip(bank.Text);
-        if (_ctx.IsTouchMode?.Invoke() == true)
-        {
-            // GDP needs much less room than Central bank. Measure again when
-            // the bank becomes a mint or the player switches languages.
-            foreach (var tab in _tabButtons)
-            {
-                var width = tab.GetThemeFont("font").GetStringSize(tab.Text,
-                    fontSize: tab.GetThemeFontSize("font_size")).X;
-                tab.SizeFlagsStretchRatio = Math.Max(44f, width + 24f);
-                tab.CustomMinimumSize = new Vector2(0, 44);
-            }
-        }
         foreach (var node in _lineNodes.Values)
         {
             var name = Loc.Get(node.Line.NameFor(world));

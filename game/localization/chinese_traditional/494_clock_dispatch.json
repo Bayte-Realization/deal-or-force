@@ -1,0 +1,22 @@
+{
+  "clock.dispatch.reason": "自動暫停 · {0} · 點按繼續",
+  "clock.dispatch.ready": "速度已設定，點此繼續。",
+  "clock.dispatch.auto": "自動暫停",
+  "clock.dispatch.cause": "為何暫停？",
+  "clock.dispatch.header": "快訊",
+  "clock.dispatch.news": "新聞",
+  "clock.dispatch.powers": "大國",
+  "clock.dispatch.quiet": "靜默",
+  "clock.dispatch.any": "任何國家宣戰時暫停。",
+  "clock.dispatch.ours": "我國參戰時暫停。",
+  "clock.dispatch.none": "開戰時不暫停。",
+  "clock.dispatch.war": "有國家宣戰",
+  "clock.dispatch.defending": "他國對我方宣戰",
+  "clock.dispatch.attacking": "我方宣戰",
+  "clock.dispatch.ultimatum": "最後通牒",
+  "clock.dispatch.nuclear": "核打擊",
+  "clock.dispatch.peace": "和平提案",
+  "clock.dispatch.encirclement": "部隊遭包圍",
+  "clock.dispatch.battle": "戰鬥失利",
+  "clock.dispatch.research": "研究完成"
+}

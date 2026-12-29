@@ -74,10 +74,11 @@ internal sealed class ShellConstructionWorkspaceView
         _panel.AddThemeStyleboxOverride("panel",
             _ctx.NineSlice("plate_brass_9s", 16, 16, 12, 16, 12, "shell.body_top", "shell.brass_hi", 3));
         _layer.AddChild(_panel);
+        ShellEconomicHeader.FitAfterWrap(_panel, () => _profile);
         ChromePlateArt.AttachSurfaceTexture(_panel, "linen", 0.30f);
 
         var rootCol = new VBoxContainer { ClipContents = true };
-        rootCol.AddThemeConstantOverride("separation", 8);
+        rootCol.AddThemeConstantOverride("separation", IsTouch() ? 4 : 8);
         _panel.AddChild(rootCol);
 
         BuildHeader(rootCol);
@@ -87,107 +88,14 @@ internal sealed class ShellConstructionWorkspaceView
 
     private void BuildHeader(VBoxContainer parent)
     {
-        var head = new HBoxContainer { ClipContents = true };
-        head.AddThemeConstantOverride("separation", 10);
-        parent.AddChild(head);
-
-        var emb = new PanelContainer { CustomMinimumSize = new Vector2(44, 44), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        emb.AddThemeStyleboxOverride("panel", _ctx.NineSlice("round_bezel", 0, 9, 9, 9, 9, "shell.plate_top", "shell.brass", 24));
-        emb.AddChild(new TextureRect
-        {
-            Texture = _ctx.Icon("icon_industry"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, Modulate = Ui.Colour("shell.brass_hi")
-        });
-        head.AddChild(emb);
-
-        var titleCol = new VBoxContainer { CustomMinimumSize = new Vector2(180, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, ClipContents = true };
-        titleCol.AddThemeConstantOverride("separation", 1);
-        head.AddChild(titleCol);
-
-        var h2 = new Label { Name = "ShellConstructionTitle", Text = Loc.Get("shell.tab_build"), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
-        h2.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        h2.AddThemeFontSizeOverride("font_size", Ui.Text(22));
-        h2.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
-        titleCol.AddChild(h2);
-
-        BuildHeaderTabs(head);
-        BuildHeaderActions(head);
-    }
-
-    private void BuildHeaderTabs(HBoxContainer head)
-    {
-        var tabs = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkEnd, ClipContents = true };
-        tabs.AddThemeConstantOverride("separation", 4);
-        head.AddChild(tabs);
-
-        var tabSpecs = new (string Key, Action Act)[]
-        {
-            ("Budget", () => { RequestClose(); _ctx.OpenScreen?.Invoke("Economy"); }),
-            ("shell.tab_debt", () => { RequestClose(); _ctx.OpenSovereignFinance?.Invoke(); }),
-            ("Market", () => { RequestClose(); _ctx.OpenScreen?.Invoke("Trade"); }),
-            ("shell.tab_build", () => { }),
-            (HistoricalFinance.BankTab(_ctx.World), () => { RequestClose(); _ctx.OpenMonetaryPolicy?.Invoke(); })
-        };
-
-        var tabHover = _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 10, 5, 10, 5);
-        for (var i = 0; i < tabSpecs.Length; i++)
-        {
-            var act = tabSpecs[i].Act;
-            var on = i == 3;
-            var txt = Loc.Get(tabSpecs[i].Key);
-            var b = new Button
-            {
-                Text = txt, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 32),
-                ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = Ui.Tip(txt),
-                MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
-            };
-            b.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            b.AddThemeFontSizeOverride("font_size", Ui.Text(13));
-            var norm = on
-                ? _ctx.NineSlice("tab_folder_9s", 10, 8, 5, 8, 5, "shell.body_bottom", "shell.brass_hi", 2)
-                : _ctx.PressedWellStyle(padX: 8, padY: 5);
-            b.AddThemeStyleboxOverride("normal", norm);
-            b.AddThemeStyleboxOverride("hover", on ? norm : tabHover);
-            b.AddThemeColorOverride("font_color", Ui.Colour(on ? "shell.paper" : "shell.paper_faint"));
-            b.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); act(); };
-            if (i == tabSpecs.Length - 1) _financeTab = b;
-            tabs.AddChild(b);
-        }
-    }
-
-    private void BuildHeaderActions(HBoxContainer head)
-    {
-        var gpBtn = new Button
-        {
-            Name = "ShellConstructionOpenGrandProjectsButton", Text = Loc.Get("gp.ui.title"),
-            CustomMinimumSize = new Vector2(0, 32), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None,
-            TooltipText = Ui.Tip(Loc.Get("gp.ui.subtitle"))
-        };
-        gpBtn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        gpBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
-        gpBtn.AddThemeStyleboxOverride("normal", _ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_top", "shell.brass_hi", 3));
-        gpBtn.AddThemeStyleboxOverride("hover", _ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_hover", "shell.paper", 3));
-        gpBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
-        gpBtn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); _ctx.OpenGrandProjects?.Invoke(); };
-        head.AddChild(gpBtn);
-
-        var isTouch = IsTouch();
-        _closeBtn = new Button
-        {
-            Name = "CloseShellConstructionWorkspace", Text = "×",
-            CustomMinimumSize = isTouch ? new Vector2(44, 44) : new Vector2(34, 34),
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None,
-            TooltipText = Ui.Tip(Loc.Get("Close"))
-        };
-        _closeBtn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        _closeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 22 : 18));
-        _closeBtn.AddThemeStyleboxOverride("normal", _ctx.BorderedBox("shell.well", "shell.engrave", 1, 2, 0, 0, 0, 0));
-        _closeBtn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 0, 0, 0, 0));
-        _closeBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
-        _closeBtn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); RequestClose(); };
-        head.AddChild(_closeBtn);
+        var header = new ShellEconomicHeader(_ctx, parent, construction: true, RequestClose);
+        _closeBtn = header.CloseButton;
+        header.AddTab("Budget", () => { RequestClose(); _ctx.OpenScreen?.Invoke("Economy"); });
+        header.AddTab("shell.tab_debt", () => { RequestClose(); _ctx.OpenSovereignFinance?.Invoke(); });
+        header.AddTab("Market", () => { RequestClose(); _ctx.OpenScreen?.Invoke("Trade"); });
+        header.AddTab("shell.tab_build", () => { }, selected: true);
+        _financeTab = header.AddTab(HistoricalFinance.BankTab(_ctx.World),
+            () => { RequestClose(); _ctx.OpenMonetaryPolicy?.Invoke(); });
     }
 
     private void BuildBody(VBoxContainer parent)
@@ -198,7 +106,10 @@ internal sealed class ShellConstructionWorkspaceView
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        bodyBox.AddThemeStyleboxOverride("panel", _ctx.BorderedBox("shell.body_bottom", "shell.engrave", 1, 2, 12, 10, 10, 10));
+        var touch = IsTouch();
+        bodyBox.AddThemeStyleboxOverride("panel", touch
+            ? _ctx.BorderedBox("shell.body_bottom", "shell.engrave", 1, 2, 8, 4, 8, 4)
+            : _ctx.BorderedBox("shell.body_bottom", "shell.engrave", 1, 2, 12, 10, 10, 10));
         parent.AddChild(bodyBox);
 
         var split = new HBoxContainer
@@ -207,7 +118,7 @@ internal sealed class ShellConstructionWorkspaceView
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        split.AddThemeConstantOverride("separation", 14);
+        split.AddThemeConstantOverride("separation", touch ? 10 : 14);
         bodyBox.AddChild(split);
 
         BuildCatalogColumn(split);
@@ -223,9 +134,16 @@ internal sealed class ShellConstructionWorkspaceView
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             SizeFlagsStretchRatio = 1.85f
         };
-        leftWrap.AddThemeConstantOverride("separation", 8);
+        var touch = IsTouch();
+        leftWrap.AddThemeConstantOverride("separation", touch ? 4 : 8);
         split.AddChild(leftWrap);
+        BuildCatalogFilters(leftWrap, touch ? 44 : 34);
+        BuildCategoryChips(leftWrap, touch);
+        BuildCatalogScroll(leftWrap, touch);
+    }
 
+    private void BuildCatalogFilters(VBoxContainer leftWrap, int height)
+    {
         var controls = new HBoxContainer { ClipContents = true };
         controls.AddThemeConstantOverride("separation", 8);
         leftWrap.AddChild(controls);
@@ -239,7 +157,7 @@ internal sealed class ShellConstructionWorkspaceView
         _regionSelect = new OptionButton
         {
             Name = "ShellConstructionRegionSelect", FitToLongestItem = false,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(180, 34),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(180, height),
             FocusMode = Control.FocusModeEnum.None
         };
         _regionSelect.ItemSelected += idx =>
@@ -256,24 +174,31 @@ internal sealed class ShellConstructionWorkspaceView
             Name = "ShellConstructionSearch",
             PlaceholderText = Loc.Get("shell.ws.build.search_placeholder"),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(170, 34)
+            CustomMinimumSize = new Vector2(170, height)
         };
         _searchInput.TextChanged += _ => { _localRev++; Refresh(); };
         controls.AddChild(_searchInput);
+    }
 
+    private void BuildCategoryChips(VBoxContainer leftWrap, bool touch)
+    {
         var chips = new HBoxContainer { ClipContents = true };
         chips.AddThemeConstantOverride("separation", 5);
-        leftWrap.AddChild(chips);
-        var touch = IsTouch();
+        if (touch)
+        {
+            chips.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            ShellEconomicHeader.TouchStrip(leftWrap).AddChild(chips);
+        }
+        else leftWrap.AddChild(chips);
         foreach (var (cat, locKey) in ShellConstructionCards.Categories)
         {
             var captured = cat;
             var btn = new Button
             {
                 Name = "ShellBuildCat_" + cat, Text = Loc.Get(locKey),
-                CustomMinimumSize = new Vector2(0, touch ? 44 : 28), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+                CustomMinimumSize = touch ? new Vector2(44, 44) : new Vector2(0, 28),
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 ClipText = !touch,
-                AutowrapMode = touch ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off,
                 TextOverrunBehavior = touch ? TextServer.OverrunBehavior.NoTrimming : TextServer.OverrunBehavior.TrimEllipsis,
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
             };
@@ -283,7 +208,10 @@ internal sealed class ShellConstructionWorkspaceView
             chips.AddChild(btn);
             _categoryBtns[cat] = btn;
         }
+    }
 
+    private void BuildCatalogScroll(VBoxContainer leftWrap, bool touch)
+    {
         _catalogScroll = new ScrollContainer
         {
             Name = "ShellConstructionCatalogScroll", ClipContents = true,
@@ -294,12 +222,12 @@ internal sealed class ShellConstructionWorkspaceView
         leftWrap.AddChild(_catalogScroll);
 
         var margin = new MarginContainer { ClipContents = true, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        margin.AddThemeConstantOverride("margin_right", 12);
+        margin.AddThemeConstantOverride("margin_right", touch ? 8 : 12);
         _catalogScroll.AddChild(margin);
 
         _catalogGrid = new GridContainer { Columns = 2, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         _catalogGrid.AddThemeConstantOverride("h_separation", 8);
-        _catalogGrid.AddThemeConstantOverride("v_separation", 8);
+        _catalogGrid.AddThemeConstantOverride("v_separation", touch ? 4 : 8);
         margin.AddChild(_catalogGrid);
     }
 
@@ -395,7 +323,6 @@ internal sealed class ShellConstructionWorkspaceView
     {
         _profile = profile;
         if (_panel is null) return;
-        ShellContext.PlaceRect(_panel, profile.FullWorkspace);
         var isTouch = IsTouch();
         if (_closeBtn is not null)
         {
@@ -406,6 +333,7 @@ internal sealed class ShellConstructionWorkspaceView
             _kpi.Root.Columns = profile.Compact && profile.ViewportWidth < 1000f ? 2 : 4;
         if (_catalogGrid is not null)
             _catalogGrid.Columns = isTouch || profile.Compact || profile.ViewportWidth < 1180f ? 1 : 2;
+        ShellContext.PlaceRect(_panel, profile.FullWorkspace);
     }
 
     public void Refresh()

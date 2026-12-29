@@ -1,0 +1,23 @@
+{
+  "cabinet.music.before_the_vote": "表决前夕",
+  "cabinet.music.before_the_vote.purpose": "主菜单 · 钢琴与弓弦交织，低音打出四拍节奏。",
+  "cabinet.music.ferry_at_seven": "七点的渡船",
+  "cabinet.music.ferry_at_seven.purpose": "和平与重建 · 主菜单主题的八六拍变奏。",
+  "Opening music": "菜单开场曲",
+  "Choose the first track in the menu. The rest of the playlist stays on rotation. Manual playback takes priority.": "选择进入主菜单时播放的第一首曲子。其余曲目仍会轮流播放。手动点播优先。",
+  "Shuffle": "随机播放",
+  "Cabinet sounds": "内阁音效",
+  "Use softer clicks, paper and seals for orders, and new countryside, snow and coastal ambience. Switch off to hear the classic recordings.": "下令时会听到更轻柔的点击声、翻纸声和盖章声。另有全新的田野、雪山与海岸环境音。关闭此项可恢复原版音效。",
+  "player.keep_playing": "游戏中播放",
+  "player.back": "上一首",
+  "player.next": "下一首",
+  "player.pause": "暂停",
+  "player.resume": "继续播放",
+  "player.auto": "自动",
+  "Tap the waveform to seek.": "点按波形可跳转到相应位置。",
+  "Campaign soundtrack · {0}": "战役配乐 · {0}",
+  "Campaign music is muted during preview.": "试听时，战役配乐会静音。",
+  "Restart preview": "从头试听",
+  "menu.player.playing": "正在播放",
+  "menu.player.paused": "音乐已暂停"
+}

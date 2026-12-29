@@ -1,0 +1,18 @@
+{
+  "works.size.short": "Capacità · {0}% dello standard",
+  "works.size.detail": "Capacità fissa pari al {0}% di una fabbrica standard. I posti di lavoro non possono superare né un quinto della forza lavoro nazionale né metà di quella del maggiore mercato del lavoro del paese. Prezzo, posti di lavoro, risorse richieste e produzione riflettono queste dimensioni.",
+  "works.first.short": "Contributo locale · {0}",
+  "works.first.detail": "Prima fabbrica civile · gli investitori locali coprono {0} su {1}. L’erario paga {2}. Per i cantieri successivi si paga il prezzo pieno della regione.",
+  "works.group.total": "{0} · totale {1}",
+  "staff.peace.reserve": "In tempo di pace lo Stato Maggiore conta le formazioni già in addestramento. In caso di deficit, ampliare l’esercito non può costare più di {0} settimane di entrate e deve lasciare fondi per coprire il disavanzo dello stesso periodo. Sono esclusi gli ordini manuali e il rimpiazzo delle perdite.",
+  "works.batch.total": "Ordine ×{0} · costo totale {1}",
+  "works.group.title": "Regioni selezionate · {0}",
+  "works.group.choose": "Costruisci ×{0}",
+  "works.size.staff": "Occupazione prevista in fabbrica · {0}",
+  "works.size.staff.detail": "A lavori finiti si potrebbe coprire il {0} dei posti nelle fabbriche della regione. I nuovi posti saranno {1}. Alcuni potrebbero restare vacanti o attirare lavoratori da altri impianti.",
+  "works.size.sites": "Il limite di cantieri simultanei parte da {0} e sale di uno ogni {1} fabbriche standard, fino a {3}. La capacità attuale equivale a {2} fabbriche standard.",
+  "works.size.method": "“{0}” · {1} di personale in meno",
+  "works.size.method.detail": "In {0}, confronta il metodo “{1}”. Con questo metodo, {2} di personale in meno negli impianti di questo tipo in tutto il paese.",
+  "works.size.inputs": "Controlla le forniture di {0}.",
+  "works.size.founding": "Il contributo locale si esaurisce al completamento della prima fabbrica, anche se in seguito il paese perde la regione."
+}

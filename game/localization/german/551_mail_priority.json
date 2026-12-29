@@ -1,0 +1,10 @@
+{
+  "mail.badge.days": "{0}T",
+  "mail.kind.Demand": "Ultimatum",
+  "mail.kind.Deal": "Abkommen angeboten",
+  "mail.kind.Assistance": "Hilfe erbeten",
+  "mail.kind.Shipment": "Waffen erbeten",
+  "mail.kind.Agreement": "Vertragsvorschlag",
+  "mail.kind.DiplomaticAct": "Diplomatische Anfrage",
+  "mail.map_tip": "Erste Anfrage öffnen. Die Zahl am Umschlag zeigt, wie viele Briefe auf Antwort warten. Rot steht für Krieg, Frieden, Ultimaten oder höchstens zwei Tage bis Fristende."
+}

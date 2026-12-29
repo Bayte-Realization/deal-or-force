@@ -1,0 +1,10 @@
+{
+  "agenda.inspected.readonly": "Tu peux consulter les affaires de ce pays. Seul son gouvernement peut y donner des ordres.",
+  "formation.touch.search": "Nom ou code pays…",
+  "formation.touch.all": "Tous les pays",
+  "formation.touch.treaty": "Par traité",
+  "formation.touch.count": "Projets trouvés · {0}     Provinces contrôlées / total",
+  "formation.touch.guide": "Il faut un gouvernement stable, un mandat et le contrôle du territoire requis. Les partenaires peuvent adhérer par traité. Une proclamation ne suffit pas pour obtenir les terres d’autrui.",
+  "formation.touch.none": "Aucun projet trouvé. Efface la recherche ou affiche tous les pays.",
+  "formation.touch.reference": "Ton pays ne peut pas fonder cet État. Tu peux tout de même consulter les conditions et voir le territoire sur la carte."
+}

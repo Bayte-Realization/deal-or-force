@@ -1,0 +1,23 @@
+{
+  "cabinet.music.before_the_vote": "Antes de la votación",
+  "cabinet.music.before_the_vote.purpose": "Menú principal · Piano, cuerdas frotadas y un pulso grave en cuatro tiempos.",
+  "cabinet.music.ferry_at_seven": "El ferri de las siete",
+  "cabinet.music.ferry_at_seven.purpose": "Paz y recuperación · Variación en seis por ocho sobre el tema inicial.",
+  "Opening music": "Música de inicio",
+  "Choose the first track in the menu. The rest of the playlist stays on rotation. Manual playback takes priority.": "Elige la primera pista del menú. Las demás seguirán rotando. La selección manual tiene prioridad.",
+  "Shuffle": "Aleatoria",
+  "Cabinet sounds": "Sonidos del gabinete",
+  "Use softer clicks, paper and seals for orders, and new countryside, snow and coastal ambience. Switch off to hear the classic recordings.": "Clics más suaves, roce de papel y golpes de sello al dar órdenes. Nuevos sonidos del campo, la nieve y la costa. Desactiva esta opción para volver a las grabaciones clásicas.",
+  "player.keep_playing": "Usar en partida",
+  "player.back": "Anterior",
+  "player.next": "Siguiente",
+  "player.pause": "Pausa",
+  "player.resume": "Reanudar",
+  "player.auto": "Auto",
+  "Tap the waveform to seek.": "Toca la onda para ir a ese punto.",
+  "Campaign soundtrack · {0}": "Música de campaña · {0}",
+  "Campaign music is muted during preview.": "La música de campaña se silencia durante la escucha previa.",
+  "Restart preview": "Desde el principio",
+  "menu.player.playing": "Ahora suena",
+  "menu.player.paused": "Música en pausa"
+}

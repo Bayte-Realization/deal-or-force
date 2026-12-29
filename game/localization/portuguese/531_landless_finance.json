@@ -1,0 +1,6 @@
+{
+  "movement.unfunded": "Despesas sem cobertura",
+  "movement.unfunded.help": "O movimento não conseguiu cobrir essas despesas. Gastou apenas o dinheiro disponível. A diferença não vira dívida pública.",
+  "movement.debt.closed": "O movimento não tem dívida pública. Com a perda da última província, o antigo governo deixou de tomar empréstimos e de pagar a dívida. Novos empréstimos públicos serão possíveis quando o Estado for restabelecido.",
+  "movement.fund.writeoff": "Baixa de {0} após a perda da última província do devedor."
+}

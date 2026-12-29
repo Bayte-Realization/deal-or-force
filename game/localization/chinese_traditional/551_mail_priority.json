@@ -1,0 +1,10 @@
+{
+  "mail.badge.days": "{0}天",
+  "mail.kind.Demand": "最後通牒",
+  "mail.kind.Deal": "交易提案",
+  "mail.kind.Assistance": "援助請求",
+  "mail.kind.Shipment": "武器供應請求",
+  "mail.kind.Agreement": "締約提案",
+  "mail.kind.DiplomaticAct": "外交請求",
+  "mail.map_tip": "開啟第一封來信。信封旁的數字是待回覆的信件總數。參戰、議和、最後通牒及兩天內到期的請求會標成紅色。"
+}

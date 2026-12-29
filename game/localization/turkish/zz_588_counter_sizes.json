@@ -1,0 +1,9 @@
+{
+  "Army counter size": "Tümen simgesi boyutu",
+  "Long-range counter size": "Uzun menzilli birlik simgesi boyutu",
+  "Fleet counter size": "Filo simgesi boyutu",
+  "counter.sizes.types": "Türe göre",
+  "counter.sizes.inherit": "Ortak boyutu kullan",
+  "counter.sizes.reset": "Tümünde ortak boyut",
+  "counter.sizes.note": "Her tür için ayrı boyut seç. Muharebelerde ortak boyut kullanılır. Dokunmatik ekranlarda küçük simgeler asgari boyutun altına inmez."
+}

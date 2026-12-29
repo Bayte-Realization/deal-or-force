@@ -1,0 +1,11 @@
+{
+  "war.continue.title": "Du kontrollierst keine Provinz mehr",
+  "war.continue.forces": "Verbände im Feld {0}  •  Kämpfer im Untergrund {1}  •  Kriegsunterstützung {2}",
+  "war.continue.owned": "Provinzen, die dir rechtlich noch gehören · {0}. Die Besetzung allein beendet den Krieg nicht.",
+  "war.continue.arms": "Dir gehört keine Provinz mehr. Deine Kämpfer und der Rückhalt in der Bevölkerung reichen noch aus, um weiterzukämpfen.",
+  "war.continue.return": "Trupps im Untergrund · bis zu {0}. Jede Woche versuchen die Kämpfer, sich neu zu sammeln. Feindliche Garnisonen können ihre Rückkehr verhindern.",
+  "war.continue.wait": "Derzeit kann keine Einheit aus dem Untergrund zurückkehren.",
+  "war.continue.deadline": "Tage für die Antwort auf das Friedensangebot · {0}.",
+  "war.continue.offer": "Friedensangebot lesen",
+  "war.continue.options": "Friedensoptionen"
+}

@@ -1,0 +1,20 @@
+{
+  "peace.transfer.received": "{0} को संधि के तहत {1} प्रांत मिला ({2})",
+  "peace.transfer.received|few": "{0} को संधि के तहत {1} प्रांत मिले ({2})",
+  "peace.transfer.received|many": "{0} को संधि के तहत {1} प्रांत मिले ({2})",
+  "peace.transfer.took": "{0} ने {1} प्रांत का विलय किया ({2})",
+  "peace.transfer.took|few": "{0} ने {1} प्रांतों का विलय किया ({2})",
+  "peace.transfer.took|many": "{0} ने {1} प्रांतों का विलय किया ({2})",
+  "peace.transfer.takes": "{0} को {1} प्रांत मिलेगा ({2})।",
+  "peace.transfer.takes|few": "{0} को {1} प्रांत मिलेंगे ({2})।",
+  "peace.transfer.takes|many": "{0} को {1} प्रांत मिलेंगे ({2})।",
+  "peace.transfer.receives": "{0} को {1} प्रांत मिलेगा।",
+  "peace.transfer.receives|few": "{0} को {1} प्रांत मिलेंगे।",
+  "peace.transfer.receives|many": "{0} को {1} प्रांत मिलेंगे।",
+  "peace.border.drawn": "संधि की सीमा · नक्शे के मुताबिक़ {0} प्रांत।",
+  "peace.border.drawn|few": "संधि की सीमा · नक्शे के मुताबिक़ {0} प्रांत।",
+  "peace.border.drawn|many": "संधि की सीमा · नक्शे के मुताबिक़ {0} प्रांत।",
+  "peace.border.rounded": "संधि की सीमा · {0} प्रांत। क्षेत्रीय सीमाओं से मिलाने पर {1} जोड़े गए और {2} हटाए गए।",
+  "peace.border.rounded|few": "संधि की सीमा · {0} प्रांत। क्षेत्रीय सीमाओं से मिलाने पर {1} जोड़े गए और {2} हटाए गए।",
+  "peace.border.rounded|many": "संधि की सीमा · {0} प्रांत। क्षेत्रीय सीमाओं से मिलाने पर {1} जोड़े गए और {2} हटाए गए।"
+}

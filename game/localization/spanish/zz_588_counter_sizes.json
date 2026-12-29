@@ -1,0 +1,9 @@
+{
+  "Army counter size": "Tamaño de las fichas de división",
+  "Long-range counter size": "Tamaño de las fichas de largo alcance",
+  "Fleet counter size": "Tamaño de las fichas de flota",
+  "counter.sizes.types": "Por tipo",
+  "counter.sizes.inherit": "Usar tamaño común",
+  "counter.sizes.reset": "Común para todas",
+  "counter.sizes.note": "Elige un tamaño para cada tipo. Las batallas usan el tamaño común. En pantallas táctiles, las fichas pequeñas conservan un tamaño mínimo."
+}

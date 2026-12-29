@@ -1,0 +1,7 @@
+{
+  "support.phone.forces": "部隊 · {0}",
+  "support.phone.orders": "命令 · {0}",
+  "support.phone.summary": "總覽",
+  "support.phone.recruit": "招募",
+  "support.phone.guide": "點按部隊可查看命令與射程。點按基地旁的「全選」即可選取整組部隊。返回清單後，可加選其他基地的部隊。"
+}

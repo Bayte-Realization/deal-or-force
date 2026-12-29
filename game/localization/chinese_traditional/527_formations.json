@@ -1,0 +1,10 @@
+{
+  "agenda.inspected.readonly": "你可以檢視該國事務，但只有該國政府能在此下達命令。",
+  "formation.touch.search": "名稱或國家代碼…",
+  "formation.touch.all": "所有國家",
+  "formation.touch.treaty": "條約途徑",
+  "formation.touch.count": "找到的方案 · {0}     已控制省份 / 總數",
+  "formation.touch.guide": "政府必須穩定，取得建國授權並掌控必要領土。夥伴國可透過條約加入。單方面宣布建國無法取得他國領土。",
+  "formation.touch.none": "沒有符合條件的方案。請清空搜尋欄或顯示所有國家。",
+  "formation.touch.reference": "我國無法依這個方案建國，但仍可查看必要條件與領土範圍。"
+}

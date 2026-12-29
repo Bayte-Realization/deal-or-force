@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "Post",
+  "dispatch.inbox.matters": "Anliegen · {0}",
+  "dispatch.inbox.standoff": "Krise · {0}",
+  "dispatch.inbox.review": "Prüfe die Bedingungen, bevor du unterschreibst. Das Lesen des Briefs verpflichtet dich zu nichts.",
+  "dispatch.inbox.score": "Bewertung {0} · Schwelle {1}",
+  "dispatch.inbox.deadline": "Gesendet am {0} · Antwort vor dem {1} · Noch {2} Tag",
+  "dispatch.inbox.deadline|few": "Gesendet am {0} · Antwort vor dem {1} · Noch {2} Tage",
+  "dispatch.inbox.deadline|many": "Gesendet am {0} · Antwort vor dem {1} · Noch {2} Tage",
+  "dispatch.inbox.closed": "Gesendet am {0} · Erledigt am {1}",
+  "dispatch.inbox.hide": "▴ Ausblenden",
+  "dispatch.inbox.hide.name": "Meldungen ausblenden",
+  "dispatch.inbox.hide.tip": "Meldungen bleiben ausgeblendet, bis du sie wieder einblendest. Nachrichten kommen weiter ins Archiv. Anfragen und Entscheidungen bleiben sichtbar.",
+  "dispatch.inbox.show": "▾ Meldungen anzeigen",
+  "dispatch.inbox.show.short": "Meldungen\nanzeigen",
+  "dispatch.inbox.show.tip": "Neue Meldungen wieder auf der Karte anzeigen.",
+  "dispatch.inbox.archive": "Nachrichten · {0}",
+  "dispatch.inbox.archive.name": "Nachrichtenarchiv ({0})"
+}

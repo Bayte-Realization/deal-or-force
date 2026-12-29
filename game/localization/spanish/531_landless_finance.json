@@ -1,0 +1,6 @@
+{
+  "movement.unfunded": "Gastos sin cubrir",
+  "movement.unfunded.help": "El movimiento no pudo cubrir estos gastos. Solo gastó el dinero que tenía. La diferencia no se suma a la deuda pública.",
+  "movement.debt.closed": "El movimiento no tiene deuda pública. Al perder la última provincia, el gobierno anterior dejó de pedir préstamos y de pagar la deuda. Podrás volver a solicitar préstamos públicos cuando se restablezca el Estado.",
+  "movement.fund.writeoff": "Se dio de baja un crédito de {0} al perder el deudor su última provincia."
+}

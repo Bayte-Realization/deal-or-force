@@ -43,8 +43,8 @@
   "Connected. Receiving the host's scenario before country selection.": "Connecté. Réception du scénario de l'hôte avant le choix du pays.",
   "Camera inertia": "Inertie de la caméra",
   "A short, smoothly fading glide after releasing the map. Applies to the globe and flat map immediately. Disable for an immediate stop; dragging remains precise at every zoom.": "Un court glissement qui s'amortit en douceur quand tu relâches la carte. S'applique aussitôt au globe et à la carte plane. Désactive-le pour un arrêt net ; le déplacement reste précis à chaque niveau de zoom.",
-  "The war is on your border and the attacker is a dangerous rival.": "La guerre est à ta frontière et l'agresseur est un rival dangereux.",
-  "An ally needs your forces to turn the tide of war.": "Un allié a besoin de tes forces pour renverser le cours de la guerre.",
-  "You guaranteed their sovereignty against foreign aggression.": "Tu as garanti leur souveraineté contre toute agression étrangère.",
-  "You are bound by a mutual defence charter.": "Tu es lié par une charte de défense mutuelle."
+  "The war is on your border and the attacker is a dangerous rival.": "Les combats se déroulent à ta frontière et impliquent un rival.",
+  "An ally needs your forces to turn the tide of war.": "Un allié demande ton soutien militaire.",
+  "You guaranteed their sovereignty against foreign aggression.": "Tu as garanti l’indépendance de ce pays.",
+  "You are bound by a mutual defence charter.": "Une charte de défense mutuelle lie vos deux pays."
 }

@@ -1,0 +1,16 @@
+{
+  "loading.start": "Préparation du chargement",
+  "loading.save_header": "Vérification de la sauvegarde et du pack de cartes",
+  "loading.wait_write": "La sauvegarde précédente se termine",
+  "loading.bind_world": "Application des réglages du scénario et des mods",
+  "loading.workspaces": "Préparation des écrans de campagne",
+  "loading.safe_cancel": "Tu peux annuler jusqu’à la mise en place du nouveau monde.",
+  "loading.installing": "Mise en place du nouveau monde. Tu ne peux plus annuler.",
+  "loading.cancel": "Annuler le chargement",
+  "loading.cancelling": "Annulation…",
+  "loading.drain": "L’étape en cours doit se terminer. Le nouveau monde ne s’ouvrira pas.",
+  "loading.cancelled": "Chargement annulé.",
+  "loading.return_archive": "Retour aux archives de campagne",
+  "loading.file_missing": "Fichier « {0} » introuvable. Vérifie les fichiers du scénario et les mods actifs.",
+  "loading.world_changed": "Le monde a changé pendant le chargement. Reviens au menu et réessaie."
+}

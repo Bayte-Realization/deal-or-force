@@ -49,7 +49,7 @@ public partial class DealOrForceGame
     private readonly MechanicPlan _pickerMechanics = new();
 
     /// <summary>The author's changes in the workshop, kept apart from the player's choice so neither leaks into the other.</summary>
-    private readonly MechanicPlan _workshopMechanics = new();
+    private MechanicPlan _workshopMechanics = new();
 
     /// <summary>The set of changes the window shows and edits: the author's over the workshop, the player's over the picker.</summary>
     private MechanicPlan WindowMechanics => _mechanicsFromWorkshop ? _workshopMechanics : _pickerMechanics;
@@ -214,6 +214,11 @@ public partial class DealOrForceGame
         _mechanicsFocusBack = null;
         if (_mechanicsFromWorkshop)
         {
+            if (_menuWorkshopExit is not null)
+            {
+                _menuWorkshopExit(null, AuthorRoot);
+                return;
+            }
             // Never strand an author on the globe if the opener was replaced.
             if (!IsInstanceValid(_authorCanvas) || !_authorCanvas.Visible) OpenScenarioLibrary();
             return;

@@ -115,8 +115,7 @@ public static class ScenarioLibrary
         return campaign;
     }
 
-    private static Campaign OpenWorld(ScenarioEntry entry, int seed, int expectedProvinceCount,
-        MapProvinceGrid running, IReadOnlyDictionary<string, bool> startSwitches)
+    private static ScenarioManifest ReadManifest(ScenarioEntry entry)
     {
         var manifest = entry.Manifest;
         if (manifest?.WorkshopHistory is not null)
@@ -129,9 +128,34 @@ public static class ScenarioLibrary
         }
         if (manifest is null && !string.IsNullOrWhiteSpace(entry.ManifestFile) && File.Exists(entry.ManifestFile))
             ScenarioManifestLoader.TryParseFile(entry.ManifestFile, out manifest, out _);
+        return manifest;
+    }
 
-        var buildFromBase = entry.WorldFile.Length == 0 &&
-            (entry.Id == "2024" || (manifest?.BaseWorld ?? false) || (manifest?.IsGenerated ?? false));
+    private static bool Generated(ScenarioEntry entry, ScenarioManifest manifest) =>
+        entry.WorldFile.Length == 0 && (entry.Id == "2024" || manifest is { BaseWorld: true } or { IsGenerated: true });
+
+    /// <summary>
+    /// Read only the rules for the editor. Its host owns the temporary ScenarioCatalogScope
+    /// until the editor closes. A snapshot carries its own settings and needs the full loader.
+    /// </summary>
+    internal static Campaign ReadMechanics(ScenarioEntry entry)
+    {
+        var manifest = ReadManifest(entry);
+        if (!Generated(entry, manifest)) throw new InvalidDataException(Loc.Get("Could not open scenario"));
+        var errors = new List<string>();
+        var switches = MechanicDefaults.ScenarioStartSwitches(manifest);
+        var preview = ScenarioCatalog.PrepareRules(20260830, entry.ManifestFile, switches, errors).Campaign;
+        foreach (var error in errors) DiagnosticLogs.Write("errors", $"SCENARIO_WORLD {entry.Id}: {error}");
+        ApplyScenario(preview, entry, manifest, ScenarioRulesApplier.ApplyRulesOnly);
+        preview.IsPaused = true;
+        return preview;
+    }
+
+    private static Campaign OpenWorld(ScenarioEntry entry, int seed, int expectedProvinceCount,
+        MapProvinceGrid running, IReadOnlyDictionary<string, bool> startSwitches)
+    {
+        var manifest = ReadManifest(entry);
+        var buildFromBase = Generated(entry, manifest);
 
         // The scenario's own replace_paths and exclude_paths hold while it is the world: under every
         // mod's, for this scenario only (ModOverlayPolicy.ScenarioLayer). A generated world sets them
@@ -163,6 +187,15 @@ public static class ScenarioLibrary
                 campaign = SaveSystem.ImportScenarioFile(path, entry.Id, count > 0 && worldCount == count ? count : expectedProvinceCount, seed);
         }
 
+        ApplyScenario(campaign, entry, manifest, ScenarioRulesApplier.Apply);
+        if (pendingPolitics) HistoricalPolitics.NormalizeOpening(campaign);
+        ServicePool.Start(campaign);
+        return campaign;
+    }
+
+    private static void ApplyScenario(Campaign campaign, ScenarioEntry entry, ScenarioManifest manifest,
+        Func<Campaign, ScenarioManifest, List<string>> applyRules)
+    {
         // The look the scenario asks for travels with the campaign and its saves (SkinOverlays).
         campaign.SkinOverlay = entry.Skin ?? "";
 
@@ -180,14 +213,10 @@ public static class ScenarioLibrary
         // when the manifest declares any (leaving the shipped 2024 scenario completely untouched).
         if (manifest is not null && (manifest.HasDeclarativeRules || !string.Equals(entry.Id, "2024", StringComparison.OrdinalIgnoreCase)))
         {
-            var warnings = ScenarioRulesApplier.Apply(campaign, manifest);
+            var warnings = applyRules(campaign, manifest);
             foreach (var warning in warnings)
                 DiagnosticLogs.Write("errors", $"SCENARIO_RULE {entry.Id}: {warning}");
         }
-
-        if (pendingPolitics) HistoricalPolitics.NormalizeOpening(campaign);
-        ServicePool.Start(campaign);
-        return campaign;
     }
 
     /// <summary>A scenario's own content rules as a layer of the overlay policy, or null when it declares none.</summary>

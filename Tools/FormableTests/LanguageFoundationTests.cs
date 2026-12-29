@@ -48,6 +48,7 @@ public static class LanguageFoundationTests
         {
             Discovery();
             EventReminders();
+            CampaignControls();
             Fallback();
             PluralFollowsTheTextRead();
             ModLanguage();
@@ -86,6 +87,28 @@ public static class LanguageFoundationTests
             }
         }
         finally { Loc.Language = previous; }
+    }
+
+    // Test the effective merged table. TextIn does not silently supply the English fallback.
+    static void CampaignControls()
+    {
+        string[] families =
+        {
+            "army.workspace.", "army.plan.", "dispatch.inbox.", "clock.dispatch.", "mail.kind.",
+            "diplomacy.phone.", "support.phone.", "save.archive.", "battle.nav.", "eco.cause.",
+            "eco.hh.", "works.size.", "works.staff.", "peace.outcome.", "era.log.", "war.continue."
+        };
+        var keys = Loc.Keys("english").ToArray();
+        foreach (var family in families)
+        {
+            var group = keys.Where(k => k.StartsWith(family, StringComparison.Ordinal)).ToArray();
+            Check(group.Length > 0, $"campaign controls include {family}");
+            foreach (var id in Twelve)
+            {
+                var missing = group.Where(k => string.IsNullOrWhiteSpace(Loc.TextIn(id, k))).ToArray();
+                Check(missing.Length == 0, $"{id} translates {group.Length} {family} controls {string.Join(", ", missing)}");
+            }
+        }
     }
 
     static void Discovery()

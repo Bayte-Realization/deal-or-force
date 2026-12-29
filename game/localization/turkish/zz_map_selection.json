@@ -1,0 +1,5 @@
+{
+  "map.pick.waiting": "Haritanın yanıtı bekleniyor…",
+  "map.pick.expired": "Harita zamanında yanıt vermedi. Tekrar seç.",
+  "map.pick.owner_changed": "Vilayet el değiştirdi. Tekrar seç."
+}

@@ -1,0 +1,11 @@
+{
+  "war.continue.title": "Tu ne contrôles plus aucune province",
+  "war.continue.forces": "Unités sur le terrain {0}  •  Combattants cachés {1}  •  Soutien à la guerre {2}",
+  "war.continue.owned": "Provinces qui t’appartiennent encore en droit · {0}. L’occupation seule ne met pas fin à la guerre.",
+  "war.continue.arms": "Tu n’as plus de provinces. Tes combattants et le soutien de la population te permettent de poursuivre la guerre.",
+  "war.continue.return": "Détachements clandestins · jusqu’à {0}. Chaque semaine, les combattants tentent de se regrouper. Les garnisons ennemies peuvent empêcher leur retour.",
+  "war.continue.wait": "Aucun détachement ne peut sortir de la clandestinité pour le moment.",
+  "war.continue.deadline": "Jours restants pour répondre à l’offre de paix · {0}.",
+  "war.continue.offer": "Lire l’offre de paix",
+  "war.continue.options": "Options de paix"
+}

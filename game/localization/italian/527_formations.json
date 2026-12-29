@@ -1,0 +1,10 @@
+{
+  "agenda.inspected.readonly": "Puoi esaminare la situazione di questo paese. Solo il suo governo può dare ordini qui.",
+  "formation.touch.search": "Nome o codice paese…",
+  "formation.touch.all": "Tutti i paesi",
+  "formation.touch.treaty": "Per trattato",
+  "formation.touch.count": "Progetti · {0}     Province controllate / totale",
+  "formation.touch.guide": "Occorrono un governo stabile, un mandato fondativo e il controllo del territorio richiesto. I partner possono aderire per trattato. Una proclamazione da sola non trasferisce terre altrui.",
+  "formation.touch.none": "Nessun progetto corrispondente. Cancella la ricerca o includi tutti i paesi.",
+  "formation.touch.reference": "Il tuo paese non può fondare questo Stato. Puoi comunque consultarne i requisiti e il territorio."
+}

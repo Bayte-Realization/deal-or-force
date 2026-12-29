@@ -1,0 +1,23 @@
+{
+  "peace.err.imposed_terms": "Der Gegner hält mehr Land besetzt. Senke deine Forderungen um {0:0.##} Pkt. oder mache Zugeständnisse. Ein längerer Waffenstillstand nützt beiden Seiten.",
+  "peace.region.other_front": "{0}/{1} Provinzen in {2} können abgetreten werden. Die übrigen hält ein Drittland in einem anderen Krieg besetzt. Wähle die Region erneut, um die Forderung zurückzunehmen.",
+  "peace.err.other_front": "Ein Drittland hält dieses Gebiet in einem anderen Krieg besetzt. Nimm es aus dem Vertrag.",
+  "peace.err.unoccupied_score": "Mit dem Kriegsstand und deinen Zugeständnissen fehlen noch {0:0.##} Pkt. für unbesetztes Land. Fordere weniger oder biete mehr.",
+  "peace.err.local_control": "Der Gegner hält mehr Land besetzt. Halte mindestens {0:P0} jeder geforderten Region oder mache weitere Zugeständnisse im Wert von {1:0.##} Pkt.",
+  "peace.err.local_provinces": "Der Gegner hält mehr Land besetzt. Fordere nur Provinzen, die deine Seite hält, oder mache weitere Zugeständnisse im Wert von {0:0.##} Pkt.",
+  "peace.err.subject_score": "Für die Unterwerfung fehlen bei diesem Kriegsstand und deinen Zugeständnissen noch {0:0.##} Pkt. Ziehe die Forderung zurück oder biete mehr.",
+  "peace.err.local_subject": "Für die Unterwerfung musst du gegnerisches Gebiet und mindestens so viele Provinzen wie der Gegner besetzen. Andernfalls fehlen Zugeständnisse im Wert von {0:0.##} Pkt.",
+  "peace.offer.payment": "{0} bietet dir Reparationen in Höhe von {1} an.",
+  "peace.offer.trade": "Du erhältst Handelszugeständnisse für zehn Jahre.",
+  "peace.offer.demobilise": "{0} stimmt einer teilweisen Demobilisierung zu.",
+  "peace.offer.renounce": "{0} zieht die Forderung nach {1} zurück.",
+  "peace.err.cannot_renounce": "Nur der Angreifer kann einen bestehenden Anspruch aufgeben. Streiche die umstrittene Region aus deinen Forderungen.",
+  "peace.err.cannot_disarm": "Der Antragsteller hat keine Truppen mehr zu demobilisieren. Nimm die Abrüstung aus dem Angebot.",
+  "peace.status.unchanged": "Kein Sieger. Die Grenze blieb unverändert.",
+  "peace.status.transfers": "Kein Sieger. Durch den Vertrag wechselte {0} Provinz den Besitzer.",
+  "peace.status.transfers|few": "Kein Sieger. Durch den Vertrag wechselten {0} Provinzen den Besitzer.",
+  "peace.status.transfers|many": "Kein Sieger. Durch den Vertrag wechselten {0} Provinzen den Besitzer.",
+  "peace.status.victory": "Sieg für {0}. Die Gegenseite hat ihr letztes Gebiet abgetreten.",
+  "peace.status.last_offer": "Eine Unterschrift würde jetzt {0} den Sieg bringen. Die Gegenseite verlöre ihr letztes Gebiet.",
+  "peace.offer.field_winner": "Der Vertrag erkennt {0} als Sieger an."
+}

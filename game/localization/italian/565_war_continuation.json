@@ -1,0 +1,11 @@
+{
+  "war.continue.title": "Non controlli alcuna provincia",
+  "war.continue.forces": "Formazioni in campo {0}  •  Combattenti nascosti {1}  •  Sostegno alla guerra {2}",
+  "war.continue.owned": "Province ancora sotto la tua sovranità · {0}. La sola occupazione non pone fine a questa guerra.",
+  "war.continue.arms": "Non possiedi più province. I combattenti rimasti e il sostegno popolare permettono di continuare la guerra.",
+  "war.continue.return": "Distaccamenti possibili · fino a {0}. I combattenti provano a riorganizzarsi ogni settimana. Le guarnigioni possono impedirne il ritorno.",
+  "war.continue.wait": "Per ora nessun distaccamento può uscire dalla clandestinità.",
+  "war.continue.deadline": "Giorni per rispondere all’offerta di pace · {0}.",
+  "war.continue.offer": "Leggi l’offerta di pace",
+  "war.continue.options": "Opzioni di pace"
+}

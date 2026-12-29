@@ -1,0 +1,13 @@
+{
+  "IF BOTH SIGN": "若双方签约",
+  "No conflicting public alliances found.": "已知的公开同盟之间没有义务冲突。",
+  "{1} and {2} would cease to be rivals. Their common ally {0} would face one fewer conflict.": "{1} 和 {2} 将不再互为劲敌，共同盟友 {0} 将少一项义务冲突。",
+  "{1} and {2} are at war. Both would count on {0} for support.": "{1} 和 {2} 正在交战，双方都将指望共同盟友 {0} 提供支援。",
+  "{1} and {2} are rivals. Both would count on {0} for support.": "{1} 和 {2} 互为劲敌，双方都将指望共同盟友 {0} 提供支援。",
+  "Automatic alliance reviews are disabled.": "已关闭同盟自动评估。",
+  "Alliance cohesion after one review under current conditions": "按当前条件评估一次后的同盟凝聚力",
+  "{0} and {1} keep their cohesion private.": "{0} 和 {1} 不公开同盟凝聚力。",
+  "{0} – {1} · {2:P1} at signing → {3:P1} after review. Long-term target {4:P1}.": "{0} – {1} · 签约时 {2:P1} → 评估后 {3:P1}。长期目标 {4:P1}。",
+  "{0} – {1} · {2:P1} with the new alliance, {3:P1} without it. Long-term target {4:P1}.": "{0} – {1} · 若新同盟成立 {2:P1}，不成立 {3:P1}。长期目标 {4:P1}。",
+  "{0} – {1} · Programme payments can change the next review. Cohesion target {2:P1}.": "{0} – {1} · 联合项目的下一笔付款可能影响下次评估。凝聚力目标 {2:P1}。"
+}

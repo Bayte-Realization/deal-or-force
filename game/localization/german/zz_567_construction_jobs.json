@@ -1,0 +1,15 @@
+{
+  "works.staff.workshop": "Arbeitslos {0} · besetzte Fabrikstellen {1}",
+  "works.staff.price": "{0} {1} T.",
+  "works.staff.next": "Nächste Stufe · +{0} Stellen",
+  "works.staff.level": "Stufe {0}",
+  "works.staff.standing": "Stufe {0} · insgesamt {1} Stellen",
+  "works.staff.region": "{0} · {1} Stufen · insgesamt {2} Stellen",
+  "works.staff.total": "Bestehende Stufen · insgesamt {0} Stellen",
+  "works.staff.add": "+{0} Stellen",
+  "works.staff.fill": "+{0} Stellen · ≈{1} besetzt",
+  "works.staff.free": "Arbeitslos {0}",
+  "works.staff.estimate": "Mit den vorhandenen Arbeitskräften ließen sich etwa {0} neue Stellen besetzen, auch durch Wechsel aus anderen Betrieben. Arbeitslose in der Region · {1}.",
+  "works.staff.sales": "Bei aktueller Nachfrage ließen sich zu Basispreisen {0} der Mehrproduktion absetzen, auch als Ersatz für Importe. Für den Rest brauchst du womöglich weitere Käufer oder Exporte.",
+  "works.staff.return": "Wertschöpfung {0}/Woche · {1} pro Jahr · Amortisation nach ≈{2} J."
+}

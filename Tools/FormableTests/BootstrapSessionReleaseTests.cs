@@ -11,6 +11,7 @@ internal static class BootstrapSessionReleaseTests
     public static void MapRelease()
     {
         CheckAndroidMenuReturn();
+        WorkshopMapReleaseTests.Run();
         var old = OpenTwoMaps();
         GC.Collect();
         GC.WaitForPendingFinalizers();

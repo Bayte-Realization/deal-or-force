@@ -1,0 +1,23 @@
+{
+  "eco.hh.open_gdp": "Ver cómo afecta el PIB a los ingresos semanales",
+  "eco.hh.open_needs": "PIB per cápita y necesidades de los hogares",
+  "eco.hh.weekly": "Base sem. · {0}",
+  "eco.hh.gdp_hint": "Abre el cálculo para ver cuánto de esta producción llega al presupuesto con las tasas actuales.",
+  "eco.hh.title": "Hogares · {0}",
+  "eco.hh.coverage": "Necesidades básicas cubiertas",
+  "eco.hh.per_head": "El PIB per cápita es la producción anual por habitante. El nivel de vida de una familia también depende del empleo, la riqueza y el acceso a bienes básicos.",
+  "eco.hh.review": "Los últimos datos regionales cubren a {0} de {1} habitantes. La media se pondera por población.",
+  "eco.hh.review_all": "Los datos regionales cubren a los {0} habitantes. La media se pondera por población.",
+  "eco.hh.pending": "A la espera del primer informe regional sobre los hogares.",
+  "eco.hh.disabled": "En este escenario no se evalúan los hogares. Los pesos se muestran solo como referencia.",
+  "eco.hh.empty": "No hay habitantes que evaluar en las regiones actuales.",
+  "eco.hh.market": "Bienes básicos en el mercado actual",
+  "eco.hh.good": "Bienes",
+  "eco.hh.weight": "Peso",
+  "eco.hh.met": "Cobertura",
+  "eco.hh.trade": "Abrir mercado ›",
+  "eco.hh.trade_good": "Mercado · {0} ›",
+  "eco.hh.shortage": "La escasez de {0} es lo que más afecta a la cesta. Podría ayudar producir más en el país o importar más.",
+  "eco.hh.ok": "No escasea ninguno de estos tres bienes básicos en el mercado.",
+  "eco.hh.no_market": "Faltan datos del mercado. Un guion indica que no hay datos de demanda."
+}

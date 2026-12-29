@@ -1,0 +1,6 @@
+{
+  "atlas.direction.north": "Nord-{0}",
+  "atlas.direction.south": "Süd-{0}",
+  "atlas.direction.west": "West-{0}",
+  "atlas.direction.east": "Ost-{0}"
+}

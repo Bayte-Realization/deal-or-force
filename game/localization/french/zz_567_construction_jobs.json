@@ -1,0 +1,15 @@
+{
+  "works.staff.workshop": "Sans emploi {0} · postes pourvus en usine {1}",
+  "works.staff.price": "{0} {1} j",
+  "works.staff.next": "Niveau suivant · +{0} emplois",
+  "works.staff.level": "Niv. {0}",
+  "works.staff.standing": "Niv. {0} · {1} emplois au total",
+  "works.staff.region": "{0} · {1} niv. · {2} emplois au total",
+  "works.staff.total": "Niveaux actuels · {0} emplois au total",
+  "works.staff.add": "+{0} emplois",
+  "works.staff.fill": "+{0} emplois · ≈{1} pourvus",
+  "works.staff.free": "Sans emploi {0}",
+  "works.staff.estimate": "Les travailleurs actuels pourraient occuper environ {0} des nouveaux postes, y compris par transfert. Personnes sans emploi dans la région · {1}.",
+  "works.staff.sales": "La demande actuelle pourrait absorber {0} de la production supplémentaire aux prix de base, y compris en remplaçant des importations. Pour le reste, il faudra peut-être trouver d’autres acheteurs ou exporter.",
+  "works.staff.return": "Valeur ajoutée {0}/sem. · {1} par an · amortissement en ≈{2} ans"
+}

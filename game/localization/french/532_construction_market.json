@@ -1,0 +1,5 @@
+{
+  "works.sales": "Part de la production nouvelle couverte par la demande",
+  "works.sales.low": "La demande couvre {0} · Trouver des acheteurs",
+  "works.sales.detail": "La demande actuelle pourrait absorber {0} de la production supplémentaire aux prix de base, y compris en remplaçant des importations. Pour le reste, il faudra peut-être trouver d’autres acheteurs ou exporter. Emplois créés · {1}."
+}

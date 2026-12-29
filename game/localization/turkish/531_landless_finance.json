@@ -1,0 +1,6 @@
+{
+  "movement.unfunded": "Karşılanamayan giderler",
+  "movement.unfunded.help": "Hareketin parası bu giderleri karşılamaya yetmedi. Yalnızca elindeki parayı harcadı. Aradaki fark kamu borcuna eklenmez.",
+  "movement.debt.closed": "Hareketin kamu borcu yok. Son vilayet kaybedilince önceki hükûmetin borçlanması ve borç ödemeleri sona erdi. Devlet yeniden kurulduğunda tekrar kamu kredisi alınabilir.",
+  "movement.fund.writeoff": "Borçlu son vilayetini kaybedince {0} tutarındaki borç silindi."
+}

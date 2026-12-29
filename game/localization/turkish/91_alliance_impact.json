@@ -1,0 +1,13 @@
+{
+  "IF BOTH SIGN": "İKİ TARAF DA İMZALARSA",
+  "No conflicting public alliances found.": "Bilinen ittifaklar arasında çelişen yükümlülük yok.",
+  "{1} and {2} would cease to be rivals. Their common ally {0} would face one fewer conflict.": "{1} ve {2} artık rakip olmayacak. Ortak müttefikleri {0} iki tarafa verdiği sözler arasında kalmayacak.",
+  "{1} and {2} are at war. Both would count on {0} for support.": "{1} ve {2} savaşıyor. İkisinin de destek bekleyeceği ülke {0}.",
+  "{1} and {2} are rivals. Both would count on {0} for support.": "{1} ve {2} rakip. İkisinin de destek bekleyeceği ülke {0}.",
+  "Automatic alliance reviews are disabled.": "Otomatik ittifak incelemeleri kapalı.",
+  "Alliance cohesion after one review under current conditions": "Bugünkü koşullarda ilk incelemeden sonra ittifak bütünlüğü",
+  "{0} and {1} keep their cohesion private.": "{0} ve {1} ittifaklarının bütünlük düzeyini açıklamıyor.",
+  "{0} – {1} · {2:P1} at signing → {3:P1} after review. Long-term target {4:P1}.": "{0} – {1} · İmzalandığında {2:P1} → incelemeden sonra {3:P1}. Uzun vadeli hedef {4:P1}.",
+  "{0} – {1} · {2:P1} with the new alliance, {3:P1} without it. Long-term target {4:P1}.": "{0} – {1} · Yeni ittifakla {2:P1}, ittifak olmadan {3:P1}. Uzun vadeli hedef {4:P1}.",
+  "{0} – {1} · Programme payments can change the next review. Cohesion target {2:P1}.": "{0} – {1} · Ortak program ödemeleri bir sonraki incelemenin sonucunu değiştirebilir. Bütünlük hedefi {2:P1}."
+}

@@ -1,0 +1,13 @@
+{
+  "field_victory.title": "军事胜利",
+  "field_victory.terms": "双方撤回战前阵地，停战四年。不转让领土，也不支付款项。",
+  "field_victory.signed": "{0} 击退敌军，赢得战争。双方均已撤回战前阵地。",
+  "field_victory.record": "近 {4} 天 · 获胜 {0} 场，共 {1} 场 · 本土 {2} 胜，首尾相隔 {3} 天",
+  "field_victory.leader": "只有交战双方的主导国可以宣布军事胜利。",
+  "field_victory.early": "开战至少 {0} 天后才能宣布军事胜利。",
+  "field_victory.contests": "至少要赢 {0} 场，且主要战斗的胜率不得低于三分之二。只统计最近 {1} 天。",
+  "field_victory.home": "在本土取得两场胜利，间隔至少 {0} 天。",
+  "field_victory.stale": "距上次在本土获胜已超过 45 天。",
+  "field_victory.cost": "敌方损失 {0:N0} 人，要求至少 {1:N0} 人。敌方损失须比我方高至少 15%。",
+  "field_victory.occupation": "至少守住本国 {0} 的领土。"
+}

@@ -1,0 +1,10 @@
+{
+  "diplomacy.phone.inbox": "收件箱",
+  "diplomacy.phone.inbox_count": "收件箱 ({0})",
+  "diplomacy.phone.incoming": "来自 {0} · 还剩 {1} 天",
+  "diplomacy.phone.demand": "最后通牒 · 还剩 {0} 天",
+  "diplomacy.phone.answers": "自动回复 ({0})",
+  "diplomacy.phone.history": "自动回复记录 ({0})",
+  "diplomacy.phone.letters": "返回信件列表",
+  "diplomacy.phone.balance": "签署后 · 我方国库 {0} · 对方国库 {1}"
+}

@@ -1,0 +1,9 @@
+{
+  "shell.region.build": "निर्माण",
+  "shell.region.recruit": "भर्ती",
+  "shell.region.province_count": "{0:N0} प्रांत",
+  "shell.region.province_count|few": "{0:N0} प्रांत",
+  "shell.region.province_count|many": "{0:N0} प्रांत",
+  "shell.region.page_up": "क्षेत्र की जानकारी ऊपर स्क्रॉल करें",
+  "shell.region.page_down": "क्षेत्र की जानकारी नीचे स्क्रॉल करें"
+}

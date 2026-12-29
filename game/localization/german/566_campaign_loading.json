@@ -1,0 +1,16 @@
+{
+  "loading.start": "Laden wird vorbereitet",
+  "loading.save_header": "Spielstand und Kartenpaket werden geprüft",
+  "loading.wait_write": "Letzter Speichervorgang läuft noch",
+  "loading.bind_world": "Einstellungen für Szenario und Mods werden übernommen",
+  "loading.workspaces": "Kampagnenansichten werden vorbereitet",
+  "loading.safe_cancel": "Du kannst abbrechen, bis die neue Welt übernommen wird.",
+  "loading.installing": "Die neue Welt wird übernommen. Abbrechen ist nicht mehr möglich.",
+  "loading.cancel": "Laden abbrechen",
+  "loading.cancelling": "Abbruch läuft…",
+  "loading.drain": "Der aktuelle Schritt wird noch abgeschlossen. Die neue Welt wird nicht geöffnet.",
+  "loading.cancelled": "Laden abgebrochen.",
+  "loading.return_archive": "Zurück zum Kampagnenarchiv",
+  "loading.file_missing": "„{0}“ wurde nicht gefunden. Prüfe die Szenariodateien und die aktiven Mods.",
+  "loading.world_changed": "Die Welt hat sich während des Ladens geändert. Kehre zum Menü zurück und versuche es erneut."
+}

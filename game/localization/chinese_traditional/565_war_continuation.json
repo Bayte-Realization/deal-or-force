@@ -1,0 +1,11 @@
+{
+  "war.continue.title": "我方未控制任何省份",
+  "war.continue.forces": "作戰部隊 {0}  •  潛伏戰士 {1}  •  戰爭支持度 {2}",
+  "war.continue.owned": "法理上仍屬我方的省份 · {0} 個。單憑佔領無法結束這場戰爭。",
+  "war.continue.arms": "我方已不再擁有任何省份，但剩餘的戰士與民眾的支持仍足以維持抵抗。",
+  "war.continue.return": "可重組的分隊 · 最多 {0} 支。戰士每週都會嘗試重新集結，敵方駐軍可能阻止他們歸隊。",
+  "war.continue.wait": "目前沒有分隊能從藏身處歸隊。",
+  "war.continue.deadline": "回覆和平提案 · 剩餘 {0} 天。",
+  "war.continue.offer": "查看和平提案",
+  "war.continue.options": "議和選項"
+}

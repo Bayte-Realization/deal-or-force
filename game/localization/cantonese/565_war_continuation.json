@@ -1,0 +1,11 @@
+{
+  "war.continue.title": "我哋冇控制任何省份",
+  "war.continue.forces": "作戰部隊 {0}  •  潛伏戰士 {1}  •  戰爭支持度 {2}",
+  "war.continue.owned": "法理上仲屬於我哋嘅省份 · {0} 個。淨係佔領土地，呢場仗唔會就咁結束。",
+  "war.continue.arms": "我哋已經冇任何省份，但仲有戰士同民眾支持，可以繼續抵抗。",
+  "war.continue.return": "可以重組嘅小隊 · 最多 {0} 支。戰士每星期都會嘗試重新集結，但敵方駐軍可能會阻止佢哋歸隊。",
+  "war.continue.wait": "暫時冇小隊可以由藏身處歸隊。",
+  "war.continue.deadline": "回覆和談提議 · 仲有 {0} 日。",
+  "war.continue.offer": "睇和談提議",
+  "war.continue.options": "議和選項"
+}

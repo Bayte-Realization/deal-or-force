@@ -1,0 +1,13 @@
+{
+  "Defender advantage": "Savunma avantajı",
+  "National modifiers": "Ulusal etkiler",
+  "battle.depth.explanation": "Yalnızca ön hattaki birlikler ateş eder. Taze birlikler hattın ortalama moralini yükseltebilir. İkmal, ihtiyatların bombardımandan korunmasına yardımcı olur. Tahmine hazır ihtiyatlar da dâhil.",
+  "battle.depth.line": "Ön hatta {0} · {1} asker · ikmal {2:P0}",
+  "battle.depth.ready": "Hazır ihtiyat {0}/{1} · {2} asker",
+  "battle.depth.line_org": "Ön hattın morali",
+  "battle.depth.total_org": "Genel moral",
+  "battle.depth.rotated": "Ön hattaki birlikler değişti. Ortalama moral yükseldi.",
+  "battle.depth.restored": "Aynı birlikler turlar arasında moral topladı.",
+  "battle.depth.holdout": "Son direniş · birlik sayısı {0}. Ortalama {1:P1} ikmal harcandı, {2:P1} moral korundu.",
+  "battle.depth.history": "Gün {0} · kayıplar {1:N0}/{2:N0} · ön hat morali {3:P0}/{4:P0}"
+}

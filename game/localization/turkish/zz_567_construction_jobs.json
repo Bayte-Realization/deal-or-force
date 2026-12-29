@@ -1,0 +1,15 @@
+{
+  "works.staff.workshop": "İşsiz {0} · fabrika kadro doluluğu {1}",
+  "works.staff.price": "{0} {1} gün",
+  "works.staff.next": "Sonraki seviye · +{0} iş",
+  "works.staff.level": "Sv. {0}",
+  "works.staff.standing": "Sv. {0} · toplam {1} iş",
+  "works.staff.region": "{0} · {1} seviye · toplam {2} iş",
+  "works.staff.total": "Mevcut seviyeler · toplam {0} iş",
+  "works.staff.add": "+{0} iş",
+  "works.staff.fill": "+{0} iş · ≈{1} kadro dolar",
+  "works.staff.free": "İşsiz {0}",
+  "works.staff.estimate": "Diğer tesislerden geçişler de sayılırsa yeni kadroların yaklaşık {0} tanesi dolabilir. Bölgedeki işsiz sayısı · {1}.",
+  "works.staff.sales": "İthalatın yerini alacak ürünler dâhil, ek üretimin {0} kadarı mevcut taleple temel fiyatlardan satılabilir. Kalanı için yeni alıcılar veya ihracat gerekebilir.",
+  "works.staff.return": "Katma değer {0}/hafta · yıllık getiri {1} · geri dönüş ≈{2} yıl"
+}

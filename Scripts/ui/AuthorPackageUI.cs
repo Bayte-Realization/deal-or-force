@@ -13,18 +13,39 @@ public partial class DealOrForceGame
         return folder == "editor_workspace" ? Tr("Editor workspace") : folder;
     }
 
-    private void AddAuthorPackageBar(VBoxContainer rows, Action reopen)
+    private void AddAuthorPackageBar(BoxContainer host, Action reopen, Label heading = null, float height = 32)
     {
         var bar = new HBoxContainer { Name = "AuthorPackageBar" };
-        rows.AddChild(bar);
+        host.AddChild(bar);
         var destination = Title(Loc.Format("Editing mod: {0}", AuthorPackageName(AuthorRoot)), 13, Ui.Colour("text.caption"));
         destination.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        destination.AutowrapMode = TextServer.AutowrapMode.Off;
-        destination.CustomMinimumSize = new Vector2(0, 32);
-        destination.ClipText = true;
         destination.TooltipText = Ui.Tip(AuthorRoot);
-        bar.AddChild(destination);
-        bar.AddChild(ActionButton("Create / select mod", () => ConfirmAuthorExit(() => OpenAuthorPackagePicker(reopen)), 210, 32));
+        var picker = ActionButton("Create / select mod", () => ConfirmAuthorExit(() => OpenAuthorPackagePicker(reopen)), 210, height);
+        if (heading is null)
+        {
+            destination.AutowrapMode = TextServer.AutowrapMode.Off;
+            destination.CustomMinimumSize = new Vector2(0, 32);
+            destination.ClipText = true;
+            bar.AddChild(destination);
+        }
+        else
+        {
+            // In the touch scenario library the mod name fits below the title
+            // beside the actions, leaving the full card list its own height.
+            bar.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            words.AddThemeConstantOverride("separation", 0);
+            bar.AddChild(words);
+            words.AddChild(heading);
+            destination.Name = "AuthorPackageDestination";
+            destination.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            destination.MaxLinesVisible = 2;
+            destination.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            words.AddChild(destination);
+            picker.Name = "WorkshopChooseMod";
+            picker.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+        bar.AddChild(picker);
     }
 
     private void OpenAuthorPackagePicker(Action reopen)

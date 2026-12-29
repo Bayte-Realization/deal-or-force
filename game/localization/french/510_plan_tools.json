@@ -1,0 +1,21 @@
+{
+  "army.plan.guard_area": "Zone à défendre",
+  "army.plan.review": "Effacer des plans…",
+  "army.plan.review_tip": "Choisis les plans des divisions sélectionnées ou tous les plans du pays. Vérifie les unités concernées avant de confirmer.",
+  "army.plan.clear_all": "Effacer tous les plans…",
+  "army.plan.all_tip": "Vérifie tous les plans du pays, même ceux sans division affectée. Confirme pour les effacer.",
+  "army.plan.erase_tip": "Clique sur une ligne pour effacer le plan. Clique sur une flèche offensive pour retirer l’objectif sans toucher au front.",
+  "army.plan.changed": "Les plans ou les affectations ont changé. Vérifie-les à nouveau.",
+  "army.plan.none": "Ton pays n’a aucun plan de bataille à effacer.",
+  "army.plan.country": "Tous les plans de mon pays",
+  "army.plan.confirm_country": "Effacer tous les plans du pays ?",
+  "army.plan.confirm_selection": "Effacer les plans des divisions sélectionnées ?",
+  "army.plan.remove_all": "Tout effacer",
+  "army.plan.remove": "Effacer",
+  "army.plan.country_count": "Plans du pays : {0}. Divisions affectées : {1}.\nHors sélection : {2}.",
+  "army.plan.selected_count": "Plans à effacer : {0}. Divisions affectées : {1}.\nHors sélection : {2}.",
+  "army.plan.keep": "Divisions qui gardent leurs propres ordres : {0}.",
+  "army.plan.battles": "Les mouvements prévus par ces plans s’arrêteront. Les combats en cours continueront.",
+  "army.plan.done_all": "Tous les plans de bataille du pays ont été effacés.",
+  "army.plan.done_selection": "Les plans des divisions sélectionnées ont été effacés."
+}

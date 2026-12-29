@@ -1,0 +1,13 @@
+{
+  "Defender advantage": "Vantagem do defensor",
+  "National modifiers": "Modificadores nacionais",
+  "battle.depth.explanation": "Só a linha de frente dispara. A troca de unidades pode elevar o moral médio da linha. Os suprimentos ajudam as reservas a se proteger do bombardeio. A estimativa inclui as reservas prontas.",
+  "battle.depth.line": "Na frente {0} · tropas {1} · suprimentos {2:P0}",
+  "battle.depth.ready": "Reservas prontas {0}/{1} · tropas {2}",
+  "battle.depth.line_org": "Moral da frente",
+  "battle.depth.total_org": "Moral geral",
+  "battle.depth.rotated": "Houve troca de unidades na linha de frente. O moral médio subiu.",
+  "battle.depth.restored": "As mesmas unidades recuperaram o moral entre as rodadas.",
+  "battle.depth.holdout": "Resistência final · formações {0}. Em média, suprimentos gastos {1:P1}, moral preservado {2:P1}.",
+  "battle.depth.history": "Dia {0} · baixas {1:N0}/{2:N0} · moral da linha de frente {3:P0}/{4:P0}"
+}

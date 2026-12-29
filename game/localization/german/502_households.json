@@ -1,0 +1,23 @@
+{
+  "eco.hh.open_gdp": "Wie das BIP die Wocheneinnahmen beeinflusst",
+  "eco.hh.open_needs": "BIP pro Kopf und Bedarf der Haushalte",
+  "eco.hh.weekly": "Basis · {0}/Wo.",
+  "eco.hh.gdp_hint": "Öffne die Berechnung, um zu sehen, wie viel von dieser Produktion bei den aktuellen Sätzen in den Haushalt fließt.",
+  "eco.hh.title": "Haushalte · {0}",
+  "eco.hh.coverage": "Gedeckter Grundbedarf",
+  "eco.hh.per_head": "Das BIP pro Kopf misst die jährliche Produktion je Einwohner. Der Lebensstandard einer Familie hängt auch von Arbeit, Vermögen und dem Zugang zu lebenswichtigen Gütern ab.",
+  "eco.hh.review": "Die letzten regionalen Erhebungen erfassen {0} von {1} Einwohnern. Der Durchschnitt ist nach Bevölkerungszahl gewichtet.",
+  "eco.hh.review_all": "Die Erhebungen erfassen alle {0} Einwohner. Der Durchschnitt ist nach Bevölkerungszahl gewichtet.",
+  "eco.hh.pending": "Die erste Erhebung zum Bedarf der Haushalte steht noch aus.",
+  "eco.hh.disabled": "In diesem Szenario sind Haushaltserhebungen deaktiviert. Die Gewichtung dient nur zur Orientierung.",
+  "eco.hh.empty": "In den aktuellen Regionen gibt es keine Einwohner.",
+  "eco.hh.market": "Wichtige Güter auf dem Markt",
+  "eco.hh.good": "Ware",
+  "eco.hh.weight": "Gewicht",
+  "eco.hh.met": "Bedarf gedeckt",
+  "eco.hh.trade": "Markt öffnen ›",
+  "eco.hh.trade_good": "Markt · {0} ›",
+  "eco.hh.shortage": "Im Warenkorb fehlt es vor allem an „{0}“. Mehr Eigenproduktion oder Importe könnten helfen.",
+  "eco.hh.ok": "Bei diesen drei Gütern gibt es derzeit keine Engpässe auf dem Markt.",
+  "eco.hh.no_market": "Die Marktdaten sind unvollständig. Ein Strich bedeutet, dass Angaben zur Nachfrage fehlen."
+}

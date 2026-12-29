@@ -1697,6 +1697,20 @@ static class AndroidPlatformTests
             "clock synchronisation restores the paused speed without a simulation tick");
     }
 
+    private static void CheckMidnightSave(Campaign campaign, GameDate captured, SaveMetadata metadata)
+    {
+        Check(!campaign.MidStep && campaign.IsPaused &&
+              captured is { Year: 2024, Month: 2, Day: 1, Hour: 0 },
+            "background preparation finishes a paused midnight before publishing its date");
+        Check(metadata is { IsAutosave: true, AutomaticTitle: true, GameHour: 0 } &&
+              metadata.GameDate == captured.ToString(),
+            "queued autosave keeps the committed date and midnight hour");
+        var dateAndTime = captured.Display(withTime: true);
+        Check(metadata.ArchiveDate == dateAndTime &&
+              metadata.DisplayName.EndsWith(" · " + dateAndTime, StringComparison.Ordinal),
+            $"queued autosave includes the midnight clock in its title ({metadata.DisplayName})");
+    }
+
     private static void RunQueuedSaveTests()
     {
         var campaign = Campaign.CreateBootstrap(91128);
@@ -1731,11 +1745,7 @@ static class AndroidPlatformTests
         finally { campaign.AccessGate.ExitWrite(); }
 
         var prepared = pending.WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
-        var capturedDate = runner.ReadPresentationDate(campaign);
-        Check(!campaign.MidStep && campaign.IsPaused && capturedDate.Month == 2 && capturedDate.Day == 1 &&
-              capturedDate.Hour == 0 && prepared.Metadata.IsAutosave &&
-              prepared.Metadata.GameDate == capturedDate.ToString() && prepared.Metadata.DisplayName.EndsWith(capturedDate.Display()),
-            "background preparation finishes a paused midnight and uses the committed date for its save");
+        CheckMidnightSave(campaign, runner.ReadPresentationDate(campaign), prepared.Metadata);
         runner.RunWrite(c => c.Date = new GameDate(2024, 2, 2), refreshSnapshot: false);
         prepared.Commit();
         var saved = SaveSystem.Load(folder, SaveSystem.AutoSlot, "");
@@ -2627,9 +2637,15 @@ static class AndroidPlatformTests
               supportPres.Contains("vartargetMod=marker.DisplayFaded?CrowdedSupportTint:Colors.White;") &&
               supportPres.Contains("marker.Plate.Modulate=targetMod;"),
             "occupied support cards retain the same 45% tint through selection and repaint, clear cards restore white");
+        // The finder reserves three pixels. A previous slot keeps one pixel of
+        // clearance so a fractional pan cannot move the card to another side.
+        Check(supportLayout.Contains("TrySupportSlot(marker,room.Grow(3),previous,outvaroffset)") &&
+              supportLayout.Contains("previous.Length()<=CounterSlotRadius(reach)") &&
+              supportLayout.Contains("!CounterRoomOccupied(newRect2(room.Position+previous,room.Size).Grow(-2))&&OnMap(previous)") &&
+              supportLayout.Contains("!CounterRoomOccupied(placed.Grow(1))"),
+            "a previous support slot must stay nearby, on the map and clear after projection");
         Check(supportLayout.Contains("marker.Node.Position=anchor;") &&
-              supportLayout.Contains("!CounterRoomOccupied(newRect2(room.Position+previous,room.Size))") &&
-              supportLayout.Contains("TryFindFreeCounterOffset(room,outoffset,AtBase)") &&
+              supportLayout.Contains("TryFindFreeCounterOffset(room,outoffset,AtBase)||TryFindFreeCounterOffset(room,outoffset,OnMap,reach)") &&
               supportLayout.Contains("marker.Plate.Position=local;") &&
               supportLayout.Contains("TrySupportLeader(") &&
               supportPres.Contains("varposition=SupportPoint(marker.Latitude,marker.Longitude);") &&
@@ -2651,7 +2667,8 @@ static class AndroidPlatformTests
         var unitsMarkers = Code("GlobePresentation.UnitsAndMarkers.cs");
         var lockFreeSync = Code("GlobeLockFreeSync.cs");
         Check(unitsMarkers.Contains("CounterFontSize(intsize)=>Mathf.RoundToInt(size*_counterTextScale);") &&
-              unitsMarkers.Contains("CounterFontSize(strategic?58:44)") &&
+              unitsMarkers.Contains("marker.Count.FontSize=CounterFontSize(_flatMap&&_flatStrategicCounters?58:44);") &&
+              unitsMarkers.Contains("varfont=CounterFontSize(_flatStrategicCounters?58:44);") &&
               new[] { unitsMarkers, lockFreeSync }.All(source =>
                   Initializer(source, "vardivisions=newLabel3D{").Contains("FontSize=CounterFontSize(44),") &&
                   Initializer(source, "marker.ConditionBars=newSprite3D{").TrimEnd(',').Contains("TextureFilter=BaseMaterial3D.TextureFilterEnum.Linear")),
@@ -2827,7 +2844,8 @@ static class AndroidPlatformTests
                   supportPresSrc.Contains("Offset = new Vector2(48f, -17f)", StringComparison.Ordinal) &&
                   supportPresSrc.Contains("platePixel * .34f", StringComparison.Ordinal) &&
                   supportLayoutSrc.Contains("SupportReadinessVisible(marker)", StringComparison.Ordinal) &&
-                  supportLayoutSrc.Contains("!CounterRoomOccupied(room.Grow(2))", StringComparison.Ordinal) &&
+                  supportLayoutSrc.Contains("!CounterRoomOccupied(room.Grow(previous == Vector2.Zero ? 2 : 4))", StringComparison.Ordinal) &&
+                  supportLayoutSrc.Contains("marker.DisplayFaded = !clear;", StringComparison.Ordinal) &&
                   unitsMarkersSrc.Contains("SupportReadinessVisible(marker)", StringComparison.Ordinal),
                 "Support readiness label hides when overlapped/faded behind divisions and fits inside the support card bay");
 

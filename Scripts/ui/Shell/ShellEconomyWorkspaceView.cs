@@ -91,6 +91,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         _panel = new PanelContainer { Name = "ShellEconomyWorkspacePanel", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Stop };
         _panel.AddThemeStyleboxOverride("panel", _ctx.NineSlice("plate_brass_9s", 16, 16, 12, 16, 12, "shell.body_top", "shell.brass_hi", 3));
         _layer.AddChild(_panel);
+        ShellEconomicHeader.FitAfterWrap(_panel, () => _profile);
         ChromePlateArt.AttachSurfaceTexture(_panel, "linen", 0.30f);
 
         var rootCol = new VBoxContainer { ClipContents = true };
@@ -110,29 +111,8 @@ internal sealed partial class ShellEconomyWorkspaceView
 
     private void BuildHeader(VBoxContainer parent)
     {
-        var head = new HBoxContainer { ClipContents = true };
-        head.AddThemeConstantOverride("separation", 10);
-        parent.AddChild(head);
-
-        var emb = new PanelContainer { CustomMinimumSize = new Vector2(44, 44), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        emb.AddThemeStyleboxOverride("panel", _ctx.NineSlice("round_bezel", 0, 9, 9, 9, 9, "shell.plate_top", "shell.brass", 24));
-        emb.AddChild(new TextureRect
-        {
-            Texture = _ctx.Icon("icon_economy"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, Modulate = Ui.Colour("shell.brass_hi")
-        });
-        head.AddChild(emb);
-
-        var titleCol = new VBoxContainer { CustomMinimumSize = new Vector2(180, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, ClipContents = true };
-        titleCol.AddThemeConstantOverride("separation", 1);
-        head.AddChild(titleCol);
-
-        var h2 = new Label { Text = Loc.Get("Economy"), ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
-        h2.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        h2.AddThemeFontSizeOverride("font_size", Ui.Text(22));
-        h2.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
-        titleCol.AddChild(h2);
-
+        var header = new ShellEconomicHeader(_ctx, parent, construction: false, Close);
+        _closeBtn = header.CloseButton;
         _subtitleLabel = new Label
         {
             Name = "ShellEconomyCountry", MouseFilter = Control.MouseFilterEnum.Pass,
@@ -142,81 +122,15 @@ internal sealed partial class ShellEconomyWorkspaceView
         _subtitleLabel.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
         _subtitleLabel.AddThemeFontSizeOverride("font_size", StatementSize(13));
         _subtitleLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
-        titleCol.AddChild(_subtitleLabel);
+        header.Titles.AddChild(_subtitleLabel);
 
-        var tabs = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkEnd, ClipContents = true };
-        tabs.AddThemeConstantOverride("separation", 4);
-        head.AddChild(tabs);
-
-        var tabSpecs = new (string Key, Action Act)[]
-        {
-            ("Budget", () => SelectPage(false)),
-            ("GDP", () => SelectPage(true)),
-            ("shell.tab_debt", () => { Close(); _ctx.OpenSovereignFinance?.Invoke(); }),
-            ("Market", () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); }),
-            ("shell.tab_build", () => { Close(); _ctx.OpenConstruction?.Invoke(); }),
-            (HistoricalFinance.BankTab(_ctx.World), () => { Close(); _ctx.OpenMonetaryPolicy?.Invoke(); })
-        };
-
-        var tabHover = _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 10, 5, 10, 5);
-        for (var i = 0; i < tabSpecs.Length; i++)
-        {
-            var act = tabSpecs[i].Act;
-            var on = i == (_productionPage ? 1 : 0);
-            var txt = Loc.Get(tabSpecs[i].Key);
-            var b = new Button
-            {
-                Text = txt, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 32),
-                ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = Ui.Tip(txt),
-                MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None
-            };
-            b.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            b.AddThemeFontSizeOverride("font_size", Ui.Text(13));
-            var norm = on ? _ctx.NineSlice("tab_folder_9s", 10, 8, 5, 8, 5, "shell.body_bottom", "shell.brass_hi", 2) : _ctx.PressedWellStyle(padX: 8, padY: 5);
-            b.AddThemeStyleboxOverride("normal", norm);
-            b.AddThemeStyleboxOverride("hover", on ? norm : tabHover);
-            b.AddThemeColorOverride("font_color", Ui.Colour(on ? "shell.paper" : "shell.paper_faint"));
-            b.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); act(); };
-            if (i == 0) b.Name = "ShellEconomyBudgetTab";
-            if (i == 1) b.Name = "ShellEconomyProductionTab";
-            if (i == 5) b.Name = "ShellMonetaryPolicyTab";
-            tabs.AddChild(b);
-            _tabButtons[i] = b;
-        }
-
-        var gpBtn = new Button
-        {
-            Name = "ShellOpenGrandProjectsButton", Text = Loc.Get("gp.ui.title"),
-            CustomMinimumSize = new Vector2(0, 32), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None,
-            TooltipText = Ui.Tip(Loc.Get("gp.ui.subtitle"))
-        };
-        gpBtn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        gpBtn.AddThemeFontSizeOverride("font_size", Ui.Text(12));
-        gpBtn.AddThemeStyleboxOverride("normal", _ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_top", "shell.brass_hi", 3));
-        gpBtn.AddThemeStyleboxOverride("hover", _ctx.NineSlice("button_brass_cta_9s", 8, 10, 4, 10, 4, "shell.plate_hover", "shell.paper", 3));
-        gpBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
-        gpBtn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); _ctx.OpenGrandProjects?.Invoke(); };
-        head.AddChild(gpBtn);
-
-        var isTouch = _ctx.IsTouchMode?.Invoke() ?? (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true);
-        _closeBtn = new Button
-        {
-            Name = "CloseShellEconomyWorkspace",
-            Text = "×",
-            CustomMinimumSize = isTouch ? new Vector2(44, 44) : new Vector2(34, 34),
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand,
-            FocusMode = Control.FocusModeEnum.None,
-            TooltipText = Ui.Tip(Loc.Get("Close"))
-        };
-        _closeBtn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-        _closeBtn.AddThemeFontSizeOverride("font_size", Ui.Text(isTouch ? 22 : 18));
-        _closeBtn.AddThemeStyleboxOverride("normal", _ctx.BorderedBox("shell.well", "shell.engrave", 1, 2, 0, 0, 0, 0));
-        _closeBtn.AddThemeStyleboxOverride("hover", _ctx.BorderedBox("shell.plate_hover", "shell.brass_hi", 1, 2, 0, 0, 0, 0));
-        _closeBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
-        _closeBtn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); Close(); };
-        head.AddChild(_closeBtn);
+        _tabButtons[0] = header.AddTab("Budget", () => SelectPage(false), !_productionPage, "ShellEconomyBudgetTab");
+        _tabButtons[1] = header.AddTab("GDP", () => SelectPage(true), _productionPage, "ShellEconomyProductionTab");
+        _tabButtons[2] = header.AddTab("shell.tab_debt", () => { Close(); _ctx.OpenSovereignFinance?.Invoke(); });
+        _tabButtons[3] = header.AddTab("Market", () => { Close(); _ctx.OpenScreen?.Invoke("Trade"); });
+        _tabButtons[4] = header.AddTab("shell.tab_build", () => { Close(); _ctx.OpenConstruction?.Invoke(); });
+        _tabButtons[5] = header.AddTab(HistoricalFinance.BankTab(_ctx.World),
+            () => { Close(); _ctx.OpenMonetaryPolicy?.Invoke(); }, name: "ShellMonetaryPolicyTab");
     }
 
     private void BuildBody(VBoxContainer parent)
@@ -666,10 +580,6 @@ internal sealed partial class ShellEconomyWorkspaceView
 
         RefreshWeeklyStatement(n, reading);
         RefreshRateComparison(world, n, reading, observer);
-        // A profile may have arrived while the hidden controls still carried
-        // the wider minimum of the other language or orientation.
-        if (_profile is not null && _panel.Size.X > _profile.FullWorkspace.W + 1)
-            ShellContext.PlaceRect(_panel, _profile.FullWorkspace);
 
         var week = FiscalDiagnostics.Weekly(world, n, includeArrears: true);
         _fiscalWeek.Text = week;

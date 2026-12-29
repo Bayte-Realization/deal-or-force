@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "इनबॉक्स",
+  "dispatch.inbox.matters": "मामले · {0}",
+  "dispatch.inbox.standoff": "गतिरोध · {0}",
+  "dispatch.inbox.review": "हस्ताक्षर से पहले शर्तें पढ़ें। पत्र खोलने भर से आप बाध्य नहीं होते।",
+  "dispatch.inbox.score": "अंक {0} · न्यूनतम {1}",
+  "dispatch.inbox.deadline": "भेजा गया {0} · जवाब {1} से पहले दें · {2} दिन शेष",
+  "dispatch.inbox.deadline|few": "भेजा गया {0} · जवाब {1} से पहले दें · {2} दिन शेष",
+  "dispatch.inbox.deadline|many": "भेजा गया {0} · जवाब {1} से पहले दें · {2} दिन शेष",
+  "dispatch.inbox.closed": "भेजा गया {0} · बंद हुआ {1}",
+  "dispatch.inbox.hide": "▴ छिपाएँ",
+  "dispatch.inbox.hide.name": "बुलेटिन छिपाएँ",
+  "dispatch.inbox.hide.tip": "जब तक आप फिर से चालू नहीं करते, बुलेटिन नहीं दिखेंगे। समाचार संग्रह में जाते रहेंगे। अनुरोध और फ़ैसले दिखते रहेंगे।",
+  "dispatch.inbox.show": "▾ बुलेटिन दिखाएँ",
+  "dispatch.inbox.show.short": "बुलेटिन\nदिखाएँ",
+  "dispatch.inbox.show.tip": "नए बुलेटिन फिर से नक्शे पर दिखाएँ।",
+  "dispatch.inbox.archive": "समाचार · {0}",
+  "dispatch.inbox.archive.name": "समाचार संग्रह ({0})"
+}

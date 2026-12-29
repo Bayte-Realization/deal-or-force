@@ -1,0 +1,17 @@
+{
+  "muster.head": "{0} · {1} ilçesi · {2}",
+  "muster.petition": "Dul kadın yoklama defterinin üstüne bir avuç tohum döküyor. “Listenizde {0} isim var. Bunlardan {1} kişiye tarlalarımızı sürsünler diye avans verdim. Sabanları da mı ırmak geçidine yollayayım?”\nHasada kadar bir nöbet grubunu eve gönder, başka işçiler tut ya da herkesi nöbette bırak. Yanıt gelmezse bütün bölük nöbette kalır.",
+  "muster.leave": "İzinde {0} · nöbette {1} · {2} gün",
+  "muster.hire": "{1} karşılığında {0} işçi tut · {2} gün",
+  "muster.guard": "Nöbette {0} · ilçede {2} gün boyunca {1} işçi eksik",
+  "muster.cut_off": "Bölük şu an bir nöbet grubuna bile izin veremez",
+  "muster.short_cash": "{0} işçi tutmaya para yetmiyor · gereken {1}",
+  "muster.back": "Hasat yoklaması. Tarlalarda {1} gün boyunca {0} kişi çalıştı. Yüzbaşı {2} kişiyi yeniden birliğe aldı. İzindekilerin yerine kimse alınmadı.",
+  "muster.paid": "Hasat yoklaması. Hazine {0} işçi tutmak için {1} ödedi. Ekim zamanı {2} kişinin tamamı nöbet listesindeydi. İlçede iş gücü açığı oluşmadı.",
+  "muster.short": "Hasat yoklaması. Ekim zamanı {0} kişinin tamamı nöbette kaldı. İlçede {2} gün boyunca {1} işçi eksikti. Kayıp toplam {3} kişi-gün.",
+  "muster.closed": "Yoklama şartları artık geçerli değil. Birliğe kimse katılmadı.",
+  "muster.militia": "Milis No. {0}",
+  "muster.reply_closed": "İlçenin hasat dilekçesi sonuçlandı.",
+  "muster.terms": "İzindekiler ancak kendi bölüklerine döner. Bölük karada olmalı, ikmal almalı, çatışma ve kuşatma dışında kalmalı. İlçe kaybedilirse ya da çağ değişirse anlaşma sona erer.",
+  "muster.war": "Bu savaş sona erdiğinde de anlaşma biter."
+}

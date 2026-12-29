@@ -1,0 +1,16 @@
+{
+  "battle.nav.top": "概覽",
+  "battle.nav.units": "部隊",
+  "battle.nav.losses": "損失 · 攻方 {0} · 守方 {1}",
+  "battle.nav.factors": "影響因素",
+  "battle.nav.map": "地圖",
+  "battle.nav.war": "戰事",
+  "battle.nav.leave_all": "撤走我方全部部隊",
+  "battle.nav.after": "戰後 · 行軍點 {0} 個",
+  "battle.nav.half": "撤走 ½",
+  "battle.nav.condition": "士氣 {0}\n裝備 {1}",
+  "battle.nav.retreat": "撤去 {0} · 省份 #{1}",
+  "battle.nav.previous": "上一批部隊",
+  "battle.nav.next": "下一批部隊",
+  "battle.nav.range": "{0}–{1} / {2}"
+}

@@ -1,0 +1,10 @@
+{
+  "mail.badge.days": "{0}d",
+  "mail.kind.Demand": "Ultimátum",
+  "mail.kind.Deal": "Propuesta de trato",
+  "mail.kind.Assistance": "Solicitud de ayuda",
+  "mail.kind.Shipment": "Petición de armas",
+  "mail.kind.Agreement": "Propuesta de tratado",
+  "mail.kind.DiplomaticAct": "Solicitud diplomática",
+  "mail.map_tip": "Abre la primera solicitud. El número junto al sobre indica cuántas esperan respuesta. El rojo señala guerra, paz, ultimátums o plazos que vencen en dos días o menos."
+}

@@ -1,0 +1,7 @@
+{
+  "militia.standing": "Daimî",
+  "militia.local": "Yerel milis",
+  "militia.standing_terms": "Barışta da görevde kalır. Eksikler yedeklerden tamamlanır.",
+  "militia.local_terms": "{0} sakin günün ardından dağılır. Boşalan yerleri yerel gönüllüler doldurur.",
+  "militia.mixed": "Daimî ve yerel milis birlikleri birleştirilemez."
+}

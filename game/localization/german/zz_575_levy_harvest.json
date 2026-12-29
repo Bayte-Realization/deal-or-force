@@ -1,0 +1,17 @@
+{
+  "muster.head": "{0} · Bezirk {1} · {2}",
+  "muster.petition": "Die Witwe schüttet eine Handvoll Saatgut auf die Musterrolle. „Auf Eurer Liste stehen {0} Namen. {1} davon habe ich schon im Voraus bezahlt, damit sie unsere Felder pflügen. Soll ich die Pflüge auch noch zur Furt schicken?“\nSchick einen Teil der Wache bis zur Ernte heim, stell andere Feldarbeiter ein oder lass alle an der Furt. Ohne Antwort bleibt die ganze Kompanie auf Posten.",
+  "muster.leave": "{0} zur Aussaat · {1} auf Wache · {2} T.",
+  "muster.hire": "{0} Arbeitskräfte für {1} anwerben · {2} T.",
+  "muster.guard": "{0} auf Wache · im Bezirk fehlen {1} Feldarbeiter für {2} T.",
+  "muster.cut_off": "Die Kompanie kann derzeit niemanden entbehren",
+  "muster.short_cash": "Kein Geld für {0} Arbeitskräfte · nötig sind {1}",
+  "muster.back": "Zur Ernte wurden die Listen abgeglichen. {0} Mann arbeiteten {1} Tage auf den Feldern. Der Hauptmann nahm {2} wieder auf. Für die Abwesenden wurden keine Rekruten eingezogen.",
+  "muster.paid": "Zur Ernte wurden die Listen abgeglichen. Die Staatskasse zahlte {1} für {0} Feldarbeiter. Alle {2} Mann blieben zur Aussaat auf Wache. Hinter jedem Pflug stand ein Bauer.",
+  "muster.short": "Zur Ernte wurden die Listen abgeglichen. Alle {0} Mann blieben zur Aussaat auf Wache. Dem Bezirk fehlten {1} Arbeitskräfte für {2} Tage. So gingen {3} Arbeitstage verloren.",
+  "muster.closed": "Die Vereinbarung zum Aufgebot ist ausgelaufen. Niemand wurde eingereiht.",
+  "muster.militia": "Miliz Nr. {0}",
+  "muster.reply_closed": "Das Gesuch des Bezirks zur Ernte ist abgeschlossen.",
+  "muster.terms": "Die Männer können nur zurückkehren, wenn ihre Kompanie an Land und versorgt ist, nicht kämpft und nicht eingekesselt ist. Mit dem Verlust des Bezirks oder einem Epochenwechsel endet die Vereinbarung.",
+  "muster.war": "Sie endet auch mit diesem Krieg."
+}

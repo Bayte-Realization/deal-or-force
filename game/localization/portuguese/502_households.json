@@ -1,0 +1,23 @@
+{
+  "eco.hh.open_gdp": "Ver como o PIB afeta a receita semanal",
+  "eco.hh.open_needs": "PIB per capita e necessidades das famílias",
+  "eco.hh.weekly": "Base sem. · {0}",
+  "eco.hh.gdp_hint": "Abra o cálculo para ver quanto dessa produção entra no orçamento com as taxas atuais.",
+  "eco.hh.title": "Famílias · {0}",
+  "eco.hh.coverage": "Necessidades básicas atendidas",
+  "eco.hh.per_head": "O PIB per capita é a produção anual por habitante. O padrão de vida de uma família também depende de emprego, patrimônio e acesso a bens essenciais.",
+  "eco.hh.review": "Os últimos dados regionais abrangem {0} de {1} habitantes. A média é ponderada pela população.",
+  "eco.hh.review_all": "Os dados regionais abrangem todos os {0} habitantes. A média é ponderada pela população.",
+  "eco.hh.pending": "Aguardando a primeira avaliação regional das famílias.",
+  "eco.hh.disabled": "A avaliação das famílias está desativada neste cenário. Os pesos servem apenas de referência.",
+  "eco.hh.empty": "Não há moradores para avaliar nas regiões atuais.",
+  "eco.hh.market": "Bens essenciais no mercado hoje",
+  "eco.hh.good": "Bens",
+  "eco.hh.weight": "Peso",
+  "eco.hh.met": "Cobertura",
+  "eco.hh.trade": "Abrir mercado ›",
+  "eco.hh.trade_good": "Mercado · {0} ›",
+  "eco.hh.shortage": "O que mais faz falta na cesta é {0}. Aumentar a produção nacional ou as importações pode ajudar.",
+  "eco.hh.ok": "Não falta nenhum desses três bens essenciais no mercado.",
+  "eco.hh.no_market": "Os dados do mercado estão incompletos. Um traço indica que não há dados de demanda."
+}

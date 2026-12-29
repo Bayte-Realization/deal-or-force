@@ -1,0 +1,20 @@
+{
+  "trade.week.title": "Saldo semanal = exportações − importações a preços de venda.",
+  "trade.week.totals": "{0} · Importações {1} · Exportações {2} · Saldo {3} · Base do orçamento {4} · Acesso ao mercado {5}",
+  "trade.week.budget": "Base do orçamento = {0} do saldo comercial a preços atualizados, convertido em unidades do orçamento, menos as perdas no mar. As tarifas são contabilizadas à parte.",
+  "trade.goods.net": "Local = produção + estoque usado. Saldo = local + importações − demanda − exportações.",
+  "trade.good.output": "Produção {0} · Demanda {1}",
+  "trade.good.stored": "Produção {0} + estoque usado {1} · Demanda {2}",
+  "trade.good.flows": "Importações {0} · Exportações {1} · Preço {2}",
+  "trade.instructions.tip": "Escolha uma mercadoria ou um parceiro comercial. As mudanças entram em vigor na próxima semana.",
+  "trade.partners.tip": "Valor das rotas da última semana a preços de venda.",
+  "trade.column.good": "Mercadoria",
+  "trade.column.local": "Local",
+  "trade.column.demand": "Dem.",
+  "trade.column.imports": "Imp.",
+  "trade.column.exports": "Exp.",
+  "trade.column.net": "Saldo",
+  "trade.column.price": "Preço",
+  "trade.column.cover": "Cobertura",
+  "trade.column.balance": "Saldo"
+}

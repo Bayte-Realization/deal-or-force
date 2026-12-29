@@ -1,0 +1,21 @@
+{
+  "army.plan.guard_area": "Gebiet sichern",
+  "army.plan.review": "Pläne löschen…",
+  "army.plan.review_tip": "Du kannst die Pläne der markierten Divisionen oder alle Pläne deines Landes löschen. Prüfe vorher, welche Einheiten betroffen sind.",
+  "army.plan.clear_all": "Alle Pläne löschen…",
+  "army.plan.all_tip": "Prüfe alle Pläne deines Landes, auch die ohne zugewiesene Divisionen. Bestätige, um sie zu löschen.",
+  "army.plan.erase_tip": "Klicke auf eine Linie, um den Plan zu löschen. Ein Klick auf einen Angriffspfeil entfernt nur das Ziel. Die Front bleibt bestehen.",
+  "army.plan.changed": "Pläne oder Zuweisungen haben sich geändert. Prüfe sie erneut.",
+  "army.plan.none": "Dein Land hat keine Schlachtpläne.",
+  "army.plan.country": "Alle Pläne meines Landes",
+  "army.plan.confirm_country": "Alle Pläne deines Landes löschen?",
+  "army.plan.confirm_selection": "Pläne der ausgewählten Divisionen löschen?",
+  "army.plan.remove_all": "Alle löschen",
+  "army.plan.remove": "Pläne löschen",
+  "army.plan.country_count": "Pläne des Landes: {0}. Zugewiesene Divisionen: {1}.\nDavon außerhalb der Auswahl: {2}.",
+  "army.plan.selected_count": "Zu löschende Pläne: {0}. Zugewiesene Divisionen: {1}.\nDavon außerhalb der Auswahl: {2}.",
+  "army.plan.keep": "Divisionen, die eigene Befehle behalten: {0}.",
+  "army.plan.battles": "Truppenbewegungen nach diesen Plänen stoppen. Laufende Gefechte gehen weiter.",
+  "army.plan.done_all": "Alle Schlachtpläne deines Landes wurden gelöscht.",
+  "army.plan.done_selection": "Die Pläne der ausgewählten Divisionen wurden gelöscht."
+}

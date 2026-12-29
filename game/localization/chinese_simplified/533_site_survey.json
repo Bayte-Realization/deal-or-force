@@ -1,0 +1,11 @@
+{
+  "site.terms": "{0} · {1} 个工作日\n{2}/周 · 项目 {3}/{4}",
+  "site.compare": "比较选址",
+  "site.comparing": "✓ 比较中",
+  "site.confirm": "在此建造",
+  "site.catalogue": "目录",
+  "site.finish": "完成",
+  "site.prompt": "点按地区查看成本和产出。只有点按“在此建造”才会下单。",
+  "site.tap": "点按本国地区会立即下单建造。若想先查看成本和用工需求，请选“比较选址”。",
+  "site.queued": "已加入 {0} 的建造队列 · {1} · {2}"
+}

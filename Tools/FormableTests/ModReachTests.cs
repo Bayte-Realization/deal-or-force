@@ -246,6 +246,7 @@ static class ModReachTests
             VerifySwitchedOffModLeavesNothing(Path.Combine(temp, "switched_off"));
             VerifyReplaceAndExcludeReachTheSix(Path.Combine(temp, "replace"));
             VerifyBudgetLineFieldMerge(Path.Combine(temp, "budget"));
+            VerifyTableLayers(Path.Combine(temp, "table_layers"));
             VerifyTypoNamesTheFile(Path.Combine(temp, "typo"));
         }
         finally
@@ -755,6 +756,59 @@ static class ModReachTests
             "an effects block written by a mod replaces the line's effects whole");
         new ModLoader().ApplyCampaignData(MiniWorld());
         Check(Math.Abs(BudgetCore.Find("income_tax").Yield - 0.24f) < 1e-6f, "the base income tax comes back without the mod");
+    }
+
+    private static void VerifyTableLayers(string root)
+    {
+        var (pkg, world) = ApplyMod(root, """{"id":"layers","enabled":true}""",
+            ("common/goods/10_base.yml", """
+                layer_alloy:
+                  name: Alloy
+                  base_price: 2.5
+                  leverage: high_tech
+                  world_price: traded
+                """),
+            ("common/goods/20_bad.json", """{"layer_alloy":{"base_price":-1,"leverage":"none","world_price":"harvest"}}"""),
+            ("common/buildings/10_base.json", """
+                {
+                  "layer_mill": {"name":"Mill","cost":9,"days":14,"ai_check_input_costs":true},
+                  "layer_shed": {"name":"Shed","cost":1,"days":1}
+                }
+                """),
+            ("common/buildings/20_overlay.yaml", "layer_mill:\n  cost: 12.5\n  jobs: 4\n"),
+            ("common/buildings/30_bad.json", """
+                {
+                  "layer_mill": {"cost":"bad","days":21,"ai_check_input_costs":1},
+                  "layer_shed": {"remove":true,"ai_check_input_costs":"bad"}
+                }
+                """),
+            ("common/countries/10_base.json", """
+                {"KOR":{"government_form":" parliamentary_republic ","course":" civic_pluralism ",
+                        "population":16777217,"starting_treasury":25,"capital_latitude":92,
+                        "capital_longitude":-210,"tax-rate":-1,"war_support":2,"public_debt":-4}}
+                """),
+            ("common/countries/20_overlay.json", """{"KOR":{"population":1.5,"TREASURY":-7,"colour":"#113355","course":"   "}}"""));
+
+        Check(pkg.Errors.SequenceEqual(new[]
+        {
+            "layers/common/goods/20_bad.json: unknown good 'layer_alloy'",
+            "layers/common/buildings/30_bad.json: building 'layer_mill' needs a boolean ai_check_input_costs",
+            "layers/common/countries/20_overlay.json: unknown or invalid country field 'KOR.population' (1.5)"
+        }), $"goods, building and country complaints stay in load order ({string.Join(" | ", pkg.Errors)})");
+        Check(CommodityCatalog.TryParse("layer_alloy", out var alloy) &&
+              CommodityCatalog.Get(alloy) is { BasePrice: 2.5f, Leverage: CommodityLeverageTier.HighTech, TradedWorldPrice: true },
+            "a rejected price leaves the good's prior leverage and pricing rule intact");
+        Check(BuildingCatalog.TryParse("layer_mill", out var mill) &&
+              BuildingCatalog.Get(mill) is { Cost: 12.5f, Days: 14, Jobs: 4f, AiCheckInputCosts: true },
+            "an omitted AI check inherits its value and a malformed check rejects the whole entry");
+        Check(!BuildingCatalog.TryParse("layer_shed", out _), "removal runs before field validation");
+        var country = world.NationByTag("KOR");
+        Check(country is { Government: "parliamentary_republic", NationalCourse: { Dominant: "civic_pluralism", Initialized: true } },
+            "government and course IDs are trimmed and a blank course preserves the previous choice");
+        Check(country is { Population: 16777217, Treasury: -7, Color: "#113355",
+            CapitalLatitude: 90, CapitalLongitude: -180, TaxRate: 0, WarSupport: 1, PublicDebt: 0 },
+            "a fractional count preserves the exact population and later aliases still apply");
+        new ModLoader().ApplyCampaignData(MiniWorld());
     }
 
     /// <summary>A quoted number is one error that names its file, and the rest of the file loads.</summary>

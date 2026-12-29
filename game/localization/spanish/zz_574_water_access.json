@@ -1,0 +1,10 @@
+{
+  "works.yard.slips": "Gradas {0}",
+  "works.yard.ocean": "{0} · salida al océano",
+  "works.yard.inland": "{0} · aguas interiores · océano {1}",
+  "works.yard.dry": "Sin costa ni ribera apta",
+  "works.yard.ocean_note": "{0}. Esta costa tiene salida al océano. En aguas interiores, el astillero aportaría {1}.",
+  "works.yard.inland_note": "{0}. En un río, lago o mar cerrado, un astillero ofrece el {1} de la capacidad de uno con salida al océano ({2}).",
+  "colony.route.origin": "No compartimos frontera. Necesitamos salida al océano. Un mar cerrado no basta.",
+  "colony.route.destination": "No compartimos frontera. Los colonos no pueden llegar a esta región desde el océano."
+}

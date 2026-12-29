@@ -1,0 +1,10 @@
+{
+  "agenda.inspected.readonly": "Bu ülkeyi inceleyebilirsin. Burada yalnızca kendi hükûmeti emir verebilir.",
+  "formation.touch.search": "Ülke adı veya etiketi…",
+  "formation.touch.all": "Tüm ülkeler",
+  "formation.touch.treaty": "Antlaşmayla",
+  "formation.touch.count": "Bulunan projeler · {0}     Eldeki vilayetler / toplam",
+  "formation.touch.guide": "Devlet kurmak için istikrarlı bir hükûmet, kuruluş yetkisi ve gerekli toprakların denetimi gerekir. Ortaklar antlaşmayla katılabilir. İlan tek başına başkasının toprağını sana vermez.",
+  "formation.touch.none": "Eşleşen proje yok. Aramayı temizle veya tüm ülkeleri göster.",
+  "formation.touch.reference": "Ülken bu devleti kuramaz. Yine de şartları ve topraklarını inceleyebilirsin."
+}

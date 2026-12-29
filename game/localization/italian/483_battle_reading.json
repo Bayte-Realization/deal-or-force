@@ -1,0 +1,13 @@
+{
+  "Defender advantage": "Vantaggio del difensore",
+  "National modifiers": "Modificatori nazionali",
+  "battle.depth.explanation": "Spara solo la prima linea. I rinforzi freschi possono alzarne il morale medio. I rifornimenti aiutano le riserve a ripararsi dai bombardamenti. La stima include le riserve pronte.",
+  "battle.depth.line": "In linea {0} · truppe {1} · rifornimenti {2:P0}",
+  "battle.depth.ready": "Riserve pronte {0}/{1} · truppe {2}",
+  "battle.depth.line_org": "Morale al fronte",
+  "battle.depth.total_org": "Morale complessivo",
+  "battle.depth.rotated": "Sono cambiate le unità in prima linea. Il morale medio è salito.",
+  "battle.depth.restored": "Le stesse unità hanno recuperato morale tra un turno e l’altro.",
+  "battle.depth.holdout": "Ultima difesa · formazioni {0}. In media, rifornimenti consumati {1:P1}, morale preservato {2:P1}.",
+  "battle.depth.history": "Giorno {0} · perdite {1:N0}/{2:N0} · morale in prima linea {3:P0}/{4:P0}"
+}

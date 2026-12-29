@@ -1,0 +1,13 @@
+{
+  "field_victory.title": "Victoria militar",
+  "field_victory.terms": "Ambos bandos se retiran a sus posiciones de antes de la guerra y pactan una tregua de cuatro años. No se ceden tierras ni dinero.",
+  "field_victory.signed": "{0} rechazó al ejército enemigo y ganó la guerra. Ambos bandos se retiraron a sus posiciones de antes de la guerra.",
+  "field_victory.record": "Últimos {4} días · Victorias {0}, batallas {1} · En suelo propio {2} en {3} d",
+  "field_victory.leader": "Solo quien lidera un bando puede declarar la victoria militar.",
+  "field_victory.early": "La victoria militar exige al menos {0} días de guerra.",
+  "field_victory.contests": "Gana al menos {0} batallas y dos tercios de los grandes enfrentamientos en los últimos {1} días.",
+  "field_victory.home": "Consigue dos victorias en tu territorio con al menos {0} días de diferencia.",
+  "field_victory.stale": "Han pasado más de 45 días desde la última victoria en tu territorio.",
+  "field_victory.cost": "Bajas enemigas {0:N0} de {1:N0} necesarias. Deben superar las tuyas en al menos un 15%.",
+  "field_victory.occupation": "Conserva al menos el {0} de tu territorio."
+}

@@ -1,0 +1,16 @@
+{
+  "save.archive.current": "Sauvegardes",
+  "save.archive.previous": "Versions précédentes",
+  "save.archive.tip": "Chaque emplacement garde sa dernière sauvegarde écrasée. Si tu la charges, les deux versions restent sur le disque.",
+  "save.archive.read": "Charger la copie",
+  "save.archive.empty": "Aucune version précédente. Quand tu écrases une sauvegarde, l’ancienne version apparaît ici.",
+  "save.archive.gone": "Cet emplacement n’a plus de version précédente. Rouvre les archives.",
+  "save.archive.overwrite": "Écraser « {0} » ? La sauvegarde actuelle deviendra la version précédente.",
+  "save.archive.confirm_delete": "Supprimer « {0} » et sa version précédente ? Cette action est irréversible.",
+  "save.archive.no_results": "Aucune sauvegarde trouvée.",
+  "save.archive.previous_hint": "Charger une copie laisse la sauvegarde actuelle sur le disque.",
+  "save.archive.error": "Impossible de lire les archives. {0}",
+  "save.archive.change_error": "Impossible de mettre à jour cet emplacement. {0}",
+  "save.archive.seed": "graine {0}",
+  "save.archive.write_copy": "Créer une copie"
+}

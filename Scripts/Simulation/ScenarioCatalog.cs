@@ -251,6 +251,31 @@ public static class ScenarioCatalog
         return campaign;
     }
 
+    /// <summary>Read the day-zero rules without building territory, nations or their armies.</summary>
+    internal static (Campaign Campaign, ScenarioWorld World, bool Neutral) PrepareRules(int seed, string manifestPath,
+        IReadOnlyDictionary<string, bool> scenarioSwitches, List<string> errors)
+    {
+        // Which world: 2024's, or a scenario's own (ScenarioWorld). The history it reads is set
+        // before anything is built, so every reader of history/<category>/<folder> reads that world.
+        var described = ScenarioWorld.Read(manifestPath);
+        var world = described is { OwnWorld: true } ? described : null;
+        if (world is null) ScenarioHistory.UseBase();
+        else ScenarioHistory.UseWorld(world);
+        // Its content folders (the era add-on, its own) lie over the base game's data from here; none for 2024.
+        var missingContent = new List<string>();
+        if (world is not null) ScenarioContent.Use(world.ContentFolders(missingContent)); else ScenarioContent.Clear();
+        foreach (var missing in missingContent) errors.Add($"content folder '{missing}' was not found");
+        // And the scenario's own replace_paths and exclude_paths, while it is the world; none for 2024.
+        errors.AddRange(ModOverlayPolicy.SetScenarioLayer(ScenarioLibrary.LayerOf(described?.Manifest)));
+
+        // The map is part of the campaign identity, including in the workshop
+        // and in headless worlds before a globe or save file exists.
+        var campaign = new Campaign(seed) { MapId = MapCatalog.ActiveMapId };
+        if (world is not null) PrepareOwnWorld(campaign, world, errors);
+        if (scenarioSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, scenarioSwitches, players: false);
+        return (campaign, world, described?.Manifest?.NeutralStart == true);
+    }
+
     // ScenarioLibrary can still add or clear starting wars after this method returns.
     internal static Campaign CreateGeneratedWorld(int seed, string manifestPath,
         IReadOnlyDictionary<string, bool> startSwitches, IReadOnlyDictionary<string, bool> scenarioSwitches,
@@ -259,25 +284,8 @@ public static class ScenarioCatalog
         if (WorldMapTables.CountryRows.Length == 0 || WorldMapTables.StateRows.Length == 0)
             WorldMapTables.ResetCatalog();
 
-        // Which world: 2024's, or a scenario's own (ScenarioWorld). The history it reads is set
-        // before anything is built, so every reader of history/<category>/<folder> reads that world.
-        var described = ScenarioWorld.Read(manifestPath);
-        var world = described is { OwnWorld: true } ? described : null;
-        if (world is null) ScenarioHistory.UseBase();
-        else ScenarioHistory.UseWorld(world);
         LastWorldErrors = new List<string>();
-        // Its content folders (the era add-on, its own) lie over the base game's data from here; none for 2024.
-        var missingContent = new List<string>();
-        if (world is not null) ScenarioContent.Use(world.ContentFolders(missingContent)); else ScenarioContent.Clear();
-        foreach (var missing in missingContent) LastWorldErrors.Add($"content folder '{missing}' was not found");
-        // And the scenario's own replace_paths and exclude_paths, while it is the world; none for 2024.
-        LastWorldErrors.AddRange(ModOverlayPolicy.SetScenarioLayer(ScenarioLibrary.LayerOf(described?.Manifest)));
-
-        // The map is part of the campaign identity, including in the workshop
-        // and in headless worlds before a globe or save file exists.
-        var campaign = new Campaign(seed) { MapId = MapCatalog.ActiveMapId };
-        if (world is not null) PrepareOwnWorld(campaign, world, LastWorldErrors);
-        if (scenarioSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, scenarioSwitches, players: false);
+        var (campaign, world, neutral) = PrepareRules(seed, manifestPath, scenarioSwitches, LastWorldErrors);
         if (startSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, startSwitches);
         var playerTag = ScenarioPlayerTag(manifestPath);
         if (playerTag.Length == 0) playerTag = DefaultPlayerTag;
@@ -310,7 +318,7 @@ public static class ScenarioCatalog
         }
 
         pendingPolitics = Availability.HasTriggers(Availability.Governments) || Availability.HasTriggers(Availability.Ideologies);
-        SeedHistoryAndMilitary(campaign, playerTag, Phase, pendingPolitics, described?.Manifest?.NeutralStart == true);
+        SeedHistoryAndMilitary(campaign, playerTag, Phase, pendingPolitics, neutral);
         CalibrateAndCaptureEconomy(campaign, Phase);
         campaign.Population.BindAndImportFromStates(campaign.States);
         return campaign;

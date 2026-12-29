@@ -1,0 +1,22 @@
+{
+  "clock.dispatch.reason": "Autopausa · {0} · Toque para seguir",
+  "clock.dispatch.ready": "Velocidade definida. Toque aqui para retomar.",
+  "clock.dispatch.auto": "Autopausa",
+  "clock.dispatch.cause": "Por que a pausa?",
+  "clock.dispatch.header": "Despachos",
+  "clock.dispatch.news": "Notícias",
+  "clock.dispatch.powers": "Potências",
+  "clock.dispatch.quiet": "SILÊNCIO",
+  "clock.dispatch.any": "Pausa a cada declaração de guerra.",
+  "clock.dispatch.ours": "Pausa se nosso país entrar em guerra.",
+  "clock.dispatch.none": "Novas guerras não param o relógio.",
+  "clock.dispatch.war": "Guerra declarada",
+  "clock.dispatch.defending": "Declararam guerra contra nós",
+  "clock.dispatch.attacking": "Declaramos guerra",
+  "clock.dispatch.ultimatum": "Ultimato",
+  "clock.dispatch.nuclear": "Ataque nuclear",
+  "clock.dispatch.peace": "Paz",
+  "clock.dispatch.encirclement": "Cerco",
+  "clock.dispatch.battle": "Batalha perdida",
+  "clock.dispatch.research": "Pesquisa concluída"
+}

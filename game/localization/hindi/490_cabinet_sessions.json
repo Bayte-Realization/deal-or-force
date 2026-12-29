@@ -1,0 +1,23 @@
+{
+  "cabinet.music.before_the_vote": "मतदान से पहले",
+  "cabinet.music.before_the_vote.purpose": "मुख्य मेनू · पियानो, गज से बजते तार और चार मात्राओं की गहरी थाप।",
+  "cabinet.music.ferry_at_seven": "सात बजे की फ़ेरी",
+  "cabinet.music.ferry_at_seven.purpose": "शांति और बहाली · छह-आठ की ताल में मुख्य मेनू की धुन का एक रूप।",
+  "Opening music": "मेनू की पहली धुन",
+  "Choose the first track in the menu. The rest of the playlist stays on rotation. Manual playback takes priority.": "मेनू में सबसे पहले बजने वाली धुन चुनें। इसके बाद बाक़ी धुनें बारी-बारी से बजेंगी। प्लेयर में ख़ुद चुनी गई धुन को प्राथमिकता मिलेगी।",
+  "Shuffle": "कोई भी धुन",
+  "Cabinet sounds": "दफ़्तर की आवाज़ें",
+  "Use softer clicks, paper and seals for orders, and new countryside, snow and coastal ambience. Switch off to hear the classic recordings.": "आदेश देते समय हल्की क्लिक, काग़ज़ की सरसराहट और मुहर की थाप सुनें। खेतों, बर्फ़ीले पहाड़ों और समुद्रतट की नई आवाज़ें भी जुड़ेंगी। पुरानी आवाज़ों के लिए यह विकल्प बंद करें।",
+  "player.keep_playing": "खेल में बजाएँ",
+  "player.back": "पिछला",
+  "player.next": "अगला",
+  "player.pause": "रोकें",
+  "player.resume": "फिर बजाएँ",
+  "player.auto": "स्वतः",
+  "Tap the waveform to seek.": "जहाँ से सुनना है, ध्वनि तरंग पर वहाँ टैप करें।",
+  "Campaign soundtrack · {0}": "अभियान का संगीत · {0}",
+  "Campaign music is muted during preview.": "नमूना सुनते समय अभियान का संगीत बंद रहता है।",
+  "Restart preview": "शुरू से सुनें",
+  "menu.player.playing": "अभी बज रहा है",
+  "menu.player.paused": "संगीत रुका है"
+}

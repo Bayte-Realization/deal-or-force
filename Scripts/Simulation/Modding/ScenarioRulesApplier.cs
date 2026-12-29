@@ -19,6 +19,23 @@ public static class ScenarioRulesApplier
         var warnings = new List<string>();
         if (campaign is null || manifest is null) return warnings;
 
+        ApplySettings(campaign, manifest, warnings);
+        ApplyOpening(campaign, manifest, warnings);
+        ApplyMetadata(campaign, manifest);
+        return warnings;
+    }
+
+    /// <summary>The workshop reads the same rules without creating international relations or taking a seat.</summary>
+    internal static List<string> ApplyRulesOnly(Campaign campaign, ScenarioManifest manifest)
+    {
+        var warnings = new List<string>();
+        ApplySettings(campaign, manifest, warnings);
+        ApplyMetadata(campaign, manifest);
+        return warnings;
+    }
+
+    private static void ApplySettings(Campaign campaign, ScenarioManifest manifest, List<string> warnings)
+    {
         if (!string.IsNullOrWhiteSpace(manifest.Id))
             campaign.ScenarioId = manifest.Id;
 
@@ -54,7 +71,10 @@ public static class ScenarioRulesApplier
 
         // 3. Era features & disabled features (tri-state: available / restricted / unavailable).
         ApplyEraFeatures(campaign, manifest.DisabledFeatures, manifest.EraFeatures, warnings);
+    }
 
+    private static void ApplyOpening(Campaign campaign, ScenarioManifest manifest, List<string> warnings)
+    {
         // 4. Optional base-2024 war/diplomacy clearing before seeding scenario-specific diplomacy.
         if (manifest.NeutralStart) campaign.ResetOpeningDiplomacy();
         else
@@ -81,7 +101,10 @@ public static class ScenarioRulesApplier
             else
                 warnings.Add($"scenario '{manifest.Id}': player_country '{manifest.PlayerCountry}' was not found in the world.");
         }
+    }
 
+    private static void ApplyMetadata(Campaign campaign, ScenarioManifest manifest)
+    {
         // 7. Compact scenario metadata (only populated when non-default so 2024 saves/fingerprints stay untouched).
         if (manifest.HasDeclarativeRules || !string.Equals(manifest.Id, "2024", StringComparison.OrdinalIgnoreCase))
         {
@@ -108,8 +131,6 @@ public static class ScenarioRulesApplier
                 LateModernEra.Start(campaign);
             }
         }
-
-        return warnings;
     }
 
     /// <summary>

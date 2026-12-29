@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "收件匣",
+  "dispatch.inbox.matters": "要事 · {0}",
+  "dispatch.inbox.standoff": "對峙 · {0}",
+  "dispatch.inbox.review": "簽署前請先核對條款。開啟信件不代表同意。",
+  "dispatch.inbox.score": "評分 {0} · 門檻 {1}",
+  "dispatch.inbox.deadline": "{0} 寄出 · 請於 {1} 前回覆 · 剩 {2} 天",
+  "dispatch.inbox.deadline|few": "{0} 寄出 · 請於 {1} 前回覆 · 剩 {2} 天",
+  "dispatch.inbox.deadline|many": "{0} 寄出 · 請於 {1} 前回覆 · 剩 {2} 天",
+  "dispatch.inbox.closed": "{0} 寄出 · {1} 結案",
+  "dispatch.inbox.hide": "▴ 收合",
+  "dispatch.inbox.hide.name": "收合快訊",
+  "dispatch.inbox.hide.tip": "收合後，快訊會暫停彈出，直到你重新開啟。新聞仍會存入檔案庫，請求和決議照常顯示。",
+  "dispatch.inbox.show": "▾ 顯示快訊",
+  "dispatch.inbox.show.short": "顯示\n快訊",
+  "dispatch.inbox.show.tip": "重新在地圖上顯示快訊。",
+  "dispatch.inbox.archive": "新聞 · {0}",
+  "dispatch.inbox.archive.name": "新聞檔案庫 ({0})"
+}

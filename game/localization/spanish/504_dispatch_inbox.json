@@ -1,0 +1,19 @@
+{
+  "dispatch.inbox.mail": "Buzón",
+  "dispatch.inbox.matters": "Asuntos · {0}",
+  "dispatch.inbox.standoff": "Pulso · {0}",
+  "dispatch.inbox.review": "Revisa las condiciones antes de firmar. Abrir una carta no te compromete a nada.",
+  "dispatch.inbox.score": "Puntuación {0} · umbral {1}",
+  "dispatch.inbox.deadline": "Envío {0} · Responde antes del {1} · Queda {2} día",
+  "dispatch.inbox.deadline|few": "Envío {0} · Responde antes del {1} · Quedan {2} días",
+  "dispatch.inbox.deadline|many": "Envío {0} · Responde antes del {1} · Quedan {2} días",
+  "dispatch.inbox.closed": "Envío {0} · Cierre {1}",
+  "dispatch.inbox.hide": "▴ Ocultar",
+  "dispatch.inbox.hide.name": "Ocultar despachos",
+  "dispatch.inbox.hide.tip": "Los despachos no volverán a aparecer hasta que los actives. Las noticias se guardarán en el archivo. Las solicitudes y decisiones seguirán visibles.",
+  "dispatch.inbox.show": "▾ Mostrar despachos",
+  "dispatch.inbox.show.short": "Mostrar\ndespachos",
+  "dispatch.inbox.show.tip": "Vuelve a mostrar en el mapa los despachos que recibas.",
+  "dispatch.inbox.archive": "Noticias · {0}",
+  "dispatch.inbox.archive.name": "Archivo de noticias ({0})"
+}

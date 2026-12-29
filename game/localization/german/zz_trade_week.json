@@ -1,0 +1,20 @@
+{
+  "trade.week.title": "Wochensaldo = Exporte − Importe zu Verkaufspreisen.",
+  "trade.week.totals": "{0} · Importe {1} · Exporte {2} · Saldo {3} · Haushaltsbasis {4} · Marktzugang {5}",
+  "trade.week.budget": "Haushaltsbasis = {0} des Handelssaldos zu aktualisierten Preisen, in Haushaltseinheiten umgerechnet und abzüglich der Verluste auf See. Zölle zählen gesondert.",
+  "trade.goods.net": "Inland = Produktion + Lagerentnahmen. Netto = Inland + Importe − Bedarf − Exporte.",
+  "trade.good.output": "Produktion {0} · Bedarf {1}",
+  "trade.good.stored": "Produktion {0} + Lagerentnahmen {1} · Bedarf {2}",
+  "trade.good.flows": "Importe {0} · Exporte {1} · Preis {2}",
+  "trade.instructions.tip": "Wähle eine Ware oder einen Handelspartner. Änderungen gelten ab nächster Woche.",
+  "trade.partners.tip": "Wert der Handelsrouten der letzten Woche zu Verkaufspreisen.",
+  "trade.column.good": "Ware",
+  "trade.column.local": "Inland",
+  "trade.column.demand": "Bedarf",
+  "trade.column.imports": "Import",
+  "trade.column.exports": "Export",
+  "trade.column.net": "Netto",
+  "trade.column.price": "Preis",
+  "trade.column.cover": "Deckung",
+  "trade.column.balance": "Saldo"
+}

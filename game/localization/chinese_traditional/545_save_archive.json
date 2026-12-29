@@ -1,0 +1,16 @@
+{
+  "save.archive.current": "目前存檔",
+  "save.archive.previous": "上一版",
+  "save.archive.tip": "這裡列出各存檔欄位上次覆寫前的副本。載入副本後，兩個版本都會保留在磁碟上。",
+  "save.archive.read": "載入副本",
+  "save.archive.empty": "目前沒有上一版。覆寫存檔後，原本的版本會保留在這裡。",
+  "save.archive.gone": "這個存檔欄位已沒有上一版。請重新開啟存檔清單。",
+  "save.archive.overwrite": "要覆寫“{0}”嗎？目前的存檔會保留為上一版。",
+  "save.archive.confirm_delete": "要一併刪除“{0}”和上一版嗎？刪除後無法復原。",
+  "save.archive.no_results": "找不到符合搜尋條件的存檔。",
+  "save.archive.previous_hint": "載入副本後，目前的存檔仍會保留在磁碟上。",
+  "save.archive.error": "無法讀取存檔清單。{0}",
+  "save.archive.change_error": "無法更新存檔欄位。{0}",
+  "save.archive.seed": "種子 {0}",
+  "save.archive.write_copy": "另存新檔"
+}

@@ -1,0 +1,16 @@
+{
+  "save.archive.current": "Partidas salvas",
+  "save.archive.previous": "Versões anteriores",
+  "save.archive.tip": "Ao sobrescrever uma partida, a versão anterior fica aqui. Abrir a cópia mantém as duas versões no disco.",
+  "save.archive.read": "Abrir cópia",
+  "save.archive.empty": "Ainda não há versões anteriores. Quando você sobrescrever uma partida, a versão anterior aparecerá aqui.",
+  "save.archive.gone": "Este espaço não tem mais uma versão anterior. Atualize o arquivo.",
+  "save.archive.overwrite": "Sobrescrever “{0}”? A partida atual passará a ser a versão anterior.",
+  "save.archive.confirm_delete": "Excluir “{0}” e a versão anterior? Não é possível desfazer essa ação.",
+  "save.archive.no_results": "Nenhuma partida corresponde à busca.",
+  "save.archive.previous_hint": "Ao abrir uma cópia, a partida atual permanece no disco.",
+  "save.archive.error": "Não foi possível ler o arquivo. {0}",
+  "save.archive.change_error": "Não foi possível atualizar o espaço. {0}",
+  "save.archive.seed": "seed do mundo {0}",
+  "save.archive.write_copy": "Salvar cópia"
+}

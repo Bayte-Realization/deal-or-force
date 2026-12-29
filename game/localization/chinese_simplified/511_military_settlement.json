@@ -1,0 +1,23 @@
+{
+  "peace.err.imposed_terms": "敌方占领的土地更多。请把要求降低 {0:0.##} 点，或作出让步。延长停战期对双方都有利。",
+  "peace.region.other_front": "可移交 {0}/{1} 个省份，均位于 {2}。其余省份已被第三国在另一场战争中占领。再选一次即可撤回要求。",
+  "peace.err.other_front": "第三国在另一场战争中占领了这片土地。请将其从和约中移除。",
+  "peace.err.unoccupied_score": "要取得未占领的土地，战争分数加上让步还差 {0:0.##} 点。请缩小索要的范围，或作出更多让步。",
+  "peace.err.local_control": "敌方占领的土地更多。所要求的每个地区，我方都须控制至少 {0:P0}，否则须再让步 {1:0.##} 点。",
+  "peace.err.local_provinces": "敌方占领的土地更多。请只索要我方控制的省份，或再让步 {0:0.##} 点。",
+  "peace.err.subject_score": "要让对方成为附庸国，战争分数加上让步还差 {0:0.##} 点。请撤回这项要求或作出更多让步。",
+  "peace.err.local_subject": "要让对方成为附庸国，须占领该国部分领土，且占领的省份不能少于敌方。否则须再让步 {0:0.##} 点。",
+  "peace.offer.payment": "{0} 提议向你支付战争赔款 {1}。",
+  "peace.offer.trade": "对方将给予你为期十年的贸易优惠。",
+  "peace.offer.demobilise": "{0} 同意让部分军人复员。",
+  "peace.offer.renounce": "{0} 放弃对 {1} 的领土宣称。",
+  "peace.err.cannot_renounce": "只有进攻方能放弃已有的领土宣称。请从要求中移除争议地区。",
+  "peace.err.cannot_disarm": "提议方已无部队可供复员。请撤回裁军提议。",
+  "peace.status.unchanged": "双方未分胜负，边界不变。",
+  "peace.status.transfers": "双方未分胜负。按和约，{0} 个省份易主。",
+  "peace.status.transfers|few": "双方未分胜负。按和约，{0} 个省份易主。",
+  "peace.status.transfers|many": "双方未分胜负。按和约，{0} 个省份易主。",
+  "peace.status.victory": "{0} 获胜。对方割让了最后一块领土。",
+  "peace.status.last_offer": "现在签署和约，{0} 将获胜，对方将失去最后一块领土。",
+  "peace.offer.field_winner": "和约承认 {0} 为胜方。"
+}

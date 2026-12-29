@@ -1,0 +1,10 @@
+{
+  "diplomacy.phone.inbox": "Posta",
+  "diplomacy.phone.inbox_count": "Posta ({0})",
+  "diplomacy.phone.incoming": "Da {0} · scade tra {1}g",
+  "diplomacy.phone.demand": "Ultimatum · scade tra {0}g",
+  "diplomacy.phone.answers": "Risposte automatiche ({0})",
+  "diplomacy.phone.history": "Registro risposte ({0})",
+  "diplomacy.phone.letters": "Torna alla posta",
+  "diplomacy.phone.balance": "Dopo la firma · Il tuo erario {0} · Erario del partner {1}"
+}

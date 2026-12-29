@@ -1,0 +1,20 @@
+{
+  "peace.transfer.received": "{0} 依约获得 {1} 个省份（{2}）",
+  "peace.transfer.received|few": "{0} 依约获得 {1} 个省份（{2}）",
+  "peace.transfer.received|many": "{0} 依约获得 {1} 个省份（{2}）",
+  "peace.transfer.took": "{0} 将 {1} 个省份纳入版图（{2}）",
+  "peace.transfer.took|few": "{0} 将 {1} 个省份纳入版图（{2}）",
+  "peace.transfer.took|many": "{0} 将 {1} 个省份纳入版图（{2}）",
+  "peace.transfer.takes": "{0} 将获得 {1} 个省份（{2}）。",
+  "peace.transfer.takes|few": "{0} 将获得 {1} 个省份（{2}）。",
+  "peace.transfer.takes|many": "{0} 将获得 {1} 个省份（{2}）。",
+  "peace.transfer.receives": "{0} 将获得 {1} 个省份。",
+  "peace.transfer.receives|few": "{0} 将获得 {1} 个省份。",
+  "peace.transfer.receives|many": "{0} 将获得 {1} 个省份。",
+  "peace.border.drawn": "和约边界 · 按原定划界，共 {0} 个省份。",
+  "peace.border.drawn|few": "和约边界 · 按原定划界，共 {0} 个省份。",
+  "peace.border.drawn|many": "和约边界 · 按原定划界，共 {0} 个省份。",
+  "peace.border.rounded": "和约边界 · 共 {0} 个省份。按地区边界调整时，划入 {1} 个，划出 {2} 个。",
+  "peace.border.rounded|few": "和约边界 · 共 {0} 个省份。按地区边界调整时，划入 {1} 个，划出 {2} 个。",
+  "peace.border.rounded|many": "和约边界 · 共 {0} 个省份。按地区边界调整时，划入 {1} 个，划出 {2} 个。"
+}

@@ -1,0 +1,5 @@
+{
+  "batch.budget.adjusted": "Geänderte Haushaltsposten · {0}",
+  "batch.sent": "Anfrage an den Host gesendet.",
+  "batch.refused": "Kein Befehl wurde angenommen."
+}
