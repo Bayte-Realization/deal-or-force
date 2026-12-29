@@ -9,6 +9,7 @@ public partial class DealOrForceGame
 {
     private Button _eventFold, _eventReminder;
     private (int Day, int Language, int End, bool Shell, EventViewport View)? _reminderStamp;
+    private bool _reminderDockQueued;
 
     private void FoldEvent()
     {
@@ -28,7 +29,27 @@ public partial class DealOrForceGame
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         button.RemoveMeta(LocSourceMeta);
         button.RemoveMeta(LocAppliedMeta);
+        // The narrow order layout can hide the entire reports column while the
+        // decision is folded. Wait until its containers finish arranging.
+        if (_armyPanel != null) _armyPanel.VisibilityChanged += QueueReminderDock;
+        if (_orderTabs != null) _orderTabs.ItemRectChanged += QueueReminderDock;
+        if (_planningBar != null) _planningBar.VisibilityChanged += QueueReminderDock;
+        if (_shell?.Context.ReportsRoot is { } reports) reports.VisibilityChanged += QueueReminderDock;
         return button;
+    }
+
+    private void QueueReminderDock()
+    {
+        if (!_reminderStamp.HasValue || _reminderDockQueued) return;
+        _reminderDockQueued = true;
+        Callable.From(RefreshReminderDock).CallDeferred();
+    }
+
+    private void RefreshReminderDock()
+    {
+        _reminderDockQueued = false;
+        if (_reminderStamp is { } stamp && IsInsideTree())
+            PlaceEventReminder(_eventReminder, stamp.Shell, stamp.View);
     }
 
     private void ShowEventReminder(Campaign world, PendingCampaignEvent item, EventViewport view)
@@ -51,7 +72,9 @@ public partial class DealOrForceGame
 
     private void PlaceEventReminder(Button button, bool shell, EventViewport view)
     {
-        Control host = shell ? _shell.Alerts.EventDock : _hudLayer;
+        bool orders = OrdersCoverReports(shell);
+        bool inReports = shell && !orders;
+        Control host = inReports ? _shell.Alerts.EventDock : _hudLayer;
         if (button.GetParent() != host)
         {
             button.GetParent()?.RemoveChild(button);
@@ -61,12 +84,25 @@ public partial class DealOrForceGame
         button.AddThemeFontSizeOverride("font_size", font);
         var height = Math.Max(50f, button.GetMinimumSize().Y);
         button.CustomMinimumSize = new Vector2(0, height);
-        if (shell) return;
+        if (inReports) return;
         var room = view.Bounds;
         button.Size = new Vector2(Math.Min(338, room.Size.X * .40f), height);
-        float left = (_hudNavigationPanel?.GetGlobalRect().End.X ?? room.Position.X) + 10f;
         var top = room.Position.Y + Math.Min(112f, room.Size.Y * .19f);
+        if (orders && _orderTabs.IsVisibleInTree()) top = Math.Max(top, _orderTabs.GetGlobalRect().End.Y + 6);
+        float left = ReminderLeft(room, orders, button.Size.X);
         button.Position = new Vector2(left, top).Clamp(room.Position, room.End - button.Size);
+    }
+
+    private bool OrdersCoverReports(bool shell) =>
+        UseOrdersDrawers && (shell ? !_shell.Context.ReportsRoot.Visible : ClassicReportsCovered);
+
+    private float ReminderLeft(Rect2 room, bool orders, float width)
+    {
+        if (orders) return room.End.X - width - 10;
+        var left = (_hudNavigationPanel?.GetGlobalRect().End.X ?? room.Position.X) + 10;
+        if (_armyPanel?.IsVisibleInTree() == true)
+            left = Math.Max(left, _armyPanel.GetGlobalRect().End.X + 10);
+        return left;
     }
 
     private void HideEventReminder()

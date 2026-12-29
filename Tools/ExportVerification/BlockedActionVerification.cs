@@ -14,9 +14,10 @@ public partial class ExportVerification
     {
         if (!HasIsolatedDocuments) throw new InvalidOperationException("Order help needs isolated documents.");
         await ConfigureVerificationWindow();
-        if (System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") is "english" or "russian")
+        var language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+        if (language is not null && Loc.Languages.Contains(language, StringComparer.Ordinal))
         {
-            Loc.Language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+            Loc.Language = language;
             game.Call("RefreshLocalisedText");
         }
         var world = game.VerificationWorld;
@@ -61,9 +62,56 @@ public partial class ExportVerification
             await Wait(.2);
             Check(Help() is null, stage + " a tap closes the explanation without leaking to the map");
         }
-        async Task<bool> Inspect(string stage, string orderName, string whyName, string reason, string hint,
-            string price, Func<bool> selected, bool mixed = false)
+        void CheckButton(Button order, Button why, string stage)
         {
+            Check(why.Text == Loc.Get("blocked.why") && why.AccessibilityName.Length > why.Text.Length &&
+                why.FocusMode == Control.FocusModeEnum.All && why.Size.Y >= (touch ? 44 : 30) &&
+                why.GetCombinedMinimumSize().X <= why.Size.X + 1 && !why.GetGlobalRect().Intersects(order.GetGlobalRect()),
+                $"{stage} readable target, why={why.GetGlobalRect()} order={order.GetGlobalRect()}");
+        }
+
+        void CheckCaption(Window window, Button order, Button why)
+        {
+            var building = order.Name.ToString().StartsWith("ShellBuild", StringComparison.Ordinal);
+            var expected = Loc.Get(building ? "blocked.build" : "blocked.order");
+            var title = window.FindChild("BlockedActionTitle", true, false) as Label;
+            Check(title is { Visible: true } && title.Text == expected && window.Title == expected &&
+                title.GetLineCount() <= title.GetVisibleLineCount(), "the visible heading matches the localised window title");
+            var action = building ? order.Text + " · " + Loc.Get(BuildingEraPresentation.Definition(world, BuildingKind.Port).Name)
+                : Loc.Get("Return home");
+            Check(why.AccessibilityName == Loc.Format("blocked.explain", action), "the help button names the exact disabled action");
+            var subject = window.FindChild("BlockedActionSubject", true, false) as Label;
+            Check(subject?.Text.Contains(action, StringComparison.Ordinal) == true, "the heading identifies the selected order or quantity");
+        }
+
+        async Task CheckOverflow(Window window, ScrollContainer scroll, Label last)
+        {
+            if (window.FindChild("BlockedActionTitle", true, false) is not Label title) return;
+            if (last is null || scroll is null) return;
+            var size = window.Size;
+            var top = title.GetGlobalRect();
+            try
+            {
+                // Exercise overflow without relaxing the full-size checks at the original size.
+                window.Size = new Vector2I(size.X, Math.Min(size.Y, 224));
+                await Wait(.15);
+                scroll.EnsureControlVisible(last);
+                await Wait(.15);
+                Check(scroll.ScrollVertical > 0 && scroll.GetGlobalRect().Grow(1).Encloses(last.GetGlobalRect()) &&
+                    title.GetGlobalRect() == top, "the last refusal is reachable while the heading stays put");
+                Check(!touch || window.GetNodeOrNull<TouchScrollController>("TouchScrollController") is not null,
+                    "phone explanations have a touch scroll controller");
+                await Capture("blocked-more-end");
+            }
+            finally { window.Size = size; }
+            await Wait(.15);
+        }
+
+        async Task<bool> Inspect((string Stage, string Order, string Help) controls,
+            (string Reason, string Hint, string Price) expected, Func<bool> selected, bool mixed = false)
+        {
+            var (stage, orderName, whyName) = controls;
+            var (reason, hint, price) = expected;
             var order = Btn(orderName);
             var why = Btn(whyName);
             bool ready = order is { Disabled: true } && order.IsVisibleInTree() &&
@@ -75,15 +123,13 @@ public partial class ExportVerification
             var sites = world.Construction.Count;
             bool Unchanged() => selected() && order.Disabled && world.IsPaused && world.Commands.Count == 0 &&
                 nation.Treasury == funds && world.Construction.Count == sites && CampaignFingerprint.Of(world) == fingerprint;
-            Check(why.Text == Loc.Get("blocked.why") && why.AccessibilityName.Length > why.Text.Length &&
-                why.FocusMode == Control.FocusModeEnum.All && why.Size.Y >= (touch ? 44 : 30) &&
-                why.GetCombinedMinimumSize().X <= why.Size.X + 1 && !why.GetGlobalRect().Intersects(order.GetGlobalRect()),
-                $"{stage} readable target, why={why.GetGlobalRect()} order={order.GetGlobalRect()}");
+            CheckButton(order, why, stage);
             await Press(why, stage);
             await Wait(.15);
             var window = Help();
             Check(window is { Visible: true, Exclusive: true }, stage + " opens an explanation");
             if (window is null || !window.Visible) return false;
+            CheckCaption(window, order, why);
             Label Row(string name) => window.FindChild("BlockedAction" + name, true, false) as Label;
             var scroll = window.FindChild("BlockedActionScroll", true, false) as ScrollContainer;
             var close = window.FindChild("CloseBlockedActionHelp", true, false) as Button;
@@ -103,6 +149,7 @@ public partial class ExportVerification
                     "the mixed selection explains both distinct blockers, with separate counts and next actions");
             Check(Unchanged(), stage + " reading preserves selection, treasury, orders and fingerprint");
             await Capture("blocked-" + stage);
+            if (mixed) await CheckOverflow(window, scroll, Row("Hint1"));
             if (close is null) return false;
             await CloseHelp(close, stage);
             Check(Help() is null && Unchanged(), stage + " closing preserves selection, treasury, orders and fingerprint");
@@ -122,7 +169,7 @@ public partial class ExportVerification
         var route = Loc.Format("blocked.return.march", Loc.Get("army.strip.move"));
         var cost = Loc.Get("blocked.return.price");
         await Capture("blocked-army-actions");
-        if (!await Inspect("return", "ReturnSelectedToHomeland", "ArmyReturnWhy", refusal, route, cost, ArmySelection)) return;
+        if (!await Inspect(("return", "ReturnSelectedToHomeland", "ArmyReturnWhy"), (refusal, route, cost), ArmySelection)) return;
         // A temporary volunteer in the isolated fixture supplies a second real refusal.
         // No lock spans a frame and no fixture change occurs while the explanation is open.
         var original = CampaignFingerprint.Of(world);
@@ -152,7 +199,7 @@ public partial class ExportVerification
             }
             await Capture("blocked-more-actions");
             var home = Loc.Format("blocked.return.group", 1, Loc.Get(ArmyHomecoming.RefusalAlreadyHome));
-            if (!await Inspect("more", "ArmyStripReturnHome", "ArmyStripReturnWhy", home, route, cost, ArmySelection, mixed: true)) return;
+            if (!await Inspect(("more", "ArmyStripReturnHome", "ArmyStripReturnWhy"), (home, route, cost), ArmySelection, mixed: true)) return;
         }
         finally { SetSponsor(sponsor); }
         Check(CampaignFingerprint.Of(world) == original, "the volunteer fixture restores the complete campaign");
@@ -177,21 +224,62 @@ public partial class ExportVerification
             for (int i = 0; i < BuildingCatalog.All.Count() + 10 && Btn("ShellBuildOne_" + id) is null; i++)
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await Wait(.15);
+            if (game.FindChild("ShellConstructionCatalogScroll", true, false) is ScrollContainer catalog &&
+                game.FindChild("ShellBuildCard_" + id, true, false) is Control card)
+                catalog.EnsureControlVisible(card);
+            await Wait(.2);
         }
         await SelectRegion(inland);
-        if (game.FindChild("ShellConstructionCatalogScroll", true, false) is ScrollContainer catalog &&
-            game.FindChild("ShellBuildCard_" + id, true, false) is Control card)
-            catalog.EnsureControlVisible(card);
-        await Wait(.2);
         await Capture("blocked-build-actions");
         var estimate = Loc.Format("shell.ws.build.cost_line_fmt", Fmt.Money(ConstructionCost.Of(world, nation, inland, kind)),
             ConstructionCost.ExpectedDays(world, nation, kind), Fmt.Money(ConstructionCost.WeeklyPayment(world, nation, inland, kind)));
         var suggestion = Loc.Format("blocked.build.site", site.DisplayName, Fmt.Money(ConstructionCost.Of(world, nation, site, kind)));
-        if (!await Inspect("construction", "ShellBuildOne_" + id, "ShellBuildWhy_" + id,
-            ConstructionAdmission.Refusal(world, nation, inland, kind), suggestion, Loc.Format("blocked.build.cost", estimate),
+        if (!await Inspect(("construction", "ShellBuildOne_" + id, "ShellBuildWhy_" + id),
+            (ConstructionAdmission.Refusal(world, nation, inland, kind), suggestion, Loc.Format("blocked.build.cost", estimate)),
             () => selector.GetSelectedId() == inland.MapIndex && Btn("ShellBuildThree_" + id) is { Disabled: true })) return;
+        bool SingleReady() => selector.GetSelectedId() == site.MapIndex && Btn("ShellBuildOne_" + id) is { Disabled: false };
+
+        async Task CheckLastSlot()
+        {
+            var slots = ConstructionAdmission.OpenSlots(world, nation);
+            Check(slots >= 3, "the control site normally accepts a batch of three");
+            if (slots < 3) return;
+            var before = CampaignFingerprint.Of(world);
+            var next = world.Construction.Select(p => p.Id).DefaultIfEmpty().Max() + 1;
+            var quote = ConstructionCost.Quote(world, nation, site, kind);
+            var days = ConstructionCost.WorkDays(world, nation, kind);
+            var busy = Enumerable.Range(next, slots - 1).Select(i => new ConstructionProject
+            {
+                Id = i, NationId = nation.Id, StateMapIndex = site.MapIndex, Building = kind,
+                Cost = quote.Cost, DurationDays = days
+            }).ToArray();
+            // The paused fixture occupies real slots without changing construction rules or issuing orders.
+            world.AccessGate.EnterWrite();
+            try { world.Construction.AddRange(busy); }
+            finally { world.AccessGate.ExitWrite(); }
+            try
+            {
+                await SelectRegion(site);
+                var actual = ConstructionCost.Quote(world, nation, site, kind);
+                var reason = Loc.Format("Queue up to {0} at once; the national limit leaves room for {1}.", 3, 1);
+                var hint = Loc.Format("shell.ws.build.build_one_tip_fmt", site.DisplayName, ConstructionRoiHelper.SiteMoney(actual.Cost));
+                var total = Loc.Format("works.batch.total", 3, ConstructionRoiHelper.SiteMoney(actual.Total(3)));
+                await Inspect(("batch", "ShellBuildThree_" + id, "ShellBuildWhy_" + id), (reason, hint, total),
+                    () => SingleReady() && ConstructionAdmission.OpenSlots(world, nation) == 1);
+            }
+            finally
+            {
+                world.AccessGate.EnterWrite();
+                try { foreach (var project in busy) world.Construction.Remove(project); }
+                finally { world.AccessGate.ExitWrite(); }
+            }
+            Check(CampaignFingerprint.Of(world) == before, "the one-slot fixture restores the complete campaign");
+        }
+
+        await CheckLastSlot();
         await SelectRegion(site);
-        Check(selector.GetSelectedId() == site.MapIndex && Btn("ShellBuildOne_" + id) is { Disabled: false } &&
+        Check(SingleReady() &&
+            Btn("ShellBuildThree_" + id) is { Disabled: false } &&
             Btn("ShellBuildWhy_" + id) is null, "selecting the proposed site enables the real action and removes its help");
     }
 }

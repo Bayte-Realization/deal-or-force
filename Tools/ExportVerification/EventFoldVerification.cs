@@ -36,6 +36,7 @@ public partial class ExportVerification
             await VerifyEventFold(game, decision, label, true);
             Check(DispatchShown(game, "EventPicture"), label + " the article keeps its illustration");
             CheckShortEventFit(game, label);
+            await VerifyFoldWithOrders(game, decision, label);
         }
         finally
         {
@@ -85,8 +86,13 @@ public partial class ExportVerification
         CheckEventBounds(panel, fold, label);
         var position = ReadingPosition(panel);
         var before = EventStamp(world, pending);
-        PressEventControl(game, fold);
+        int presses = 0;
+        void FoldPressed() => presses++;
+        fold.Pressed += FoldPressed;
+        PressDecisionButton(game, fold);
         await Wait(.15);
+        fold.Pressed -= FoldPressed;
+        Check(presses == 1, $"{label} one minimize action per press ({presses})");
         for (int i = 0; i < 3; i++) game.Call("RefreshEventInterface");
         game.Call("Refresh");
         await Wait(.22);
@@ -94,7 +100,7 @@ public partial class ExportVerification
         if (capture) await Capture(label + "-folded");
         CheckFoldedEvent(game, button, pending, label);
         if (button?.IsVisibleInTree() != true) return;
-        PressEventControl(game, button);
+        PressDecisionButton(game, button);
         await Wait(.22);
         Check(panel.IsVisibleInTree() && !button.IsVisibleInTree() &&
             position == ReadingPosition(panel), label + " returns to the same lines");
@@ -148,7 +154,7 @@ public partial class ExportVerification
         await Wait(.25);
         var fold = (Button)game.FindChild("EventFold", true, false);
         await Capture("event-short");
-        PressEventControl(game, fold);
+        PressDecisionButton(game, fold);
         await Wait(.32);
         var reminder = (Button)game.FindChild("EventReminder", true, false);
         Check(reminder.IsVisibleInTree() && !DispatchShown(game, "CampaignEvent"),
@@ -170,7 +176,7 @@ public partial class ExportVerification
         var world = game.VerificationWorld;
         var fold = (Button)game.FindChild("EventFold", true, false);
         var reminder = (Button)game.FindChild("EventReminder", true, false);
-        PressEventControl(game, fold);
+        PressDecisionButton(game, fold);
         await Wait(.3);
         AdvanceDecisionDay(world);
         game.Call("Refresh");
@@ -192,7 +198,7 @@ public partial class ExportVerification
         game.Call("Refresh");
         await Wait(.2);
         var before = EventStamp(world, item);
-        PressEventControl(game, fold);
+        PressDecisionButton(game, fold);
         await Wait(.2);
         var reminder = (Button)game.FindChild("EventReminder", true, false);
         Check(reminder.IsVisibleInTree() && reminder.Text.Split('\n')[0] == Loc.Get("event.fold.open"),

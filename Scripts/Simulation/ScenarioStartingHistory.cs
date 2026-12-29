@@ -12,7 +12,6 @@ namespace DealOrForce.Simulation;
 internal sealed class ScenarioStartingHistory
 {
     internal const string Switch = "starting_history";
-    private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
     private static readonly string[] Diplomacy = { "alliances", "truces", "pacts", "guarantees", "subjects" };
     private static readonly string[] Wars = { "opening_wars" };
     private readonly Dictionary<string, string> _sources = new(StringComparer.Ordinal);
@@ -114,7 +113,7 @@ internal sealed class ScenarioStartingHistory
             manifest.Remove(name);
         }
         // Unrelated changes leave comments and extension properties intact.
-        return source is null ? edits.ToJsonString(Pretty) : ScenarioJsonFields.Set(source, edits);
+        return source is null ? ScenarioJsonFields.NewDocument(edits) : ScenarioJsonFields.Set(source, edits);
     }
 
     // Stage a new baseline. Until the entire batch has committed, the editor must

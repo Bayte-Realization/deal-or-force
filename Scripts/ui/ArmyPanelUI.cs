@@ -130,12 +130,14 @@ public partial class DealOrForceGame
         _armyPanelCount.AutowrapMode = TextServer.AutowrapMode.Off;
         _armyPanelCount.ClipText = true;
         _armyPanelCount.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _armyPanelCount.Resized += FitArmyCountCaption;
         heading.AddChild(_armyPanelCount);
 
         var side = ArmyTouch ? 44 : 34;
         _armyMergeHqButton = ActionButton("shell.ws.army.merge_hq_btn", CreateGroupFromSelection, 46, side);
         _armyMergeHqButton.AddThemeFontSizeOverride("font_size", Ui.ChromeText(13));
         _armyMergeHqButton.Name = "ArmyQuickMergeHq";
+        FitRosterAction(_armyMergeHqButton);
         _armyMergeHqButton.TooltipText = Ui.Tip(Tr("shell.ws.army.merge_hq_tip"));
         header.AddChild(_armyMergeHqButton);
 
@@ -227,7 +229,6 @@ public partial class DealOrForceGame
         _armyChoose.CustomMinimumSize = new Vector2(isTouch ? 0 : 168, isTouch ? 44 : 32);
         _armyChooseTypes = ChooseAction("ArmyChooseTypes", "army.workspace.types", ToggleRosterTypes);
         _armyChooseTypes.SizeFlagsHorizontal = SizeFlags.Fill;
-        _armyChooseTypes.CustomMinimumSize = new Vector2(108, ArmyCommandHeight);
         _armyChooseTypes.AddThemeFontSizeOverride("font_size", Ui.ChromeText(13));
         _armyChooseApply = ChooseAction("ArmyChooseApply", "army.roster.apply", ApplyRosterChoice, true);
         _armyChooseApply.AddThemeFontSizeOverride("font_size", Ui.ChromeText(14));
@@ -306,8 +307,9 @@ public partial class DealOrForceGame
     {
         var isTouch = ArmyTouch;
         int height = isTouch ? 44 : 36;
-        var plans = _armyQuickActions = new HBoxContainer { Name = "ArmyQuickActions", ClipContents = true };
-        plans.AddThemeConstantOverride("separation", 4);
+        var plans = _armyQuickActions = new HFlowContainer { Name = "ArmyQuickActions", ClipContents = true };
+        plans.AddThemeConstantOverride("h_separation", 4);
+        plans.AddThemeConstantOverride("v_separation", 4);
         plansPage.AddChild(plans);
         var leaveBattle = ArmyIconButton("Leave battle", WithdrawSelectedDivisions, 110, height, false, "army_withdraw");
         _withdrawSelectedButton = leaveBattle;
@@ -579,7 +581,7 @@ public partial class DealOrForceGame
             ArrangeArmyWorkspace(0);
             _armyCommandFlag.Visible = false;
             _armyPanelTitle.Text = Tr("DOCTRINES");
-            _armyPanelCount.Text = player?.DisplayName ?? "";
+            SetArmyCountCaption(player?.DisplayName ?? "");
             return;
         }
         var metrics = ArmySelectionMetrics.Read(divisions, _selectedHeadquarters);
@@ -590,8 +592,7 @@ public partial class DealOrForceGame
         ArrangeArmyWorkspace(divisions.Count);
         if (_armyTypes.IsVisibleInTree()) RefreshComposition(divisions, mine);
         if (timing is not null) timing.Composition = Time.GetTicksUsec();
-        // Keep the roster mounted and current on every tab. Hiding just the scroll
-        // inside its expanding frame used to leave a large black panel on Doctrines.
+        // Even a full-height command page keeps the selection and scroll state.
         RefreshRoster(divisions, mine);
         if (timing is not null) timing.Roster = Time.GetTicksUsec();
         if (_armyOrderDetails.IsVisibleInTree())
@@ -666,8 +667,10 @@ public partial class DealOrForceGame
         if (Simulation.StrandedGarrisons.SelectionLine(_campaign, divisions) is { Length: > 0 } pocket) _armyPanelSubtitle.Text = pocket + " · " + _armyPanelSubtitle.Text;
         _armyPanelSubtitle.TooltipText = Ui.Tip(_armyPanelSubtitle.Text + "\n" + CommanderCaption(group) + (group is null ? "" :
             "\n" + Tr(Simulation.Generals.Trait(group.CommanderTrait).Description) + "\n" + Tr("Every commander, and relieving one: Military → Generals.")));
-        _armyPanelCount.Text = Loc.Format("army.workspace.count", divisions.Count.ToString("N0", Loc.InterfaceCulture), Fmt.People(metrics.Personnel));
-        _armyPanelCount.AccessibilityName = _armyPanelCount.Text;
+        var formations = divisions.Count.ToString("N0", Loc.InterfaceCulture);
+        var strength = Fmt.People(metrics.Personnel);
+        SetArmyCountCaption(Loc.Format("army.workspace.count", formations, strength),
+            Loc.Format("army.workspace.count_short", formations, strength));
         _armyRosterHint.Text = Tr("army.roster.hint");
         _armyRosterHint.TooltipText = Tr("Click a division to command it alone · Ctrl+click to add or remove · double-click to take every division of the same template");
     }

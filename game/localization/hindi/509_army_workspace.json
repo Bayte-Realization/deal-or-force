@@ -5,6 +5,7 @@
   "army.workspace.hq": "मुख्यालय",
   "army.workspace.doctrines": "सिद्धांत",
   "army.workspace.count": "{0:N0} डिवीज़न · {1} सैनिक",
+  "army.workspace.count_short": "{0:N0} डिवि. · {1}",
   "army.workspace.division": "{0}. {1} डिवीज़न",
   "army.workspace.strength": "शक्ति",
   "army.workspace.battle_queue": "लड़ाई #{0} · लड़ाई के बाद रास्ते के पड़ाव: {1}",

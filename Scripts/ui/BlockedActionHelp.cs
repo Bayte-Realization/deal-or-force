@@ -80,7 +80,7 @@ internal static class BlockedActionHelp
         stack.AddChild(header);
         var title = new Label
         {
-            Text = heading, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            Name = "BlockedActionTitle", Text = heading, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             VerticalAlignment = VerticalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         title.AddThemeFontOverride("font", PresentationFonts.For("shell.serif_semibold"));

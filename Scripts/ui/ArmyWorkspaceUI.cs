@@ -19,7 +19,8 @@ public partial class DealOrForceGame
     private PanelContainer _armyRosterFrame, _armyBanner;
     private Label _armyPostureCaption, _armyHqCaption;
     private HBoxContainer _armyRosterHeading;
-    private HBoxContainer _armySections, _armyQuickActions;
+    private HBoxContainer _armySections;
+    private HFlowContainer _armyQuickActions;
     private VBoxContainer _armyOrderDetails;
     private Button _armyHalf;
     private Button _rosterPrevious, _rosterNext;
@@ -45,6 +46,33 @@ public partial class DealOrForceGame
     private readonly Dictionary<string, Button> _armyTypeChoices = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (int Total, int Marked)> _armyTypeTally = new(StringComparer.Ordinal);
     private int _armyTypeSerial;
+    private string _shortArmyCount = "";
+
+    private void SetArmyCountCaption(string full, string compact = "")
+    {
+        _armyPanelCount.AccessibilityName = full;
+        _shortArmyCount = compact;
+        FitArmyCountCaption();
+    }
+
+    private void FitArmyCountCaption()
+    {
+        var label = _armyPanelCount;
+        var full = label.AccessibilityName;
+        bool compact = _shortArmyCount.Length > 0 && label.Size.X > 0 &&
+            label.GetThemeFont("font").GetStringSize(full, fontSize: label.GetThemeFontSize("font_size")).X > label.Size.X;
+        label.Text = compact ? _shortArmyCount : full;
+        label.TooltipText = compact ? full : "";
+    }
+
+    // Let the three captions share the space between page arrows by their
+    // translated widths. Equal shares cut off the longer action in a draft.
+    private static void FitRosterCaption(Button button)
+    {
+        var text = button.GetThemeFont("font").GetStringSize(button.Text, fontSize: button.GetThemeFontSize("font_size"));
+        var padding = button.GetThemeStylebox("normal").GetMinimumSize().X;
+        button.CustomMinimumSize = new Vector2(Math.Max(ArmyCommandHeight, MathF.Ceiling(text.X + padding)), ArmyCommandHeight);
+    }
 
     private static void FitRosterAction(Button button)
     {
@@ -354,9 +382,9 @@ public partial class DealOrForceGame
         _armyLayoutCount = count;
         bool selected = count > 0;
         bool draft = _rosterChoiceSource is not null;
-        _armyRosterFrame.Visible = selected && !_choosingTypes;
         _armySections.Visible = selected && !draft;
-        _armyMergeHqButton.Visible = _armyHalf.Visible = selected && !draft;
+        _armyHalf.Visible = selected && !draft;
+        _armyMergeHqButton.Visible = count > 1 && !draft;
         _armyPanelCount.Visible = true;
         RefreshArmySections();
         FitArmyWorkspace();
@@ -408,43 +436,78 @@ public partial class DealOrForceGame
             army.Equipment.ToString("P0", culture), army.Experience.ToString("P0", culture));
     }
 
-    // Reading a command keeps the lead rows in reach. The overview gives all
-    // remaining height to the roster. A draft pins only its confirmation controls.
+    // Never squeeze a long list between two toolbars. Share a command page
+    // only if all selected divisions, or at least six rows, can be seen.
+    private enum RosterLayout { Commands, Shared, Fitted, Roster, Draft, Types }
+
+    private RosterLayout ChooseRosterLayout(int pitch)
+    {
+        if (_choosingTypes) return RosterLayout.Types;
+        if (_armyLayoutCount == 0) return RosterLayout.Commands;
+        if (_rosterChoiceSource is not null) return RosterLayout.Draft;
+        var height = _armyPanel.Size.Y;
+        if (_armyLayoutCount == 1 || _armyLayoutCount * pitch <= height - 360) return RosterLayout.Fitted;
+        if (_rosterOverview) return RosterLayout.Roster;
+        return height >= 155 + 225 + 6 * pitch ? RosterLayout.Shared : RosterLayout.Commands;
+    }
+
     private void FitArmyWorkspace()
     {
         if (_armyOrderDetails is null || _armyHqCaption is null || _armyTypes is null) return;
-        bool draft = _rosterChoiceSource is not null;
-        bool compact = ArmyTouch && _armyPanel.Size.Y < 494;
-        bool orders = _armyCommandTabs.CurrentTab == 0;
         int pitch = Math.Max(_rosterPitch, ArmyRowHeight + RosterGap);
-        bool shortList = _armyLayoutCount <= (compact ? 2 : 4) ||
-            (_rosterOverview && _armyLayoutCount * pitch + 360 <= _armyPanel.Size.Y);
-        bool listFirst = !_choosingTypes && (draft || (_rosterOverview && !shortList));
-        bool tightList = compact && listFirst;
-        _armyBanner.Visible = !compact || !draft;
-        _armyReadinessStrip.Visible = _armyLayoutCount > 0 && !draft && (!compact || (!listFirst && orders));
-        _armyQuickActions.Visible = _armyLayoutCount > 0 && !draft && !tightList;
-        _armyRosterHeading.Visible = !compact || (!listFirst && orders);
-        _armyPostureCaption.Visible = _armyHqCaption.Visible = !compact;
-        _armyOrderDetails.Visible = !listFirst && !_choosingTypes;
-        _armyTypes.Visible = _choosingTypes || (_armyOrderDetails.Visible && orders && _armyLayoutCount > 0);
-        _armyCommandTabs.SizeFlagsVertical = listFirst ? SizeFlags.ShrinkEnd : SizeFlags.ExpandFill;
-        float deck = ArmyTouch ? 128 : 165;
-        if (listFirst)
-        {
-            deck = _armyRosterChooser.Visible ? Math.Max(ArmyCommandHeight, _armyRosterChooser.GetCombinedMinimumSize().Y) : 0;
-            if (_armyQuickActions.Visible) deck += Math.Max(ArmyCommandHeight, _armyQuickActions.GetCombinedMinimumSize().Y) + (deck > 0 ? 4 : 0);
-        }
-        _armyCommandTabs.CustomMinimumSize = new Vector2(0, deck);
-        // A short list fits on both Roster and Orders. The latter uses the
-        // chooser's space for the actual order and formation readiness.
-        int wanted = shortList && !listFirst ? _armyLayoutCount : 2;
-        float room = Math.Max(24 + pitch, _armyPanel.Size.Y - deck - 155);
-        int extra = _armyRosterHeading.Visible ? 24 : 4;
-        _armyRosterFrame.CustomMinimumSize = new Vector2(0, Math.Min(extra + wanted * pitch, room));
-        _armyRosterFrame.SizeFlagsVertical = (shortList || compact) && !listFirst ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill;
-        _armyRosterFrame.SizeFlagsStretchRatio = ArmyTouch ? (orders ? .70f : .45f) : (orders ? 1.65f : 1f);
+        var layout = ChooseRosterLayout(pitch);
+        _armyRosterFrame.Visible = layout is not (RosterLayout.Types or RosterLayout.Commands);
+        if (!_armyRosterFrame.Visible) _rosterPrevious.Visible = _rosterNext.Visible = false;
+        SetArmyHeaderVisibility(layout);
+        SetOrderDeckVisibility(layout);
+        SizeRosterDeck(layout, pitch);
         UpdateRosterPages();
+    }
+
+    private void SetArmyHeaderVisibility(RosterLayout layout)
+    {
+        bool compact = ArmyTouch && _armyPanel.Size.Y < 494;
+        bool draft = layout is RosterLayout.Draft or RosterLayout.Types;
+        _armyBanner.Visible = !compact || !draft;
+        _armyRosterHeading.Visible = !compact || (!draft && layout != RosterLayout.Roster);
+        _armyPostureCaption.Visible = _armyHqCaption.Visible = !compact;
+        _armyReadinessStrip.Visible = _armyLayoutCount > 0 && !draft && _armyRosterHeading.Visible;
+    }
+
+    private void SetOrderDeckVisibility(RosterLayout layout)
+    {
+        bool list = layout is RosterLayout.Roster or RosterLayout.Draft;
+        bool draft = layout is RosterLayout.Draft or RosterLayout.Types;
+        _armyQuickActions.Visible = _armyLayoutCount > 0 && !draft && (!ArmyTouch || !list);
+        _armyOrderDetails.Visible = !list && !draft;
+        // A type is a filter, not an additional list of the selected divisions.
+        _armyTypes.Visible = layout == RosterLayout.Types || (_armyOrderDetails.Visible && _armyLayoutCount == 1);
+        _armyCommandTabs.SizeFlagsVertical = list ? SizeFlags.ShrinkEnd : SizeFlags.ExpandFill;
+        _armyCommandTabs.CustomMinimumSize = new Vector2(0, list ? PinnedRosterHeight() : ArmyTouch ? 128 : 165);
+    }
+
+    private void SizeRosterDeck(RosterLayout layout, int pitch)
+    {
+        if (!_armyRosterFrame.Visible) return;
+        int extra = _armyRosterHeading.Visible ? 24 : 4;
+        int wanted = layout switch
+        {
+            RosterLayout.Fitted => _armyLayoutCount,
+            RosterLayout.Shared => 6,
+            _ => 1,
+        };
+        float room = Math.Max(extra + pitch, _armyPanel.Size.Y - _armyCommandTabs.CustomMinimumSize.Y - 155);
+        _armyRosterFrame.CustomMinimumSize = new Vector2(0, Math.Min(extra + wanted * pitch, room));
+        _armyRosterFrame.SizeFlagsVertical = layout == RosterLayout.Fitted ? SizeFlags.ShrinkBegin : SizeFlags.ExpandFill;
+        _armyRosterFrame.SizeFlagsStretchRatio = ArmyTouch ? .70f : _armyCommandTabs.CurrentTab == 0 ? 1.65f : 1f;
+    }
+
+    private float PinnedRosterHeight()
+    {
+        float deck = _armyRosterChooser.Visible ? Math.Max(ArmyCommandHeight, _armyRosterChooser.GetCombinedMinimumSize().Y) : 0;
+        if (_armyQuickActions.Visible)
+            deck += Math.Max(ArmyCommandHeight, _armyQuickActions.GetCombinedMinimumSize().Y) + (deck > 0 ? 4 : 0);
+        return deck;
     }
 }
 

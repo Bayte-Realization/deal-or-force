@@ -18,6 +18,8 @@ public partial class DealOrForceGame
             button.SetMeta("army_icon_sprite", "icon_" + icon);
             StyleButton(button, primary);
         }
+        button.AddThemeConstantOverride("icon_max_width", ArmyTouch ? 16 : 20);
+        if (ArmyTouch) button.AddThemeConstantOverride("h_separation", 4);
         button.SetMeta("army_icon_min_width", width);
         _armyCaptionIconButtons.Add(button);
         ReserveArmyIconSpace(button);
@@ -60,7 +62,6 @@ public partial class DealOrForceGame
         };
         var button = ArmyIconButton(caption, () => IssueArmyStance(stance), 96, ArmyCommandHeight, false, icon);
         button.AddThemeFontSizeOverride("font_size", Ui.ChromeText(14));
-        button.AddThemeConstantOverride("icon_max_width", 20);
         button.Name = "ArmyStance" + stance;
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         Tip(button, help);

@@ -5,6 +5,7 @@
   "army.workspace.hq": "Штабы",
   "army.workspace.doctrines": "Доктрины",
   "army.workspace.count": "{0:N0} див. · {1} чел.",
+  "army.workspace.count_short": "{0:N0} див. · {1}",
   "army.workspace.division": "{0}-я див. {1}",
   "army.workspace.strength": "СИЛА",
   "army.workspace.battle_queue": "Бой №{0} · точек маршрута после боя: {1}",

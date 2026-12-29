@@ -1,10 +1,23 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DealOrForce.Simulation;
 
 namespace DealOrForce;
 
-internal readonly record struct RegionalBuildSite(Campaign World, Nation Owner, ScenarioState State);
+internal readonly record struct RegionalBuildSite(Campaign World, Nation Owner, ScenarioState State)
+{
+    public string BuildHint(bool observer, (string Admission, string Rule) refusal)
+    {
+        if (observer) return Loc.Get("blocked.build.observer");
+        if (State is null) return Loc.Get("blocked.build.land");
+        if (refusal.Admission == Loc.Get("Select an owned region.") || refusal.Admission == Loc.Get("Buildings need a land region."))
+            return Loc.Get("blocked.build.land");
+        if (!World.FeatureEnabled("construction")) return Loc.Get("blocked.build.scenario");
+        if (refusal.Rule.Length > 0) return Loc.Get("blocked.build.rules");
+        return refusal.Admission == Loc.Get("The treasury cannot start it.") ? Loc.Get("blocked.build.funds") : Loc.Get("blocked.build.queue");
+    }
+}
 
 /// <summary>
 /// UI estimator for regional building Return On Investment (weekly value-added, jobs, bottleneck note,
@@ -41,6 +54,19 @@ internal static class ConstructionRoiHelper
     {
         var (count, total) = BatchOrder(price, Math.Min(requested, slots), nation);
         return count == 0 ? "" : total + LocalWorks(price);
+    }
+
+    // One project fits. Check the queue and the price of further projects independently.
+    internal static (string Total, IReadOnlyList<BlockedActionHelp.Issue> Issues) ExplainBatch(
+        RegionalBuildSite site, ConstructionCost.SitePrice quote, int slots)
+    {
+        var issues = new List<BlockedActionHelp.Issue>(2);
+        var one = Loc.Format("shell.ws.build.build_one_tip_fmt", site.State.DisplayName, SiteMoney(quote.Cost));
+        if (slots < 2)
+            issues.Add(new(Loc.Format("Queue up to {0} at once; the national limit leaves room for {1}.", 3, slots), one));
+        if (quote.Admitted(3, site.Owner.Treasury) < 2)
+            issues.Add(new(Loc.Get("The treasury cannot start it."), slots < 2 ? Loc.Get("blocked.build.funds") : one));
+        return (Loc.Format("works.batch.total", 3, SiteMoney(quote.Total(3))), issues);
     }
 
     internal static (int Count, string Total) BatchOrder(ConstructionCost.SitePrice price, int limit, Nation nation)

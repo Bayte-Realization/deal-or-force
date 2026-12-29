@@ -5,6 +5,7 @@
   "army.workspace.hq": "Karargâh",
   "army.workspace.doctrines": "Doktrinler",
   "army.workspace.count": "{0:N0} tümen · {1} asker",
+  "army.workspace.count_short": "{0:N0} tümen · {1}",
   "army.workspace.division": "{0}. {1} Tümeni",
   "army.workspace.strength": "GÜÇ",
   "army.workspace.battle_queue": "Muharebe #{0} · sonraki rota noktaları: {1}",

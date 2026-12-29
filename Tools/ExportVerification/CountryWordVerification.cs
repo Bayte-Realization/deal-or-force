@@ -73,6 +73,8 @@ public partial class ExportVerification
             ("return", false, 51f, 16f, 9.8f)
         };
         hierarchy = System.Environment.GetEnvironmentVariable("DOF_LABEL_HIERARCHY") == "1";
+        if (System.Environment.GetEnvironmentVariable("DOF_TERRAIN_ZOOM") == "1")
+            return TerrainZoomViews();
         if (hierarchy) passes = passes.Concat(new[]
         {
             ("sahara-far", false, 21f, 13f, 12.5f),
@@ -84,6 +86,15 @@ public partial class ExportVerification
         if (Loc.Language == "hindi")
             return passes.Concat(new[] { ("india", false, 24f, 80f, 8.3f), ("india-flat", true, 24f, 80f, 6.9f) }).ToArray();
         return passes;
+    }
+
+    // Sample both sides of the India terrain detail transition, then return
+    // to the original camera distance to catch stale tiles.
+    private static (string, bool, float, float, float)[] TerrainZoomViews()
+    {
+        int[] steps = [830, 840, 844, 848, 852, 856, 860, 864, 869, 875, 880, 910, 950, 1000, 1100, 1200, 830];
+        return steps.Select((step, index) =>
+            ($"terrain-{index:D2}-{step}", false, 24f, 80f, step / 100f)).ToArray();
     }
 
     private static void PrintCountryWordSample(string name, WordSample data)

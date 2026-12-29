@@ -317,6 +317,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
         {
             ProcessMapFrame(delta);
             PositionTouchArmyCounters();
+            KeepCityNamesOffCards();
             PositionSeaBadges();
         }
         FrameSeams.MapEnds();

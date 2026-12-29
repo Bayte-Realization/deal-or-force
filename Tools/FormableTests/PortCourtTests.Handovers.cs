@@ -19,6 +19,7 @@ internal static partial class PortCourtTests
             CabinetReply();
             NoHandover();
             TwoResponsibilities();
+            SeparateTerms();
         }
         finally { Loc.Language = language; }
     }
@@ -178,12 +179,53 @@ internal static partial class PortCourtTests
             CampaignFingerprint.ForNetwork(c) == hash, "no false or mutating account " + why);
     }
 
-    private static void TwoResponsibilities()
+    private static void StartAudit(Campaign c)
     {
-        var c = Referral();
         c.Player.PoliticalPoints = 100;
         c.Player.Treasury = 100;
         new TakeDecisionCommand { IssuerId = 1, DecisionId = "anti_corruption" }.Apply(c);
+    }
+
+    private static Campaign ReopenTerm(Campaign c, string folder, string slot)
+    {
+        SaveSystem.Save(folder, slot, c, "");
+        var result = SaveSystem.Load(folder, slot, "", c.ProvinceMap.ProvinceCount);
+        var copy = result.Campaign ?? throw new InvalidOperationException(result.Warning);
+        copy.AttachProvinceTopology(c.ProvinceMap);
+        Check(c.Chronicle.Entries.SequenceEqual(copy.Chronicle.Entries) &&
+            c.Random.State == copy.Random.State && CampaignFingerprint.Of(c) == CampaignFingerprint.Of(copy),
+            "the office changes survived the " + slot + " save");
+        return copy;
+    }
+
+    private static void SeparateTerms()
+    {
+        using var saves = new SaveFixtureDirectory("port-terms");
+        var c = Referral(cabinet: true);
+        Rulers.ReplaceHeadOfGovernment(c, c.Player, "appointment");
+        StartAudit(c);
+        Rulers.ReplaceHeadOfState(c, c.Player, "ruler_died");
+        c = ReopenTerm(c, saves.Folder, "president");
+        Check(SuccessionBrief.Before(c, c.Player, false, "succession") is null,
+            "a second president cannot claim a decision made before taking office today");
+        Check(SuccessionBrief.Before(c, c.Player, true, "appointment") is
+            { Decision: "Anti-corruption drive", Port: null },
+            "the premier's own decision survives a change of president on the same day");
+        Rulers.ReplaceHeadOfGovernment(c, c.Player, "appointment");
+        c = ReopenTerm(c, saves.Folder, "premier");
+        Day(c, 6);
+        Check(SuccessionBrief.Before(c, c.Player, true, "appointment") is null,
+            "tomorrow's appointment cannot inherit the earlier premier's decision again");
+        Check(c.Chronicle.Entries.Count(e => e.Handover is not null) == 3 &&
+            c.DeferredDecisions.Capture().Single().Due == c.ScheduledEvents.Single().Day,
+            "three handovers share one port appointment");
+        saves.Passed();
+    }
+
+    private static void TwoResponsibilities()
+    {
+        var c = Referral();
+        StartAudit(c);
         Rulers.ReplaceHeadOfState(c, c.Player);
         var rows = c.Chronicle.Entries.ToList();
         var note = rows.Single(e => e.Handover is not null).Handover;

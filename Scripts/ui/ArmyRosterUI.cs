@@ -647,7 +647,7 @@ public partial class DealOrForceGame
     private void UpdateRosterChoice(bool available, int total)
     {
         var active = _rosterChoiceSource is not null;
-        _armyRosterChooser.Visible = available && (active || (total > 1 && (_rosterOverview || !ArmyTouch)));
+        _armyRosterChooser.Visible = available && (active || total > 1);
         _armyRosterHint.Visible = !active && !ArmyPointOrderUsesTouch && available;
         _armyChoose.Visible = !active && total > 1;
         _armyChooseApply.Visible = _armyChooseCancel.Visible = active;
@@ -655,8 +655,11 @@ public partial class DealOrForceGame
         _armyChooseTypes.Text = !active ? Tr("army.workspace.types") : _choosingTypes ? Tr("army.workspace.to_roster")
             : Loc.Format("army.workspace.type_count", _rosterChoice.Count, total);
         _armyChooseTypes.AccessibilityName = _armyChooseTypes.Text;
+        FitRosterCaption(_armyChooseTypes);
         if (_choosingTypes) _rosterPrevious.Visible = _rosterNext.Visible = false;
         if (!active) return;
+        FitRosterCaption(_armyChooseApply);
+        FitRosterCaption(_armyChooseCancel);
         _armyChooseCount.Text = Loc.Format("army.workspace.marked", _rosterChoice.Count, total);
         _armyChooseApply.Disabled = _rosterChoice.Count == 0;
     }

@@ -19,6 +19,11 @@ internal static class ScenarioJsonFields
         Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
     };
 
+    // Fresh documents use the same LF convention as game/scenarios and
+    // game/history. Set() keeps the author's line breaks on existing files.
+    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, NewLine = "\n" };
+    internal static string NewDocument(JsonObject doc) => doc.ToJsonString(Indented);
+
     internal static JsonObject Object(string text)
     {
         var options = GameDataLoader.ForgivingJson;

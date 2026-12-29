@@ -155,7 +155,8 @@ public partial class DealOrForceGame
         // The rows learn their height only once they know their width - a wrapped line measured at
         // no width is a word to a line. Fit the desk again whenever that settles, or it keeps the
         // height of the first guess (655 pixels for two rows) until the next day.
-        _deskRows.MinimumSizeChanged += () => Callable.From(FitSituationDesk).CallDeferred();
+        _deskRows.MinimumSizeChanged += QueueReportFit;
+        _deskPanel.MinimumSizeChanged += QueueReportFit;
         _deskEmpty = Title("", (int)Ui.Metric("ui.font.body", 12), Ui.Colour("text.body_soft"));
         _deskEmpty.Name = "DeskEmpty";
         _deskEmpty.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -260,7 +261,7 @@ public partial class DealOrForceGame
         _deskRefreshing = true;
         try
         {
-            _deskPanel.Visible = !ClassicReportsCovered && _deskOpen && !WatchingWorld && !DeskCovered();
+            _deskPanel.Visible = !ClassicReportsCovered && !_deskShortOfRoom && _deskOpen && !WatchingWorld && !DeskCovered();
             SyncDeskDock();
         }
         finally { _deskRefreshing = false; }
@@ -329,77 +330,32 @@ public partial class DealOrForceGame
         }
     }
 
-    /// <summary>The open desk shares the outliner's free map-side space, not the selection card.</summary>
+    private bool _deskShortOfRoom;
+
+    /// <summary>Report and desk share the same HUD coordinates, including when a
+    /// short viewport wraps the map bar or opens a province below the desk.</summary>
     private void FitSituationDesk()
     {
-        if (_deskPanel is null) return;
-        // Reset from the authored dock so closing a card restores the full height. Never
-        // subtract from yesterday's clamped rectangle (which would progressively shrink it).
+        if (_deskPanel is null || _deskRows is null || IsNewShellActive) return;
         ShiftHudDock(_deskPanel);
-        // Docked on the right, the desk takes the report's place, and that place is under the
-        // alert list now (step 4): its data top (150) is inside the list's column.
         DockUnderAlertList(_deskPanel);
-        ClampAboveMapBar(_deskPanel);
+        var bounds = _deskPanel.GetRect();
+        var foot = ReportFoot(bounds, Mathf.Clamp(Ui.Metric("hud.dock_gap", 8), 4, 24));
+        var available = Mathf.Max(0, foot - bounds.Position.Y);
 
-        // A desk with one line on it must not hold half the column. The rows ask for the height
-        // they need, the panel reports what it needs with them inside it - and the dock is clamped
-        // to that: never above what the skin gave us, and the scroll above takes the overflow when
-        // a busy week brings more lines than fit. Without this the panel was a black rectangle
-        // holding one sentence, on a fifth of the map.
-        if (_deskScroll is not null && _deskRows is not null && _deskPanel.Size.Y > 0f)
-        {
-            var rowsHeight = _deskRows.GetCombinedMinimumSize().Y;
-            // Never more than the room there is: a scroll asked to be as tall as all its rows does
-            // not scroll, it grows - the desk stood 2960 pixels tall, through the map bar and off
-            // the foot of the screen. The room ends at the map bar (or the screen's foot).
-            var chrome = _deskPanel.GetCombinedMinimumSize().Y - _deskScroll.CustomMinimumSize.Y;
-            var foot = _mapControlsPanel is { Visible: true } bar && bar.GetGlobalRect().Position.Y > _deskPanel.GlobalPosition.Y
-                ? bar.GetGlobalRect().Position.Y - Ui.Metric("hud.dock_gap", 8)
-                : GetViewportRect().Size.Y - 68f;
-            var room = Mathf.Max(60f, foot - _deskPanel.GlobalPosition.Y - chrome);
-            var scrollHeight = Mathf.Min(rowsHeight, room);
-            // Only when it actually changed: assigning it every refresh would mark the layout
-            // dirty every frame for a number that has not moved.
-            if (!Mathf.IsEqualApprox(_deskScroll.CustomMinimumSize.Y, scrollHeight))
-                _deskScroll.CustomMinimumSize = new Vector2(0, scrollHeight);
-            var dockHeight = _deskPanel.Size.Y;
-            var needed = _deskPanel.GetCombinedMinimumSize().Y;
-            if (needed > 0f && needed < dockHeight)
-            {
-                _deskPanel.AnchorBottom = 0;
-                _deskPanel.OffsetBottom = _deskPanel.Position.Y + needed;
-            }
-        }
-
-        if (_regionCard is not { Visible: true }) return;
-        var desk = _deskPanel.GetGlobalRect();
-        var card = _regionCard.GetGlobalRect();
-        if (desk.End.X <= card.Position.X || desk.Position.X >= card.End.X) return;
-        var bottom = Mathf.Min(desk.End.Y, card.Position.Y - Ui.Metric("hud.dock_gap", 8));
-        if (bottom - desk.Position.Y < _deskPanel.GetCombinedMinimumSize().Y)
-        {
-            // Extreme modded layouts may leave no usable room. Keep the saved open state,
-            // temporarily yield the dock, and restore it once the card closes.
-            _deskPanel.Visible = false;
-            return;
-        }
+        // The scroll already expands to fill its parent. Measure its rows,
+        // but never make them part of the panel's minimum height.
+        var chrome = _deskPanel.GetCombinedMinimumSize().Y;
+        var rows = _deskRows.GetCombinedMinimumSize().Y;
         _deskPanel.AnchorBottom = 0;
-        _deskPanel.OffsetBottom = bottom - _deskPanel.GetParent<Control>().GlobalPosition.Y;
-    }
-
-    /// <summary>
-    /// A dock never comes down onto the map bar. The desk's authored rectangle ran to the foot
-    /// of the screen and sat on top of FOG, EVENTS and TRADE; it now stops a gap above the bar
-    /// wherever the two share a column.
-    /// </summary>
-    private void ClampAboveMapBar(Control dock)
-    {
-        if (dock is null || _mapControlsPanel is not { Visible: true } bar || dock.GetParent() is not Control parent) return;
-        var area = dock.GetGlobalRect();
-        var strip = bar.GetGlobalRect();
-        if (area.End.X <= strip.Position.X || area.Position.X >= strip.End.X || area.End.Y <= strip.Position.Y) return;
-        dock.AnchorBottom = 0;
-        dock.OffsetBottom = strip.Position.Y - Ui.Metric("hud.dock_gap", 8) - parent.GlobalPosition.Y;
+        _deskPanel.OffsetBottom = bounds.Position.Y + Mathf.Min(available, chrome + rows);
+        // Until the first layout a wrapped label reports one line per letter.
+        // Hiding its parent at this point would keep it at zero width forever.
+        if (_deskPurpose.Size.X <= 1) return;
+        var tight = _regionCard is { Visible: true } && available < chrome + Mathf.Min(32, rows);
+        if (_deskShortOfRoom == tight) return;
+        _deskShortOfRoom = tight;
+        PlaceDeskInDock();
     }
 
     private void RebuildDeskRows(Nation player)

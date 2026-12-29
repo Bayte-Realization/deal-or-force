@@ -80,15 +80,28 @@ public partial class ExportVerification
         // Keep diagnostic output alongside the private fixture as well.
         DiagnosticLogs.Stop();
         DiagnosticLogs.Start(Path.Combine(Path.GetDirectoryName(fullPath)!, "native-realtime-logs"));
-        game.VerificationStartMaximumSpeed();
+        var frames = new LateFrameSample();
         var realtime = Stopwatch.StartNew();
-        while (world.ElapsedDays < start + days && world.SimulationFault.Length == 0)
+        RenderingServer.FramePostDraw += frames.AfterDraw;
+        try
         {
-            if (realtime.Elapsed.TotalSeconds >= 120) break;
-            await Wait(.2);
+            game.VerificationStartMaximumSpeed();
+            while (world.ElapsedDays < start + days && world.SimulationFault.Length == 0)
+            {
+                if (realtime.Elapsed.TotalSeconds >= 120) break;
+                await Wait(.2);
+            }
         }
-        world.IsPaused = true;
-        world.FinishStep();
+        finally
+        {
+            RenderingServer.FramePostDraw -= frames.AfterDraw;
+            realtime.Stop();
+            frames.Stop();
+            world.IsPaused = true;
+            world.FinishStep();
+        }
+        if (DisplayServer.GetName() != "headless")
+            Check(frames.Report(), "late campaign produced consecutive rendered frames");
         Check(world.ElapsedDays >= start + days && world.SimulationFault.Length == 0,
             "late save advances through actual high-speed frames without a campaign fault");
         using var process = Process.GetCurrentProcess(); process.Refresh();

@@ -10,8 +10,12 @@ public partial class ExportVerification
 {
     private async Task VerifyArmyCounterHorizon(DealOrForceGame game)
     {
-        var world = game.VerificationWorld;
+        // Entering observation clears the seat and can replace the preview world.
+        // Keep only the identity, then inspect the armies of the active session.
+        var home = game.VerificationWorld.Player.Tag;
         game.Call("BeginObserving");
+        var world = game.VerificationWorld;
+        Check(world.ObserverMode && world.Player is null, "horizon check runs as a neutral observer");
         SettingsCatalog.Store("map_divisions", "all");
         SettingsCatalog.Store("ui_shell", "new");
         game.Call("ApplySetting", "ui_shell");
@@ -35,7 +39,8 @@ public partial class ExportVerification
         }
         finally { game.VerificationMapProcessing = true; }
 
-        var army = world.Armies.First(a => a.NationId == world.Player.Id && a.ProvinceId > 0);
+        var nation = world.NationByTag(home);
+        var army = world.Armies.First(a => a.NationId == nation.Id && a.ProvinceId > 0);
         var centre = world.ProvinceMap.CenterOf(army.ProvinceId);
         game.VerificationContinuityView(false, centre.Latitude, centre.Longitude, 5.8f);
         await Wait(.65);
@@ -127,40 +132,43 @@ public partial class ExportVerification
             Check(stamp==CampaignFingerprint.Of(world),"river presentation does not change crossings or campaign state");
             game.VerificationMapProcessing=true;
         }
-        foreach(var language in new[]{"english","russian"})
-        foreach(var size in new[]{new Vector2I(1920,1080),new Vector2I(1280,720)})
-        {
-            Loc.Language=language;GetTree().Root.Size=size;
-            game.Call("RefreshLocalisedText");
-            game.Call("SetDeskSide",false);game.Call("SetDeskOpen",true);
-            await Wait(.2);
-            var panel=(Control)game.FindChild("SituationDesk",true,false);
-            var buttons=Enum.GetValues<DeskLens>().Select(l=>(Button)panel.FindChild("DeskLens"+l,true,false)).ToArray();
-            foreach(var lens in Enum.GetValues<DeskLens>())
-            {
-                var button=buttons[(int)lens];
-                button.GrabFocus();button.EmitSignal(BaseButton.SignalName.Pressed);
-                await Wait(.08);
-                Check(world.IsPaused && world.Settings["desk.lens"]==lens.ToString(),"desk lens changes immediately while paused");
-                Check(button.HasFocus(),"desk lens remains keyboard reachable");
-                Check(((Label)panel.FindChild("DeskPurpose",true,false)).Text==Loc.Get(DeskPurpose(lens)),
-                    "desk purpose matches selected lens and language");
-            }
-            foreach(var button in buttons)
-            {
-                var rect=button.GetGlobalRect();var bounds=panel.GetGlobalRect();
-                Check(button.IsVisibleInTree() && !button.ClipText && button.Size.X+1>=button.GetMinimumSize().X,
-                    "desk caption and count are not clipped "+language+size.X+button.Name);
-                Check(bounds.HasPoint(rect.Position+Vector2.One) && bounds.HasPoint(rect.End-Vector2.One),
-                    "wrapped lens stays within the dock");
-                Check(!buttons.Any(other=>other!=button && rect.Intersects(other.GetGlobalRect())),"desk lenses do not overlap");
-            }
-            await Capture("desk-readable-"+language+"-"+size.X);
-        }
-        await VerifyDeskSelectionClearance(game);
+        await VerifyDeskSelectionClearance(game, inspectLenses: true);
         await VerifySupportProvinceAnchors(game);
         Check(PoliticalPolicies.GoalMet(world,world.Player,new PoliticalAgenda{Goal="peace"})==
               !world.Wars.Any(w=>!w.Ended&&w.Involves(world.Player.Id)),"production F# policy goal runs inside Godot");
+    }
+
+    private async Task VerifyDeskLenses(DealOrForceGame game, string label)
+    {
+        var world = game.VerificationWorld;
+        var panel = (Control)game.FindChild("SituationDesk", true, false);
+        Check(panel.IsVisibleInTree(), "the classic situation desk is open " + label);
+        var buttons = Enum.GetValues<DeskLens>()
+            .Select(lens => (Button)panel.FindChild("DeskLens" + lens, true, false)).ToArray();
+        foreach (var lens in Enum.GetValues<DeskLens>())
+        {
+            var button = buttons[(int)lens];
+            button.GrabFocus();
+            button.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.08);
+            Check(world.IsPaused && world.Settings["desk.lens"] == lens.ToString(), "desk lens changes immediately while paused");
+            Check(button.HasFocus(), "desk lens remains keyboard reachable");
+            var purpose = (Label)panel.FindChild("DeskPurpose", true, false);
+            var expected = Loc.Get(DeskPurpose(lens)).Trim();
+            var sentence = char.ToUpper(expected[0]) + expected[1..].TrimEnd('.') + ".";
+            Check(purpose.IsVisibleInTree() && purpose.Text == sentence, $"desk explains {lens} in {label}");
+        }
+        foreach (var button in buttons)
+        {
+            var rect = button.GetGlobalRect();
+            var bounds = panel.GetGlobalRect();
+            Check(button.IsVisibleInTree() && !button.ClipText && button.Size.X + 1 >= button.GetMinimumSize().X,
+                "desk caption and count are not clipped " + label + button.Name);
+            Check(bounds.HasPoint(rect.Position + Vector2.One) && bounds.HasPoint(rect.End - Vector2.One),
+                "wrapped lens stays within the dock");
+            Check(!buttons.Any(other => other != button && rect.Intersects(other.GetGlobalRect())), "desk lenses do not overlap");
+        }
+        await Capture("desk-readable-" + label);
     }
 
     private static string DeskPurpose(DeskLens lens)=>lens switch

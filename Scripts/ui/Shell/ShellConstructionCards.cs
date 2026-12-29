@@ -332,25 +332,24 @@ internal static class ShellConstructionCards
             () => actions.BuildThree(kind));
         amounts.AddChild(threeBtn);
 
-        if (!canBuild)
+        if (threeBtn.Disabled)
         {
-            string action = "+1 · " + Loc.Get(BuildingEraPresentation.Definition(world, kind).Name);
+            var site = new RegionalBuildSite(world, nation, targetState);
+            string action = (canBuild ? threeBtn.Text : oneBtn.Text) + " · " + Loc.Get(BuildingEraPresentation.Definition(world, kind).Name);
             string subject = targetState is null ? action : action + " · " + targetState.DisplayName;
-            string hint = observer ? Loc.Get("blocked.build.observer")
-                : targetState is null || admissionRefusal == Loc.Get("Select an owned region.") ||
-                  admissionRefusal == Loc.Get("Buildings need a land region.") ? Loc.Get("blocked.build.land")
-                : !world.FeatureEnabled("construction") ? Loc.Get("blocked.build.scenario")
-                : ruleRefusal.Length > 0 ? Loc.Get("blocked.build.rules")
-                : admissionRefusal == Loc.Get("The treasury cannot start it.") ? Loc.Get("blocked.build.funds")
-                : Loc.Get("blocked.build.queue");
+            var batch = canBuild ? ConstructionRoiHelper.ExplainBatch(site, quote, slots) : default;
+            if (canBuild)
+                foreach (var issue in batch.Issues) threeBtn.TooltipText += "\n" + Ui.Tip(issue.Reason);
+            string hint = canBuild ? null : site.BuildHint(observer, (admissionRefusal, ruleRefusal));
+            string estimate = canBuild ? batch.Total : Loc.Format("blocked.build.cost", price);
             bool needsSite = !observer && targetState is not null && ruleRefusal.Length == 0 &&
                 world.FeatureEnabled("construction") && Waterfront.Refusal(world, targetState.MapIndex, kind).Length > 0;
             row.AddChild(BlockedActionHelp.Why("ShellBuildWhy_" + id, action, btnH, button =>
             {
                 if (!ReferenceEquals(ctx.World, world)) return;
-                string route = needsSite ? SuggestBuildSite(world, nation, kind) : hint;
-                BlockedActionHelp.Show(button, Loc.Get("blocked.build"), subject, Loc.Format("blocked.build.cost", price),
-                    new[] { new BlockedActionHelp.Issue(admissionRefusal, route) });
+                var issues = batch.Issues ?? new[] { new BlockedActionHelp.Issue(admissionRefusal,
+                    needsSite ? SuggestBuildSite(world, nation, kind) : hint) };
+                BlockedActionHelp.Show(button, Loc.Get("blocked.build"), subject, estimate, issues);
             }));
         }
 

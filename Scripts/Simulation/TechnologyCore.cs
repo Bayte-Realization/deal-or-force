@@ -470,6 +470,8 @@ public static partial class ResearchSystem
     /// What a country chooses when it chooses for itself: the cheapest thing it can start, and
     /// between two that cost the same, its army's shelf while it is at war and its economy's
     /// otherwise.
+    /// In peace an old barrier to supplying power can take precedence over a cheap modern
+    /// project once the historical clock has advanced beyond that barrier.
     ///
     /// Cheapest first, not army first. Military first at war was the obvious rule and it was a
     /// thumb on the scale of every war already running: the larger side of a war researches
@@ -527,7 +529,7 @@ public static partial class ResearchSystem
                 bestBucket = bucket;
             }
         }
-        return best;
+        return HistoricalIndustryResearch.Choose(campaign, nation, best, atWar);
     }
 
     /// <summary>Day-of-week slot (ElapsedDays % 7) on which weekly research advances (day 2).</summary>

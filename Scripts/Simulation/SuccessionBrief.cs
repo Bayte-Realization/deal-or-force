@@ -60,8 +60,7 @@ internal sealed record SuccessionBrief
     private static SuccessionBrief Inheritance(Change change, PortHandover port, ScenarioState seat)
     {
         var (world, country, cabinet, _) = change;
-        int since = cabinet ? country.HeadOfGovernmentSinceDay : country.HeadOfStateSinceDay;
-        var policy = seat is null ? null : LatestPolicy(world, country, since);
+        var policy = seat is null ? null : LatestPolicy(change);
         if (policy is null && port is null) return null;
         var previous = cabinet ? Rulers.HeadOfGovernment(world, country) : Rulers.HeadOfState(world, country);
         if (string.IsNullOrWhiteSpace(previous.Name)) return null;
@@ -110,15 +109,20 @@ internal sealed record SuccessionBrief
 
     // Check entries newest first. A cooldown alone cannot establish
     // either a vote or the duration of a surviving grant.
-    private static Policy? LatestPolicy(Campaign c, Nation nation, int since)
+    private static Policy? LatestPolicy(Change change)
     {
+        var (c, nation, cabinet, _) = change;
+        int since = cabinet ? nation.HeadOfGovernmentSinceDay : nation.HeadOfStateSinceDay;
         var rows = c.Chronicle.Entries;
         for (int i = rows.Count - 1; i >= 0; --i)
         {
             var row = rows[i];
             if (row.Day < since) break;
-            if (row.ActorId != nation.Id || row.Kind != "decision_taken" || row.Day > c.ElapsedDays) continue;
-            if (FindGrant(c, nation, row) is { } policy) return policy;
+            if (row.ActorId != nation.Id || row.Day > c.ElapsedDays) continue;
+            // An outgoing ruler can sign a programme and leave on the same day.
+            // Only later decisions belong to the incoming holder of that office.
+            if (row.Day == since && row.Handover?.Cabinet == cabinet) break;
+            if (row.Kind == "decision_taken" && FindGrant(c, nation, row) is { } policy) return policy;
         }
         return null;
     }

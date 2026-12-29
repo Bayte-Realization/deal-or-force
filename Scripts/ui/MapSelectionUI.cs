@@ -173,6 +173,7 @@ public partial class DealOrForceGame
         // hanging off the edge of the screen.
         _regionCard.GrowVertical = Control.GrowDirection.Begin;
         _regionCard.Visible = false;
+        _regionCard.VisibilityChanged += QueueReportFit;
         var regionRows = PanelRows(_regionCard, 18, 12, 6);
 
         var regionHeader = new HBoxContainer();

@@ -5,6 +5,7 @@
   "army.workspace.hq": "HQ",
   "army.workspace.doctrines": "Doktrinen",
   "army.workspace.count": "{0:N0} Div. · {1} Mann",
+  "army.workspace.count_short": "{0:N0} Div. · {1}",
   "army.workspace.division": "{0}. Division ({1})",
   "army.workspace.strength": "STÄ.",
   "army.workspace.battle_queue": "Gefecht #{0} · Wegpunkte danach: {1}",

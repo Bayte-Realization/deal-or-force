@@ -5,6 +5,7 @@
   "army.workspace.hq": "司令部",
   "army.workspace.doctrines": "學說",
   "army.workspace.count": "{0:N0} 個師 · {1} 人",
+  "army.workspace.count_short": "{0:N0} 師 · {1}",
   "army.workspace.division": "第{0}師（{1}）",
   "army.workspace.strength": "戰力",
   "army.workspace.battle_queue": "戰鬥 #{0} · 戰後行軍點 {1} 個",

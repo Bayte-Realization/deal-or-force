@@ -5,6 +5,7 @@
   "army.workspace.hq": "Organizar",
   "army.workspace.doctrines": "Doutrinas",
   "army.workspace.count": "{0:N0} div. · {1} soldados",
+  "army.workspace.count_short": "{0:N0} div. · {1}",
   "army.workspace.division": "{0}ª Divisão {1}",
   "army.workspace.strength": "FORÇA",
   "army.workspace.battle_queue": "Batalha #{0} · pontos de rota ao fim da batalha: {1}",

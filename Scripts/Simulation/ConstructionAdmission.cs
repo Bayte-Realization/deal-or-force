@@ -84,8 +84,16 @@ public static class BuildingRules
             string reason = Availability.Refusal(c, n, Availability.Buildings, BuildingCatalog.IdOf(kind));
             if (reason.Length > 0) return reason;
         }
+        return ScenarioRefusal(c, n, kind);
+    }
+
+    // The historical availability table and scenario building rules both
+    // apply. A technology cannot undo a separate ban on the building.
+    internal static string ScenarioRefusal(Campaign c, Nation n, BuildingKind kind)
+    {
         if (Rules.Count == 0 || !Rules.TryGetValue(Key(BuildingCatalog.IdOf(kind)), out var rule)) return "";
         if (!rule.Enabled) return Loc.Get("This building is disabled by the scenario.");
+        static string Display(HistoricalDate date) => new GameDate(date.Year, date.Month, date.Day).Display();
         var today = new HistoricalDate(c.Date.Year, c.Date.Month, c.Date.Day);
         if (rule.From is { } from && today.DayNumber < from.DayNumber)
             return Loc.Format("Available from {0}.", Display(from));
@@ -97,8 +105,6 @@ public static class BuildingRules
                     return Loc.Format("Requires technology: {0}.", Loc.Get(TechnologyCatalog.Of(id)?.Name ?? id));
         return "";
     }
-
-    private static string Display(HistoricalDate date) => new GameDate(date.Year, date.Month, date.Day).Display();
 }
 
 /// <summary>One admission check for buttons, map placement, AI and received commands.

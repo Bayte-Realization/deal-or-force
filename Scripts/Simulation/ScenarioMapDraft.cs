@@ -607,7 +607,7 @@ public sealed partial class ScenarioMapDraft
 
     private string ManifestText(JsonObject disk)
     {
-        if (_savedManifest is null) return disk.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        if (_savedManifest is null) return ScenarioJsonFields.NewDocument(disk);
         var before = ScenarioJsonFields.Object(_savedManifest);
         if (!disk.ContainsKey("neutral_start") && before.ContainsKey("neutral_start")) disk["neutral_start"] = false;
         if (!HasSavedVersion && before.ContainsKey("worlds")) disk["worlds"] = new JsonObject();

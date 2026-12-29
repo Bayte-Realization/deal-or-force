@@ -5,6 +5,7 @@
   "army.workspace.hq": "QG",
   "army.workspace.doctrines": "Doctrines",
   "army.workspace.count": "{0:N0} div. · {1} hommes",
+  "army.workspace.count_short": "{0:N0} div. · {1}",
   "army.workspace.division": "Division {0} ({1})",
   "army.workspace.strength": "FOR.",
   "army.workspace.battle_queue": "Combat #{0} · Étapes après le combat : {1}",

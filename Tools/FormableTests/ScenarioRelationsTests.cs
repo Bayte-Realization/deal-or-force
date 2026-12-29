@@ -87,14 +87,24 @@ static partial class ScenarioRelationsTests
         finally { if (Directory.Exists(mod)) Directory.Delete(mod, true); }
     }
 
+    private readonly record struct HistoryPaths(string Mod, string Manifest, string Pacts, string Wars);
+
     private static void VerifyHistoryFiles(string mod, string manifestPath, ScenarioEntry entry, ScenarioMapDraft draft)
     {
         VerifyTransferredRelations(mod, draft);
         var dir = Path.Combine(mod, "history");
         var pacts = Path.Combine(dir, "diplomacy", draft.Id, "00_pacts.json");
         var wars = Path.Combine(dir, "conflicts", draft.Id, "05_opening_wars.json");
+        Check(new[] { manifestPath, pacts, wars }.Select(File.ReadAllText).All(text =>
+            text.Contains('\n') && !text.Contains('\r')), "new scenario and history files use the repository line endings");
         Check(File.Exists(pacts) && File.Exists(wars) && File.ReadAllText(wars).Contains("opening_wars") &&
             !File.ReadAllText(manifestPath).Contains("starting_wars"), "history lists have one editable source");
+        CheckHistoryDraftEdits(draft);
+        VerifyManualEdit(new HistoryPaths(mod, manifestPath, pacts, wars), entry, draft);
+    }
+
+    private static void CheckHistoryDraftEdits(ScenarioMapDraft draft)
+    {
         var docs = draft.OpeningDocuments().ToDictionary(p => p.Key, p => p.Value);
         draft.ApplyOpeningDocuments(docs);
         Check(!draft.Dirty, "applying unchanged text keeps the draft clean");
@@ -111,10 +121,15 @@ static partial class ScenarioRelationsTests
         Check(draft.StartingRelations().Count == 5 && draft.Dirty, "history editor can remove a war");
         draft.Undo();
         Check(!draft.Dirty && draft.StartingRelations().Any(r => r.Kind == "war"), "one undo restores the previous history");
+    }
+
+    private static void VerifyManualEdit(HistoryPaths files, ScenarioEntry entry, ScenarioMapDraft draft)
+    {
+        var (mod, manifestPath, _, wars) = files;
         var originalWorld = File.ReadAllText(entry.WorldFile);
-        var edit = File.ReadAllText(wars).Replace("Strait War", "Changed on disk");
+        var edit = File.ReadAllText(wars).Replace("Strait War", "Changed on disk").ReplaceLineEndings("\r\n");
         File.WriteAllText(wars, edit);
-        rejected = false;
+        var rejected = false;
         draft.SetNeutralStart(false);
         try { draft.Save(mod); } catch (InvalidDataException) { rejected = true; }
         Check(rejected && draft.Dirty && File.ReadAllText(entry.WorldFile) == originalWorld &&
@@ -126,7 +141,7 @@ static partial class ScenarioRelationsTests
         updated.Save(mod);
         Check(File.ReadAllText(wars) == edit && ScenarioManifestLoader.TryParseFile(manifestPath, out var saved, out _) &&
             saved.StartingWars.Single().Name == "Changed on disk", "the game sees the manual edit after another save");
-        VerifyHandAuthoredCopy(mod, manifestPath, entry, updated, pacts, wars);
+        VerifyHandAuthoredCopy(files, entry, updated);
         File.Delete(wars);
         Check(!ScenarioManifestLoader.TryParseFile(manifestPath, out var missing, out _) && missing is null,
             "missing history fails closed instead of silently losing wars");
@@ -166,9 +181,9 @@ static partial class ScenarioRelationsTests
         finally { File.WriteAllText(source.ManifestFile, before); }
     }
 
-    private static void VerifyHandAuthoredCopy(string mod, string manifestPath, ScenarioEntry entry, ScenarioMapDraft draft,
-        string pacts, string wars)
+    private static void VerifyHandAuthoredCopy(HistoryPaths files, ScenarioEntry entry, ScenarioMapDraft draft)
     {
+        var (mod, manifestPath, pacts, wars) = files;
         const string extra = "\"unrelated\" : { \"private_number\" : 1.2300000, \"title\":\"Привет\" },";
         const string note = "// Keep my scenario notes.\n";
         var metadata = note + File.ReadAllText(manifestPath).Insert(1, extra);

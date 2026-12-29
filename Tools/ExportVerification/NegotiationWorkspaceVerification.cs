@@ -62,15 +62,49 @@ public partial class ExportVerification
         field.Text = text; field.EmitSignal(LineEdit.SignalName.TextChanged, text);
     }
 
-    private async Task VerifyDeskSelectionClearance(DealOrForceGame game)
+    private async Task VerifyDeskSelectionClearance(DealOrForceGame game, bool inspectLenses = false)
+    {
+        var shell = SettingsCatalog.Chosen("ui_shell");
+        var language = Loc.Language;
+        var window = GetTree().Root;
+        var mode = window.Mode;
+        var size = window.Size;
+        try
+        {
+            game.ApplySettingChoice("ui_shell", "classic");
+            window.Mode = Window.ModeEnum.Windowed;
+            await Wait(.2);
+            await VerifyClassicDeskSizes(game, inspectLenses);
+        }
+        finally
+        {
+            game.Call("SetDeskOpen", false);
+            window.Size = size;
+            window.Mode = mode;
+            Loc.Language = language;
+            game.ApplySettingChoice("ui_shell", shell);
+            game.Call("RefreshLocalisedText");
+        }
+    }
+
+    private async Task VerifyClassicDeskSizes(DealOrForceGame game, bool inspectLenses)
     {
         var world = game.VerificationWorld;
         world.ConfigureSinglePlayer(world.NationByTag("POL").Id); world.IsPaused = true;
         foreach (var language in new[] { "english", "russian" })
         foreach (var size in new[] { new Vector2I(1920, 1080), new Vector2I(1280, 720) })
         {
-            Loc.Language = language; GetTree().Root.Size = size;
-            game.Call("RefreshLocalisedText"); game.Call("SetDeskSide", false); game.Call("SetDeskOpen", true);
+            game.VerificationCloseScreens();
+            GetTree().Root.Size = size;
+            await Wait(.2);
+            Check(GetTree().Root.Size == size, "region and desk checked at " + size);
+            Loc.Language = language;
+            game.Call("RefreshLocalisedText");
+            game.Call("SetDeskSide", false);
+            game.Call("SetDeskOpen", true);
+            await Wait(.2);
+            Check(!game.IsNewShellActive, "classic desk active " + language + size.X);
+            if (inspectLenses) await VerifyDeskLenses(game, language + "-" + size.X);
             game.VerificationSelectPlayerCountry();
             game.Call("OpenScreen", "Nation"); await Wait(.2);
             var desk = game.FindChild("SituationDesk", true, false) as Control;
@@ -78,17 +112,17 @@ public partial class ExportVerification
             var fp = CampaignFingerprint.Of(world);
             game.VerificationSelectOwnedProvinceForDesk(); await Wait(.25);
             var card = game.VerificationRegionCard;
-            Check(card.Visible && desk.Visible, "region and desk are both usable " + language + size.X);
+            Check(card.IsVisibleInTree() && desk.IsVisibleInTree(), "region and desk are both usable " + language + size.X);
             Check(desk.GetGlobalRect().End.Y <= card.GetGlobalRect().Position.Y - 3,
                 "desk clears the entire region/province card with a visible gap " + language + size.X);
             CheckFits(desk, "desk above selection " + language + size.X);
             CheckFits(card, "region/province selection " + language + size.X);
             await Capture("desk-region-clearance-" + language + "-" + size.X);
             game.VerificationHideRegionCardForDesk(); await Wait(.2);
-            Check(desk.Size.Y >= fullHeight - 1, "closing selection restores authored desk height");
+            Check(desk.IsVisibleInTree() && desk.Size.Y >= fullHeight - 1, "closing selection restores authored desk height");
             Check(CampaignFingerprint.Of(world) == fp, "selection dock layout is read-only");
+            game.VerificationCloseScreens();
         }
-        game.Call("SetDeskOpen", false);
     }
 }
 
@@ -104,5 +138,5 @@ public partial class DealOrForceGame
         var point = map.CenterOf(province);
         ShowMapSelection(new GlobePick(_campaign.Player, state, province, point.Latitude, point.Longitude));
     }
-    internal void VerificationHideRegionCardForDesk() { _regionCard.Visible = false; LayoutMapSelectionCards(); }
+    internal void VerificationHideRegionCardForDesk() => CloseRegionCard();
 }
