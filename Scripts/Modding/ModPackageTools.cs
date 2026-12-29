@@ -26,6 +26,7 @@ public sealed record ModImportResult(string Id, string Name, string Folder, bool
 public static class ModPackageTools
 {
     public const string Extension = ".dofmod";
+    private const string ManifestName = "manifest.json";
     private const long MaxUnpackedBytes = 2L * 1024 * 1024 * 1024;
     private const int MaxEntries = 50_000;
     private static readonly string[] DataExtensions = { ".json", ".yaml", ".yml" };
@@ -37,7 +38,8 @@ public static class ModPackageTools
     /// </summary>
     public static string Export(string modFolder, string destinationFolder)
     {
-        var manifest = ReadManifest(Path.Combine(modFolder, "manifest.json"));
+        var manifest = ReadManifest(DescriptorPath(modFolder));
+        var paths = new PackagePaths(ScenarioDescriptors(modFolder));
         Directory.CreateDirectory(destinationFolder);
         var name = SafeFileName(manifest.Id) + "-" + SafeFileName(manifest.Version) + Extension;
         var target = Path.Combine(destinationFolder, name);
@@ -50,7 +52,7 @@ public static class ModPackageTools
                     var relative = Path.GetRelativePath(modFolder, file).Replace('\\', '/');
                     if (relative.Split('/').Any(part => part.StartsWith('.')) || relative.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)) continue;
                     if (IsBuildLeftover(relative, manifest)) continue;
-                    archive.CreateEntryFromFile(file, relative, CompressionLevel.Optimal);
+                    archive.CreateEntryFromFile(file, paths.PortableName(relative), CompressionLevel.Optimal);
                 }
             File.Move(temporary, target, true);
         }
@@ -78,21 +80,13 @@ public static class ModPackageTools
     internal static ModImportResult Import(Stream archiveStream, string modsRoot, bool replace, string profilePath)
     {
         using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read);
-        var files = archive.Entries.Where(e => e.FullName.Length > 0 && !e.FullName.EndsWith('/')).ToList();
+        var files = PackageFiles(archive).ToList();
         if (files.Count == 0) throw new InvalidDataException("The file is empty: it holds no mod.");
         if (files.Count > MaxEntries) throw new InvalidDataException($"The file holds more than {MaxEntries} files.");
         if (files.Sum(e => e.Length) > MaxUnpackedBytes) throw new InvalidDataException("The mod would take more than 2 GB unpacked.");
 
-        // The manifest at the root, or inside the one folder everything is in (a zip of the folder itself).
-        var manifestEntry = files.FirstOrDefault(e => Normalise(e.FullName) == "manifest.json");
-        var prefix = "";
-        if (manifestEntry is null)
-        {
-            var tops = files.Select(e => Normalise(e.FullName).Split('/')[0]).Distinct().ToList();
-            if (tops.Count == 1) manifestEntry = files.FirstOrDefault(e => Normalise(e.FullName) == tops[0] + "/manifest.json");
-            if (manifestEntry is null) throw new InvalidDataException("There is no manifest.json at the top of the file, so it is not a mod.");
-            prefix = tops[0] + "/";
-        }
+        var manifestEntry = PackageDescriptor(files, out var prefix) ??
+            throw new InvalidDataException("There is no manifest.json at the top of the file, so it is not a mod.");
         ManifestHead manifest;
         using (var reader = new StreamReader(manifestEntry.Open()))
             manifest = ParseManifest(reader.ReadToEnd());
@@ -111,20 +105,7 @@ public static class ModPackageTools
         var selected = false;
         try
         {
-            Directory.CreateDirectory(staging);
-            var stagingRoot = Path.GetFullPath(staging) + Path.DirectorySeparatorChar;
-            foreach (var entry in files)
-            {
-                var name = Normalise(entry.FullName);
-                if (!name.StartsWith(prefix, StringComparison.Ordinal)) continue;
-                var relative = name[prefix.Length..];
-                if (relative.Length == 0) continue;
-                var destination = Path.GetFullPath(Path.Combine(staging, relative));
-                if (!destination.StartsWith(stagingRoot, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"The file \"{entry.FullName}\" points outside the mod's folder.");
-                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                entry.ExtractToFile(destination, false);
-            }
+            Unpack(files, prefix, staging);
             ContentSelection selection = null;
             if (profilePath is not null)
             {
@@ -157,12 +138,32 @@ public static class ModPackageTools
         };
     }
 
+    private static void Unpack(IEnumerable<ZipArchiveEntry> files, string prefix, string staging)
+    {
+        var paths = new PackagePaths(files.Select(entry => Normalise(entry.FullName))
+            .Where(name => name.StartsWith(prefix, StringComparison.Ordinal)).Select(name => name[prefix.Length..]));
+        Directory.CreateDirectory(staging);
+        var stagingRoot = Path.GetFullPath(staging) + Path.DirectorySeparatorChar;
+        foreach (var entry in files)
+        {
+            var name = Normalise(entry.FullName);
+            if (!name.StartsWith(prefix, StringComparison.Ordinal)) continue;
+            var relative = paths.PortableName(name[prefix.Length..]);
+            if (relative.Length == 0) continue;
+            var destination = Path.GetFullPath(Path.Combine(staging, relative));
+            if (!destination.StartsWith(stagingRoot, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"The file \"{entry.FullName}\" points outside the mod's folder.");
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            entry.ExtractToFile(destination, false);
+        }
+    }
+
     private static bool SelectOnImport(ContentSelection profile, ManifestHead manifest, string previousRoot)
     {
         if (manifest.DeclaresCode) return false;
         if (profile.Mods.TryGetValue(manifest.Id, out var selected)) return selected;
         if (previousRoot is null) return manifest.Enabled;
-        var path = Path.Combine(previousRoot, "manifest.json");
+        var path = DescriptorPath(previousRoot);
         if (!File.Exists(path)) return false;
         var prior = ReadManifest(path);
         return prior.Enabled && !prior.DeclaresCode;
@@ -172,9 +173,7 @@ public static class ModPackageTools
     public static string PeekId(Stream archiveStream)
     {
         using var archive = new ZipArchive(archiveStream, ZipArchiveMode.Read, true);
-        var entry = archive.Entries.FirstOrDefault(e => Normalise(e.FullName) == "manifest.json") ??
-                    archive.Entries.FirstOrDefault(e => Normalise(e.FullName).EndsWith("/manifest.json", StringComparison.Ordinal) &&
-                                                       Normalise(e.FullName).Count(c => c == '/') == 1);
+        var entry = PackageDescriptor(PackageFiles(archive), out _);
         if (entry is null) return "";
         using var reader = new StreamReader(entry.Open());
         return ParseManifest(reader.ReadToEnd()).Id;
@@ -302,6 +301,113 @@ public static class ModPackageTools
             relative.Equals(Clean(manifest.WorkerExecutable), StringComparison.OrdinalIgnoreCase)) return false;
         if (parts.Any(part => part.Equals("obj", StringComparison.OrdinalIgnoreCase) || part.Equals("target", StringComparison.OrdinalIgnoreCase))) return true;
         return HostFiles.Contains(parts[^1]);
+    }
+
+    // Inspect only the two directory levels used by the scenario chooser.
+    private static IEnumerable<string> ScenarioDescriptors(string root)
+    {
+        var options = new EnumerationOptions { MatchCasing = MatchCasing.CaseInsensitive, IgnoreInaccessible = false };
+        return Directory.EnumerateDirectories(root, "scenarios", options)
+            .SelectMany(folder => Directory.EnumerateDirectories(folder))
+            .SelectMany(folder => Directory.EnumerateFiles(folder, "scenario.json", options))
+            .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'));
+    }
+
+    // Only the fixed directory names belong to the game. Keep IDs, layer names
+    // and author-supplied filenames intact, including unrelated assets and mods.
+    private sealed class PackagePaths
+    {
+        private static readonly HashSet<string> HistoryGroups = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "diplomacy", "conflicts", "factions", "provinces", "countries", "states", "units",
+            "capitals", "deterrence", "deposits", "dynasties"
+        };
+        private readonly HashSet<string> _scenarios = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _written = new(StringComparer.Ordinal);
+
+        internal PackagePaths(IEnumerable<string> entries)
+        {
+            foreach (var name in entries)
+            {
+                if (!name.StartsWith("scenarios/", StringComparison.OrdinalIgnoreCase)) continue;
+                if (name.Split('/', 4) is [_, var id, var file] && file.Equals("scenario.json", StringComparison.OrdinalIgnoreCase))
+                    _scenarios.Add(id);
+            }
+        }
+
+        internal string PortableName(string relative)
+        {
+            if (IsDescriptor(relative)) return ManifestName;
+            if (_scenarios.Count == 0) return relative;
+            var target = ScenarioPath(relative);
+            if (target is null) return relative;
+            if (!_written.Add(target)) throw new InvalidDataException($"The mod defines {target} more than once.");
+            return target;
+        }
+
+        private string ScenarioPath(string relative)
+        {
+            if (relative.StartsWith("history/", StringComparison.OrdinalIgnoreCase)) return HistoryPath(relative);
+            if (relative.StartsWith("localization/", StringComparison.OrdinalIgnoreCase)) return CaptionPath(relative);
+            if (!relative.StartsWith("scenarios/", StringComparison.OrdinalIgnoreCase)) return null;
+            if (relative.Split('/', 3) is not [_, var id, var file] || !_scenarios.Contains(id)) return null;
+            if (file.Equals("scenario.json", StringComparison.OrdinalIgnoreCase)) file = "scenario.json";
+            return $"scenarios/{id}/{file}";
+        }
+
+        private string CaptionPath(string relative)
+        {
+            const string prefix = "scenario_";
+            const string suffix = ".json";
+            if (relative.Split('/', 3) is not [_, var language, var file]) return null;
+            var canonical = language.ToLowerInvariant();
+            if (canonical is not ("english" or "russian")) return null;
+            if (!file.StartsWith(prefix, StringComparison.Ordinal) || !file.EndsWith(suffix, StringComparison.Ordinal)) return null;
+            return _scenarios.Contains(file[prefix.Length..^suffix.Length]) ? $"localization/{canonical}/{file}" : null;
+        }
+
+        private string HistoryPath(string relative)
+        {
+            if (relative.Split('/', 4) is not [_, var group, var id, var file]) return null;
+            if (!_scenarios.Contains(id) || !HistoryGroups.TryGetValue(group, out var canonical)) return null;
+            return $"history/{canonical}/{id}/{file}";
+        }
+    }
+
+    // A Windows workspace can already contain Manifest.JSON. The fixed descriptor
+    // name must travel as manifest.json even when the recipient distinguishes case.
+    private static bool IsDescriptor(string name) =>
+        string.Equals(name, ManifestName, StringComparison.OrdinalIgnoreCase);
+
+    private static T OneDescriptor<T>(IEnumerable<T> choices) where T : class
+    {
+        var matches = choices.Take(2).ToArray();
+        if (matches.Length > 1) throw new InvalidDataException("The mod has more than one manifest.json.");
+        return matches.FirstOrDefault();
+    }
+
+    private static string DescriptorPath(string root)
+    {
+        var path = Path.Combine(root, ManifestName);
+        if (!Directory.Exists(root)) return path;
+        return OneDescriptor(Directory.EnumerateFiles(root).Where(file => IsDescriptor(Path.GetFileName(file)))) ?? path;
+    }
+
+    private static IEnumerable<ZipArchiveEntry> PackageFiles(ZipArchive archive) =>
+        archive.Entries.Where(e => e.FullName.Length > 0 && !e.FullName.EndsWith('/'));
+
+    private static ZipArchiveEntry PackageDescriptor(IEnumerable<ZipArchiveEntry> files, out string prefix)
+    {
+        prefix = "";
+        var root = OneDescriptor(files.Where(entry => IsDescriptor(Normalise(entry.FullName))));
+        if (root is not null) return root;
+
+        // A zip of one enclosing directory. Its name is part of the author's paths.
+        var tops = files.Select(entry => Normalise(entry.FullName).Split('/')[0]).Distinct(StringComparer.Ordinal).Take(2).ToArray();
+        if (tops.Length != 1) return null;
+        prefix = tops[0] + "/";
+        var name = prefix + ManifestName;
+        return OneDescriptor(files.Where(entry => string.Equals(Normalise(entry.FullName), name, StringComparison.OrdinalIgnoreCase)));
     }
 
     private static ManifestHead ReadManifest(string path)

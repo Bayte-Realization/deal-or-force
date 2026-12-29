@@ -39,30 +39,35 @@ public sealed partial class ScenarioMapDraft
                 var doc = ScenarioJsonFields.Object(text);
                 if (doc.Count != keys.Length || !keys.All(doc.ContainsKey))
                     throw new InvalidDataException(Loc.Format("Expected lists in {0}: {1}", path, string.Join(", ", keys)));
-                foreach (var key in keys)
-                {
-                    if (doc[key] is not JsonArray list) throw new InvalidDataException(Loc.Format("Expected a list in {0}.", key));
-                    for (int i = 0; i < list.Count; i++)
-                        if (!ValidOpeningRow(key, list[i], tags))
-                            throw new InvalidDataException(Loc.Format("Check countries and terms in {0}, row {1}.", key, i + 1));
-                    var name = ScenarioStartingHistory.ManifestKey(key);
-                    if (list.Count == 0 && !manifest.ContainsKey(name)) continue;
-                    if (list.Count == 0) manifest.Remove(name);
-                    else manifest[name] = list.DeepClone();
-                }
+                foreach (var key in keys) ApplyOpeningList(manifest, key, doc[key], tags);
             }
         });
     }
 
+    private static void ApplyOpeningList(JsonObject manifest, string key, JsonNode value, HashSet<string> tags)
+    {
+        if (value is not JsonArray list) throw new InvalidDataException(Loc.Format("Expected a list in {0}.", key));
+        for (int i = 0; i < list.Count; i++)
+            if (!ValidOpeningRow(key, list[i], tags))
+                throw new InvalidDataException(Loc.Format("Check countries and terms in {0}, row {1}.", key, i + 1));
+        var name = ScenarioStartingHistory.ManifestKey(key);
+        if (list.Count == 0)
+        {
+            manifest.Remove(name);
+            return;
+        }
+        CheckOpeningPairs(name, manifest[name] as JsonArray, list);
+        manifest[name] = list.DeepClone();
+    }
+
     private static bool ValidOpeningRow(string key, JsonNode row, HashSet<string> tags)
     {
-        static string Text(JsonNode node) => node is JsonValue value && value.TryGetValue<string>(out var s) ? s : "";
         bool DistinctCountries(IEnumerable<JsonNode> nodes, int min, int max = int.MaxValue)
         {
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var node in nodes)
             {
-                var tag = Text(node);
+                var tag = OpeningText(node);
                 if (!tags.Contains(tag) || !seen.Add(tag)) return false;
             }
             return seen.Count >= min && seen.Count <= max;
@@ -78,7 +83,7 @@ public sealed partial class ScenarioMapDraft
                 (!obj.ContainsKey("days") || obj["days"] is JsonValue days && days.TryGetValue<int>(out var n) && n > 0),
             "guarantees" => obj["to"] is JsonArray targets && DistinctCountries(targets.Prepend(obj["by"]), 2),
             "subjects" => DistinctCountries(new[] { obj["overlord"], obj["subject"] }, 2) &&
-                SubjectCatalog.Knows(Text(obj["type"])),
+                SubjectCatalog.Knows(OpeningText(obj["type"])),
             _ => false
         };
     }

@@ -4,7 +4,7 @@ using System.Linq;
 using DealOrForce.Simulation;
 
 /// <summary>A scenario's first-morning diplomacy, as the map editor writes it and as a new campaign opens with it.</summary>
-static class ScenarioRelationsTests
+static partial class ScenarioRelationsTests
 {
     static void Check(bool ok, string label)
     {
@@ -89,6 +89,7 @@ static class ScenarioRelationsTests
 
     private static void VerifyHistoryFiles(string mod, string manifestPath, ScenarioEntry entry, ScenarioMapDraft draft)
     {
+        VerifyTransferredRelations(mod, draft);
         var dir = Path.Combine(mod, "history");
         var pacts = Path.Combine(dir, "diplomacy", draft.Id, "00_pacts.json");
         var wars = Path.Combine(dir, "conflicts", draft.Id, "05_opening_wars.json");

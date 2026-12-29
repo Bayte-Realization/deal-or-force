@@ -222,7 +222,7 @@ public sealed partial class ScenarioMapDraft
     public List<StartingRelation> StartingRelations()
     {
         var result = new List<StartingRelation>();
-        string Str(JsonNode node, string key) => node is JsonObject o && o[key] is JsonValue v && v.TryGetValue<string>(out var t) ? t : "";
+        string Str(JsonNode node, string key) => node is JsonObject o ? OpeningText(o[key]) : "";
         foreach (var kind in RelationKinds)
         {
             if (_manifest[ListOf(kind)] is not JsonArray list) continue;
@@ -261,13 +261,61 @@ public sealed partial class ScenarioMapDraft
         return result;
     }
 
+    // Existing authored duplicates can be left alone or repaired. The picker and the
+    // text tabs must not add another row that the opening rules merge or ignore.
+    private static void CheckOpeningPairs(string name, JsonArray previous, IEnumerable<JsonNode> proposed)
+    {
+        var counts = proposed.SelectMany(row => OpeningPairs(name, row)).CountBy(pair => pair);
+        var duplicates = counts.Where(p => p.Value > 1).ToArray();
+        if (duplicates.Length == 0) return;
+        var old = (previous ?? new JsonArray()).SelectMany(row => OpeningPairs(name, row)).CountBy(pair => pair).ToDictionary();
+        if (duplicates.Any(p => p.Value > old.GetValueOrDefault(p.Key)))
+            throw new InvalidDataException("These two countries already have that relation.");
+    }
+
+    private static string OpeningText(JsonNode node) =>
+        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : "";
+
+    private static (string, string) OpeningPair(JsonNode first, JsonNode second, bool directed = false)
+    {
+        var a = OpeningText(first).ToUpperInvariant();
+        var b = OpeningText(second).ToUpperInvariant();
+        return directed || string.CompareOrdinal(a, b) < 0 ? (a, b) : (b, a);
+    }
+
+    private static IEnumerable<(string, string)> OpeningPairs(string name, JsonNode row)
+    {
+        if (name == "starting_guarantees" && row is JsonObject guarantee)
+        {
+            if (guarantee["to"] is JsonArray targets)
+                foreach (var target in targets) yield return OpeningPair(guarantee["by"], target, directed: true);
+            yield break;
+        }
+        if (BilateralOpening(name, row) is { } pair) yield return pair;
+    }
+
+    private static (string, string)? BilateralOpening(string name, JsonNode row)
+    {
+        if (row is JsonObject item)
+        {
+            switch (name)
+            {
+                case "starting_subjects": return OpeningPair(item["overlord"], item["subject"], directed: true);
+                // The first row sets the attacker. A reverse row cannot start another war.
+                case "starting_wars": return OpeningPair(item["attacker"], item["defender"]);
+                case "starting_alliances": row = item["members"]; break;
+                case "starting_truces": row = item["between"]; break;
+            }
+        }
+        // Larger alliances can found an organization alongside bilateral alliances.
+        return row is JsonArray { Count: 2 } pair ? OpeningPair(pair[0], pair[1]) : null;
+    }
+
     /// <summary>Adds a starting relation between two of the scenario's countries; undone like any other edit.</summary>
     public void AddStartingRelation(string kind, string a, string b, string detail = "")
     {
         if (Countries.All(c => c.Tag != a) || Countries.All(c => c.Tag != b) || a == b)
             throw new InvalidDataException("Choose two different countries of this scenario.");
-        if (StartingRelations().Any(r => r.Kind == kind && (r.A == a && r.B == b || kind is "alliance" or "truce" or "pact" && r.A == b && r.B == a)))
-            throw new InvalidDataException("These two countries already have that relation.");
         JsonNode item = kind switch
         {
             "war" => new JsonObject { ["attacker"] = a, ["defender"] = b, ["name"] = detail.Trim() },
@@ -280,9 +328,10 @@ public sealed partial class ScenarioMapDraft
                 ["type"] = SubjectCatalog.Knows(detail) ? detail : throw new InvalidDataException("Choose a kind of dependency.") },
             _ => throw new InvalidDataException("Unknown kind of relation.")
         };
+        var key = ListOf(kind);
+        if (_manifest[key] is JsonArray prior) CheckOpeningPairs(key, prior, prior.Append(item));
         ChangeManifest(manifest =>
         {
-            var key = ListOf(kind);
             if (manifest[key] is not JsonArray list) manifest[key] = list = new JsonArray();
             list.Add(item);
         });

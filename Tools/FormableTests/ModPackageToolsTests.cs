@@ -6,7 +6,7 @@ using DealOrForce.Modding;
 using DealOrForce.Simulation;
 
 /// <summary>A mod as one file, the player's order, the version a mod fits and two mods on one file.</summary>
-static class ModPackageToolsTests
+static partial class ModPackageToolsTests
 {
     static void Check(bool ok, string label)
     {
@@ -168,6 +168,7 @@ static class ModPackageToolsTests
 
     private static void CheckImportChoices(string work)
     {
+        CheckDescriptorCase(work);
         var root = Path.Combine(work, "profiles");
         var profile = Path.Combine(work, "selection.json");
         const string data = "{\"id\":\"budget\",\"name\":\"Budget\"}";

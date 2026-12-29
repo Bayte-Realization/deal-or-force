@@ -176,10 +176,11 @@ internal static class LevyHarvest
     internal static bool Authorize(Campaign c, PendingCampaignEvent p, ref int index, bool expired)
     {
         if (CloseIfInvalid(c, p) || (uint)index >= (uint)p.Options.Length) return false;
+        // A queued reply can reach either stage on its deadline, before the daily expiry pass.
+        if (!expired && p.ExpiresDay <= c.ElapsedDays) return false;
         var m = p.Muster;
         if (m.Choice >= 0) return true;
         var n = c.NationById(p.NationId);
-        if (!expired && p.ExpiresDay <= c.ElapsedDays) return false;
         if (expired) index = Guard;
         if (Blocked(c, p, index))
         {

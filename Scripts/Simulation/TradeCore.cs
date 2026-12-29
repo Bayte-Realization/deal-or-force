@@ -184,6 +184,7 @@ public static partial class TradeNetwork
         internal ulong[] UnionMasks => CustomsUnionOverflow ? null : CustomsUnionMaskById;
         internal float GlobalTradeMultiplier = 1f;
         internal float[] AffinityValues = Array.Empty<float>();
+        private int _affinityHighWater;
         internal readonly PartnerGrid Partners = new();
         internal int AffinityStride;
         internal int[] SellerSlots = Array.Empty<int>();
@@ -200,7 +201,10 @@ public static partial class TradeNetwork
         internal bool[] CapTrackedById = Array.Empty<bool>();
         internal readonly List<int> TrackedCapIds = new();
         internal bool[] DirtyDistanceSlots = Array.Empty<bool>();
-        internal bool[] HasPartnerRules = Array.Empty<bool>();
+        private bool[] _partnerRules = Array.Empty<bool>();
+        private int _ruleSlots;
+        // An id outside the indexed range still needs a direct policy lookup.
+        internal ReadOnlySpan<bool> HasPartnerRules => _partnerRules.AsSpan(0, _ruleSlots);
         internal readonly List<Nation> DirtyDistanceNations = new();
 
         internal int[] NativeDistSlotIds = Array.Empty<int>();
@@ -234,6 +238,49 @@ public static partial class TradeNetwork
         internal readonly Dictionary<long, TradeTerms> PairTerms = new(PairKeyComparer.Instance);
         // The supply guarantees in force, by the good they promise, in relation order.
         internal readonly Dictionary<Commodity, List<(TradeTerms Terms, int GuarantorId, int ReceiverId)>> Guarantees = new();
+
+        internal Span<bool> ResetPartnerSlots(int slots)
+        {
+            // IndexNations has already reserved space for newly active countries.
+            // Every unused position, including the spare ones, must mean no match.
+            if (SellerSlots.Length < slots)
+            {
+                var capacity = NationByIdDense.Length;
+                SellerSlots = new int[capacity];
+                BuyerSlots = new int[capacity];
+                ActiveBuyers = new int[capacity];
+                _partnerRules = new bool[capacity];
+            }
+            Array.Fill(SellerSlots, -1);
+            Array.Fill(BuyerSlots, -1);
+            _ruleSlots = Math.Max(_ruleSlots, slots);
+            var rules = _partnerRules.AsSpan(0, slots);
+            rules.Clear();
+            return rules;
+        }
+
+        // Cap spare storage at 64 KiB for scores and 16 KiB for flags.
+        internal static int PairCapacity(int cells, int minimumSpare = 0)
+        {
+            int spare = Math.Clamp(cells / 8, minimumSpare, 16_384);
+            return cells <= Array.MaxLength - spare ? cells + spare : cells;
+        }
+
+        internal void ReserveAffinities(int cells)
+        {
+            if (cells <= _affinityHighWater) return;
+            if (cells > AffinityValues.Length)
+            {
+                AffinityValues = new float[PairCapacity(cells)];
+            }
+            else
+            {
+                // A growing matrix previously started empty, even in a row
+                // skipped after a buyer disappeared while routing was paused.
+                Array.Clear(AffinityValues, 0, cells);
+            }
+            _affinityHighWater = cells;
+        }
 
         internal void PrepareNativePartners(int buyers, int sellers)
         {
@@ -670,11 +717,7 @@ public static partial class TradeNetwork
     {
         using var trade = SimProfiler.Measure("    mkt:trade");
         using var partners = SimProfiler.Measure("      trade:partners");
-        if (work.SellerSlots.Length < slotsLen) work.SellerSlots = new int[slotsLen];
-        Array.Fill(work.SellerSlots, -1);
-        if (work.BuyerSlots.Length < slotsLen) work.BuyerSlots = new int[slotsLen];
-        Array.Fill(work.BuyerSlots, -1);
-        if (work.ActiveBuyers.Length < slotsLen) work.ActiveBuyers = new int[slotsLen];
+        var partnerRules = work.ResetPartnerSlots(slotsLen);
 
         work.UniqueSellers.Clear();
         var activeBuyerCount = 0;
@@ -698,8 +741,6 @@ public static partial class TradeNetwork
             }
         }
 
-        if (work.HasPartnerRules.Length < slotsLen) work.HasPartnerRules = new bool[slotsLen];
-        else Array.Clear(work.HasPartnerRules, 0, slotsLen);
         var dense = work.NationByIdDense;
         var distanceParticipants = work.DistanceParticipants;
         distanceParticipants.Clear();
@@ -707,14 +748,14 @@ public static partial class TradeNetwork
         {
             var sid = work.UniqueSellers[i];
             if (dense[sid] is not { } seller) continue;
-            work.HasPartnerRules[sid] = HasAnyPartnerSetting(seller);
+            partnerRules[sid] = HasAnyPartnerSetting(seller);
             if (work.BuyerSlots[sid] < 0) distanceParticipants.Add(seller);
         }
         for (var i = 0; i < activeBuyerCount; i++)
         {
             var bid = work.ActiveBuyers[i];
             if (dense[bid] is not { } buyer) continue;
-            if (work.SellerSlots[bid] < 0) work.HasPartnerRules[bid] = HasAnyPartnerSetting(buyer);
+            if (work.SellerSlots[bid] < 0) partnerRules[bid] = HasAnyPartnerSetting(buyer);
             distanceParticipants.Add(buyer);
         }
         work.Partners.Index(work, commodityCount, activeBuyerCount);
@@ -774,6 +815,14 @@ public static partial class TradeNetwork
         }
     }
 
+    // A worker range finishes before the next deadline check. Keep its
+    // pair count bounded even when more than one worker is available.
+    private static int PartnerRows(Campaign campaign, int sellers)
+    {
+        int cells = DeterministicParallel.Enabled(campaign) ? 32_768 : 16_384;
+        return Math.Max(8, cells / sellers);
+    }
+
     private static IEnumerable<int> PreparePartnerAffinityStages(Campaign campaign, TradeWorkspace work, int activeBuyerCount)
     {
         var uniqueSellers = work.UniqueSellers;
@@ -783,8 +832,7 @@ public static partial class TradeNetwork
         {
             // Closed countries never occupy rows. Keep the reusable matrix proportional
             // to countries buying this week, even when the save has a long history of tags.
-            var needed = activeBuyerCount * stride;
-            if (work.AffinityValues.Length < needed) work.AffinityValues = new float[needed];
+            work.ReserveAffinities(activeBuyerCount * stride);
         }
         if (Campaign.StageOverdue()) yield return 0;
 
@@ -866,9 +914,7 @@ public static partial class TradeNetwork
             }
         }
 
-        var batchSize = Campaign.IsUnboundedStep || DeterministicParallel.Enabled(campaign)
-            ? activeBuyerCount
-            : Math.Max(8, 16_384 / stride);
+        var batchSize = Campaign.IsUnboundedStep ? activeBuyerCount : PartnerRows(campaign, stride);
         for (var start = 0; start < activeBuyerCount; start += batchSize)
         {
             var end = Math.Min(activeBuyerCount, start + batchSize);

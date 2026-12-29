@@ -218,15 +218,26 @@ internal static class LevyHarvestTests
         Check(note.Choice == petition.Options[2].Title, "the guard remains on duty when the petition expires");
         Day(c, note.Due);
         EventChains.RaiseDue(c);
+        c = ExpireHarvest(c);
+        note = c.DeferredDecisions.Capture().Single();
+        var expected = Loc.Format("history.decision.expired", c.Date.Display(c.Calendar)) + "\n" + Loc.Get(note.Reply);
+        Check(DecisionNoteText.Describe(c, note).Reason == expected, "the dated harvest entry names the default answer");
+    }
+
+    private static Campaign ExpireHarvest(Campaign c)
+    {
         var receipt = c.PendingEvents.Single(p => p.Muster is not null);
         Day(c, receipt.ExpiresDay);
         c.Defines.EventIntervalDays = 0;
+        var before = CampaignFingerprint.Of(c);
+        Reply(c, 0);
+        Check(c.PendingEvents.Contains(receipt) && CampaignFingerprint.Of(c) == before,
+            "a late harvest reply cannot replace the default before the daily tick");
         EventSystem.Tick(c);
         c = Reload(c);
-        note = c.DeferredDecisions.Capture().Single();
+        var note = c.DeferredDecisions.Capture().Single();
         Check(note.State == FollowUpState.Expired && note.Reply == receipt.Options[1].Title, "harvest default");
-        var expected = Loc.Format("history.decision.expired", c.Date.Display(c.Calendar)) + "\n" + Loc.Get(note.Reply);
-        Check(DecisionNoteText.Describe(c, note).Reason == expected, "the dated harvest entry names the default answer");
+        return c;
     }
 
     private static void Recruitment()
@@ -322,6 +333,7 @@ internal static class LevyHarvestTests
         var receiptKey = new[] { "muster.back", "muster.paid", "muster.short" }[path];
         Check(receipt.Contains(m.Hands.ToString()) && !receipt.Contains(receiptKey) && receipt.Contains(Loc.Get(ending.Description)),
             "localized receipt " + receipt);
+        ExpireHarvest(Reload(c));
         Reply(c, 0).Apply(c);
         Check(c.PendingEvents.Count == 0 && c.ScheduledEvents.Count == 0 &&
             c.DeferredDecisions.Capture().Single().State == FollowUpState.Answered, "closed once");

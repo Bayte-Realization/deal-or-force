@@ -65,7 +65,7 @@ public static partial class TradeNetwork
             var timer = KernelTelemetry.Begin();
             if (_buyers.Length < buyers) _buyers = new NativeTradeWeek.Endpoint[buyers + 16];
             if (_sellers.Length < sellers) _sellers = new NativeTradeWeek.Endpoint[sellers + 16];
-            if (_flags.Length < pairs) _flags = new byte[pairs + 1024];
+            if (_flags.Length < pairs) _flags = new byte[TradeWorkspace.PairCapacity(pairs, minimumSpare: 1024)];
             for (int b = 0; b < buyers; b++)
                 if (!Describe(work, work.ActiveBuyers[b], out _buyers[b])) run = 0;
             for (int s = 0; s < sellers; s++)
