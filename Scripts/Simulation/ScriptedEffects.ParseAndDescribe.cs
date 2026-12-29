@@ -280,6 +280,7 @@ public static partial class ScriptedEffects
             if (ModifierCatalog.Get(id) is { } spirit)
                 lines.Add(Loc.Format("Loses «{0}»", Loc.Get(spirit.Name)));
 
+        var stats = new EventStats(campaign, nation);
         var owned = campaign.StatesOf(nation);
         foreach (var entry in effect.Entries)
         {
@@ -307,41 +308,109 @@ public static partial class ScriptedEffects
                 continue;
             }
             if (!Resolve(entry.Key, out var field, out var operation)) continue;
-            if (UnavailableInPreview(campaign, nation, field.Name)) continue;
-            var label = field.Name.StartsWith("reputation.", StringComparison.Ordinal)
-                ? Loc.Format("Public narrative: {0}", field.Name[11..])
-                : field.Name.StartsWith("stockpile.", StringComparison.Ordinal)
-                    ? Loc.Format("Stockpile ({0})", Loc.Get(field.Name[10..]))
-                    : Loc.Get(Labels.GetValueOrDefault(field.Name, field.Name));
-            if (label.Length > 4 && label == label.ToUpper(Loc.Culture))
-                label = CapitalizeFirst(label.ToLower(Loc.Culture));
-
-            float before;
-            if (field.GetNation is not null) before = field.GetNation(nation);
-            else if (field.GetState is not null && owned.Length > 0) before = owned.Average(s => field.GetState(s));
-            else if (field.GetArmy is not null)
+            if (stats.Unavailable(field)) continue;
+            var label = PreviewLabel(field);
+            if (EventStats.IsDirect(field))
+                AddNationalPreview(lines, label, field, stats.Advance(field, entry, operation));
+            else if (TargetMean(campaign, nation, field, owned) is { } before)
             {
-                var armies = campaign.Armies.Where(a => a.NationId == nation.Id).ToArray();
-                if (armies.Length == 0) continue;
-                before = armies.Average(a => field.GetArmy(a));
+                var after = Effect.PreviewCombine(before, entry.Value, operation, field.Name, field.Min, field.Max);
+                AddNationalPreview(lines, label, field, (before, after));
             }
-            else if (field.GetFleet is not null)
-            {
-                var fleets = campaign.Fleets.Where(f => f.NationId == nation.Id).ToArray();
-                if (fleets.Length == 0) continue;
-                before = fleets.Average(f => field.GetFleet(f));
-            }
-            else continue;
-
-            var after = Effect.PreviewCombine(before, entry.Value, operation, field.Name, field.Min, field.Max);
-            var delta = after - before;
-            lines.Add(Loc.Format("{0}: {1} → {2} ({3})",
-                label,
-                FormatPreviewValue(field.Name, before),
-                FormatPreviewValue(field.Name, after),
-                FormatPreviewDelta(field.Name, delta)));
         }
         return lines;
+    }
+
+    private static string PreviewLabel(Field field)
+    {
+        var label = field.Name.StartsWith("reputation.", StringComparison.Ordinal)
+            ? Loc.Format("Public narrative: {0}", field.Name[11..])
+            : field.Name.StartsWith("stockpile.", StringComparison.Ordinal)
+                ? Loc.Format("Stockpile ({0})", Loc.Get(field.Name[10..]))
+                : Loc.Get(Labels.GetValueOrDefault(field.Name, field.Name));
+        if (label.Length > 4 && label == label.ToUpper(Loc.Culture))
+            label = CapitalizeFirst(label.ToLower(Loc.Culture));
+        return label;
+    }
+
+    private static float? TargetMean(Campaign campaign, Nation nation, Field field, ScenarioState[] owned)
+    {
+        if (field.GetNation is not null) return field.GetNation(nation);
+        if (field.GetState is not null && owned.Length > 0) return owned.Average(s => field.GetState(s));
+        if (field.GetArmy is not null)
+            return campaign.Armies.Where(a => a.NationId == nation.Id).Average(a => (float?)field.GetArmy(a));
+        if (field.GetFleet is not null)
+            return campaign.Fleets.Where(f => f.NationId == nation.Id).Average(f => (float?)field.GetFleet(f));
+        return null;
+    }
+
+    // Options can adjust a stat twice. Keep the second line in sync with what
+    // ApplyCore will see, without lending the preview a writable Nation.
+    private sealed class EventStats(Campaign campaign, Nation nation)
+    {
+        private Dictionary<Field, float> _next;
+
+        internal bool Unavailable(Field field) => UnavailableInPreview(campaign, nation, field.Name);
+
+        internal (float Before, float After) Advance(Field field, Entry entry, Operation operation)
+        {
+            _next ??= new();
+            if (!_next.TryGetValue(field, out var before)) before = field.GetNation(nation);
+            var after = Effect.PreviewCombine(before, entry.Value, operation, field.Name, field.Min, field.Max);
+            _next[field] = after;
+            return (before, after);
+        }
+
+        // Only direct scalar writes. Stockpiles, group averages and the money
+        // ledger have separate rules, as do editor labels with no live target.
+        internal static bool IsDirect(Field field) => field.Name is
+            "political_points" or "research" or "stability" or "war_support" or "credit_confidence" or
+            "army_experience" or "air_experience" or "naval_experience" or "prestige" or "notoriety";
+
+        internal string Compact(Field field, Entry entry, Operation operation)
+        {
+            if (campaign is null || nation is null || !IsDirect(field))
+                return FormatCompactFieldValue(field.Name, entry.Value, operation);
+
+            var (before, after) = Advance(field, entry, operation);
+            return FormatStep(field.Name, (before, after), entry.Value, operation);
+        }
+
+        private static string FormatStep(string name, (float Before, float After) step, float value, Operation operation)
+        {
+            if (operation == Operation.Set) return FormatCompactFieldValue(name, step.After, operation);
+            var requested = Effect.PreviewCombine(step.Before, value, operation, name,
+                float.NegativeInfinity, float.PositiveInfinity);
+            if (requested == step.After && step.Before != step.After)
+                return FormatCompactFieldValue(name, value, operation);
+            if (operation == Operation.Add && step.Before != step.After)
+                return FormatCompactFieldValue(name, step.After - step.Before, operation);
+            return FormatPreviewValue(name, step.Before) + " → " + FormatPreviewValue(name, step.After);
+        }
+    }
+
+    private static void AddNationalPreview(List<string> lines, string label, Field field,
+        (float Before, float After) change) =>
+        lines.Add(Loc.Format("{0}: {1} → {2} ({3})",
+            label, FormatPreviewValue(field.Name, change.Before), FormatPreviewValue(field.Name, change.After),
+            FormatPreviewDelta(field.Name, change.After - change.Before)));
+
+    private static void AddInlinePenalties(Campaign campaign, Nation nation, Effect effect, List<string> items, int maxItems)
+    {
+        var penalties = effect.IncomePenalties;
+        // Keep both durations visible on the button. The tooltip still gives the weekly amount.
+        var compactPenalty = effect.Grants.Count > 0 && penalties.Count < maxItems;
+        for (var i = 0; i < penalties.Count && items.Count < maxItems; i++)
+        {
+            var (share, days, _) = penalties[i];
+            var pct = (share * 100f).ToString("0.#", Loc.Culture);
+            var weekly = !compactPenalty && campaign is not null && nation is not null
+                ? Simulation.IncomePenalties.WeeklyBase(campaign, nation) * share
+                : 0f;
+            items.Add(weekly >= 0.000001f
+                ? Loc.Format("dyn.ui.inline_income_penalty_fmt", pct, days, Fmt.Money(weekly))
+                : Loc.Format("dyn.ui.inline_income_penalty_nodollar_fmt", pct, days));
+        }
     }
 
     /// <summary>
@@ -361,22 +430,9 @@ public static partial class ScriptedEffects
 
         if (effect is not null)
         {
-            var penalties = effect.IncomePenalties;
-            // Keep both durations visible on the button. The tooltip still gives the weekly amount.
-            var compactPenalty = effect.Grants.Count > 0 && penalties.Count < maxItems;
-            for (var i = 0; i < penalties.Count && items.Count < maxItems; i++)
-            {
-                var (share, days, _) = penalties[i];
-                var pct = (share * 100f).ToString("0.#", Loc.Culture);
-                var weekly = !compactPenalty && campaign is not null && nation is not null
-                    ? Simulation.IncomePenalties.WeeklyBase(campaign, nation) * share
-                    : 0f;
-                items.Add(weekly >= 0.000001f
-                    ? Loc.Format("dyn.ui.inline_income_penalty_fmt", pct, days, Fmt.Money(weekly))
-                    : Loc.Format("dyn.ui.inline_income_penalty_nodollar_fmt", pct, days));
-            }
-
+            AddInlinePenalties(campaign, nation, effect, items, maxItems);
             var entries = effect.Entries;
+            var stats = new EventStats(campaign, nation);
             for (var i = 0; i < entries.Count && items.Count < maxItems; i++)
             {
                 if (TryFormatCompactMoneyEntry(campaign, nation, entries[i], out var text))
@@ -385,7 +441,7 @@ public static partial class ScriptedEffects
 
             for (var i = 0; i < entries.Count && items.Count < maxItems; i++)
             {
-                if (TryFormatCompactNonMoneyEntry(campaign, nation, entries, entries[i], out var text))
+                if (TryFormatCompactNonMoneyEntry(stats, entries, entries[i], out var text))
                     items.Add(text);
             }
 
@@ -499,7 +555,7 @@ public static partial class ScriptedEffects
             _ => false
         };
 
-    private static bool TryFormatCompactNonMoneyEntry(Campaign campaign, Nation nation,
+    private static bool TryFormatCompactNonMoneyEntry(EventStats stats,
         IReadOnlyList<Entry> allEntries, Entry entry, out string text)
     {
         text = "";
@@ -515,12 +571,12 @@ public static partial class ScriptedEffects
             return true;
         }
         if (!Resolve(entry.Key, out var field, out var operation)) return false;
-        if (field.Name is "treasury" or "gdp" || UnavailableInPreview(campaign, nation, field.Name)) return false;
+        if (field.Name is "treasury" or "gdp" || stats.Unavailable(field)) return false;
         // Skip "state.X" when national "X" is already rendered so compact buttons don't repeat the same stat label.
         if (field.Name.StartsWith("state.", StringComparison.Ordinal) && HasEntryKey(allEntries, field.Name[6..]))
             return false;
         var label = CompactFieldLabel(field.Name);
-        var val = FormatCompactFieldValue(field.Name, entry.Value, operation);
+        var val = stats.Compact(field, entry, operation);
         text = Loc.Format("dyn.ui.inline_field_fmt", label, val);
         return true;
     }

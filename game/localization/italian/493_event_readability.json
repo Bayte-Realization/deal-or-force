@@ -1,0 +1,12 @@
+{
+  "event.read.drag": "EVENTO  ·  trascina",
+  "event.fold.hide": "Riduci",
+  "event.fold.open": "Riapri evento",
+  "event.fold.due": "Riapri · resta {0} giorno",
+  "event.fold.due|few": "Riapri · restano {0} giorni",
+  "event.fold.due|many": "Riapri · restano {0} giorni",
+  "event.fold.tip": "Puoi decidere più tardi. Il tempo a disposizione diminuisce mentre il gioco avanza.",
+  "event.read.previous": "↑ Scelte precedenti",
+  "event.read.next": "Altre scelte ↓",
+  "event.read.deadline": "Tempo · {0} g"
+}

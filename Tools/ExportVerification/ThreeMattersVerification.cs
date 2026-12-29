@@ -48,21 +48,7 @@ public partial class ExportVerification
         Check(rows.Count(r => r.Name.ToString().StartsWith("ShellMatter_", StringComparison.Ordinal)) is > 0 and <= 3, "the new shell shows three matters at most");
         Check(rows.Where(r => r.Name.ToString().StartsWith("ShellMatter_", StringComparison.Ordinal))
                 .All(r => (r.FindChild("ShellMatterWhy", true, false) as Label)?.Text.Length > 0), "each with a line on why it counts now");
-        var alerts = CampaignAlerts.Read(world, played).Count;
-        if (game.FindChild("ShellMattersMore", true, false) is Button more)
-        {
-            more.EmitSignal(BaseButton.SignalName.Pressed);
-            await Wait(.2);
-            var open = Rows(game, "ShellMattersRestRows").Count(r => r.Name.ToString().StartsWith("ShellMatterRest_", StringComparison.Ordinal));
-            Check(open + 3 >= alerts, $"the more row opens all the rest ({open} of {alerts - 3})");
-            var sheet = game.FindChild("ShellAlertColumn", true, false) as Control;
-            Check(sheet is not null && sheet.GetGlobalRect().End.Y <= game.Size.Y, "and the sheet stays on the screen");
-            await Capture("three-matters-player");
-            (game.FindChild("ShellMattersMore", true, false) as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
-            await Wait(.2);
-            Check(game.FindChild("ShellMattersRest", true, false) is null, "and folds it again");
-        }
-        else Check(alerts <= 3, $"no more row only because there is nothing for it ({alerts})");
+        await VerifyMatterOverflow(game, CampaignAlerts.Read(world, played).Count);
 
         game.VerificationBeginObserving();
         await Wait(.6);
@@ -152,6 +138,28 @@ public partial class ExportVerification
         var last = game.VerificationCameraTarget;
         await Wait(8.0);
         Check(SameView(game.VerificationCameraTarget, last), "and the camera stays where it was left");
+    }
+
+    private async Task VerifyMatterOverflow(DealOrForceGame game, int alerts)
+    {
+        if (game.FindChild("ShellMattersMore", true, false) is Button more)
+        {
+            more.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.2);
+            var open = Rows(game, "ShellMattersRestRows").Count(r => r.Name.ToString().StartsWith("ShellMatterRest_", StringComparison.Ordinal));
+            Check(open + 3 >= alerts, $"the more row opens all the rest ({open} of {alerts - 3})");
+            var sheet = game.FindChild("ShellAlertColumn", true, false) as Control;
+            Check(sheet is not null && sheet.GetGlobalRect().End.Y <= game.Size.Y, "and the sheet stays on the screen");
+            await Capture("three-matters-player");
+            (game.FindChild("ShellMattersMore", true, false) as Button)?.EmitSignal(BaseButton.SignalName.Pressed);
+            await Wait(.2);
+            Check(game.FindChild("ShellMattersRest", true, false) is null, "and folds it again");
+        }
+        else Check(alerts <= 3, $"no more row only because there is nothing for it ({alerts})");
+
+        var (folded, expanded, restored) = ShellAlertColumnView.VerificationHiddenMatterHeight();
+        Check(expanded == folded, $"only the restore row remains above Watching ({expanded} vs {folded})");
+        Check(restored, "the last hidden matter can still be restored without an overflow list");
     }
 
     private async Task VerifyTouchBriefing(DealOrForceGame game, bool watching)
@@ -255,4 +263,40 @@ public partial class DealOrForceGame
     internal DirectorCamera VerificationDirector => _director;
     internal bool VerificationFlatMap => _globe.IsFlatMap;
     internal void VerificationToggleProjection() => ToggleProjection();
+}
+
+internal sealed partial class ShellAlertColumnView
+{
+    // A detached sheet avoids touching the player's snoozes. The last row has
+    // just been hidden while both More and Watching were open.
+    internal static (float Folded, float Expanded, bool Restored) VerificationHiddenMatterHeight()
+    {
+        var sheet = new PanelContainer();
+        try
+        {
+            var view = new ShellAlertColumnView(new ShellContext(), null)
+            {
+                _profile = ShellLayout.ForViewport(1024, 768, touchMode: true),
+                _sheet = sheet, _outlinerOpen = true,
+                _alertRows = new VBoxContainer(), _briefingRow = new HBoxContainer(),
+                EventDock = new VBoxContainer(), _outlinerTopRule = new Control(), _outlinerToggleBtn = new Button()
+            };
+            sheet.AddChild(view._briefingRow);
+            sheet.AddChild(view.EventDock);
+            sheet.AddChild(view._alertRows);
+            sheet.AddChild(view._outlinerTopRule);
+            sheet.AddChild(view._outlinerToggleBtn);
+            var snap = new ShellAlertSnapshot(Array.Empty<ShellAlertEntry>(), 0, Array.Empty<ShellOutlinerGroup>(), false);
+            view._snoozes.Hide(new CampaignAlert("hidden", CampaignAlertGroup.Should, "", "", CampaignAlertRoute.Situation), 0, 7);
+            var folded = view.MattersHeight(snap);
+            view._moreOpen = true;
+            view.BuildMatterRows(snap);
+            var expanded = view.MattersHeight(snap);
+            var restore = view._alertRows.FindChild("ShellMattersHidden", true, false) as Button;
+            if (restore is not { Visible: true } || view._alertRows.GetChildCount() != 1) return (folded, expanded, false);
+            restore.EmitSignal(BaseButton.SignalName.Pressed);
+            return (folded, expanded, view.HiddenCount == 0);
+        }
+        finally { sheet.Free(); }
+    }
 }

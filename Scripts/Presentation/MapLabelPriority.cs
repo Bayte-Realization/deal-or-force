@@ -93,11 +93,7 @@ public static class MapLabelPriority
     {
         if (!horizonVisible || cells <= 0) return 0f;
         var minCells = CountryMinimumCells(flat, distanceOrZoom);
-        if (!atlasLook)
-        {
-            var inBand = flat ? distanceOrZoom >= 0.85f : distanceOrZoom >= 7.9f;
-            return inBand && cells >= minCells ? 1f : 0f;
-        }
+        if (!atlasLook) return ClassicCountryAlpha(flat, distanceOrZoom, cells, minCells);
         var bandAlpha = flat
             ? SmoothStep(0.76f, 0.98f, distanceOrZoom)
             : SmoothStep(7.5f, 8.3f, distanceOrZoom);
@@ -107,6 +103,12 @@ public static class MapLabelPriority
         return bandAlpha * sizeAlpha * 0.90f;
     }
 
+    private static float ClassicCountryAlpha(bool flat, float distanceOrZoom, int cells, float minCells)
+    {
+        var inBand = flat ? distanceOrZoom >= 0.85f : distanceOrZoom >= 7.9f;
+        return inBand && cells >= minCells ? 1f : 0f;
+    }
+
     /// <summary>
     /// Smooth mid-zoom band for regional labels (atlas-only; regions yield to continental
     /// countries far out and to cities/tactical counters up close).
@@ -114,7 +116,8 @@ public static class MapLabelPriority
     public static float RegionTargetAlpha(
         bool atlasLook, bool flat, float distanceOrZoom, int cells, bool horizonVisible)
     {
-        if (!atlasLook || !horizonVisible || cells < 180) return 0f;
+        if (!atlasLook || !horizonVisible) return 0f;
+        if (cells < 180) return 0f;
         float band;
         if (flat)
         {
@@ -138,15 +141,16 @@ public static class MapLabelPriority
     public static float RiverTargetAlpha(
         bool atlasLook, bool flat, float distanceOrZoom, int rank, bool horizonVisible)
     {
-        if (!atlasLook || !horizonVisible || rank > 4) return 0f;
-        float band;
-        if (flat)
-            band = 1f - SmoothStep(2.6f, 4.0f, distanceOrZoom);
-        else
-            band = 1f - SmoothStep(9.6f, 12.2f, distanceOrZoom);
-        var rankCeiling = rank switch { <= 1 => 0.86f, 2 => 0.82f, 3 => 0.76f, _ => 0.70f };
-        return band * rankCeiling;
+        if (!atlasLook || !horizonVisible) return 0f;
+        if (rank > 4) return 0f;
+        var band = flat
+            ? 1f - SmoothStep(2.6f, 4.0f, distanceOrZoom)
+            : 1f - SmoothStep(9.6f, 12.2f, distanceOrZoom);
+        return band * RiverRankCeiling(rank);
     }
+
+    private static float RiverRankCeiling(int rank) =>
+        rank switch { <= 1 => 0.86f, 2 => 0.82f, 3 => 0.76f, _ => 0.70f };
 
     public static float StepOpacity(float current, float target, float deltaSeconds, float speed = DefaultFadeSpeed)
     {
@@ -224,17 +228,22 @@ public static class MapLabelPriority
 
         bool IsFree(LabelBox box)
         {
-            for (var i = 0; i < taken.Count; i++)
-                if (taken[i].Intersects(box)) return false;
+            if (CollidesWithAny(box, taken)) return false;
             for (var i = 0; i < stars.Count; i++)
             {
                 var star = stars[i];
-                var dx = star.X - screenX;
-                var dy = star.Y - screenY;
-                if ((selfKey >= 0 && star.Key == selfKey) || dx * dx + dy * dy < 4f) continue;
+                if (SameMark(star)) continue;
                 if (new LabelBox(star.X - 6f, star.Y - 6f, 12f, 12f).Intersects(box)) return false;
             }
             return true;
+        }
+
+        bool SameMark((float X, float Y, int Key) star)
+        {
+            var dx = star.X - screenX;
+            var dy = star.Y - screenY;
+            if (selfKey >= 0 && star.Key == selfKey) return true;
+            return dx * dx + dy * dy < 4f;
         }
     }
 
@@ -269,7 +278,8 @@ public static class MapLabelPriority
     // the limb, rather than a diameter at the equator, bounds the image.
     internal static float GlobeScreenRadius(float radius, float distance, float pixelAtUnitDepth)
     {
-        if (radius <= 0 || distance <= radius || pixelAtUnitDepth <= 0) return float.PositiveInfinity;
+        if (radius <= 0 || distance <= radius) return float.PositiveInfinity;
+        if (pixelAtUnitDepth <= 0) return float.PositiveInfinity;
         return radius / (MathF.Sqrt((distance - radius) * (distance + radius)) * pixelAtUnitDepth);
     }
 
@@ -303,60 +313,95 @@ internal readonly record struct CountryLetterPlan(int Break, int LastBreak, floa
         var height = MathF.Min(Math.Clamp(natural, .010f, .340f), widest / tracking);
         var step = MathF.Min(1f, height * tracking / MathF.Max(.0001f, span)) * 2f * halfSpanCells;
         var best = new CountryLetterPlan(-1, -1, height, step, 0);
-        if (maxLines < 2 || count < 10 || normalPerCell <= 0 || step <= 0 || height >= .09f * scale)
-            return best;
+        if (maxLines < 2 || best.KeepSingleLine(count, normalPerCell, scale)) return best;
 
         // Only break at real spaces. Keep the optional tag with the last word.
         // Leave the two narrow ends clear and space the lines for both projections.
         var normalRoom = thicknessCells * normalPerCell;
         for (int lines = 2; lines <= maxLines; lines++)
         {
-            if (lines == 3 && (count is < 21 or > 96 || best.Height >= .055f * scale)) break;
+            if (lines == 3 && best.SkipThirdLine(count, scale)) break;
+            ConsiderWrap(lines);
+        }
+        return best;
+
+        void ConsiderWrap(int lines)
+        {
             var (first, last, longest) = Split(name, lines);
-            if (first < 0) continue;
+            if (first < 0) return;
             var fit = MathF.Min(span * .82f / (longest * tracking), normalRoom * (lines == 2 ? .30f : .19f));
             var larger = MathF.Min(fontSize * .00260f, fit * MathF.Min(scale, 1f));
-            if (larger < MathF.Max(fontSize * .00016f, best.Height) * 1.22f) continue;
+            if (larger < MathF.Max(fontSize * .00016f, best.Height) * 1.22f) return;
             best = new(first, last, larger, larger * tracking * 2f * halfSpanCells / span,
                 larger * .86f / normalPerCell);
+        }
+    }
+
+    private bool KeepSingleLine(int count, float normalPerCell, float scale)
+    {
+        if (count < 10 || normalPerCell <= 0) return true;
+        return Step <= 0 || Height >= .09f * scale;
+    }
+
+    private bool SkipThirdLine(int count, float scale) =>
+        count is < 21 or > 96 || Height >= .055f * scale;
+
+    private static bool CanBreakAt(string name, int i)
+    {
+        if (name[i] != ' ') return false;
+        return name[i - 1] != ' ' && name[i + 1] is not (' ' or '(');
+    }
+
+    private readonly record struct WordBreaks(int First, int Last, int Longest)
+    {
+        // Keep the first arrangement when several have the same maximum width.
+        internal WordBreaks Consider(int first, int last, int width) =>
+            width < Longest ? new(first, last, width) : this;
+    }
+
+    private static WordBreaks Split(string name, int lines)
+    {
+        var best = new WordBreaks(-1, -1, name.Length);
+        for (int i = 3; i < name.Length - 3; i++)
+        {
+            if (!CanBreakAt(name, i)) continue;
+            if (lines == 2) best = best.Consider(i, -1, Math.Max(i, name.Length - i - 1));
+            else FindLastBreak(name, i, ref best);
         }
         return best;
     }
 
-    private static (int First, int Last, int Longest) Split(string name, int lines)
+    private static void FindLastBreak(string name, int first, ref WordBreaks best)
     {
-        int first = -1, last = -1, longest = name.Length;
-        bool Space(int i) => name[i] == ' ' && name[i - 1] != ' ' && name[i + 1] is not (' ' or '(');
-        for (int i = 3; i < name.Length - 3; i++)
+        for (int j = first + 4; j < name.Length - 3; j++)
         {
-            if (!Space(i)) continue;
-            if (lines == 2)
-            {
-                var width = Math.Max(i, name.Length - i - 1);
-                if (width < longest) (first, longest) = (i, width);
-                continue;
-            }
-            for (int j = i + 4; j < name.Length - 3; j++)
-            {
-                if (!Space(j)) continue;
-                var width = Math.Max(i, Math.Max(j - i - 1, name.Length - j - 1));
-                if (width < longest) (first, last, longest) = (i, j, width);
-            }
+            if (!CanBreakAt(name, j)) continue;
+            var width = Math.Max(first, Math.Max(j - first - 1, name.Length - j - 1));
+            best = best.Consider(first, j, width);
         }
-        return (first, last, longest);
     }
 
-    internal (int First, int Last) Line(int i, int count) =>
-        Break < 0 ? (0, count - 1) : i <= Break ? (0, Break - 1) :
-        LastBreak < 0 ? (Break + 1, count - 1) : i <= LastBreak ? (Break + 1, LastBreak - 1) : (LastBreak + 1, count - 1);
+    internal (int First, int Last) Line(int i, int count)
+    {
+        if (Break < 0) return (0, count - 1);
+        if (i <= Break) return (0, Break - 1);
+        if (LastBreak < 0) return (Break + 1, count - 1);
+        return i <= LastBreak ? (Break + 1, LastBreak - 1) : (LastBreak + 1, count - 1);
+    }
 
     internal (float X, float Y) Centre(int i, int count, float x, float y, float axisX, float axisY)
     {
         var (first, last) = Line(i, count);
         var along = (i - (first + last) * .5f) * Step;
+        var across = BaselineOffset(first, last, count);
+        return (x + axisX * along - axisY * across, y + axisY * along + axisX * across);
+    }
+
+    private float BaselineOffset(int first, int last, int count)
+    {
         var across = first == 0 ? -Rise : last == count - 1 ? Rise : 0f;
         if (Lines == 3) across *= 2f;
-        return (x + axisX * along - axisY * across, y + axisY * along + axisX * across);
+        return across;
     }
 
     // The survey samples the thickness of the country at five points. A bay or
@@ -365,20 +410,22 @@ internal readonly record struct CountryLetterPlan(int Break, int LastBreak, floa
         ushort[] owners, float x, float y, float axisX, float axisY)
     {
         if (Break < 0) return true;
-        if (width <= 0 || height <= 0 || provinces is null || owners is null ||
-            provinces.Length != (long)width * height) return false;
+        if (!ValidRaster(width, height, provinces, owners)) return false;
+        var plan = this;
         for (int i = 0; i < name.Length; i++)
+            if (name[i] != ' ' && !FitsLetter(i)) return false;
+        return true;
+
+        bool FitsLetter(int i)
         {
-            if (name[i] == ' ') continue;
-            var (cx, cy) = Centre(i, name.Length, x, y, axisX, axisY);
+            var (cx, cy) = plan.Centre(i, name.Length, x, y, axisX, axisY);
             if (!Ours(cx, cy)) return false;
-            var outwards = i < Break ? -.83f * Rise : .83f * Rise;
+            var outwards = i < plan.Break ? -.83f * plan.Rise : .83f * plan.Rise;
             var outerX = cx - axisY * outwards;
             var outerY = cy + axisX * outwards;
-            if (!Ours(outerX - axisX * Step * .57f, outerY - axisY * Step * .57f) ||
-                !Ours(outerX + axisX * Step * .57f, outerY + axisY * Step * .57f)) return false;
+            return Ours(outerX - axisX * plan.Step * .57f, outerY - axisY * plan.Step * .57f) &&
+                   Ours(outerX + axisX * plan.Step * .57f, outerY + axisY * plan.Step * .57f);
         }
-        return true;
 
         bool Ours(float px, float py)
         {
@@ -386,7 +433,15 @@ internal readonly record struct CountryLetterPlan(int Break, int LastBreak, floa
             if (col < 0) col += width;
             if ((uint)row >= (uint)height) return false;
             var province = provinces[row * width + col];
-            return province != 0 && province < owners.Length && owners[province] == nation;
+            if (province == 0 || province >= owners.Length) return false;
+            return owners[province] == nation;
         }
+    }
+
+    private static bool ValidRaster(int width, int height, ushort[] provinces, ushort[] owners)
+    {
+        if (width <= 0 || height <= 0) return false;
+        if (provinces is null || owners is null) return false;
+        return provinces.Length == (long)width * height;
     }
 }

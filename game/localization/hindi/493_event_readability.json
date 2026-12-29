@@ -1,0 +1,12 @@
+{
+  "event.read.drag": "घटना  ·  खिसकाएँ",
+  "event.fold.hide": "समेटें",
+  "event.fold.open": "घटना फिर खोलें",
+  "event.fold.due": "खोलें · {0} दिन बाकी",
+  "event.fold.due|few": "खोलें · {0} दिन बाकी",
+  "event.fold.due|many": "खोलें · {0} दिन बाकी",
+  "event.fold.tip": "आप फ़ैसला बाद में कर सकते हैं। खेल में समय बीतने के साथ जवाब देने की अवधि घटती जाती है।",
+  "event.read.previous": "↑ पिछले विकल्प",
+  "event.read.next": "और विकल्प ↓",
+  "event.read.deadline": "शेष समय · {0} दिन"
+}

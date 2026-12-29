@@ -1,0 +1,12 @@
+{
+  "event.read.drag": "事件  ·  拖动以移动",
+  "event.fold.hide": "收起",
+  "event.fold.open": "重新打开事件",
+  "event.fold.due": "展开 · 剩余 {0} 天",
+  "event.fold.due|few": "展开 · 剩余 {0} 天",
+  "event.fold.due|many": "展开 · 剩余 {0} 天",
+  "event.fold.tip": "可以稍后再做决定。游戏时间推进时，剩余的答复时间也会缩短。",
+  "event.read.previous": "↑ 上方选项",
+  "event.read.next": "更多选项 ↓",
+  "event.read.deadline": "剩余 {0} 天"
+}

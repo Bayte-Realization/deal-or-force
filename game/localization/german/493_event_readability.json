@@ -1,0 +1,12 @@
+{
+  "event.read.drag": "EREIGNIS  ·  ziehen",
+  "event.fold.hide": "Minimieren",
+  "event.fold.open": "Ereignis öffnen",
+  "event.fold.due": "Öffnen · noch {0} Tag",
+  "event.fold.due|few": "Öffnen · noch {0} Tage",
+  "event.fold.due|many": "Öffnen · noch {0} Tage",
+  "event.fold.tip": "Sie können später entscheiden. Die Frist läuft mit der Spielzeit weiter.",
+  "event.read.previous": "↑ Vorige Optionen",
+  "event.read.next": "Weitere Optionen ↓",
+  "event.read.deadline": "Noch {0} T."
+}

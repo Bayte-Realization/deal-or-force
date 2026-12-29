@@ -47,6 +47,7 @@ public static class LanguageFoundationTests
         try
         {
             Discovery();
+            EventReminders();
             Fallback();
             PluralFollowsTheTextRead();
             ModLanguage();
@@ -62,6 +63,29 @@ public static class LanguageFoundationTests
             Loc.Language = language;
         }
         Console.WriteLine("language foundation: " + _passed + " checks");
+    }
+
+    static void EventReminders()
+    {
+        var previous = Loc.Language;
+        try
+        {
+            foreach (var id in Twelve)
+            {
+                Loc.Language = id;
+                foreach (var key in new[] { "event.read.drag", "event.fold.hide", "event.fold.open",
+                    "event.fold.tip", "event.read.previous", "event.read.next", "event.read.deadline" })
+                    Check(Loc.TextIn(id, key) is { Length: > 0 }, $"{id} translates {key}");
+                foreach (var days in new[] { 0, 1, 2, 5, 11, 21, 182 })
+                {
+                    var key = Plural.Key("event.fold.due", days);
+                    var template = Loc.TextIn(id, key);
+                    Check(template?.Contains("{0}") == true && !Loc.Format(key, days).Contains('{'),
+                        $"{id} displays the remaining time for {days} days");
+                }
+            }
+        }
+        finally { Loc.Language = previous; }
     }
 
     static void Discovery()

@@ -131,6 +131,8 @@ public partial class ExportVerification
 
     private async Task VerifyEventLifecycle(DealOrForceGame game, Nation player)
     {
+        if (System.Environment.GetEnvironmentVariable("DOF_VERIFY_EVENT_LANGUAGES") == "1")
+            await CheckEventLanguages(game, player);
         var world = game.VerificationWorld;
         var source = EventCatalog.Find("era_industrial_valve_drawing");
         var testCard = new CampaignEventDefinition
@@ -257,6 +259,37 @@ public partial class ExportVerification
             "opening from the inbox spends nothing and opens the same decision");
     }
 
+    private async Task CheckEventLanguages(DealOrForceGame game, Nation player)
+    {
+        var world = game.VerificationWorld;
+        var language = Loc.Language;
+        var item = EventSystem.RaiseDefinition(world, player.Id, EventCatalog.Find("teachers_pay_demand"));
+        Check(item != null, "one live decision for the language tour");
+        if (item is null) return;
+        try
+        {
+            foreach (var target in new[] { "french", "italian", "german", "portuguese", "spanish", "turkish",
+                "hindi", "chinese_simplified", "chinese_traditional", "cantonese" })
+            {
+                Loc.Language = target;
+                game.Call("RefreshLocalisedText");
+                game.Call("Refresh");
+                await Wait(.3);
+                var name = "decision-" + target;
+                await Capture(name);
+                await VerifyEventFold(game, item, name, true);
+            }
+        }
+        finally
+        {
+            world.PendingEvents.Remove(item);
+            Loc.Language = language;
+            game.Call("RefreshLocalisedText");
+            game.Call("Refresh");
+            await Wait(.2);
+        }
+    }
+
     private void CheckEventBounds(PanelContainer panel, Button fold, string label)
     {
         var rect = panel.GetGlobalRect();
@@ -265,6 +298,9 @@ public partial class ExportVerification
         GD.Print($"EVENT_PAPER {label} panel={rect} viewport={screen} area={area:F4}");
         Check(rect.Grow(1).Encloses(fold.GetGlobalRect()) && screen.Grow(1).Encloses(rect),
             label + " window and minimize target fit");
+        var textWidth = fold.GetThemeFont("font").GetStringSize(fold.Text, fontSize: fold.GetThemeFontSize("font_size")).X;
+        Check(textWidth + fold.GetThemeStylebox("normal").GetMinimumSize().X <= fold.Size.X + 1,
+            label + " minimize action fits in the header");
         if (Platform.GodotPlatformBridge.EmulatedPhone)
             Check(area <= .61f && fold.Size.Y * Ui.PixelScale(fold) >= 47.9f,
                 label + " visible map around the mobile window and a full-size minimize target");

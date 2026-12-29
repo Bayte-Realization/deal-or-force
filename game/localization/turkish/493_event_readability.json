@@ -1,0 +1,12 @@
+{
+  "event.read.drag": "OLAY  ·  sürükle",
+  "event.fold.hide": "Küçült",
+  "event.fold.open": "Olayı yeniden aç",
+  "event.fold.due": "Aç · {0} gün kaldı",
+  "event.fold.due|few": "Aç · {0} gün kaldı",
+  "event.fold.due|many": "Aç · {0} gün kaldı",
+  "event.fold.tip": "Daha sonra karar verebilirsin. Oyunda zaman ilerledikçe kalan süre azalır.",
+  "event.read.previous": "↑ Önceki seçenekler",
+  "event.read.next": "Diğer seçenekler ↓",
+  "event.read.deadline": "Kalan süre · {0} gün"
+}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace DealOrForce.Simulation;
@@ -31,25 +32,32 @@ internal readonly record struct DefencePromise(bool Alliance, bool Guarantee, in
         return new(bond?.Stance == DiplomaticStance.Allied, bond?.GuaranteedBy(responder) == true, charters, true);
     }
 
-    internal static System.Collections.Generic.IEnumerable<InternationalOrganization> ChartersFor(
+    private static bool CoversBoth(InternationalOrganization org, int responder, int caller) =>
+        InternationalOrganizations.ActivePact(org) && org.Members.Contains(caller) &&
+        org.Members.Contains(responder) && InternationalOrganizations.Charter(org.CharterId)?.Defence == true;
+
+    internal static IEnumerable<InternationalOrganization> ChartersFor(
         Campaign c, int responder, int caller)
     {
         if (!c.FeatureEnabled("organizations") || !ActiveMembers(c, responder, caller)) yield break;
         foreach (var org in c.Organizations)
-            if (InternationalOrganizations.ActivePact(org) && org.Members.Contains(caller) &&
-                org.Members.Contains(responder) && InternationalOrganizations.Charter(org.CharterId)?.Defence == true)
-                yield return org;
+            if (CoversBoth(org, responder, caller)) yield return org;
+    }
+
+    private static bool WeakenCharters(Campaign c, int responder, int caller)
+    {
+        bool pledged = false;
+        foreach (var org in ChartersFor(c, responder, caller))
+        {
+            org.Cohesion = Math.Max(0, org.Cohesion - CohesionCost);
+            pledged = true;
+        }
+        return pledged;
     }
 
     internal static void Break(Campaign c, Nation friend, int caller, DiplomaticRelation bond, bool allowCharters = true)
     {
-        var pledged = false;
-        if (allowCharters)
-            foreach (var org in ChartersFor(c, friend.Id, caller))
-            {
-                org.Cohesion = Math.Max(0, org.Cohesion - CohesionCost);
-                pledged = true;
-            }
+        bool pledged = allowCharters && WeakenCharters(c, friend.Id, caller);
         if (bond.Stance == DiplomaticStance.Allied)
         {
             AllianceSystem.EndAgreement(c, friend, c.NationById(caller), bond);
@@ -78,21 +86,27 @@ public static partial class CampaignFingerprint
     internal static ulong ForCall(Campaign c, WarInterventionRequest request)
     {
         var war = Warfare.WarById(c, request.WarId);
-        if (war is null || war.Ended || !war.Involves(request.RequesterId)) return 0;
+        if (war is not { Ended: false } || !war.Involves(request.RequesterId)) return 0;
         ulong hash = 14695981039346656037UL;
         MixCall(request, ref hash);
+        MixDefencePromise(c, request, war, ref hash);
+        Mix(ref hash, BitConverter.SingleToInt32Bits(c.Defines.BrokenPromiseStabilityCost));
+        foreach (var id in war.EnemiesOf(request.RequesterId).Order()) Mix(ref hash, id);
+        return hash;
+    }
+
+    private static void MixDefencePromise(Campaign c, WarInterventionRequest request, StrategicWar war, ref ulong hash)
+    {
         var promise = DefencePromise.Read(c, request.DonorId, request.RequesterId,
             war.IsDefending(request.RequesterId), DefencePromise.CharterMayApply(war));
         Mix(ref hash, promise.Defending ? 1 : 0);
         Mix(ref hash, promise.Alliance ? 1 : 0);
         Mix(ref hash, promise.Guarantee ? 1 : 0);
         Mix(ref hash, promise.Charters);
-        if (promise.Charters > 0)
-            foreach (var charter in DefencePromise.ChartersFor(c, request.DonorId, request.RequesterId).OrderBy(o => o.Id))
-                Mix(ref hash, charter.Id);
-        Mix(ref hash, BitConverter.SingleToInt32Bits(c.Defines.BrokenPromiseStabilityCost));
-        foreach (var id in war.EnemiesOf(request.RequesterId).OrderBy(id => id)) Mix(ref hash, id);
-        return hash;
+        if (promise.Charters == 0) return;
+        var charters = DefencePromise.ChartersFor(c, request.DonorId, request.RequesterId);
+        if (promise.Charters > 1) charters = charters.OrderBy(o => o.Id);
+        foreach (var charter in charters) Mix(ref hash, charter.Id);
     }
 
     private static void MixCall(WarInterventionRequest r, ref ulong hash)

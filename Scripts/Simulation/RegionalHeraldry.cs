@@ -24,7 +24,7 @@ internal static class RegionalHeraldry
         }
     }
 
-    private static void Put(FlagDesign d, string shape, string colour,
+    internal static void Put(FlagDesign d, string shape, string colour,
         float size, float x = .5f, float y = .5f, float angle = 0)
     {
         bool sprite = shape.StartsWith("stamp_", StringComparison.Ordinal);
@@ -40,6 +40,41 @@ internal static class RegionalHeraldry
         d.Pattern = atSides ? "vertical" : "horizontal";
         d.Colours = new() { line, ground, line };
         d.Weights = new() { 1, atSides ? 19 : 13, 1 };
+    }
+
+    internal readonly record struct BranchArms(string Field, string Metal, string Device, bool RedField);
+
+    // Only the generic horizontal seal was retired. Give the inherited device its
+    // own field with clear space around the silhouette at counter scale.
+    internal static void DrawDividedField(FlagDesign d, BranchArms arms, string mark, uint key)
+    {
+        var (field, metal, device, redField) = arms;
+        var second = redField ? Blue : Scarlet;
+        switch (Mix(key) % 3)
+        {
+            case 0:
+                d.Pattern = "diagonal";
+                d.Colours = new() { field, second, metal };
+                Put(d, device, metal, .45f, .205f, .26f);
+                Put(d, mark, metal, .34f, .8f, .73f);
+                break;
+            case 1:
+                d.Pattern = "vertical";
+                d.Colours = new() { field, metal, second };
+                d.Weights = new() { 13, 1, 6 };
+                Put(d, device, metal, .71f, .325f);
+                Put(d, mark, metal, .25f, .85f, .28f);
+                Put(d, mark, metal, .25f, .85f, .72f);
+                break;
+            default:
+                d.Pattern = "hoist_triangle";
+                d.Colours = new() { second, field, second };
+                d.Weights = new() { 2, 11, 2 };
+                d.Accent = metal;
+                Put(d, mark, field, .32f, .16f);
+                Put(d, device, metal, .58f, .7f);
+                break;
+        }
     }
 
     internal static FlagDesign Draw(string family, string period, uint key)

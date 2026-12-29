@@ -692,12 +692,14 @@ public static class DiplomaticGestures
         }
         if (byNation.Count == 0) yield break;
         var scanned = 0;
+        // Both paths share the same enumerator type so the iterator keeps one cursor.
         if (!dense)
         {
-            foreach (var relation in c.Relations.Values)
+            foreach (var entry in c.Relations)
             {
-                if (byNation.TryGetValue(relation.A, out var first)) first.Add(relation);
-                if (byNation.TryGetValue(relation.B, out var second)) second.Add(relation);
+                var relation = entry.Value;
+                if (scratch.ByNation.TryGetValue(relation.A, out var first)) first.Add(relation);
+                if (scratch.ByNation.TryGetValue(relation.B, out var second)) second.Add(relation);
                 if (++scanned % 1024 == 0) yield return 0;
             }
             yield break;
@@ -707,18 +709,25 @@ public static class DiplomaticGestures
         // hashing both IDs on every pair. Insertions later in the pass still use ByNation.
         if (scratch.ById.Length <= maxId)
             scratch.ById = new List<DiplomaticRelation>[(maxId | 511) + 1];
-        var byId = scratch.ById;
-        foreach (var pair in byNation) byId[pair.Key] = pair.Value;
+        foreach (var pair in byNation) scratch.ById[pair.Key] = pair.Value;
         try
         {
-            foreach (var relation in c.Relations.Values)
+            // CampaignDiplomacy.PairKey holds both ids. Most rows need no
+            // list, so avoid loading their scattered relation objects.
+            foreach (var entry in c.Relations)
             {
-                if ((uint)relation.A < (uint)byId.Length) byId[relation.A]?.Add(relation);
-                if ((uint)relation.B < (uint)byId.Length) byId[relation.B]?.Add(relation);
+                var byId = scratch.ById;
+                AddIfActing(byId, (int)(entry.Key >> 32), entry.Value);
+                AddIfActing(byId, unchecked((int)entry.Key), entry.Value);
                 if (++scanned % 1024 == 0) yield return 0;
             }
         }
-        finally { foreach (var id in byNation.Keys) byId[id] = null; }
+        finally { foreach (var id in scratch.ByNation.Keys) scratch.ById[id] = null; }
+    }
+
+    private static void AddIfActing(List<DiplomaticRelation>[] byId, int id, DiplomaticRelation relation)
+    {
+        if ((uint)id < (uint)byId.Length) byId[id]?.Add(relation);
     }
 
     private static int Other(int nationId, DiplomaticRelation relation) =>

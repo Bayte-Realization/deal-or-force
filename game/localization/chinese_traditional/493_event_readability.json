@@ -1,0 +1,12 @@
+{
+  "event.read.drag": "事件  ·  拖曳移動",
+  "event.fold.hide": "收合",
+  "event.fold.open": "重新開啟事件",
+  "event.fold.due": "展開 · 剩餘 {0} 天",
+  "event.fold.due|few": "展開 · 剩餘 {0} 天",
+  "event.fold.due|many": "展開 · 剩餘 {0} 天",
+  "event.fold.tip": "可以稍後再做決定。遊戲時間推進時，剩餘的回覆時間也會縮短。",
+  "event.read.previous": "↑ 上方選項",
+  "event.read.next": "更多選項 ↓",
+  "event.read.deadline": "剩餘 {0} 天"
+}

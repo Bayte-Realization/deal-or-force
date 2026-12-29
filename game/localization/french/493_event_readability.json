@@ -1,0 +1,12 @@
+{
+  "event.read.drag": "ÉVÉNEMENT  ·  déplacer",
+  "event.fold.hide": "Réduire",
+  "event.fold.open": "Revoir l’événement",
+  "event.fold.due": "Rouvrir · encore {0} jour",
+  "event.fold.due|few": "Rouvrir · encore {0} jours",
+  "event.fold.due|many": "Rouvrir · encore {0} jours",
+  "event.fold.tip": "Vous pourrez répondre plus tard. Le délai continue de s’écouler avec le temps de jeu.",
+  "event.read.previous": "↑ Choix précédents",
+  "event.read.next": "Autres choix ↓",
+  "event.read.deadline": "Délai · {0} j"
+}

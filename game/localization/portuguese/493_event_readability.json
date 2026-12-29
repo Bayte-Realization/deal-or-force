@@ -1,0 +1,12 @@
+{
+  "event.read.drag": "EVENTO  ·  arraste",
+  "event.fold.hide": "Minimizar",
+  "event.fold.open": "Reabrir evento",
+  "event.fold.due": "Abrir · resta {0} dia",
+  "event.fold.due|few": "Abrir · restam {0} dias",
+  "event.fold.due|many": "Abrir · restam {0} dias",
+  "event.fold.tip": "Você pode decidir depois. O prazo continua a correr enquanto o tempo passa no jogo.",
+  "event.read.previous": "↑ Opções anteriores",
+  "event.read.next": "Mais opções ↓",
+  "event.read.deadline": "Prazo · {0} d"
+}

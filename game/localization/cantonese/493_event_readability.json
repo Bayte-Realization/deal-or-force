@@ -1,0 +1,12 @@
+{
+  "event.read.drag": "事件  ·  拖動移位",
+  "event.fold.hide": "收起",
+  "event.fold.open": "再開事件",
+  "event.fold.due": "展開 · 仲有 {0} 日",
+  "event.fold.due|few": "展開 · 仲有 {0} 日",
+  "event.fold.due|many": "展開 · 仲有 {0} 日",
+  "event.fold.tip": "你可以遲啲先決定。遊戲時間繼續行，答覆嘅限期亦會愈嚟愈近。",
+  "event.read.previous": "↑ 上面嘅選項",
+  "event.read.next": "更多選項 ↓",
+  "event.read.deadline": "仲有 {0} 日"
+}

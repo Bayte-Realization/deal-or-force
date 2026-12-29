@@ -21,6 +21,7 @@ public partial class ExportVerification
         }
         var world = game.VerificationWorld;
         game.VerificationPause();
+        VerifyWorkshopEstimates();
         var n = world.NationByTag("POL");
         var state = world.States.First(s => s.Id == "pl_sl");
         world.AccessGate.EnterWrite();
@@ -220,5 +221,98 @@ public partial class ExportVerification
                 "the complete revenue estimate fits in the construction list");
         }
         await Capture("economy-region-construction");
+    }
+
+    // Keep the small-country checks independent of the player's economy and map.
+    private void VerifyWorkshopEstimates()
+    {
+        const BuildingKind plant = BuildingKind.CivilianIndustry;
+        var world = new Campaign(5, new Defines
+        {
+            StartYear = 2024, FirstIndustryGdpShare = .012f, MaxConstructionProjects = 3
+        });
+        var owner = world.AddNation(new Nation
+        {
+            Id = 1, MapIndex = 1, Tag = "TST", Name = "Test", Population = 10_000,
+            Gdp = 1f, Treasury = .2f, EmployedShare = 1f, OutputScale = .01f
+        });
+        var state = new ScenarioState
+        {
+            Id = "test", MapIndex = 1, NationMapIndex = 1, Population = owner.Population, Urbanization = .5f
+        };
+        world.States.Add(state);
+        world.InvalidateStateIndex();
+        foreach (var good in CommodityCatalog.All)
+            owner.Market[good] = new MarketQuote { Commodity = good, Price = CommodityCatalog.Get(good).BasePrice, Demand = 1000f };
+
+        var site = new RegionalBuildSite(world, owner, state);
+        var first = ConstructionCost.Quote(world, owner, state, plant);
+        Check(first.LocalContribution > 0 && first.LevelSize is > 0f and < 1f, "a small first site has local funding");
+        CheckWorkshopReturn(site);
+        CheckRegionalBatch(site, 3, first.Cost + 2f * first.Standard);
+
+        // A partly paid order from a save without a workshop size is a full plant.
+        var old = new ConstructionProject
+        {
+            Id = 1, NationId = owner.Id, StateMapIndex = state.MapIndex, Building = plant,
+            Cost = .08f, Paid = .02f, DurationDays = 30, ProgressDays = 8
+        };
+        world.Construction.Add(old);
+        state.Population = owner.Population = 20_000;
+        var next = ConstructionCost.Quote(world, owner, state, plant);
+        Check(next.LevelSize > first.LevelSize && next.Cost == next.Standard,
+            "an unfinished older order reserves the grant while the next site uses current labour");
+        CheckWorkshopReturn(site);
+        CheckRegionalBatch(site, 2, next.Cost + next.Standard);
+        Check(old.Cost == .08f && old.Paid == .02f && old.Size == 1f,
+            "quoting the next workshop preserves the older contract");
+
+        state.Population = owner.Population = 20;
+        CheckWorkshopReturn(site);
+        var tiny = ConstructionRoiHelper.Evaluate(world, owner, state, plant);
+        Check(tiny.WeeklyValueAdded is > 0f and <= .0000005f &&
+            tiny.CompactLine.Contains(Fmt.ContractMoney(tiny.WeeklyValueAdded), StringComparison.Ordinal),
+            "a positive weekly return smaller than the compact currency unit does not read as zero");
+    }
+
+    private void CheckWorkshopReturn(RegionalBuildSite site)
+    {
+        var (world, owner, state) = site;
+        const BuildingKind plant = BuildingKind.CivilianIndustry;
+        var model = ConstructionRoiEstimate.Evaluate(world, owner, state, plant);
+        var card = ConstructionRoiHelper.Evaluate(world, owner, state, plant);
+        Check(model.WeeklyValueAddedDelta is > 0f and < .0005f && card.HasMarketValue &&
+            card.WeeklyValueAdded == model.WeeklyValueAddedDelta && card.PaybackYears == model.PaybackYears &&
+            card.AnnualReturnRate == model.WeeklyValueAddedDelta * 52f / model.ConstructionCost &&
+            card.Jobs == BuildingEraPresentation.PreviewJobs(world, owner, state, plant).Added,
+            "small workshop earnings, payback and jobs match the simulation");
+    }
+
+    private void CheckRegionalBatch(RegionalBuildSite site, int quantity, float expected)
+    {
+        var (world, owner, state) = site;
+        var rows = new VBoxContainer();
+        try
+        {
+            var ctx = new ShellContext { RegionBuildCategory = ConstructionCategory.Industry, IsObserverMode = () => false };
+            var feedback = new Label();
+            rows.AddChild(feedback);
+            ShellRegionBuildTabView.PopulateBuildRows(ctx, rows, feedback, world, owner, state, "", null);
+            var card = rows.FindChild("RegionBuilding_CivilianIndustry", true, false);
+            var batch = card?.FindChildren("*", "Button", true, false).OfType<Button>()
+                .FirstOrDefault(b => b.Text == "×" + quantity);
+            string total = Loc.Format("works.batch.total", quantity, Fmt.Money(expected));
+            Check(batch is { Disabled: false } && batch.TooltipText.StartsWith(Ui.Tip(total), StringComparison.Ordinal),
+                "regional batch button quotes the full order with the grant used at most once");
+            if (quantity == 2)
+            {
+                world.Defines.MaxConstructionProjects++;
+                int before = world.Construction.Count;
+                batch?.EmitSignal(BaseButton.SignalName.Pressed);
+                Check(world.Construction.Count - before == quantity,
+                    "opening another slot does not increase the two-site order shown on the button");
+            }
+        }
+        finally { rows.Free(); }
     }
 }

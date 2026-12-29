@@ -178,37 +178,54 @@ internal static class OpeningBanners
             uint seed = 2166136261;
             foreach (var ch in Key) seed = unchecked((seed ^ ch) * 16777619u);
             if (RegionalHeraldry.Draw(Family, Period, seed) is { } designForHouse) return designForHouse;
-            const string silver = "#fff2ce", gold = "#f4c252", ruby = "#a3202b", pine = "#135441",
-                blue = "#193b73", wine = "#751630", black = "#24212a";
-            var field = (seed % 5) switch { 0 => ruby, 1 => pine, 2 => blue, 3 => wine, _ => black };
-            var metal = (seed & 8) == 0 ? silver : gold;
-            var device = ((seed >> 5) % 4) switch
+
+            // Preserve the original bits for the other three combinations in existing campaigns.
+            var arms = ChooseArms(seed);
+            var vertical = (seed & 16) != 0;
+            var round = (seed & 128) == 0;
+            var design = new FlagDesign { Ratio = Period == "1619" ? 1.32f : 1.5f };
+            if (!vertical && round) RegionalHeraldry.DrawDividedField(design, arms, BranchMark, seed);
+            else DrawFramed(design, arms, vertical, round);
+            return design;
+        }
+
+        private string BranchMark => Family == "rus" ? "cross" : Period == "1619" ? "eight_point_star" : "star";
+
+        private void DrawFramed(FlagDesign design, RegionalHeraldry.BranchArms arms, bool vertical, bool round)
+        {
+            var (field, metal, device, _) = arms;
+            design.Pattern = vertical ? "vertical" : "horizontal";
+            design.Colours = new() { field, metal, field, metal, field };
+            design.Weights = new() { 1, 1, 21, 1, 1 };
+            RegionalHeraldry.Put(design, round ? "disc" : "diamond", metal, .79f);
+            RegionalHeraldry.Put(design, device, field, .47f);
+            if (Family == "rus")
+            {
+                RegionalHeraldry.Put(design, "cross", metal, .21f, .12f);
+                RegionalHeraldry.Put(design, "cross", metal, .21f, .88f);
+            }
+        }
+
+        private const string Ruby = "#a3202b", Wine = "#751630";
+        private static readonly string[] Fields = { Ruby, "#135441", "#193b73", Wine, "#24212a" };
+
+        private RegionalHeraldry.BranchArms ChooseArms(uint key)
+        {
+            var field = Fields[key % (uint)Fields.Length];
+            if (Family == "rus") field = (key & 1) == 0 ? Wine : Ruby;
+            var metal = (key & 8) == 0 ? "#fff2ce" : "#f4c252";
+            return new(field, metal, BranchDevice(key), field is Ruby or Wine);
+        }
+
+        private string BranchDevice(uint key)
+        {
+            var source = FlagDesignCatalog.Find($"flag_{Family}_{Period}");
+            if (source?.Emblems.Find(e => e.Sprite.StartsWith("stamp_", StringComparison.Ordinal)) is { } crest)
+                return crest.Sprite;
+            return ((key >> 5) % 4) switch
             {
                 0 => "stamp_gate", 1 => "stamp_horse", 2 => "stamp_lion", _ => "stamp_peaks"
             };
-            var design = new FlagDesign { Ratio = Period == "1619" ? 1.32f : 1.5f };
-            void Mark(string shape, string colour, float size, float x = .5f, float y = .5f)
-            {
-                var stamp = shape.StartsWith("stamp_", StringComparison.Ordinal);
-                design.Emblems.Add(new FlagEmblem { Shape = stamp ? "diamond" : shape,
-                    Sprite = stamp && FlagMarks.Find(shape) != null ? shape : "",
-                    Colour = colour, Size = size, X = x, Y = y });
-            }
-            if (Family == "rus") field = (seed & 1) == 0 ? wine : ruby;
-            design.Pattern = (seed & 16) == 0 ? "horizontal" : "vertical";
-            design.Colours = new() { field, metal, field, metal, field };
-            design.Weights = new() { 1, 1, 21, 1, 1 };
-            var source = FlagDesignCatalog.Find($"flag_{Family}_{Period}");
-            if (source?.Emblems.Find(e => e.Sprite.StartsWith("stamp_", StringComparison.Ordinal)) is { } crest)
-                device = crest.Sprite;
-            Mark((seed & 128) == 0 ? "disc" : "diamond", metal, .79f);
-            Mark(device, field, .47f);
-            if (Family == "rus")
-            {
-                Mark("cross", metal, .21f, .12f);
-                Mark("cross", metal, .21f, .88f);
-            }
-            return design;
         }
     }
 

@@ -4,14 +4,21 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using FactionSource = (System.Text.Json.Nodes.JsonObject Row, string Path, int Index);
 
 namespace DealOrForce.Simulation;
 
 public sealed partial class ScenarioHistoryDraft
 {
-    internal sealed record Party(string Tag, string Name, string Parent = "", string Stance = "", string Path = "",
-        string Overlord = "", int Index = -1, JsonObject Row = null)
+    internal sealed record Party(string Tag, string Name)
     {
+        public string Parent { get; init; } = "";
+        public string Stance { get; init; } = "";
+        public string Path { get; init; } = "";
+        public string Overlord { get; init; } = "";
+        public int Index { get; init; } = -1;
+        public JsonObject Row { get; init; }
+
         internal int TruceDays => Row?["truce_days"] is JsonValue value && value.TryGetValue<int>(out var days)
             ? Math.Max(1, days) : 365;
         internal IEnumerable<string> Patrons => Row?["patrons"] is JsonArray list
@@ -24,45 +31,82 @@ public sealed partial class ScenarioHistoryDraft
     {
         var seen = Countries.Select(item => item.Tag).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var present = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (id, party) in OpeningFactions())
+        foreach (var (id, party) in OpeningFactions(seen))
         {
-            if (!seen.Add(party.Tag)) continue;
             present.Add(id);
             yield return party;
         }
         foreach (var item in MovementCatalog.All)
         {
-            if (!item.StartActive || item.Template || string.IsNullOrWhiteSpace(item.Tag)) continue;
-            if (item.Worlds.Count > 0 && !item.Worlds.Contains(IdentityFolder, StringComparer.OrdinalIgnoreCase)) continue;
-            if (present.Contains(item.TerritorialFaction) || !seen.Add(item.Tag)) continue;
+            if (!IncludeMovement(item)) continue;
             yield return new Party(item.Tag, item.Name);
+        }
+
+        bool IncludeMovement(MovementDefinition item)
+        {
+            if (item is { StartActive: false } or { Template: true }) return false;
+            if (string.IsNullOrWhiteSpace(item.Tag)) return false;
+            if (item.Worlds.Count > 0 && !item.Worlds.Contains(IdentityFolder, StringComparer.OrdinalIgnoreCase)) return false;
+            return !present.Contains(item.TerritorialFaction) && seen.Add(item.Tag);
         }
     }
 
-    private IEnumerable<(string Id, Party Actor)> OpeningFactions()
+    private IEnumerable<(string Id, Party Actor)> OpeningFactions(HashSet<string> seen = null,
+        FactionSource? proposed = null)
     {
         if (!_source.Flags.GetValueOrDefault(ScenarioWorld.SeedsFactions, true)) yield break;
-        var start = OpeningDate.DayNumber;
-        var rows = new Dictionary<string, (JsonObject Row, string Path, int Index)>(StringComparer.Ordinal);
-        foreach (var path in OrderedFiles("factions"))
+        var start = OpeningDate;
+        foreach (var (id, source) in FactionRows())
         {
-            if (ReadDocument(path)["factions"] is not JsonArray list) continue;
-            for (int i = 0; i < list.Count; i++)
-                if (list[i] is JsonObject row)
-                {
-                    var key = Value(row["id"]);
-                    rows[key.Length > 0 ? key : Value(row["tag"]).ToLowerInvariant()] = (row, path, i);
-                }
+            if (AtOpening(source) is { } party) yield return (id, party);
         }
-        foreach (var (id, (row, path, index)) in rows)
+
+        Party AtOpening(FactionSource source)
         {
+            // Only the effective row can change the opening. Its ID and tag are locked by the form.
+            var row = proposed is { } edit && (edit.Path, edit.Index) == (source.Path, source.Index)
+                ? edit.Row : source.Row;
             var tag = Value(row["tag"]).ToUpperInvariant();
-            if (tag.Length == 0) continue;
-            if (HistoricalDate.TryParse(Value(row["date"]), out var appear) && appear.DayNumber > start) continue;
-            var stance = row["co_belligerent_against"] is JsonArray { Count: > 0 } ? "ally" :
-                row["relation"] is null ? "war" : Value(row["relation"]).ToLowerInvariant();
-            yield return (id, new Party(tag, Value(row["name"]), Value(row["parent"]).ToUpperInvariant(), stance, path,
-                Value(row["overlord"]).ToUpperInvariant(), index, row));
+            if (tag.Length == 0) return null;
+            if (!ActiveOn(row, start)) return null;
+            if (seen?.Add(tag) == false) return null;
+            return new Party(tag, Value(row["name"]))
+            {
+                Parent = Value(row["parent"]).ToUpperInvariant(),
+                Stance = OpeningStance(row),
+                Path = source.Path,
+                Overlord = Value(row["overlord"]).ToUpperInvariant(),
+                Index = source.Index,
+                Row = row
+            };
+        }
+    }
+
+    private static bool ActiveOn(JsonObject row, HistoricalDate start) =>
+        !HistoricalDate.TryParse(Value(row["date"]), out var appear) || appear.DayNumber <= start.DayNumber;
+
+    private static string OpeningStance(JsonObject row)
+    {
+        if (row["co_belligerent_against"] is JsonArray { Count: > 0 }) return "ally";
+        return row["relation"] is null ? "war" : Value(row["relation"]).ToLowerInvariant();
+    }
+
+    // A later file replaces the whole definition, including its activation date.
+    private Dictionary<string, FactionSource> FactionRows()
+    {
+        var rows = new Dictionary<string, FactionSource>(StringComparer.Ordinal);
+        foreach (var path in OrderedFiles("factions"))
+            if (ReadDocument(path)["factions"] is JsonArray list) AddRows(path, list);
+        return rows;
+
+        void AddRows(string path, JsonArray list)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i] is not JsonObject row) continue;
+                var key = Value(row["id"]);
+                rows[key.Length > 0 ? key : Value(row["tag"]).ToLowerInvariant()] = (row, path, i);
+            }
         }
     }
 
@@ -74,32 +118,12 @@ public sealed partial class ScenarioHistoryDraft
             ?? throw new InvalidDataException(Loc.Get("scenario.sheet.unknown"));
     }
 
-    internal Party ParentTie(string a, string b) => OpeningFactions().Select(pair => pair.Actor)
-        .FirstOrDefault(p => Same(a, p.Tag) && Same(b, p.Parent) || Same(b, p.Tag) && Same(a, p.Parent));
+    internal Party ParentTie(string a, string b) => ParentTie(a, b, null);
 
-    // Keep imported histories readable and repairable. Only a new assignment or a
-    // reversal can add a contested subject. Checking on file load would lock it in.
-    private void CheckOverlord(string overlord, string subject, Link original = null, bool fromFaction = false)
-    {
-        if (original?.Row is JsonObject old && Same(Value(old["subject"]), subject)) return;
-        var warning = OverlordWarning(overlord, subject, original, fromFaction);
-        if (warning.Length > 0) throw new InvalidDataException(warning);
-    }
-
-    internal string OverlordWarning(string overlord, string subject, Link exclude, bool fromFaction = false)
-    {
-        string Message(string prior, string path) =>
-            $"{prior} → {subject} · {overlord} → {subject}. " +
-            Loc.Format("scenario.tie.overlord_conflict", Path.GetFileName(path));
-
-        foreach (var link in LinkRows())
-            if (link != exclude && link.Kind == LinkKind.Subject && link.Row is JsonObject row &&
-                Same(Value(row["subject"]), subject)) return Message(Value(row["overlord"]), link.Path);
-        if (fromFaction) return "";
-        foreach (var (_, actor) in OpeningFactions())
-            if (actor.Overlord.Length > 0 && Same(actor.Tag, subject)) return Message(actor.Overlord, actor.Path);
-        return "";
-    }
+    private Party ParentTie(string a, string b, FactionSource? proposed) =>
+        OpeningFactions(proposed: proposed).FirstOrDefault(pair =>
+            Same(a, pair.Actor.Tag) && Same(b, pair.Actor.Parent) ||
+            Same(b, pair.Actor.Tag) && Same(a, pair.Actor.Parent)).Actor;
 
     internal static bool SetByFaction(Party pair, LinkKind kind) => pair is not null && kind switch
     {

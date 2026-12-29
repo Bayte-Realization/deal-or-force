@@ -42,16 +42,24 @@ public sealed class ScenarioTieForm
         _original = text;
         Type = kind;
         _source = kind == Kind.Pact ? new JsonObject() : ScenarioJsonFields.Object(text);
-        _newTruce = creating && kind == Kind.Truce && !_source.ContainsKey("parties");
         _roles = ScenarioHistoryDraft.Roles(kind);
-        Fields = kind switch
-        {
-            Kind.Arrangement => ["kind", _source.ContainsKey("regions") ? "regions" : "region", "until", "rent", "purpose"],
-            Kind.Truce when _source.ContainsKey("parties") => ["name", "start_date", "end_date"],
-            Kind.Truce when _newTruce => ["days", "name", "start_date", "end_date"],
-            _ => Keys.GetValueOrDefault(kind) ?? []
-        };
+        (Fields, _newTruce) = EditableFields(creating);
         (First, Second) = WrittenOrder(a, b);
+    }
+
+    private (string[] Fields, bool NewTruce) EditableFields(bool creating)
+    {
+        if (Type == Kind.Arrangement)
+        {
+            var region = _source.ContainsKey("regions") ? "regions" : "region";
+            return (["kind", region, "until", "rent", "purpose"], false);
+        }
+        if (Type == Kind.Truce)
+        {
+            if (_source.ContainsKey("parties")) return (["name", "start_date", "end_date"], false);
+            if (creating) return (["days", "name", "start_date", "end_date"], true);
+        }
+        return (Keys.GetValueOrDefault(Type) ?? [], false);
     }
 
     private (string, string) WrittenOrder(string a, string b)
@@ -84,12 +92,19 @@ public sealed class ScenarioTieForm
             edits[_roles.First] = Second;
             edits[_roles.Second] = First;
         }
+        CollectChanges(values, edits);
+        return edits.Count == 0 ? _original : ScenarioJsonFields.Set(_original, edits);
+    }
+
+    private void CollectChanges(IReadOnlyDictionary<string, string> values, JsonObject edits)
+    {
         foreach (var key in Fields)
         {
-            if (!values.TryGetValue(key, out var value) || Display(key) == value.Trim()) continue;
-            edits[key] = Parse(key, value.Trim());
+            if (!values.TryGetValue(key, out var value)) continue;
+            var current = Display(key);
+            var text = value.Trim();
+            if (current != text) edits[key] = Parse(key, text);
         }
-        return edits.Count == 0 ? _original : ScenarioJsonFields.Set(_original, edits);
     }
 
     private string CalendarTruce(IReadOnlyDictionary<string, string> values)
@@ -100,14 +115,20 @@ public sealed class ScenarioTieForm
         if (start.Length == 0 && end.Length == 0) return null;
         if (Text("days") is { Length: > 0 } days && days != Display("days"))
             throw new InvalidDataException(Loc.Get("scenario.tie.choose_duration"));
-        if (!HistoricalDate.TryParse(start, out var from) || !HistoricalDate.TryParse(end, out var until) ||
-            from.DayNumber >= until.DayNumber) throw new InvalidDataException(Loc.Get("scenario.tie.invalid_period"));
+        var (from, until) = Period(start, end);
         var row = new JsonObject();
         if (Text("name") is { Length: > 0 } name) row["name"] = name;
         row["parties"] = new JsonArray(First, Second);
         row["start_date"] = from.ToString();
         row["end_date"] = until.ToString();
         return row.ToJsonString();
+    }
+
+    private static (HistoricalDate From, HistoricalDate Until) Period(string start, string end)
+    {
+        if (HistoricalDate.TryParse(start, out var first) && HistoricalDate.TryParse(end, out var last))
+            if (first.DayNumber < last.DayNumber) return (first, last);
+        throw new InvalidDataException(Loc.Get("scenario.tie.invalid_period"));
     }
 
     private static JsonNode Parse(string key, string text)

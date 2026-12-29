@@ -99,13 +99,17 @@ internal sealed partial class ShellAlertColumnView
         if (_priorities is null || !_sheetStack.Visible) return;
         var free = columnHeight - _sheet.GetThemeStylebox("panel").GetMinimumSize().Y -
             BriefingHeight(_profile.Compact);
-        foreach (var node in _sheetStack.GetChildren())
-            if (node is Control { Visible: true } child && child != _alertRows)
-                free -= child.GetCombinedMinimumSize().Y;
-        foreach (var node in _alertRows.GetChildren())
-            if (node is Control { Visible: true } child && child != _priorities)
-                free -= child.GetCombinedMinimumSize().Y;
+        free = ReserveSiblings(free, _sheetStack, _alertRows);
+        free = ReserveSiblings(free, _alertRows, _priorities);
         _priorities.CustomMinimumSize = new Vector2(0, Math.Clamp(free, 0f, _matterRowsHeight));
+    }
+
+    private static float ReserveSiblings(float free, VBoxContainer parent, Control flexible)
+    {
+        foreach (var node in parent.GetChildren())
+            if (node is Control { Visible: true } child && child != flexible)
+                free -= child.GetCombinedMinimumSize().Y;
+        return free;
     }
 
     // Both scroll areas share the same frame and two fixed controls. Reserve
@@ -116,8 +120,10 @@ internal sealed partial class ShellAlertColumnView
     /// <summary>The open list shares the column with the priorities and Watching.</summary>
     private float RestHeight(ShellAlertSnapshot snap)
     {
+        // With only snoozed matters left, HiddenRow already occupies the toggle's
+        // place. BuildMatterRows creates no scrolling list below it.
+        if (snap.Rest.Count == 0) return 0f;
         var rows = snap.Rest.Count + (HiddenCount > 0 ? 1 : 0);
-        if (rows == 0) return 0f;
         var compact = _profile?.Compact ?? false;
         var column = _profile is null ? 360f : ColumnHeight(_profile);
         var above = BriefingHeight(compact) +
@@ -131,31 +137,35 @@ internal sealed partial class ShellAlertColumnView
     {
         _matterRowsHeight = 0f;
         _priorities = null;
-        if (snap.Alerts.Count > 0)
-        {
-            _priorities = new ScrollContainer
-            {
-                Name = "ShellMatterPriorities", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-                VerticalScrollMode = ScrollContainer.ScrollMode.Auto
-            };
-            _alertRows.AddChild(_priorities);
-            var priorities = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            priorities.AddThemeConstantOverride("separation", 0);
-            _priorities.AddChild(priorities);
-            for (var i = 0; i < snap.Alerts.Count; i++)
-            {
-                if (i > 0) AddMatterRule(priorities, i);
-                var row = MatterRow(snap.Alerts[i], withWhy: true);
-                priorities.AddChild(row);
-            }
-            _matterRowsHeight = priorities.GetCombinedMinimumSize().Y;
-        }
+        if (snap.Alerts.Count > 0) BuildPriorityRows(snap.Alerts);
         if (!HasMoreRow(snap)) { _moreOpen = false; return; }
         if (snap.Alerts.Count > 0) AddMatterRule(_alertRows, snap.Alerts.Count);
         if (snap.Rest.Count == 0) { _alertRows.AddChild(HiddenRow()); return; }
         _alertRows.AddChild(MoreRow(snap.Rest.Count));
-        if (!_moreOpen) return;
+        if (_moreOpen) BuildRemainingRows(snap);
+    }
 
+    private void BuildPriorityRows(IReadOnlyList<ShellAlertEntry> alerts)
+    {
+        _priorities = new ScrollContainer
+        {
+            Name = "ShellMatterPriorities", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto
+        };
+        _alertRows.AddChild(_priorities);
+        var priorities = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        priorities.AddThemeConstantOverride("separation", 0);
+        _priorities.AddChild(priorities);
+        for (var i = 0; i < alerts.Count; i++)
+        {
+            if (i > 0) AddMatterRule(priorities, i);
+            priorities.AddChild(MatterRow(alerts[i], withWhy: true));
+        }
+        _matterRowsHeight = priorities.GetCombinedMinimumSize().Y;
+    }
+
+    private void BuildRemainingRows(ShellAlertSnapshot snap)
+    {
         var scroll = new ScrollContainer
         {
             Name = "ShellMattersRest", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
@@ -179,56 +189,96 @@ internal sealed partial class ShellAlertColumnView
         parent.AddChild(pad);
     }
 
+    // Measurement and construction must reserve the same icon, gaps and severity mark.
+    private readonly struct MatterMetrics(bool compact)
+    {
+        internal const int Stripe = 3, Mark = 12;
+        internal readonly int Inset = compact ? 8 : 10;
+        internal readonly int Right = compact ? 8 : 12;
+        internal readonly int Gap = compact ? 5 : 7;
+        internal readonly int Icon = compact ? 16 : 20;
+        internal readonly int TitleSize = compact ? 13 : 14;
+        internal readonly int DetailSize = compact ? 11 : 13;
+        internal readonly int LineGap = compact ? 0 : 1;
+
+        internal float TextWidth(float width, int scrollbar) =>
+            width - Inset - Right - Stripe - Icon - Mark - 3 * Gap - scrollbar;
+    }
+
     /// <summary>The title and reason share a left edge. Reading a row changes its mark without moving its text.</summary>
     private Button MatterRow(ShellAlertEntry item, bool withWhy)
     {
         var compact = _profile?.Compact ?? false;
         var rowH = withWhy ? MatterRowHeight : RestRowHeight;
         var why = string.IsNullOrEmpty(item.Why) ? item.Summary : item.Why;
-        var inset = compact ? 8 : 10;
-        var right = compact ? 8 : 12;
-        var gap = compact ? 5 : 7;
-        var iconSize = compact ? 16 : 20;
+        var metrics = new MatterMetrics(compact);
+        var labels = MatterLabels(item, why, withWhy, metrics);
+        if (withWhy && _profile is not null)
+            rowH = MathF.Max(rowH, MeasurePriority(labels, item.DeadlineLabel, metrics));
+
+        var name = withWhy ? "ShellMatter_" + SafeName(item.Id) : "ShellMatterRest_" + SafeName(item.Id);
+        var button = MakeRowButton(name, rowH);
+        BindMatterInput(button, item);
+        DescribeMatter(button, item, why);
+
+        var content = BuildMatterContent(button, item, metrics, rowH);
+        AddMatterLabels(content, item, metrics, labels);
+        AddMatterMarks(content, item, compact);
+        return button;
+    }
+
+    private (Label Title, Label Reason) MatterLabels(ShellAlertEntry item, string why, bool withWhy, in MatterMetrics metrics)
+    {
         var face = item.IsViewed ? "shell.serif" : "shell.serif_semibold";
-        var titleSize = compact ? 13 : 14;
-        var whySize = compact ? 11 : 13;
-        var deadlineSize = compact ? 11 : 13;
-        var title = MakeLabel(item.Title, face, titleSize,
+        var title = MakeLabel(item.Title, face, metrics.TitleSize,
             item.IsViewed ? "shell.paper_muted" : "shell.paper", clip: true, expand: true);
         // The 44px touch overflow can show the danger or holder without a hover.
-        var reason = (withWhy || item.Capital.Active && MattersTouch) && !string.IsNullOrEmpty(why)
-            ? MakeLabel(why, "shell.sans", whySize, "shell.paper_muted", clip: true, expand: true)
+        var showReason = withWhy || item.Capital.Active && MattersTouch;
+        var reason = showReason && !string.IsNullOrEmpty(why)
+            ? MakeLabel(why, "shell.sans", metrics.DetailSize, "shell.paper_muted", clip: true, expand: true)
             : null;
-        if (withWhy && _profile is not null)
+        return (title, reason);
+    }
+
+    private float MeasurePriority((Label Title, Label Reason) labels, string deadline, in MatterMetrics metrics)
+    {
+        // Only the title shares its line with the deadline. Reserve the scrollbar
+        // on a short screen when another list is expanded.
+        var reserve = _moreOpen || _outlinerOpen ? 16 : 0;
+        var available = metrics.TextWidth(_profile.AlertColumn.W, reserve);
+        var titleWidth = available;
+        if (!string.IsNullOrEmpty(deadline))
+            titleWidth -= metrics.Gap + _ctx.Font("shell.sans", true).GetStringSize(deadline,
+                fontSize: Ui.Text(metrics.DetailSize)).X;
+        var height = FitMatterText(labels.Title, titleWidth);
+        if (labels.Reason is not null) height += FitMatterText(labels.Reason, available);
+        return height + 6f;
+    }
+
+    private void BindMatterInput(Button button, ShellAlertEntry item)
+    {
+        button.Pressed += () =>
         {
-            // The deadline uses only the title line. Allow for the scrollbar on a short
-            // screen when another list is expanded, without shrinking the player's text.
-            var reserve = _moreOpen || _outlinerOpen ? 16 : 0;
-            var available = _profile.AlertColumn.W - inset - right - 3 - iconSize - 12 - 3 * gap - reserve;
-            var titleWidth = available;
-            if (!string.IsNullOrEmpty(item.DeadlineLabel))
-                titleWidth -= gap + _ctx.Font("shell.sans", true).GetStringSize(item.DeadlineLabel,
-                    fontSize: Ui.Text(deadlineSize)).X;
-            var height = FitMatterText(title, titleWidth);
-            if (reason is not null) height += FitMatterText(reason, available);
-            rowH = MathF.Max(rowH, height + 6f);
-        }
-        var btn = MakeRowButton(withWhy ? "ShellMatter_" + SafeName(item.Id) : "ShellMatterRest_" + SafeName(item.Id), rowH);
-        btn.Pressed += () =>
-        {
-            if (btn.IsInsideTree() && ReferenceEquals(_mattersWorld, _ctx.World)) FollowMatter(item);
+            if (button.IsInsideTree() && ReferenceEquals(_mattersWorld, _ctx.World)) FollowMatter(item);
         };
-        btn.GuiInput += ev =>
-        {
-            if (ev is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } || !item.Snoozable) return;
-            var world = _ctx.World;
-            if (world is null || !btn.IsInsideTree() || !ReferenceEquals(world, _mattersWorld)) return;
-            _snoozes.Hide(new CampaignAlert(item.Id, CampaignAlertGroup.Should, item.Title, item.Summary, item.Route, item.TargetId),
-                world.ElapsedDays, 7, item.Capital);
-            _localMutationRev++;
-            Refresh();
-            btn.AcceptEvent();
-        };
+        button.GuiInput += input => SnoozeMatter(button, item, input);
+    }
+
+    private void SnoozeMatter(Button button, ShellAlertEntry item, InputEvent input)
+    {
+        if (input is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } || !item.Snoozable) return;
+        var world = _ctx.World;
+        if (world is null || !button.IsInsideTree()) return;
+        if (!ReferenceEquals(world, _mattersWorld)) return;
+        _snoozes.Hide(new CampaignAlert(item.Id, CampaignAlertGroup.Should, item.Title, item.Summary, item.Route, item.TargetId),
+            world.ElapsedDays, 7, item.Capital);
+        _localMutationRev++;
+        Refresh();
+        button.AcceptEvent();
+    }
+
+    private void DescribeMatter(Button button, ShellAlertEntry item, string why)
+    {
         var tip = string.Equals(why, item.Summary, StringComparison.Ordinal) || string.IsNullOrEmpty(item.Summary)
             ? $"{item.Title}\n{why}" : $"{item.Title}\n{why}\n{item.Summary}";
         if (item.Capital.Active)
@@ -236,47 +286,54 @@ internal sealed partial class ShellAlertColumnView
             var action = Loc.Get(item.RouteKind == "Place" ? "capital.briefing.place" : "capital.briefing.war");
             if (item.ConfirmedDay >= 0)
                 action += " · " + Loc.Format("capital.briefing.read", ShellMessageModalView.DispatchDate(_ctx.World, item.ConfirmedDay));
-            btn.AccessibilityDescription = action;
+            button.AccessibilityDescription = action;
             tip += "\n" + action;
         }
-        btn.TooltipText = Ui.Tip(item.Snoozable ? $"{tip}\n{Loc.Get("Right-click: hide temporarily.")}" : tip);
-        btn.AccessibilityName = item.Title + ". " + why;
+        button.TooltipText = Ui.Tip(item.Snoozable ? $"{tip}\n{Loc.Get("Right-click: hide temporarily.")}" : tip);
+        button.AccessibilityName = item.Title + ". " + why;
+    }
 
-        var h = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true };
-        h.AddThemeConstantOverride("separation", gap);
-        h.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        h.OffsetLeft = inset;
-        h.OffsetRight = -right;
-        btn.AddChild(h);
+    private HBoxContainer BuildMatterContent(Button button, ShellAlertEntry item, in MatterMetrics metrics, float height)
+    {
+        var content = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, ClipContents = true };
+        content.AddThemeConstantOverride("separation", metrics.Gap);
+        content.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        content.OffsetLeft = metrics.Inset;
+        content.OffsetRight = -metrics.Right;
+        button.AddChild(content);
 
-        // Crisp 3px severity accent bar along left edge of the row
-        h.AddChild(new ColorRect
+        content.AddChild(new ColorRect
         {
-            CustomMinimumSize = new Vector2(3f, rowH - 10f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            CustomMinimumSize = new Vector2(MatterMetrics.Stripe, height - 10f), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             Color = SeverityTint(item.Severity, iconTint: false), MouseFilter = Control.MouseFilterEnum.Ignore
         });
-        h.AddChild(new TextureRect
+        content.AddChild(new TextureRect
         {
             Texture = _ctx.Icon(ResolveAlertIcon(item)), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(iconSize, iconSize),
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, CustomMinimumSize = new Vector2(metrics.Icon, metrics.Icon),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, Modulate = SeverityTint(item.Severity, iconTint: true),
             MouseFilter = Control.MouseFilterEnum.Ignore
         });
+        return content;
+    }
 
+    private void AddMatterLabels(HBoxContainer content, ShellAlertEntry item, in MatterMetrics metrics,
+        (Label Title, Label Reason) labels)
+    {
         var lines = new VBoxContainer
         {
             MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             Alignment = BoxContainer.AlignmentMode.Center, ClipContents = true
         };
-        lines.AddThemeConstantOverride("separation", compact ? 0 : 1);
-        h.AddChild(lines);
+        lines.AddThemeConstantOverride("separation", metrics.LineGap);
+        content.AddChild(lines);
 
         var head = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        head.AddThemeConstantOverride("separation", gap);
+        head.AddThemeConstantOverride("separation", metrics.Gap);
         lines.AddChild(head);
-        head.AddChild(title);
+        head.AddChild(labels.Title);
         if (!string.IsNullOrEmpty(item.DeadlineLabel))
-            head.AddChild(MakeLabel(item.DeadlineLabel, "shell.sans", deadlineSize,
+            head.AddChild(MakeLabel(item.DeadlineLabel, "shell.sans", metrics.DetailSize,
                 item.Severity switch
                 {
                     ShellAlertSeverity.Critical => "shell.state.negative_text",
@@ -284,29 +341,31 @@ internal sealed partial class ShellAlertColumnView
                     _ => "shell.paper"
                 },
                 tabular: true, align: HorizontalAlignment.Right));
-        if (reason is not null)
+        if (labels.Reason is not null)
         {
-            reason.Name = "ShellMatterWhy";
-            lines.AddChild(reason);
+            labels.Reason.Name = "ShellMatterWhy";
+            lines.AddChild(labels.Reason);
         }
+    }
 
+    private void AddMatterMarks(HBoxContainer content, ShellAlertEntry item, bool compact)
+    {
         var marks = new VBoxContainer
         {
             Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore
         };
         marks.AddThemeConstantOverride("separation", 0);
-        h.AddChild(marks);
+        content.AddChild(marks);
         var mark = new Label
         {
             Text = item.Severity switch { ShellAlertSeverity.Critical => "●", ShellAlertSeverity.Warning => "▲", _ => "◆" },
-            CustomMinimumSize = new Vector2(12, 0), HorizontalAlignment = HorizontalAlignment.Center,
+            CustomMinimumSize = new Vector2(MatterMetrics.Mark, 0), HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore
         };
         mark.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 10 : 11));
         mark.AddThemeColorOverride("font_color", SeverityTint(item.Severity, iconTint: false));
         marks.AddChild(mark);
         if (item.IsViewed) marks.AddChild(TickSlot(compact));
-        return btn;
     }
 
     private static float FitMatterText(Label label, float width)
@@ -327,29 +386,48 @@ internal sealed partial class ShellAlertColumnView
         return new TextureRect
         {
             Name = "ShellMatterViewed", Texture = _ctx.Icon("icon_shell_tick"), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            CustomMinimumSize = new Vector2(12, compact ? 10 : 12),
+            CustomMinimumSize = new Vector2(MatterMetrics.Mark, compact ? 10 : 12),
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, Modulate = Ui.Colour("shell.tick_ink"), MouseFilter = Control.MouseFilterEnum.Ignore
         };
     }
 
-    private Button MoreRow(int count) =>
-        FoldRow("ShellMattersMore", _moreOpen ? Loc.Get("matter.less") : Loc.Format("matter.more", count), _moreOpen ? "▾" : "▸",
-            Loc.Get("matter.more_tip"), () => { _moreOpen = !_moreOpen; _ctx.PlayCue?.Invoke("shell_drawer_slide"); });
+    private Button MoreRow(int count)
+    {
+        var text = _moreOpen ? Loc.Get("matter.less") : Loc.Format("matter.more", count);
+        var button = FoldRow("ShellMattersMore", text, _moreOpen ? "▾" : "▸", Loc.Get("matter.more_tip"));
+        button.Pressed += ToggleMoreMatters;
+        return button;
+    }
 
-    private Button HiddenRow() =>
-        FoldRow("ShellMattersHidden", Loc.Format("matter.hidden", HiddenCount), "", "", () =>
-        {
-            _snoozes.Clear();
-            _ctx.PlayCue?.Invoke("ui_select");
-        });
+    private void ToggleMoreMatters()
+    {
+        _moreOpen = !_moreOpen;
+        _ctx.PlayCue?.Invoke("shell_drawer_slide");
+        _localMutationRev++;
+        Refresh();
+    }
 
-    private Button FoldRow(string name, string text, string arrow, string tip, Action press)
+    private Button HiddenRow()
+    {
+        var button = FoldRow("ShellMattersHidden", Loc.Format("matter.hidden", HiddenCount), "", "");
+        button.Pressed += RestoreHiddenMatters;
+        return button;
+    }
+
+    private void RestoreHiddenMatters()
+    {
+        _snoozes.Clear();
+        _ctx.PlayCue?.Invoke("ui_select");
+        _localMutationRev++;
+        Refresh();
+    }
+
+    private Button FoldRow(string name, string text, string arrow, string tip)
     {
         var compact = _profile?.Compact ?? false;
         var btn = MakeRowButton(name, RestRowHeight);
         if (tip.Length > 0) btn.TooltipText = Ui.Tip(tip);
         btn.AccessibilityName = text;
-        btn.Pressed += () => { press(); _localMutationRev++; Refresh(); };
         var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         row.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         row.OffsetLeft = 12; row.OffsetRight = -12;
@@ -366,20 +444,38 @@ internal sealed partial class ShellAlertColumnView
         else if (!_mattersObserving) _viewedAlerts.Add(item.TopicKey);
         _localMutationRev++;
         _ctx.PlayCue?.Invoke("ui_select");
+        OpenMatterTarget(item);
+        Refresh();
+    }
+
+    private void OpenMatterTarget(ShellAlertEntry item)
+    {
         if (item.Id == "obs_movements") RouteTopic("Movements", -1);
-        else if (item.RouteKind == "Place" && item.Capital.Active && _ctx.FocusLatLon is { } focus &&
-            _ctx.World.NationById(item.TargetId) is { } capital && capital.CapitalProvinceId == item.Capital.Province &&
-            float.IsFinite(capital.CapitalLatitude) && float.IsFinite(capital.CapitalLongitude) &&
-            (capital.CapitalLatitude != 0f || capital.CapitalLongitude != 0f))
-            // The city in the report is the legal capital. The government may have evacuated elsewhere.
-            focus(capital.CapitalLatitude, capital.CapitalLongitude, 5.5f);
-        else if (item.RouteKind.Length > 0) RouteTopic(item.RouteKind, item.TargetId);
+        else if (item.RouteKind.Length > 0)
+        {
+            if (!TryFocusReportedCapital(item)) RouteTopic(item.RouteKind, item.TargetId);
+        }
         else if (item.IsNextHint)
             RouteTopic(item.Id switch { "next:time" => "Space", "next:build" => "Economy", _ => RouteOfEntry(item.Route) }, item.TargetId);
         else if (item.Route == CampaignAlertRoute.War || _ctx.FollowAlert is null) RouteTopic(RouteOfEntry(item.Route), item.TargetId);
         else _ctx.FollowAlert(item.Id);
-        Refresh();
     }
+
+    private bool TryFocusReportedCapital(ShellAlertEntry item)
+    {
+        if (item.RouteKind != "Place" || !item.Capital.Active) return false;
+        if (_ctx.FocusLatLon is not { } focus) return false;
+        // The city in the report is the legal capital. The government may have evacuated elsewhere.
+        var capital = _ctx.World.NationById(item.TargetId);
+        if (capital is null || capital.CapitalProvinceId != item.Capital.Province) return false;
+        if (!HasCapitalCoordinates(capital)) return false;
+        focus(capital.CapitalLatitude, capital.CapitalLongitude, 5.5f);
+        return true;
+    }
+
+    private static bool HasCapitalCoordinates(Nation capital) =>
+        float.IsFinite(capital.CapitalLatitude) && float.IsFinite(capital.CapitalLongitude) &&
+        (capital.CapitalLatitude != 0f || capital.CapitalLongitude != 0f);
 
     private static string SafeName(string id) => id.Replace(':', '_').Replace('.', '_').Replace('/', '_');
 }

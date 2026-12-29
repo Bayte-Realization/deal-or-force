@@ -26,11 +26,17 @@ static class MapLabelPriorityTests
         _passed = 0;
         Ordering();
         CollisionAvoidance();
-        ZoomBandsAndFade();
-        ProjectionAndLines();
+        CountryVisibilityAtHorizon();
+        ZoomBands();
+        OpacitySteps();
+        CountryNameWrapping();
+        NearbyLabels();
+        ProjectionEdges();
         RiverAnchorsAndLocalization();
         LiveGeographicNames();
-        AtmosphereAndTypographyContracts();
+        RendererAtmosphere();
+        LabelColours();
+        MapPresentationContracts();
         Console.WriteLine($"map labels: {_passed} PASS");
     }
 
@@ -107,47 +113,70 @@ static class MapLabelPriorityTests
             "region collision detector yields when overlapping _cityTaken boxes and clears open ground");
     }
 
-    private static void ProjectionAndLines()
+    private static CountryLetterPlan Fit(string text, bool wrap = true, float clear = 60) =>
+        CountryLetterPlan.Fit(text, .72f, .32f, 65, clear, .0052f, .86f, 1f, 64, wrap ? 3 : 1);
+
+    private static void CheckWrappedName(string name)
     {
-        static CountryLetterPlan Fit(string text, bool wrap = true, float clear = 60) =>
-            CountryLetterPlan.Fit(text, .72f, .32f, 65, clear, .0052f, .86f, 1f, 64, wrap ? 3 : 1);
+        var plan = Fit(name);
+        Check(plan.Break >= 0 && name[plan.Break] == ' ' && name[plan.Break + 1] != '(' &&
+            plan.Height >= Fit(name, false).Height * 1.22f, name + " breaks between whole words");
+        CheckLetterPositions(name, plan);
+    }
+
+    private static void CheckLetterPositions(string name, CountryLetterPlan plan)
+    {
+        var first = plan.Centre(0, name.Length, 0, 32, 1, 0);
+        var last = plan.Centre(name.Length - 1, name.Length, 0, 32, 1, 0);
+        Check(first.Y < 32 && last.Y > 32 && first.X > -54 && last.X < 54 &&
+            plan.Line(plan.Break - 1, name.Length).Last == plan.Break - 1 &&
+            plan.Line(plan.Break + 1, name.Length).First == plan.Break + 1,
+            "end letters stay on their own baselines");
+        var cells = Enumerable.Repeat((ushort)1, 128 * 64).ToArray();
+        ushort[] owners = { 0, 21, 22 };
+        bool Fits() => plan.FitsGround(name, 21, 128, 64, cells, owners, 0, 32, 1, 0);
+        Check(Fits(), "both lines cross the date line together");
+        cells[(int)MathF.Round(first.Y) * 128 + (128 + (int)MathF.Round(first.X)) % 128] = 2;
+        Check(!Fits(), "a neighbouring country under one letter rejects both lines");
+    }
+
+    private static void CountryNameWrapping()
+    {
         foreach (var name in new[] { "ISLAMIC REPUBLIC OF MALI", "ИСЛАМСКАЯ РЕСПУБЛИКА МАЛИ",
                      "FEDERAL MILITARY GOVERNMENT OF NIGERIA", "UNITED STATES OF AMERICA (USA)" })
-        {
-            var plan = Fit(name);
-            Check(plan.Break >= 0 && name[plan.Break] == ' ' && name[plan.Break + 1] != '(' &&
-                plan.Height >= Fit(name, false).Height * 1.22f, name + " breaks between whole words");
-            var first = plan.Centre(0, name.Length, 0, 32, 1, 0);
-            var last = plan.Centre(name.Length - 1, name.Length, 0, 32, 1, 0);
-            Check(first.Y < 32 && last.Y > 32 && first.X > -54 && last.X < 54 &&
-                plan.Line(plan.Break - 1, name.Length).Last == plan.Break - 1 &&
-                plan.Line(plan.Break + 1, name.Length).First == plan.Break + 1,
-                "end letters stay on their own baselines");
-            var cells = Enumerable.Repeat((ushort)1, 128 * 64).ToArray();
-            ushort[] owners = { 0, 21, 22 };
-            bool Fits() => plan.FitsGround(name, 21, 128, 64, cells, owners, 0, 32, 1, 0);
-            Check(Fits(), "both lines cross the date line together");
-            cells[(int)MathF.Round(first.Y) * 128 + (128 + (int)MathF.Round(first.X)) % 128] = 2;
-            Check(!Fits(), "a neighbouring country under one letter rejects both lines");
-        }
+            CheckWrappedName(name);
         Check(Fit("FEDERAL MILITARY GOVERNMENT OF NIGERIA").Lines == 3 &&
             Fit("ISLAMIC REPUBLIC OF MALI").Lines == 3, "long names use the third line only with enough room");
         Check(Fit("NETHERLANDS").Break < 0 && Fit("BRASIL (BRA)").Break < 0 &&
             Fit("ISLAMIC REPUBLIC OF MALI", clear: 4).Break < 0, "single words, tags and thin coasts");
+    }
 
-        foreach (var flat in new[] { false, true })
-        {
-            var near = flat ? .7f : 7f;
-            var far = flat ? 5f : 13f;
-            float Alpha(float zoom, float em) => MapLabelPriority.NearbyCountryAlpha(flat, zoom, em, false);
-            Check(Alpha(near, 14f) > .85f && Alpha(near, 38f) == 0 && Alpha(near, 3f) == 0 &&
-                Alpha(far, 15f) == 0 && Alpha(flat ? .25f : 5.4f, 12f) == 0, "only small, readable countries stay in close");
-            float Scale(float zoom) => MapLabelPriority.CityLetterScale(flat, zoom, 12.5f);
-            Check(Scale(near) == 1 && Scale(far) < .85f && Scale(far) * 12.5f >= 10f &&
-                MapLabelPriority.CityLetterScale(flat, far, 9f) == 1f, "city size follows zoom and respects small custom type");
-            Check(Enumerable.Range(0, 100).All(i => Scale(near + (far - near) * i / 100) >=
-                Scale(near + (far - near) * (i + 1) / 100)), "no jumps back up on a zoom out");
-        }
+    private static void NearbyLabels()
+    {
+        foreach (var flat in new[] { false, true }) CheckNearbyProjection(flat);
+    }
+
+    private static void CheckNearbyProjection(bool flat)
+    {
+        var near = flat ? .7f : 7f;
+        var far = flat ? 5f : 13f;
+        float Alpha(float zoom, float em) => MapLabelPriority.NearbyCountryAlpha(flat, zoom, em, false);
+        Check(Alpha(near, 14f) > .85f && Alpha(near, 38f) == 0 && Alpha(near, 3f) == 0 &&
+            Alpha(far, 15f) == 0 && Alpha(flat ? .25f : 5.4f, 12f) == 0, "only small, readable countries stay in close");
+        CheckCityScale(flat, near, far);
+    }
+
+    private static void CheckCityScale(bool flat, float near, float far)
+    {
+        float Scale(float zoom) => MapLabelPriority.CityLetterScale(flat, zoom, 12.5f);
+        Check(Scale(near) == 1 && Scale(far) < .85f && Scale(far) * 12.5f >= 10f &&
+            MapLabelPriority.CityLetterScale(flat, far, 9f) == 1f, "city size follows zoom and respects small custom type");
+        Check(Enumerable.Range(0, 100).All(i => Scale(near + (far - near) * i / 100) >=
+            Scale(near + (far - near) * (i + 1) / 100)), "no jumps back up on a zoom out");
+    }
+
+    private static void ProjectionEdges()
+    {
         Check(MapLabelPriority.FitsViewport(new LabelBox(10, 4, 70, 20), 100, 40) &&
             !MapLabelPriority.FitsViewport(new LabelBox(35, 4, 70, 20), 100, 40) &&
             !MapLabelPriority.FitsViewport(new LabelBox(4, -1, 70, 20), 100, 40),
@@ -163,7 +192,7 @@ static class MapLabelPriorityTests
             "reject a corner in space in either hemisphere without constraining a flat map");
     }
 
-    private static void ZoomBandsAndFade()
+    private static void CountryVisibilityAtHorizon()
     {
         foreach (bool atlas in new[] { false, true })
         foreach (bool flat in new[] { false, true })
@@ -175,6 +204,10 @@ static class MapLabelPriorityTests
             Check(regional > .5f && At(far, true) >= regional && At(far, false) == 0,
                 $"country stays visible to the horizon atlas={atlas} flat={flat} cells={area}");
         }
+    }
+
+    private static void ZoomBands()
+    {
         // Classic stays binary; atlas adds smooth band ramp and reveals mid-zoom regions + rivers.
         Check(MapLabelPriority.CountryTargetAlpha(false, false, 12.5f, 30000, false, true) == 1f &&
               MapLabelPriority.CountryTargetAlpha(false, false, 7.0f, 30000, false, true) == 0f,
@@ -190,7 +223,10 @@ static class MapLabelPriorityTests
         Check(riverMid > 0.6f && riverFar == 0f &&
               MapLabelPriority.RiverTargetAlpha(false, false, 8.5f, rank: 2, horizonVisible: true) == 0f,
             "major rivers show in atlas near+mid zoom and stay off in classic/far view");
+    }
 
+    private static void OpacitySteps()
+    {
         var alpha = 0f;
         for (var frame = 0; frame < 20; frame++)
         {
@@ -234,7 +270,7 @@ static class MapLabelPriorityTests
         }
     }
 
-    private static void AtmosphereAndTypographyContracts()
+    private static void RendererAtmosphere()
     {
         var fpAtlas = MapLabelPriority.AtmospherePolish(true, "forward_plus", 0.38f);
         var compatAtlas = MapLabelPriority.AtmospherePolish(true, "gl_compatibility", 0.38f);
@@ -246,7 +282,10 @@ static class MapLabelPriorityTests
         Check(!compatAtlas.WarmLampRim && compatAtlas.RimWarmth == 0f && compatAtlas.VignetteWarmth == 0f &&
               !mobileAtlas.WarmLampRim && !fpClassic.WarmLampRim && fpClassic.VignetteStrength == 0.38f,
             "Compatibility, Mobile, and Classic retain classic rim & vignette identically");
+    }
 
+    private static void LabelColours()
+    {
         InterfaceSkin.ResetCatalog();
         var fill = LinearColour.FromHex(MapLook.ColourHex("map.look_label_fill"), default);
         var cap = LinearColour.FromHex(MapLook.ColourHex("map.look_capital_fill"), default);
@@ -254,7 +293,10 @@ static class MapLabelPriorityTests
         Check(MapLook.Luminance(fill) > 0.65f && MapLook.Luminance(outline) < 0.02f &&
               cap.R > 0.85f && cap.B > 0.60f,
             "atlas label colours keep high paper-on-ink legibility without saturated yellow-gold");
+    }
 
+    private static void MapPresentationContracts()
+    {
         var root = Path.Combine(GameDataLoader.DataFolder(), "..", "Scripts", "gfx");
         var globe = File.ReadAllText(Path.Combine(root, "GlobePresentation.cs"));
         var globeFiles = Directory.GetFiles(root, "GlobePresentation*.cs");
@@ -271,18 +313,28 @@ static class MapLabelPriorityTests
         Check(cities.Contains("PlaceOrderedAtlasCities(ref pass") && ordering.Contains("MapLabelPriority.OrderCityCandidates") &&
               cityAt >= 0 && ordering.IndexOf("PlaceRivers(ref pass)", StringComparison.Ordinal) > cityAt,
             "city placement follows priority order and gives rivers lowest collision priority");
+        CheckRegionPriority();
+        CheckAtmosphereMoods(atmo);
+
         bool CitiesFirst(string file)
         {
             var code = File.ReadAllText(Path.Combine(root, file));
             var city = code.IndexOf("UpdateCityLabels(", StringComparison.Ordinal);
             return city >= 0 && code.IndexOf("UpdateRegionLabels(", StringComparison.Ordinal) > city;
         }
-        Check(globe.Contains("SyncCameraLockedMapOverlays(delta, snap)") &&
-              CitiesFirst("GlobeOverlaySync.cs") && CitiesFirst("GlobePresentation.Sync.cs") &&
-              CitiesFirst("GlobeCampaignEntryFlush.cs") &&
-              regions.Contains("PlaceRegionNames(pass)") && regions.Contains("in _cityTaken)") &&
-              layout.Contains("in _cityTaken)") && layout.Contains("!_placedCityNames.Contains("),
-            "camera, campaign and entry place regions after city positions and names");
+        void CheckRegionPriority()
+        {
+            Check(globe.Contains("SyncCameraLockedMapOverlays(delta, snap)") &&
+                  CitiesFirst("GlobeOverlaySync.cs") && CitiesFirst("GlobePresentation.Sync.cs") &&
+                  CitiesFirst("GlobeCampaignEntryFlush.cs") &&
+                  regions.Contains("PlaceRegionNames(pass)") && regions.Contains("in _cityTaken)") &&
+                  layout.Contains("in _cityTaken)") && layout.Contains("!_placedCityNames.Contains("),
+                "camera, campaign and entry place regions after city positions and names");
+        }
+    }
+
+    private static void CheckAtmosphereMoods(string atmo)
+    {
         var fpRealistic = MapLabelPriority.AtmospherePolishForMood("realistic", "forward_plus", 0.38f);
         var compatRealistic = MapLabelPriority.AtmospherePolishForMood("realistic", "gl_compatibility", 0.38f);
         var fpPaper = MapLabelPriority.AtmospherePolishForMood("paper", "forward_plus", 0.38f);

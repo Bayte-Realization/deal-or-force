@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DealOrForce.Simulation;
 using Godot;
+using WordSample = (int Words, int Count, int Nodes, int Visible, bool Valid);
 
 namespace DealOrForce;
 
@@ -14,32 +16,11 @@ public partial class ExportVerification
         var world = game.VerificationWorld;
         var globe = game.VerificationMapControl;
         world.IsPaused = true;
-        var lang = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
-        if (lang is "russian" or "english")
-        {
-            Loc.Language = lang;
-            game.Call("RefreshLocalisedText");
-        }
+        ApplyCountryTourLanguage(game);
         var before = CampaignFingerprint.Of(world);
         var expected = System.Environment.GetEnvironmentVariable("DOF_LABEL_BATCH") != "0" &&
             DisplayServer.GetName() != "headless";
-        var passes = new[]
-        {
-            ("europe", false, 51f, 16f, 9.8f),
-            ("asia", false, 24f, 100f, 11.6f),
-            ("flat", true, 51f, 16f, 7.4f),
-            ("seam", true, 1f, 179f, 11.6f),
-            ("return", false, 51f, 16f, 9.8f)
-        };
-        var hierarchy = System.Environment.GetEnvironmentVariable("DOF_LABEL_HIERARCHY") == "1";
-        if (hierarchy) passes = passes.Concat(new[]
-        {
-            ("sahara-far", false, 21f, 13f, 12.5f),
-            ("congo-mid", false, 4f, 20f, 9.0f),
-            ("coast-near", false, 52f, 5f, 7.0f),
-            ("coast-flat", true, 52f, 5f, 5.4f),
-            ("sahara-return", false, 21f, 13f, 12.5f)
-        }).ToArray();
+        var passes = CountryWordViews(out var hierarchy);
         foreach (var (name, flat, lat, lon, distance) in passes)
         {
             game.VerificationContinuityView(flat, lat, lon, distance);
@@ -56,14 +37,52 @@ public partial class ExportVerification
             }
             Check((expected ? data.Words > 50 : data.Words == 0) && data.Count > 250, name + " complete names");
             Check(data.Valid, name + " visible, finite, correctly projected letters");
-            GD.Print($"WORD_SAMPLE view={name} words={data.Words} letters={data.Count} nodes={data.Nodes} visible={data.Visible} " +
-                     $"draws={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} " +
-                     $"objects={Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)} " +
-                     $"textures={Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed)} " +
-                     $"buffers={Performance.GetMonitor(Performance.Monitor.RenderBufferMemUsed)}");
+            PrintCountryWordSample(name, data);
             await Capture("country-words-" + name);
         }
         Check(CampaignFingerprint.Of(world) == before, "atlas sweep leaves gameplay untouched");
+    }
+
+    private static void ApplyCountryTourLanguage(DealOrForceGame game)
+    {
+        var lang = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
+        if (lang is "russian" or "english")
+        {
+            Loc.Language = lang;
+            game.Call("RefreshLocalisedText");
+        }
+    }
+
+    private static (string Name, bool Flat, float Latitude, float Longitude, float Distance)[] CountryWordViews(
+        out bool hierarchy)
+    {
+        var passes = new[]
+        {
+            ("europe", false, 51f, 16f, 9.8f),
+            ("asia", false, 24f, 100f, 11.6f),
+            ("flat", true, 51f, 16f, 7.4f),
+            ("seam", true, 1f, 179f, 11.6f),
+            ("return", false, 51f, 16f, 9.8f)
+        };
+        hierarchy = System.Environment.GetEnvironmentVariable("DOF_LABEL_HIERARCHY") == "1";
+        if (hierarchy) passes = passes.Concat(new[]
+        {
+            ("sahara-far", false, 21f, 13f, 12.5f),
+            ("congo-mid", false, 4f, 20f, 9.0f),
+            ("coast-near", false, 52f, 5f, 7.0f),
+            ("coast-flat", true, 52f, 5f, 5.4f),
+            ("sahara-return", false, 21f, 13f, 12.5f)
+        }).ToArray();
+        return passes;
+    }
+
+    private static void PrintCountryWordSample(string name, WordSample data)
+    {
+        GD.Print($"WORD_SAMPLE view={name} words={data.Words} letters={data.Count} nodes={data.Nodes} visible={data.Visible} " +
+                 $"draws={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} " +
+                 $"objects={Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)} " +
+                 $"textures={Performance.GetMonitor(Performance.Monitor.RenderTextureMemUsed)} " +
+                 $"buffers={Performance.GetMonitor(Performance.Monitor.RenderBufferMemUsed)}");
     }
 }
 
@@ -78,40 +97,51 @@ public partial class GlobePresentation
         var root = _countryLabelRoot.GlobalTransform;
         var camera = _camera.GlobalTransform;
         var valid = true;
-        var names = new System.Collections.Generic.List<string>();
+        var names = new List<string>();
         foreach (var tag in new[] { "MLI", "NGA", "COD", "CAF", "AFG", "FRA", "GBR", "NLD", "DEU", "POL", "SRB" })
         {
             var id = world.NationByTag(tag)?.MapIndex ?? 0;
-            if (!_countryLabelCache.TryGetValue(id, out var item)) continue;
+            if (_countryLabelCache.TryGetValue(id, out var item)) MeasureCountry(tag, id, item);
+        }
+        var largestCity = LargestVisibleCityType(fixedPixel);
+        GD.Print($"LABEL_RANGE_EM {view} viewport={viewport} city={largestCity:F2} " + string.Join(" ", names));
+        return valid && names.Count > 0;
+
+        void MeasureCountry(string tag, int id, in CountryLabelCacheEntry item)
+        {
             _countryWords.TryGetValue(id, out var batch);
-            var count = batch?.Letters.Length ?? item.Glyphs.Length;
+            var count = batch is null ? item.Glyphs.Length : batch.Letters.Length;
             valid &= count == item.Text.Count(c => c != ' ');
-            if (count < 1 || !TryLetterPosition(item, batch, root, count / 2, out var middle)) continue;
+            if (count < 1 || !TryLetterPosition(item, batch, root, count / 2, out var middle)) return;
             var depth = camera.Basis.Z.Dot(camera.Origin - middle);
-            if (depth <= 0f) continue;
-            var unit = _flatMap ? flatPixel : fixedPixel * depth;
-            float scale = _countryAppliedScale.TryGetValue(id, out var size) ? size : 1f;
-            float em = item.PixelSize * item.FontSize * scale / unit;
+            if (depth <= 0f) return;
+            float em = ProjectedEm(id, item, depth);
             valid &= float.IsFinite(em) && em > 0;
             var shown = _countryLabelGroups.TryGetValue(id, out var group) && group.IsVisibleInTree();
             names.Add($"{tag}={(shown ? 1 : 0)}/{em:F2}");
         }
+
+        float ProjectedEm(int id, in CountryLabelCacheEntry item, float depth)
+        {
+            var unit = _flatMap ? flatPixel : fixedPixel * depth;
+            float scale = _countryAppliedScale.GetValueOrDefault(id, 1f);
+            return item.PixelSize * item.FontSize * scale / unit;
+        }
+    }
+
+    private float LargestVisibleCityType(float fixedPixel)
+    {
         var largestCity = 0f;
         foreach (var pin in _cityPins)
             if (IsInstanceValid(pin.Name) && pin.Name.IsVisibleInTree())
                 largestCity = MathF.Max(largestCity, pin.CachedNamePixelSize * pin.CachedFontSize / (_flatMap ? 1f : fixedPixel));
-        GD.Print($"LABEL_RANGE_EM {view} viewport={viewport} city={largestCity:F2} " + string.Join(" ", names));
-        return valid && names.Count > 0;
+        return largestCity;
     }
 
-    internal (int Words, int Count, int Nodes, int Visible, bool Valid) VerificationCountryWords()
+    internal WordSample VerificationCountryWords()
     {
         var count = _countryGlyphs.Count;
-        if (_wordBatchEnabled == true)
-        {
-            var unsupported = string.Join("", _wordCharacters.Where(x => !x.Value.Page.IsValid).Select(x => x.Key));
-            GD.Print($"WORD_ATLAS pages={_wordCharacters.Values.Select(g => g.Page).Distinct().Count()} missing={unsupported}");
-        }
+        if (_wordBatchEnabled == true) ReportWordAtlas();
         var valid = true;
         var visible = 0;
         var pages = 0;
@@ -123,13 +153,30 @@ public partial class GlobePresentation
             pages += word.Pages.Length;
             valid &= item.Glyphs.Length == 0 && word.Pages.Sum(p => p.Instances.InstanceCount) == item.Text.Count(c => c != ' ');
             valid &= word.IsFlat == _flatMap;
-            for (var i = 0; i < word.Letters.Length; i++)
-            {
-                var art = word.Letters[i].Art;
-                valid &= art.Page.IsValid && art.UV.Position.X >= 0 && art.UV.Position.Y >= 0 &&
-                         art.UV.End.X <= 1 && art.UV.End.Y <= 1 && word.Pages[word.Letters[i].Surface].Instances.GetInstanceTransform(word.Letters[i].Slot).IsFinite();
-            }
+            valid &= ValidCountryLetters(word);
         }
         return (_countryWords.Count, count, _countryGlyphs.Count + pages, visible, valid);
     }
+
+    private void ReportWordAtlas()
+    {
+        var unsupported = string.Join("", _wordCharacters.Where(x => !x.Value.Page.IsValid).Select(x => x.Key));
+        GD.Print($"WORD_ATLAS pages={_wordCharacters.Values.Select(g => g.Page).Distinct().Count()} missing={unsupported}");
+    }
+
+    private static bool ValidCountryLetters(CountryWord word)
+    {
+        var valid = true;
+        for (var i = 0; i < word.Letters.Length; i++)
+        {
+            ref readonly var letter = ref word.Letters[i];
+            valid &= WithinWordAtlas(letter.Art) &&
+                     word.Pages[letter.Surface].Instances.GetInstanceTransform(letter.Slot).IsFinite();
+        }
+        return valid;
+    }
+
+    private static bool WithinWordAtlas(in AtlasGlyph art) =>
+        art.Page.IsValid && art.UV.Position.X >= 0 && art.UV.Position.Y >= 0 &&
+        art.UV.End.X <= 1 && art.UV.End.Y <= 1;
 }
