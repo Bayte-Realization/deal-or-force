@@ -49,6 +49,20 @@ beyond a published build.
 - **Secrets:** the OpenRouter key comes from `OPENROUTER_API_KEY` (set by the owner with
   `setx`); never write it anywhere.
 
+## CodeScene
+
+- After editing code, run CodeHealth MCP `code_health_review` on each changed source file it supports.
+  Include new files. Compare against the starting revision and identify issues introduced by the change.
+- Fix regressions, repeat the review and confirm the result with `code_health_score`. Before committing,
+  run `pre_commit_code_health_safeguard` in the relevant worktree. Check its verdict and file count.
+  Use `analyze_change_set` against the stated base for a branch review.
+- Keep a dated record under `tmp_logs/codehealth/` with relative paths, the baseline and reviewed revisions
+  or file hashes, before and after results, findings, changes and verification. Include a short summary
+  in the development pass or handoff. Record any unavailable checks and remaining risks explicitly.
+  Keep secrets, private paths and source excerpts out of reports.
+- Keep thresholds, exclusions and unrelated edits intact. Run the relevant game tests as well.
+  When citing CodeScene Cloud, identify its analyzed revision separately from local results.
+
 ## Start with the current state
 
 - For status, check Git, `GameVersion.props`, the newest `docs/DEVELOPMENT_PASS_*_RU.md` and the top of
