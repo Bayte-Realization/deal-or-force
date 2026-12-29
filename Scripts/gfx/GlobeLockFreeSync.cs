@@ -814,62 +814,7 @@ public sealed partial class GlobePresentation
         var vanishStep = new FrameSeams.Step("army structure");
         if (structureChanged)
         {
-            _vanishedStacks.Clear();
-            foreach (var (bucket, marker) in _armyStacks)
-                if (!marker.Seen || marker.LockFreeArmyIds.Count == 0) _vanishedStacks.Add(bucket);
-            foreach (var bucket in _vanishedStacks)
-            {
-                var marker = _armyStacks[bucket];
-                if (marker.Node is not null && IsInstanceValid(marker.Node))
-                {
-                    if (_armyMarkerPool.Count < 512)
-                    {
-                        marker.Node.Visible = false;
-                        if (marker.Glow is not null && IsInstanceValid(marker.Glow))
-                            marker.Glow.Visible = false;
-                        marker.TintsKnown = false;
-                        marker.Stack.Clear();
-                        marker.DisplayStack.Clear();
-                        marker.LockFreeArmyIds.Clear();
-                        marker.LockFreeDisplayArmyIds.Clear();
-                        marker.IsLockFreeSynced = false;
-                        marker.LockFreeProvinceId = 0;
-                        marker.LockFreeLeadArmyId = 0;
-                        marker.LockFreeArmyGroupId = -1;
-                        marker.LockFreeNextProvinceId = 0;
-                        marker.LockFreeMarchProgress = 0f;
-                        marker.LockFreeDivisions = 0f;
-                        marker.LockFreePersonnel = 0f;
-                        marker.Seen = false;
-                        marker.CountText = "";
-                        marker.ShownDivisions = -1;
-                        marker.ShownMenTenths = -1;
-                        marker.ConditionKey = -1;
-                        marker.LastMetaProvinceId = -1;
-                        marker.ActualFingerprint = 0;
-                        marker.DisplayFingerprint = 0;
-                        marker.LayoutInitialized = false;
-                        marker.LayoutOffset = Vector2.Zero;
-                        marker.MotionSettled = false;
-                        marker.CachedGeoLat = 0f;
-                        marker.CachedGeoLon = 0f;
-                        marker.CachedGeoValid = false;
-                        marker.CachedIsMoving = false;
-                        marker.HasPendingArrivalGlide = false;
-                        marker.CachedNodeName = "";
-                        (marker.NamedTag, marker.NamedProvinceId, marker.NamedArmyId) = ("", -1, -1);
-                        _armyMarkerPool.Push(marker);
-                    }
-                    else
-                    {
-                        marker.Node.GetParent()?.RemoveChild(marker.Node);
-                        marker.Node.QueueFree();
-                    }
-                }
-                _armyStacks.Remove(bucket);
-                createdOrRemoved = true;
-            }
-            if (_vanishedStacks.Count > 0) InvalidateFlatCounterDensity();
+            createdOrRemoved |= ReleaseMissingMarkers(snapshot: true);
 
             _armyMarkers.Clear();
             _armyByMarker.Clear();

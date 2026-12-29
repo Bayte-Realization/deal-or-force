@@ -23,5 +23,9 @@
   "map.toggle.TRADE": "ТОРГ",
   "map.toggle.NAMES": "ИМЕНА",
   "map.toggle.BUILDING": "ЗДАНИЯ",
-  "map.toggle.CITIES": "ГОРОДА"
+  "map.toggle.BUILDINGS": "ЗДАНИЯ",
+  "map.toggle.CITIES": "ГОРОДА",
+  "map.toggle.CLOUDS": "ОБЛАКА",
+  "map.toggle.FOG": "ТУМАН",
+  "map.toggle.EVENTS": "СОБЫТИЯ"
 }

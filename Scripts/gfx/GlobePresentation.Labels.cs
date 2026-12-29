@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Godot;
+using CountryLabel = (int MapIndex, Godot.Node3D Node, Godot.Vector3 Normal, int Cells);
+using CountryGlyph = (Godot.Label3D Node, float Latitude, float Longitude, Godot.Basis SurfaceBasis, float FlatRotation, float FootprintRadius);
 using DealOrForce.Simulation;
 using SourceEarthData = DealOrForce.Simulation.WorldMapSource;
 
@@ -12,8 +14,8 @@ namespace DealOrForce;
 
 public sealed partial class GlobePresentation
 {
-    private readonly List<(int MapIndex, Node3D Node, Vector3 Normal, int Cells)> _countryLabels = new();
-    private readonly List<(Label3D Node, float Latitude, float Longitude, Basis SurfaceBasis, float FlatRotation, float FootprintRadius)> _countryGlyphs = new();
+    private readonly List<CountryLabel> _countryLabels = new();
+    private readonly List<CountryGlyph> _countryGlyphs = new();
     /// <summary>The size the country letters are drawn at on the flat map, against their full size; negative until applied.</summary>
     private float _countryGlyphScale = -1f;
     private readonly Dictionary<int, Node3D> _countryLabelGroups = new();
@@ -123,9 +125,8 @@ public sealed partial class GlobePresentation
             QueueRedraw();
         }
         if (_lastLabelAnchors is null || _labelTask is not null || _deferredLabelAnchors is not null) return;
-        if ((_labelNamesStamp == Simulation.CountryNames.SpellingStamp && _countryFontRevision == revision &&
-             ReferenceEquals(_checkedLabelNations, _campaign?.RenderSnapshot?.Nations)) ||
-            !IsInstanceValid(_countryLabelRoot)) return;
+        if (!IsInstanceValid(_countryLabelRoot)) return;
+        if (SpellingCurrent(revision)) return;
         // While the worker is publishing, let a stale snapshot catch up
         // before asking for a fenced read. Pausing or changing language
         // explicitly still has a live path, even if the date never advances.
@@ -142,6 +143,10 @@ public sealed partial class GlobePresentation
     }
 
     private ulong _staleNamesSince;
+    private bool SpellingCurrent(int revision) =>
+        _labelNamesStamp == Simulation.CountryNames.SpellingStamp && _countryFontRevision == revision &&
+        ReferenceEquals(_checkedLabelNations, _campaign?.RenderSnapshot?.Nations);
+
     public void RefreshCountryTagDisplay()
     {
         if (_lastLabelAnchors is null) return;
@@ -346,397 +351,413 @@ public sealed partial class GlobePresentation
         return BuildTerritoryLabelAnchors(buffer, downWidth, downHeight, scale);
     }
 
-    private readonly record struct CountryLabelCacheEntry(
-        TerritoryLabelAnchor Anchor,
-        string Text,
-        int FontSize,
-        int Outline,
-        CountryLetterPlan Plan,
-        float PixelSize,
-        Font Font,
-        float ReliefDisplacement,
-        bool HasReliefGrid,
-        Vector3 CenterNormal,
-        (Label3D Node, float Latitude, float Longitude, Basis SurfaceBasis, float FlatRotation, float FootprintRadius)[] Glyphs);
+    private readonly record struct CountryType(Font Face, int Size, float Scale, float Tracking);
+
+    private readonly record struct CountryLabelCacheEntry
+    {
+        internal TerritoryLabelAnchor Anchor { get; init; }
+        internal string Text { get; init; }
+        internal int FontSize { get; init; }
+        internal int Outline { get; init; }
+        internal CountryLetterPlan Plan { get; init; }
+        internal float PixelSize { get; init; }
+        internal float Advance { get; init; }
+        internal Font Font { get; init; }
+        internal int FontRevision { get; init; }
+        internal JoinedMapWords Joined { get; init; }
+        internal float ReliefDisplacement { get; init; }
+        internal bool HasReliefGrid { get; init; }
+        internal Vector3 CenterNormal { get; init; }
+        internal CountryGlyph[] Glyphs { get; init; }
+        internal string Cells => Joined?.Cells ?? Text;
+        internal float Rotation => -Mathf.Atan2(Anchor.AxisY, Anchor.AxisX);
+        internal float Footprint => MathF.Max(Plan.Height * .72f, Advance * .65f);
+        internal float BaseRadius => SurfaceTextRadius + (ReliefDisplacement > .0001f ? .006f : 0f);
+
+        internal bool Matches(in CountryLabelCacheEntry other) =>
+            SameType(other) && SameGround(other) &&
+            Outline == other.Outline && Plan.Break == other.Plan.Break && Plan.LastBreak == other.Plan.LastBreak &&
+            MathF.Abs(PixelSize - other.PixelSize) <= 1e-6f;
+
+        private bool SameType(in CountryLabelCacheEntry other) =>
+            ReferenceEquals(Font, other.Font) && FontRevision == other.FontRevision && FontSize == other.FontSize &&
+            ReferenceEquals(Joined, other.Joined) && string.Equals(Text, other.Text, StringComparison.Ordinal);
+
+        private bool SameGround(in CountryLabelCacheEntry other) =>
+            MathF.Abs(ReliefDisplacement - other.ReliefDisplacement) <= 1e-5f &&
+            HasReliefGrid == other.HasReliefGrid && SameAnchor(other.Anchor);
+
+        private bool SameAnchor(TerritoryLabelAnchor anchor) =>
+            MathF.Abs(Anchor.CenterX - anchor.CenterX) <= .5f &&
+            MathF.Abs(Anchor.CenterY - anchor.CenterY) <= .5f &&
+            MathF.Abs(Anchor.HalfSpanPixels - anchor.HalfSpanPixels) <= .5f &&
+            MathF.Abs(Anchor.ThicknessPixels - anchor.ThicknessPixels) <= .5f &&
+            MathF.Abs(Anchor.AxisX - anchor.AxisX) <= .005f &&
+            MathF.Abs(Anchor.AxisY - anchor.AxisY) <= .005f &&
+            Math.Abs(Anchor.Cells - anchor.Cells) <= Math.Max(4, Anchor.Cells / 100);
+    }
 
     private readonly Dictionary<int, CountryLabelCacheEntry> _countryLabelCache = new();
     private readonly List<Label3D> _glyphBuildScratch = new();
 
-    private static bool CountryLabelCacheMatches(
-        in CountryLabelCacheEntry cached,
-        in TerritoryLabelAnchor anchor,
-        string text,
-        int fontSize,
-        int outline,
-        in CountryLetterPlan plan,
-        float pixelSize,
-        Font font,
-        float reliefDisplacement,
-        bool hasReliefGrid,
-        int existingGlyphCount) =>
-        existingGlyphCount == cached.Glyphs.Length &&
-        string.Equals(cached.Text, text, StringComparison.Ordinal) &&
-        ReferenceEquals(cached.Font, font) &&
-        cached.FontSize == fontSize &&
-        cached.Outline == outline && cached.Plan.Break == plan.Break && cached.Plan.LastBreak == plan.LastBreak &&
-        MathF.Abs(cached.PixelSize - pixelSize) <= 1e-6f &&
-        MathF.Abs(cached.ReliefDisplacement - reliefDisplacement) <= 1e-5f &&
-        cached.HasReliefGrid == hasReliefGrid &&
-        MathF.Abs(cached.Anchor.CenterX - anchor.CenterX) <= 0.5f &&
-        MathF.Abs(cached.Anchor.CenterY - anchor.CenterY) <= 0.5f &&
-        MathF.Abs(cached.Anchor.HalfSpanPixels - anchor.HalfSpanPixels) <= 0.5f &&
-        MathF.Abs(cached.Anchor.ThicknessPixels - anchor.ThicknessPixels) <= 0.5f &&
-        MathF.Abs(cached.Anchor.AxisX - anchor.AxisX) <= 0.005f &&
-        MathF.Abs(cached.Anchor.AxisY - anchor.AxisY) <= 0.005f &&
-        Math.Abs(cached.Anchor.Cells - anchor.Cells) <= Math.Max(4, cached.Anchor.Cells / 100);
+    private JoinedMapWords JoinedName(int id, string text, CountryType type)
+    {
+        if (!JoinedMapWords.NeedsShaping(text)) return null;
+        if (_countryLabelCache.TryGetValue(id, out var saved) && saved.Text == text && SameFace(saved, type))
+            return saved.Joined;
 
-    /// <param name="namesStamp">With <paramref name="nations"/>, the spelling stamp their names were read in.</param>
+        return new JoinedMapWords(text, type.Tracking,
+            word => type.Face.GetStringSize(word, fontSize: type.Size).X / type.Size);
+    }
+
+    private bool SameFace(in CountryLabelCacheEntry saved, CountryType type) =>
+        ReferenceEquals(saved.Font, type.Face) && saved.FontRevision == _countryFontRevision &&
+        saved.FontSize == type.Size && saved.Joined?.Tracking == type.Tracking;
+
+    private const float CountryLongitudeCell = 360f / SourceEarthData.Width;
+    private const float CountryLatitudeCell = 180f / SourceEarthData.Height;
+
+    private static Vector2 CountryCoordinates(float x, float y) => new(
+        90f - (y + .5f) * CountryLatitudeCell,
+        -180f + (WrapCell(x, SourceEarthData.Width) + .5f) * CountryLongitudeCell);
+
+    private CountryLabelCacheEntry FitCountryName(int mapIndex, TerritoryLabelAnchor anchor, string text, CountryType type)
+    {
+        var joined = JoinedName(mapIndex, text, type);
+        var cells = joined?.Cells ?? text;
+        var latitudeRadians = Mathf.DegToRad(CountryCoordinates(anchor.CenterX, anchor.CenterY).X);
+        // A cell is narrower near the poles. Compute both chord and line separation in surface units.
+        var spanLongitudeDegrees = anchor.AxisX * anchor.HalfSpanPixels * CountryLongitudeCell;
+        var spanLatitudeDegrees = -anchor.AxisY * anchor.HalfSpanPixels * CountryLatitudeCell;
+        var halfSpanRadians = Mathf.DegToRad(Mathf.Sqrt(
+            Mathf.Pow(spanLongitudeDegrees * Mathf.Cos(latitudeRadians), 2f) +
+            spanLatitudeDegrees * spanLatitudeDegrees));
+        var span = Mathf.Max(0.02f, GlobeRadius * halfSpanRadians * 2f);
+
+        // Use the physical distance perpendicular to this chord for the second
+        // line. Near the poles a map cell is shorter east-west than north-south.
+        var meridian = GlobeRadius * Mathf.DegToRad(CountryLatitudeCell);
+        var lengthPerCell = span / MathF.Max(1f, 2f * anchor.HalfSpanPixels);
+        var normalPerCell = meridian * GlobeRadius * Mathf.DegToRad(CountryLongitudeCell)
+            * Mathf.Cos(latitudeRadians) / lengthPerCell;
+        var tracking = JoinedMapWords.Spacing(text, type.Tracking);
+        CountryLetterPlan Fit(int lines) => CountryLetterPlan.Fit(cells, span, meridian * anchor.ThicknessPixels,
+            anchor.HalfSpanPixels, anchor.ThicknessPixels, normalPerCell, tracking, type.Scale, type.Size, lines);
+        var plan = Fit(_mapLookAtlas ? 3 : 1);
+        while (plan.Lines > 1 && !plan.FitsGround(cells, mapIndex, SourceEarthData.Width, SourceEarthData.Height,
+            _provinceTopology?.CellToProvince, _labelOwner, anchor.CenterX, anchor.CenterY, anchor.AxisX, anchor.AxisY))
+            plan = Fit(plan.Lines - 1);
+
+        // Taper the outline as the projected letter grows to keep a gap between adjacent capitals.
+        var largeType = Mathf.SmoothStep(.012f, .036f, plan.Height / GlobeRadius);
+        return new CountryLabelCacheEntry
+        {
+            Anchor = anchor, Text = text, Plan = plan, Joined = joined,
+            Font = type.Face, FontSize = type.Size, FontRevision = _countryFontRevision,
+            Outline = Math.Max(2, (int)Mathf.Round(type.Size * Mathf.Lerp(.128f, .085f, largeType))),
+            Advance = plan.Step * lengthPerCell,
+            PixelSize = Mathf.Clamp(plan.Height / type.Size, .00016f, .00260f),
+            ReliefDisplacement = _reliefDisplacement, HasReliefGrid = _reliefHeightGrid is not null
+        };
+    }
+
+    // Only the cells with ink become labels. The others still locate a word on the surveyed ground.
+    private readonly record struct CountryPath(Vector2[] Degrees, Vector3[] Points, Vector3 Heading)
+    {
+        internal Basis Tangent(int index, CountryLetterPlan plan)
+        {
+            var (first, last) = plan.Line(index, Points.Length);
+            var along = Points[Math.Min(last, index + 1)] - Points[Math.Max(first, index - 1)];
+            var heading = along.LengthSquared() > .0000001f ? along.Normalized() : Heading;
+            var normal = Points[index].Normalized();
+            var baseline = heading - normal * heading.Dot(normal);
+            baseline = baseline.LengthSquared() > .0000001f ? baseline.Normalized() : Heading;
+            return new Basis(baseline, normal.Cross(baseline).Normalized(), normal).Orthonormalized();
+        }
+    }
+
+    private CountryPath SurveyCountryName(in CountryLabelCacheEntry layout)
+    {
+        var anchor = layout.Anchor;
+        int count = layout.Cells.Length;
+        var angles = new Vector2[count];
+        var radii = new float[count];
+        var points = new Vector3[count];
+        var radius = layout.BaseRadius;
+        var footprint = layout.Footprint;
+        for (int i = 0; i < count; i++)
+        {
+            var (x, y) = layout.Plan.Centre(i, count, anchor.CenterX, anchor.CenterY, anchor.AxisX, anchor.AxisY);
+            var at = CountryCoordinates(x, y);
+            at.X = Mathf.Clamp(at.X, -88f, 88f);
+            angles[i] = at;
+            radii[i] = radius + MaxReliefLiftAround(at.X, at.Y, footprint, flat: false);
+        }
+        if (layout.ReliefDisplacement > .0001f && count > 1) SmoothCountryRadii(layout.Plan, radii);
+        for (int i = 0; i < count; i++)
+            points[i] = SurfacePoint(angles[i].X, angles[i].Y, radii[i]);
+        var mid = angles[count / 2];
+        var heading = CountryLabelSurfaceBasis(mid.X, mid.Y, anchor.AxisX, anchor.AxisY).X;
+        return new CountryPath(angles, points, heading);
+    }
+
+    private static void SmoothCountryRadii(CountryLetterPlan plan, float[] radii)
+    {
+        // Keep the previous raw radius, never the filtered result from the next letter's neighbour.
+        float previous = radii[0];
+        for (var i = 0; i < radii.Length; i++)
+        {
+            var (first, last) = plan.Line(i, radii.Length);
+            var current = radii[i];
+            var left = first > i - 1 ? current : previous;
+            var right = last < i + 1 ? current : radii[i + 1];
+            radii[i] = MathF.Max(current, .25f * left + .5f * current + .25f * right);
+            previous = current;
+        }
+    }
+
     private void BuildCountryLabels(Dictionary<int, TerritoryLabelAnchor> anchors, NationLabelSnapshot[] nations = null,
         long namesStamp = -1)
     {
         if (!IsInstanceValid(_countryLabelRoot)) return;
-        var initialBuild = _lastLabelAnchors is null;
+        var changed = _lastLabelAnchors is null;
         _lastLabelAnchors = anchors;
-        // A background placement may have just applied an older set of names.
         _checkedLabelNations = null;
         _lastLabelNames.Clear();
         _countryLabels.Clear();
         _countryGlyphs.Clear();
-        var anyCountryChanged = initialBuild;
-        var reliefDisplacement = _reliefDisplacement;
-        var hasReliefGrid = _reliefHeightGrid is not null;
-        var activeGroups = _activeCountryGroupsScratch;
-        activeGroups.Clear();
+        _activeCountryGroupsScratch.Clear();
         var stamp = nations is null ? Simulation.CountryNames.SpellingStamp : namesStamp;
         ReserveCountryNames(anchors, nations, stamp);
 
         _countryFontRevision = PresentationFonts.Revision;
-        var countryFont = PresentationFonts.For("map.countries");
-        var countryScale = PresentationFonts.Scale("map.countries");
-        var fontSize = Math.Clamp((int)Simulation.InterfaceSkin.Metric("map.country_font_size", 64), 24, 128);
-        var tracking = Math.Clamp(Simulation.InterfaceSkin.Metric("map.country_tracking", 0.86f), 0.4f, 1.5f);
-        var budgetClock = System.Diagnostics.Stopwatch.GetTimestamp();
-        var rebuiltCountries = 0;
-        var budgetExceeded = false;
+        var type = new CountryType(PresentationFonts.For("map.countries"),
+            Math.Clamp((int)Simulation.InterfaceSkin.Metric("map.country_font_size", 64), 24, 128),
+            PresentationFonts.Scale("map.countries"),
+            Math.Clamp(Simulation.InterfaceSkin.Metric("map.country_tracking", .86f), .4f, 1.5f));
+        var clock = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool rebuilt = false, postpone = false;
 
-        foreach (var (mapIndex, anchor) in anchors)
+        foreach (var (id, anchor) in anchors)
         {
-            if (anchor.Cells < MinimumCountryLabelCells) continue;
-            if (!_labelNationSnapshot.TryGetValue(mapIndex, out var entry)) continue;
-            var mapName = _countryNameChoices.Choose(entry.MapName, entry.AtlasLabel);
-            var tag = entry.Tag;
-            var text = (Simulation.SettingsCatalog.Flag("show_country_tags")
-                ? mapName + " (" + tag + ")" : mapName).ToUpperInvariant();
-            _lastLabelNames[mapIndex] = mapName;
-            if (text.Length == 0) continue;
-            var groupValid = _countryLabelGroups.TryGetValue(mapIndex, out var group) && IsInstanceValid(group);
-            if (!groupValid)
+            if (anchor.Cells < MinimumCountryLabelCells || !_labelNationSnapshot.TryGetValue(id, out var item)) continue;
+            var text = CountryCaption(id, item);
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            var layout = FitCountryName(id, anchor, text, type);
+            var group = CountryGroup(id);
+            if (TryRetainCaption(id, group, in layout)) continue;
+            if (rebuilt && System.Diagnostics.Stopwatch.GetElapsedTime(clock).TotalMilliseconds >= Label3dFrameBudgetMs)
             {
-                RemoveCountryWord(mapIndex);
-                _countryGroupGlyphs.Remove(mapIndex);
-                _countryLabelCache.Remove(mapIndex);
-            }
-            if (!_countryGroupGlyphs.TryGetValue(mapIndex, out var existingGlyphs))
-                existingGlyphs = Array.Empty<Label3D>();
-
-            // One letter at a time, along the chord.
-            //
-            // The name used to be a single label with its horizontal scale stretched to fill
-            // the country, which is not what an atlas does and does not look like one: it
-            // makes the glyphs themselves wide, so RUSSIA came out as a smeared word rather
-            // than a spaced one. Paradox tracks the letters apart and leaves their shapes
-            // alone, and a letter placed on its own also gets its own tangent to the globe -
-            // so the name curves with the planet instead of lying flat across it, and a
-            // slanted baseline turns each letter rather than shearing the word.
-            var longitudeDegreesPerCell = 360f / SourceEarthData.Width;
-            var latitudeDegreesPerCell = 180f / SourceEarthData.Height;
-
-            var centreLatitude = 90f - (anchor.CenterY + 0.5f) * latitudeDegreesPerCell;
-            var centreLongitude = -180f + (WrapCell(anchor.CenterX, SourceEarthData.Width) + 0.5f) * longitudeDegreesPerCell;
-            var latitudeRadians = Mathf.DegToRad(centreLatitude);
-
-            // The chord in map cells, turned into a length on the globe. Longitude degrees
-            // shrink with the cosine of latitude, which is why Norway's name is not the
-            // width its pixel count suggests.
-            var spanLongitudeDegrees = anchor.AxisX * anchor.HalfSpanPixels * longitudeDegreesPerCell;
-            var spanLatitudeDegrees = -anchor.AxisY * anchor.HalfSpanPixels * latitudeDegreesPerCell;
-            var halfSpanRadians = Mathf.DegToRad(Mathf.Sqrt(
-                Mathf.Pow(spanLongitudeDegrees * Mathf.Cos(latitudeRadians), 2f) +
-                spanLatitudeDegrees * spanLatitudeDegrees));
-            var span = Mathf.Max(0.02f, GlobeRadius * halfSpanRadians * 2f);
-
-            // Use the physical distance perpendicular to this chord for the second
-            // line. Near the poles a map cell is shorter east-west than north-south.
-            var meridian = GlobeRadius * Mathf.DegToRad(latitudeDegreesPerCell);
-            var lengthPerCell = span / MathF.Max(1f, 2f * anchor.HalfSpanPixels);
-            var normalPerCell = meridian * GlobeRadius * Mathf.DegToRad(longitudeDegreesPerCell)
-                * Mathf.Cos(latitudeRadians) / lengthPerCell;
-            var glyphCount = text.Length;
-            CountryLetterPlan Fit(int lines) => CountryLetterPlan.Fit(text, span, meridian * anchor.ThicknessPixels,
-                anchor.HalfSpanPixels, anchor.ThicknessPixels, normalPerCell, tracking, countryScale, fontSize, lines);
-            var plan = Fit(_mapLookAtlas ? 3 : 1);
-            while (plan.Lines > 1 && !plan.FitsGround(text, mapIndex, SourceEarthData.Width, SourceEarthData.Height,
-                _provinceTopology?.CellToProvince, _labelOwner, anchor.CenterX, anchor.CenterY, anchor.AxisX, anchor.AxisY))
-                plan = Fit(plan.Lines - 1);
-            var height = plan.Height;
-            var advance = plan.Step * lengthPerCell;
-            var pixelSize = Mathf.Clamp(height / fontSize, 0.00016f, 0.00260f);
-
-            var flatRotation = -Mathf.Atan2(anchor.AxisY, anchor.AxisX);
-            // Width in font texels. A 15% stroke joins adjacent capitals when
-            // the atlas is reduced to a phone display. Keep some light between them.
-            // Thin lettering over bright terrain loses its outline to filtering.
-            // Estimate the angular size once at layout rather than rebuilding
-            // glyph meshes whenever the camera moves.
-            var largeType = Mathf.SmoothStep(0.012f, 0.036f, height / GlobeRadius);
-            var outline = Math.Max(2, (int)Mathf.Round(fontSize * Mathf.Lerp(0.128f, 0.085f, largeType)));
-
-            // Differential skip: countries whose anchor/text/font/relief stayed identical avoid
-            // touching any Label3D node (preventing Godot 3D text-mesh rebuild stalls).
-            if (groupValid && _countryLabelCache.TryGetValue(mapIndex, out var cached) &&
-                CountryLabelCacheMatches(in cached, in anchor, text, fontSize, outline, plan, pixelSize,
-                    countryFont, reliefDisplacement, hasReliefGrid, existingGlyphs.Length))
-            {
-                activeGroups.Add(mapIndex);
-                for (var g = 0; g < cached.Glyphs.Length; g++)
-                    _countryGlyphs.Add(cached.Glyphs[g]);
-                _countryLabels.Add((mapIndex, group, cached.CenterNormal, anchor.Cells));
+                postpone = true;
+                RetainPreviousCaption(id, group, anchor.Cells);
                 continue;
             }
-
-            // Defer remaining heavy Label3D text-mesh rebuilds cleanly across frames (<= 1.5 ms/frame).
-            if (budgetExceeded ||
-                (rebuiltCountries > 0 &&
-                 System.Diagnostics.Stopwatch.GetElapsedTime(budgetClock).TotalMilliseconds >= Label3dFrameBudgetMs))
-            {
-                budgetExceeded = true;
-                if (groupValid && _countryLabelCache.TryGetValue(mapIndex, out var prevCache))
-                {
-                    activeGroups.Add(mapIndex);
-                    for (var g = 0; g < prevCache.Glyphs.Length; g++)
-                        _countryGlyphs.Add(prevCache.Glyphs[g]);
-                    _countryLabels.Add((mapIndex, group, prevCache.CenterNormal, anchor.Cells));
-                }
-                continue;
-            }
-
-            rebuiltCountries++;
-            // Retain the glyph instances when names or borders change. Replacing every
-            // Label3D at once overlaps old/new GPU resources with resized render targets,
-            // which can exhaust D3D12's descriptor heap during a language/window switch.
-            if (!groupValid)
-            {
-                group = new Node3D { Name = $"CountryLabel_{tag}", Visible = false };
-                _countryLabelRoot.AddChild(group);
-                _countryLabelGroups[mapIndex] = group;
-                existingGlyphs = Array.Empty<Label3D>();
-            }
-            activeGroups.Add(mapIndex);
-
-            anyCountryChanged = true;
-            _countryAppliedVisible.Remove(mapIndex);
-            _countryAppliedScale.Remove(mapIndex);
-            _countryAppliedAlpha.Remove(mapIndex);
-            _glyphBuildScratch.Clear();
-            var usedGlyphs = 0;
-
-            // Where every letter lands, worked out before any of them is built, because a
-            // letter's heading comes from its neighbours rather than from itself.
-            var footprintRadius = MathF.Max(height * 0.72f, advance * 0.65f);
-            var glyphBaseRadius = SurfaceTextRadius + (_reliefDisplacement > 0.0001f ? 0.006f : 0f);
-            var latitudes = new float[glyphCount];
-            var longitudes = new float[glyphCount];
-            var radii = new float[glyphCount];
-            var points = new Vector3[glyphCount];
-            for (var index = 0; index < glyphCount; index++)
-            {
-                var (cellX, cellY) = plan.Centre(index, glyphCount, anchor.CenterX,
-                    anchor.CenterY, anchor.AxisX, anchor.AxisY);
-                latitudes[index] = Mathf.Clamp(90f - (cellY + 0.5f) * latitudeDegreesPerCell, -88f, 88f);
-                longitudes[index] = -180f + (WrapCell(cellX, SourceEarthData.Width) + 0.5f) * longitudeDegreesPerCell;
-                radii[index] = glyphBaseRadius + MaxReliefLiftAround(latitudes[index], longitudes[index], footprintRadius, flat: false);
-            }
-            if (_reliefDisplacement > 0.0001f && glyphCount > 1)
-            {
-                var smoothed = new float[glyphCount];
-                for (var index = 0; index < glyphCount; index++)
-                {
-                    var (first, last) = plan.Line(index, glyphCount);
-                    var prev = radii[Math.Max(first, index - 1)];
-                    var cur = radii[index];
-                    var next = radii[Math.Min(last, index + 1)];
-                    smoothed[index] = MathF.Max(cur, 0.25f * prev + 0.5f * cur + 0.25f * next);
-                }
-                radii = smoothed;
-            }
-            for (var index = 0; index < glyphCount; index++)
-                points[index] = SurfacePoint(latitudes[index], longitudes[index], radii[index]);
-
-            // The heading of the word, taken once at its middle. Every letter then turns to
-            // the direction of the line it is standing on rather than to its own local east.
-            //
-            // That distinction is the whole of the fix. A tangent basis built from the local
-            // east and north at each letter's own position looks right at the equator and
-            // falls apart towards the poles, because meridians converge: at sixty degrees
-            // north the same map-space direction points somewhere measurably different two
-            // letters along. Sweden and Finland came out as fans of tilted letters. Carrying
-            // one heading along the path and projecting it into each letter's tangent plane
-            // keeps the word straight, and lets it curve with the planet the way an atlas
-            // name does instead of shearing.
-            var wordHeading = CountryLabelSurfaceBasis(
-                latitudes[glyphCount / 2], longitudes[glyphCount / 2], anchor.AxisX, anchor.AxisY).X;
-
-            var cachedGlyphs = new List<(Label3D Node, float Latitude, float Longitude, Basis SurfaceBasis, float FlatRotation, float FootprintRadius)>(glyphCount);
-            var fillCol = CountryFillColour(0.88f);
-            var outlineCol = CountryOutlineColour(CountryStrokeAlpha(0.88f));
-            var wordPlan = PlanWord(text, countryFont, fontSize);
-            var letterCount = 0;
-            RemoveCountryWord(mapIndex);
-            for (var index = 0; index < glyphCount; index++)
-            {
-                var character = text[index];
-                if (character == ' ') continue;
-
-                var latitude = latitudes[index];
-                var longitude = longitudes[index];
-                var position = points[index];
-
-                // Prefer the direction the word is actually travelling here - the chord
-                // between the neighbouring letters - and fall back to the shared heading at
-                // the ends and for one-letter names.
-                var heading = wordHeading;
-                if (glyphCount > 1)
-                {
-                    var (first, last) = plan.Line(index, glyphCount);
-                    var before = points[Math.Max(first, index - 1)];
-                    var after = points[Math.Min(last, index + 1)];
-                    var along = after - before;
-                    if (along.LengthSquared() > 0.0000001f) heading = along.Normalized();
-                }
-
-                var normal = position.Normalized();
-                var baseline = (heading - normal * heading.Dot(normal));
-                baseline = baseline.LengthSquared() > 0.0000001f ? baseline.Normalized() : wordHeading;
-                var up = normal.Cross(baseline).Normalized();
-                var surfaceBasis = new Basis(baseline, up, normal).Orthonormalized();
-
-                if (wordPlan is not null)
-                {
-                    wordPlan[letterCount++] = new LetterPlacement
-                    {
-                        Art = _wordCharacters[character], Globe = position, Tangent = surfaceBasis,
-                        Latitude = latitude, Longitude = longitude, Radius = footprintRadius
-                    };
-                    continue;
-                }
-
-                var isNew = usedGlyphs >= existingGlyphs.Length || !IsInstanceValid(existingGlyphs[usedGlyphs]);
-                var glyph = isNew ? new Label3D { Name = $"Glyph{usedGlyphs}" } : existingGlyphs[usedGlyphs];
-                usedGlyphs++;
-                _glyphBuildScratch.Add(glyph);
-                var chStr = character.ToString();
-                if (!string.Equals(glyph.Text, chStr, StringComparison.Ordinal)) glyph.Text = chStr;
-                if (glyph.FontSize != fontSize) glyph.FontSize = fontSize;
-                if (!ReferenceEquals(glyph.Font, countryFont)) glyph.Font = countryFont;
-                if (MathF.Abs(glyph.PixelSize - pixelSize) > 1e-6f) glyph.PixelSize = pixelSize;
-                if (glyph.OutlineSize != outline) glyph.OutlineSize = outline;
-                if (isNew)
-                {
-                    glyph.FixedSize = false;
-                    glyph.Billboard = BaseMaterial3D.BillboardModeEnum.Disabled;
-                    glyph.HorizontalAlignment = HorizontalAlignment.Center;
-                    glyph.VerticalAlignment = VerticalAlignment.Center;
-                    glyph.NoDepthTest = false;
-                    glyph.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
-                    glyph.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-                    glyph.Modulate = fillCol;
-                    glyph.OutlineModulate = outlineCol;
-                }
-                if (glyph.Position != position) glyph.Position = position;
-                if (!glyph.Basis.IsEqualApprox(surfaceBasis)) glyph.Basis = surfaceBasis;
-                if (glyph.GetParent() is null) group.AddChild(glyph);
-                var tuple = (glyph, latitude, longitude, surfaceBasis, flatRotation, footprintRadius);
-                _countryGlyphs.Add(tuple);
-                cachedGlyphs.Add(tuple);
-            }
-            if (wordPlan is not null)
-            {
-                _wordShader ??= new Shader { Code = WordShader };
-                _wordQuad ??= new QuadMesh { Size = Vector2.One };
-                var word = new CountryWord(wordPlan, _wordShader, _wordQuad, pixelSize, flatRotation,
-                    outline, fillCol, outlineCol);
-                _countryWords.Add(mapIndex, word);
-                foreach (var page in word.Pages) group.AddChild(page.Layer);
-            }
-            for (var index = usedGlyphs; index < existingGlyphs.Length; index++)
-            {
-                if (IsInstanceValid(existingGlyphs[index]))
-                {
-                    group.RemoveChild(existingGlyphs[index]);
-                    existingGlyphs[index].QueueFree();
-                }
-            }
-            if (existingGlyphs.Length == usedGlyphs)
-            {
-                for (var g = 0; g < usedGlyphs; g++) existingGlyphs[g] = _glyphBuildScratch[g];
-                _countryGroupGlyphs[mapIndex] = existingGlyphs;
-            }
-            else
-            {
-                _countryGroupGlyphs[mapIndex] = _glyphBuildScratch.ToArray();
-            }
-
-            var center = LocalSurfaceLabelPoint(centreLatitude, centreLongitude, glyphBaseRadius, footprintRadius);
-            var centerNormal = center.Normalized();
-            _countryLabels.Add((mapIndex, group, centerNormal, anchor.Cells));
-            _countryLabelCache[mapIndex] = new CountryLabelCacheEntry(
-                anchor, text, fontSize, outline, plan, pixelSize, countryFont,
-                reliefDisplacement, hasReliefGrid, centerNormal, cachedGlyphs.ToArray());
+            rebuilt = true;
+            PaintCountryName(id, group ?? CreateCountryGroup(id, item.Tag), layout);
         }
-        if (budgetExceeded)
+        if (postpone)
         {
             _deferredLabelAnchors = anchors;
-            // A live read is fenced only during the first call. Continue from those
-            // same immutable names if drawing spans more than one frame.
+            // Keep the names read under the original lock, even if the build spans many frames.
             _deferredLabelNations = nations ?? _labelNationSnapshot.Values.ToArray();
             _deferredLabelNamesStamp = stamp;
             RequestMapRedraw();
         }
-        else
+        else changed |= RetireOldCaptions();
+        if (changed || rebuilt) ProjectNewCaptions();
+    }
+
+    private string CountryCaption(int id, NationLabelSnapshot item)
+    {
+        var name = _countryNameChoices.Choose(item.MapName, item.AtlasLabel);
+        _lastLabelNames[id] = name;
+        if (Simulation.SettingsCatalog.Flag("show_country_tags")) name += " (" + item.Tag + ")";
+        return name.ToUpperInvariant();
+    }
+
+    private Node3D CountryGroup(int id)
+    {
+        if (_countryLabelGroups.TryGetValue(id, out var group) && IsInstanceValid(group)) return group;
+        RemoveCountryWord(id);
+        _countryGroupGlyphs.Remove(id);
+        _countryLabelCache.Remove(id);
+        return null;
+    }
+
+    private Node3D CreateCountryGroup(int id, string tag)
+    {
+        var group = new Node3D { Name = $"CountryLabel_{tag}", Visible = false };
+        _countryLabelRoot.AddChild(group);
+        _countryLabelGroups[id] = group;
+        return group;
+    }
+
+    private bool TryRetainCaption(int id, Node3D group, in CountryLabelCacheEntry layout)
+    {
+        if (group is null || !_countryLabelCache.TryGetValue(id, out var cached)) return false;
+        int count = _countryGroupGlyphs.TryGetValue(id, out var nodes) ? nodes.Length : 0;
+        if (count != cached.Glyphs.Length || !cached.Matches(layout)) return false;
+        RetainCaption(id, group, cached, layout.Anchor.Cells);
+        return true;
+    }
+
+    private void RetainPreviousCaption(int id, Node3D group, int cells)
+    {
+        if (group is not null && _countryLabelCache.TryGetValue(id, out var previous))
+            RetainCaption(id, group, previous, cells);
+    }
+
+    private void RetainCaption(int id, Node3D group, in CountryLabelCacheEntry name, int cells)
+    {
+        _activeCountryGroupsScratch.Add(id);
+        _countryGlyphs.AddRange(name.Glyphs);
+        _countryLabels.Add((id, group, name.CenterNormal, cells));
+    }
+
+    private void PaintCountryName(int id, Node3D group, CountryLabelCacheEntry layout)
+    {
+        InvalidateCountryInk(id);
+        RemoveCountryWord(id);
+        _glyphBuildScratch.Clear();
+        var old = _countryGroupGlyphs.GetValueOrDefault(id) ?? Array.Empty<Label3D>();
+        var path = SurveyCountryName(layout);
+        var batch = layout.Joined is null ? PlanWord(layout.Text, layout.Font, layout.FontSize) : null;
+        var glyphs = Array.Empty<CountryGlyph>();
+        if (batch is null) glyphs = DrawNativeName(group, layout, path, old);
+        else DrawBatchedName(group, id, layout, FillWord(batch, layout, path));
+        RetireOldGlyphs(group, id, old);
+
+        var centre = CountryCoordinates(layout.Anchor.CenterX, layout.Anchor.CenterY);
+        var normal = LocalSurfaceLabelPoint(centre.X, centre.Y, layout.BaseRadius, layout.Footprint).Normalized();
+        var entry = layout with { CenterNormal = normal, Glyphs = glyphs };
+        _countryLabelCache[id] = entry;
+        RetainCaption(id, group, entry, entry.Anchor.Cells);
+    }
+
+    private LetterPlacement[] FillWord(LetterPlacement[] batch, in CountryLabelCacheEntry layout, in CountryPath path)
+    {
+        for (int i = 0, next = 0; i < layout.Text.Length; i++)
         {
-            _deferredLabelAnchors = null;
-            _deferredLabelNations = null;
-            _staleCountryGroupsScratch.Clear();
-            foreach (var id in _countryLabelGroups.Keys)
-                if (!activeGroups.Contains(id)) _staleCountryGroupsScratch.Add(id);
-            foreach (var id in _staleCountryGroupsScratch)
+            char ch = layout.Text[i];
+            if (ch == ' ') continue;
+            batch[next++] = new LetterPlacement
             {
-                anyCountryChanged = true;
-                var group = _countryLabelGroups[id];
-                if (IsInstanceValid(group)) { _countryLabelRoot.RemoveChild(group); group.QueueFree(); }
-                _countryLabelGroups.Remove(id);
-                _countryWords.Remove(id);
-                _countryGroupGlyphs.Remove(id);
-                _countryLabelCache.Remove(id);
-                _countryAppliedVisible.Remove(id);
-                _countryAppliedScale.Remove(id);
-                _countryAppliedAlpha.Remove(id);
-            }
+                Art = _wordCharacters[ch], Globe = path.Points[i], Tangent = path.Tangent(i, layout.Plan),
+                Latitude = path.Degrees[i].X, Longitude = path.Degrees[i].Y, Radius = layout.Footprint
+            };
         }
-        if (anyCountryChanged)
+        return batch;
+    }
+
+    private void DrawBatchedName(Node3D group, int id, in CountryLabelCacheEntry layout, LetterPlacement[] batch)
+    {
+        _wordShader ??= new Shader { Code = WordShader };
+        _wordQuad ??= new QuadMesh { Size = Vector2.One };
+        var word = new CountryWord(batch, _wordShader, _wordQuad, layout.PixelSize, layout.Rotation,
+            layout.Outline, CountryFillColour(.88f), CountryOutlineColour(CountryStrokeAlpha(.88f)));
+        _countryWords.Add(id, word);
+        foreach (var page in word.Pages) group.AddChild(page.Layer);
+    }
+
+    private CountryGlyph[] DrawNativeName(Node3D group, in CountryLabelCacheEntry layout, in CountryPath path, Label3D[] old)
+    {
+        var cells = layout.Cells;
+        var joined = layout.Joined;
+        int count = joined?.Words.Length ?? cells.Count(c => c != ' ');
+        var row = new CountryGlyph[count];
+        for (int i = 0, next = 0; i < cells.Length; i++)
         {
-            _countryVisNeedsInitialSync = true;
-            _countryVisAllSettled = false;
-            _countryGlyphScale = -1f;
-            // Refreshes may run after this frame's normal visibility/projection pass.
-            // Never briefly render every country, or globe-space glyphs on the flat map.
-            _lastFlatGlyphsRef = null;
-            if (_flatMap) UpdateFlatWorldPositions();
-            UpdateCountryLabelVisibility();
-            // A country can arrive after this frame's city pass. Coalesce relayout
-            // with the next throttled pass, including when the camera is stationary.
-            _cityDirty = true;
+            if (cells[i] == ' ') continue;
+            if (joined != null && !joined.DrawAt(next, i)) continue;
+            var text = joined is null ? cells[i].ToString() : joined.Words[next].Text;
+            var glyph = TakeCountryGlyph(old, next);
+            ApplyGlyphType(glyph, text, layout);
+            var basis = path.Tangent(i, layout.Plan);
+            if (glyph.Position != path.Points[i]) glyph.Position = path.Points[i];
+            if (!glyph.Basis.IsEqualApprox(basis)) glyph.Basis = basis;
+            if (glyph.GetParent() is null) group.AddChild(glyph);
+            row[next++] = (glyph, path.Degrees[i].X, path.Degrees[i].Y, basis, layout.Rotation, layout.Footprint);
         }
+        return row;
+    }
+
+    // Reuse label meshes. Replacing the whole layer at once can exhaust D3D12 descriptors.
+    private Label3D TakeCountryGlyph(Label3D[] old, int index)
+    {
+        var glyph = index < old.Length && IsInstanceValid(old[index]) ? old[index] : new Label3D
+        {
+            Name = $"Glyph{index}", FixedSize = false, Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            NoDepthTest = false, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Modulate = CountryFillColour(.88f), OutlineModulate = CountryOutlineColour(CountryStrokeAlpha(.88f))
+        };
+        _glyphBuildScratch.Add(glyph);
+        return glyph;
+    }
+
+    private static void ApplyGlyphType(Label3D glyph, string text, in CountryLabelCacheEntry layout)
+    {
+        if (glyph.Text != text) glyph.Text = text;
+        if (glyph.FontSize != layout.FontSize) glyph.FontSize = layout.FontSize;
+        if (!ReferenceEquals(glyph.Font, layout.Font)) glyph.Font = layout.Font;
+        if (MathF.Abs(glyph.PixelSize - layout.PixelSize) > 1e-6f) glyph.PixelSize = layout.PixelSize;
+        if (glyph.OutlineSize != layout.Outline) glyph.OutlineSize = layout.Outline;
+    }
+
+    private void RetireOldGlyphs(Node3D group, int id, Label3D[] old)
+    {
+        for (int i = _glyphBuildScratch.Count; i < old.Length; i++)
+        {
+            if (!IsInstanceValid(old[i])) continue;
+            group.RemoveChild(old[i]);
+            old[i].QueueFree();
+        }
+        if (_glyphBuildScratch.Count == old.Length) _glyphBuildScratch.CopyTo(old);
+        else old = _glyphBuildScratch.ToArray();
+        _countryGroupGlyphs[id] = old;
+    }
+
+    private void InvalidateCountryInk(int id)
+    {
+        _countryAppliedVisible.Remove(id);
+        _countryAppliedScale.Remove(id);
+        _countryAppliedAlpha.Remove(id);
+    }
+
+    private bool RetireOldCaptions()
+    {
+        _deferredLabelAnchors = null;
+        _deferredLabelNations = null;
+        _staleCountryGroupsScratch.Clear();
+        foreach (var id in _countryLabelGroups.Keys)
+            if (!_activeCountryGroupsScratch.Contains(id)) _staleCountryGroupsScratch.Add(id);
+        foreach (var id in _staleCountryGroupsScratch)
+        {
+            var group = _countryLabelGroups[id];
+            if (IsInstanceValid(group)) { _countryLabelRoot.RemoveChild(group); group.QueueFree(); }
+            _countryLabelGroups.Remove(id);
+            _countryWords.Remove(id);
+            _countryGroupGlyphs.Remove(id);
+            _countryLabelCache.Remove(id);
+            InvalidateCountryInk(id);
+        }
+        return _staleCountryGroupsScratch.Count > 0;
+    }
+
+    private void ProjectNewCaptions()
+    {
+        _countryVisNeedsInitialSync = true;
+        _countryVisAllSettled = false;
+        _countryGlyphScale = -1f;
+        // Refreshes may run after this frame's normal visibility/projection pass.
+        // Never briefly render every country, or globe-space glyphs on the flat map.
+        _lastFlatGlyphsRef = null;
+        if (_flatMap) UpdateFlatWorldPositions();
+        UpdateCountryLabelVisibility();
+        // A country can arrive after this frame's city pass. Coalesce relayout
+        // with the next throttled pass, including when the camera is stationary.
+        _cityDirty = true;
     }
 
     private static float CountryStrokeAlpha(float fill) => MathF.Min(0.87f, fill * 1.12f);
@@ -768,10 +789,24 @@ public sealed partial class GlobePresentation
             {
                 if (!TryLetterPosition(word, batch, root, i, out var pos)) continue;
                 var p = i == count / 2 ? anchor : _camera.UnprojectPosition(pos);
-                var box = new Rect2(p.X - half, p.Y - half, half * 2f, half * 2f);
+                var margin = JoinedWordMargin(word, i, em, half);
+                var box = new Rect2(p - margin, margin * 2f);
                 if (view.Intersects(box)) _countryLetterBoxes.Add(box);
             }
         }
+    }
+
+    private Vector2 JoinedWordMargin(in CountryLabelCacheEntry label, int index, float em, float half)
+    {
+        var margin = new Vector2(half, half);
+        if (label.Joined is null) return margin;
+        var width = label.Joined.Words[index].WidthInEm * em;
+        if (width <= em) return margin;
+        // Project the whole word, including its tilt, for the city label collision pass.
+        var axis = label.Glyphs[index].Node.GlobalBasis.X;
+        var camera = _camera.GlobalBasis;
+        var along = new Vector2(axis.Dot(camera.X), axis.Dot(camera.Y)).Abs().Normalized();
+        return margin + along * ((width - em) * .5f);
     }
 
     private bool AnyCountryAlphaVisible()
@@ -795,137 +830,147 @@ public sealed partial class GlobePresentation
     /// </summary>
     public bool CountryLabelsEnabled { get; set; } = true;
 
+    private readonly record struct CountryView(float Zoom, float Unit, Vector3 Eye, int Player);
+    private readonly record struct AtlasInk(Color Fill, Color Outline, float Threshold);
+    private readonly record struct CaptionProjection
+    {
+        internal Vector3 Normal { get; init; }
+        internal Basis Root { get; init; }
+        internal float Distance { get; init; }
+        internal float Horizon { get; init; }
+        internal float Scale { get; init; }
+        internal float Dt { get; init; }
+        internal AtlasInk Ink { get; init; }
+        internal CountryView View { get; init; }
+    }
+
     private void UpdateCountryLabelVisibility(double delta = 0, int? snapPlayerMapIndex = null)
     {
         if (!ShouldRunCountryVisibilityThisFrame()) return;
-        if (!CountryLabelsEnabled || !Simulation.WorldLayers.On("country_labels"))
-        {
-            if (_countryLabelRoot.Visible) _countryLabelRoot.Visible = false;
-            _countryVisAllSettled = false;
-            return;
-        }
-        if (_mapMode is StrategicMapMode.Terrain or StrategicMapMode.Relief)
-        {
-            if (_countryLabelRoot.Visible) _countryLabelRoot.Visible = false;
-            _countryVisAllSettled = false;
-            return;
-        }
+        var zoom = _flatMap ? _flatZoom : _distance;
+        var show = CountryLayerVisible(zoom);
+        if (_countryLabelRoot.Visible != show) _countryLabelRoot.Visible = show;
+        if (_countryVisNeedsInitialSync || !show) _countryVisAllSettled = false;
+        if (!show) return;
 
-        if (_countryVisNeedsInitialSync)
-            _countryVisAllSettled = false;
-
-        var measure = _flatMap ? _flatZoom : _distance;
-        if (!_mapLookAtlas)
-        {
-            var rootWant = _flatMap ? _flatZoom >= 0.85f : _distance >= 7.9f;
-            if (_countryLabelRoot.Visible != rootWant) _countryLabelRoot.Visible = rootWant;
-            if (!rootWant)
-            {
-                _countryVisAllSettled = false;
-                return;
-            }
-        }
-        else
-        {
-            var bandAny = MapLabelPriority.CountryTargetAlpha(true, _flatMap, measure, 100000, true, true);
-            if (bandAny <= 0.005f && MapLabelPriority.NearbyCountryAlpha(_flatMap, measure, 14f, true) <= 0.005f &&
-                !AnyCountryAlphaVisible())
-            {
-                if (_countryLabelRoot.Visible) _countryLabelRoot.Visible = false;
-                _countryVisAllSettled = false;
-                return;
-            }
-            if (!_countryLabelRoot.Visible) _countryLabelRoot.Visible = true;
-        }
-
-        float unit = 0f;
-        if (_mapLookAtlas && measure < (_flatMap ? 2.6f : 10.1f))
-            unit = (_flatMap ? _camera.Size : 2f * Mathf.Tan(Mathf.DegToRad(_camera.Fov * .5f))) / ViewportSize().Y;
-        var playerMapIndex = snapPlayerMapIndex ?? (_campaign?.Player?.MapIndex ?? -1);
-        var stateChanged = _countryVisCachedFlat != _flatMap ||
-                           MathF.Abs(_countryVisCachedUnit - unit) > 1e-5f ||
-                           _countryVisCachedAtlas != _mapLookAtlas ||
-                           _countryVisCachedMapMode != _mapMode ||
-                           _countryVisCachedHighlight != _highlightedNation ||
-                           _countryVisCachedPlayer != playerMapIndex;
-        var measureTol = _flatMap ? 0.004f : 0.02f;
-        var measureChanged = MathF.Abs(measure - _countryVisCachedMeasure) > measureTol;
-        var camPos = _flatMap ? _countryVisCachedCamPos : _camera.GlobalPosition;
-        var camChanged = !_flatMap && camPos.DistanceSquaredTo(_countryVisCachedCamPos) > 1e-6f;
-        if (_countryVisAllSettled && !stateChanged && !measureChanged && (_flatMap || !camChanged))
-            return;
-
-        // Closer in than 1.7 the letters keep their places - spread across the country - and
-        // grow no larger: at full size POLAND and UKRAINE ran into each other and out of their
-        // borders. Smaller letters spaced wide are how an atlas names a country seen close.
-        // Past the strategic view the globe's letters grow a little as it draws away, so the
-        // names left on a whole hemisphere are still big enough to read.
-        var glyphScale = _flatMap ? Math.Clamp(_flatZoom / 1.7f, 0.5f, 1f) : Math.Clamp(_distance / 16.5f, 1f, 1.3f);
-        _countryGlyphScale = glyphScale;
-        var eyeDistance = _flatMap ? 0f : camPos.Length();
-        var viewNormal = _flatMap ? Vector3.Zero : camPos.Normalized();
-        // Keep a small margin for the ends of words at the curved limb. A fixed
-        // cosine here used to hide more of a hemisphere as the camera drew away.
-        float horizonThreshold = _flatMap ? 0f : MapOverlaySyncRules.GlobeHorizonCosine(GlobeRadius, camPos.Length(), .065f);
-        var rootBasis = _flatMap ? Basis.Identity : _countryLabelRoot.GlobalTransform.Basis;
-        var stepDt = (float)Math.Max(0.016, delta);
-        var atlasFill = _mapLookAtlas ? CountryFillColour(1f) : default;
-        var atlasOutline = _mapLookAtlas ? CountryOutlineColour(1f) : default;
-        var isMobileThreshold = Platform.PlatformProfile.Current?.IsMobile == true || CurrentShaderQualityTier() >= 0.5f;
-        var modulateThreshold = isMobileThreshold ? 0.08f : 0.005f;
-        var scaleVec = Vector3.One * glyphScale;
-        var allSettled = true;
-
+        int player = snapPlayerMapIndex ?? _campaign?.Player?.MapIndex ?? -1;
+        var eye = _flatMap ? _countryVisCachedCamPos : _camera.GlobalPosition;
+        var view = new CountryView(zoom, CloseViewUnit(zoom), eye, player);
+        if (CountryViewUnchanged(view)) return;
+        var projection = ProjectCountries(view, delta);
+        _countryGlyphScale = projection.Scale;
+        var settled = true;
         foreach (var label in _countryLabels)
-            if (IsInstanceValid(label.Node))
-            {
-                // Stored normals are globe-local. Use the label root's inherited
-                // rotation before comparing with the camera; otherwise rotating the
-                // globe leaves labels from the old hemisphere visible at its rim.
-                var normal = _flatMap ? Vector3.Zero : rootBasis * label.Normal;
-                var horizonOk = _flatMap || !MapOverlaySyncRules.IsBeyondGlobeHorizon(
-                    ToNum(normal), ToNum(viewNormal), horizonThreshold);
-                int id = label.MapIndex;
-                bool priority = id == _highlightedNation || (playerMapIndex > 0 && id == playerMapIndex);
-                float target = MapLabelPriority.CountryTargetAlpha(_mapLookAtlas, _flatMap, measure, label.Cells, priority, horizonOk);
-                if (horizonOk && unit > 0f && target < .9f)
-                    target = MathF.Max(target, NearCountryAlpha(id, priority, measure, glyphScale, unit,
-                        eyeDistance, normal.Dot(viewNormal)));
-                float alpha = target;
-                if (_mapLookAtlas)
-                {
-                    _countryAlphas.TryGetValue(id, out float prev);
-                    alpha = horizonOk ? MapLabelPriority.StepOpacity(prev, target, stepDt) : 0f;
-                    _countryAlphas[id] = alpha;
-                    if (MathF.Abs(alpha - target) > 0.002f) allSettled = false;
-                }
-                bool visible = alpha > .01f;
-                bool changed = SetCountryVisibility(id, label.Node, visible);
-                if (!visible) continue;
-                SyncVisibleCountryScale(id, glyphScale, scaleVec);
-                if (_mapLookAtlas && CountryInkChanged(id, alpha, target, changed, modulateThreshold))
-                    ApplyCountryInk(id, alpha, atlasFill, atlasOutline);
-            }
+            if (IsInstanceValid(label.Node)) settled &= ApplyCaptionVisibility(label, projection);
+        RememberCountryView(view);
+        _countryVisAllSettled = settled;
+        _countryVisNeedsInitialSync = false;
+    }
 
+    private bool CountryLayerVisible(float zoom)
+    {
+        if (!CountryLabelsEnabled || !Simulation.WorldLayers.On("country_labels")) return false;
+        if (_mapMode is StrategicMapMode.Terrain or StrategicMapMode.Relief) return false;
+        if (!_mapLookAtlas) return zoom >= (_flatMap ? .85f : 7.9f);
+        return AtlasHasLabels(zoom);
+    }
+
+    private bool AtlasHasLabels(float zoom) =>
+        MapLabelPriority.CountryTargetAlpha(true, _flatMap, zoom, 100000, true, true) > .005f ||
+        MapLabelPriority.NearbyCountryAlpha(_flatMap, zoom, 14f, true) > .005f || AnyCountryAlphaVisible();
+
+    private float CloseViewUnit(float zoom)
+    {
+        if (!_mapLookAtlas || zoom >= (_flatMap ? 2.6f : 10.1f)) return 0f;
+        return (_flatMap ? _camera.Size : 2f * Mathf.Tan(Mathf.DegToRad(_camera.Fov * .5f))) / ViewportSize().Y;
+    }
+
+    private bool CountryViewUnchanged(CountryView view)
+    {
+        if (!_countryVisAllSettled || _countryVisCachedPlayer != view.Player) return false;
+        if (_countryVisCachedHighlight != _highlightedNation || _countryVisCachedMapMode != _mapMode) return false;
+        return SameCountryCamera(view);
+    }
+
+    private bool SameCountryCamera(CountryView view) =>
+        _countryVisCachedFlat == _flatMap && _countryVisCachedAtlas == _mapLookAtlas &&
+        MathF.Abs(_countryVisCachedUnit - view.Unit) <= 1e-5f &&
+        MathF.Abs(_countryVisCachedMeasure - view.Zoom) <= (_flatMap ? .004f : .02f) &&
+        (_flatMap || view.Eye.DistanceSquaredTo(_countryVisCachedCamPos) <= 1e-6f);
+
+    private void RememberCountryView(CountryView view)
+    {
         _countryVisCachedFlat = _flatMap;
         _countryVisCachedAtlas = _mapLookAtlas;
         _countryVisCachedMapMode = _mapMode;
         _countryVisCachedHighlight = _highlightedNation;
-        _countryVisCachedPlayer = playerMapIndex;
-        _countryVisCachedMeasure = measure;
-        _countryVisCachedUnit = unit;
-        _countryVisCachedCamPos = camPos;
-        _countryVisAllSettled = allSettled;
-        _countryVisNeedsInitialSync = false;
+        _countryVisCachedPlayer = view.Player;
+        _countryVisCachedMeasure = view.Zoom;
+        _countryVisCachedUnit = view.Unit;
+        _countryVisCachedCamPos = view.Eye;
     }
 
-    private float NearCountryAlpha(int id, bool priority, float measure, float scale, float unit,
-        float eyeDistance, float facing)
+    private CaptionProjection ProjectCountries(CountryView view, double delta)
     {
-        if (unit <= 0f || !_countryLabelCache.TryGetValue(id, out var word)) return 0f;
-        var depth = _flatMap ? 1f : MathF.Max(.1f, eyeDistance - facing * SurfaceTextRadius);
-        var em = word.PixelSize * word.FontSize * scale / (unit * depth);
-        return MapLabelPriority.NearbyCountryAlpha(_flatMap, measure, em, priority);
+        float distance = _flatMap ? 0f : view.Eye.Length();
+        return new CaptionProjection
+        {
+            View = view, Ink = ReadAtlasInk(), Dt = (float)Math.Max(.016, delta),
+            // Preserve a small margin for each end of a word at the curved limb.
+            Distance = distance,
+            Normal = _flatMap ? Vector3.Zero : view.Eye.Normalized(),
+            Root = _flatMap ? Basis.Identity : _countryLabelRoot.GlobalTransform.Basis,
+            Horizon = _flatMap ? 0f : MapOverlaySyncRules.GlobeHorizonCosine(GlobeRadius, distance, .065f),
+            Scale = _flatMap ? Math.Clamp(view.Zoom / 1.7f, .5f, 1f) : Math.Clamp(view.Zoom / 16.5f, 1f, 1.3f)
+        };
+    }
+
+    private AtlasInk ReadAtlasInk()
+    {
+        if (!_mapLookAtlas) return default;
+        bool mobile = Platform.PlatformProfile.Current?.IsMobile == true || CurrentShaderQualityTier() >= .5f;
+        return new AtlasInk(CountryFillColour(1f), CountryOutlineColour(1f), mobile ? .08f : .005f);
+    }
+
+    private bool ApplyCaptionVisibility(CountryLabel label, in CaptionProjection frame)
+    {
+        var id = label.MapIndex;
+        // Anchor normals are globe-local. Always apply the rotation inherited from the label root.
+        var normal = _flatMap ? Vector3.Zero : frame.Root * label.Normal;
+        var horizon = _flatMap || !MapOverlaySyncRules.IsBeyondGlobeHorizon(ToNum(normal), ToNum(frame.Normal), frame.Horizon);
+        var priority = id == _highlightedNation || (frame.View.Player > 0 && id == frame.View.Player);
+        var target = MapLabelPriority.CountryTargetAlpha(_mapLookAtlas, _flatMap, frame.View.Zoom, label.Cells, priority, horizon);
+        if (horizon && target < .9f)
+            target = MathF.Max(target, NearCountryAlpha(id, priority, frame, normal));
+        var alpha = _mapLookAtlas ? CountryFade(id, horizon, target, frame.Dt) : target;
+        PaintVisibleCaption(label, frame, alpha, target);
+        return MathF.Abs(alpha - target) <= .002f;
+    }
+
+    private float NearCountryAlpha(int id, bool priority, in CaptionProjection frame, Vector3 normal)
+    {
+        if (frame.View.Unit <= 0f || !_countryLabelCache.TryGetValue(id, out var word)) return 0f;
+        var depth = _flatMap ? 1f : MathF.Max(.1f, frame.Distance - normal.Dot(frame.Normal) * SurfaceTextRadius);
+        var em = word.PixelSize * word.FontSize * frame.Scale / (frame.View.Unit * depth);
+        return MapLabelPriority.NearbyCountryAlpha(_flatMap, frame.View.Zoom, em, priority);
+    }
+
+    private float CountryFade(int id, bool horizon, float target, float dt)
+    {
+        _countryAlphas.TryGetValue(id, out var previous);
+        var alpha = horizon ? MapLabelPriority.StepOpacity(previous, target, dt) : 0f;
+        _countryAlphas[id] = alpha;
+        return alpha;
+    }
+
+    private void PaintVisibleCaption(CountryLabel label, in CaptionProjection frame, float alpha, float target)
+    {
+        var id = label.MapIndex;
+        var changed = SetCountryVisibility(id, label.Node, alpha > .01f);
+        if (alpha <= .01f) return;
+        SyncVisibleCountryScale(id, frame.Scale, Vector3.One * frame.Scale);
+        if (_mapLookAtlas && CountryInkChanged(id, alpha, target, changed, frame.Ink.Threshold))
+            ApplyCountryInk(id, alpha, frame.Ink.Fill, frame.Ink.Outline);
     }
 
     private bool SetCountryVisibility(int id, Node3D group, bool visible)

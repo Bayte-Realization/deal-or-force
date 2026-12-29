@@ -23,5 +23,9 @@
   "map.toggle.TRADE": "COMERC.",
   "map.toggle.NAMES": "NOMBRES",
   "map.toggle.BUILDING": "EDIF.",
-  "map.toggle.CITIES": "CIUDADES"
+  "map.toggle.BUILDINGS": "EDIF.",
+  "map.toggle.CITIES": "URBES",
+  "map.toggle.CLOUDS": "NUBES",
+  "map.toggle.FOG": "NIEBLA",
+  "map.toggle.EVENTS": "EVENTOS"
 }

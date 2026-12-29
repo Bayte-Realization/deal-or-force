@@ -30,6 +30,8 @@ static class MapLabelPriorityTests
         ZoomBands();
         OpacitySteps();
         CountryNameWrapping();
+        MapScripts();
+        JoinedNames();
         NearbyLabels();
         ProjectionEdges();
         RiverAnchorsAndLocalization();
@@ -38,6 +40,33 @@ static class MapLabelPriorityTests
         LabelColours();
         MapPresentationContracts();
         Console.WriteLine($"map labels: {_passed} PASS");
+    }
+
+    private static void MapScripts()
+    {
+        foreach (var text in new[] { "भारत", "चीन", "भारत (IND)", "हिन्दुस्तान", "A\u0301", "\U0002000B" })
+            Check(JoinedMapWords.NeedsShaping(text), $"keep joined letters in {text}");
+        foreach (var text in new[] { "Россия", "Türkiye", "DENMARK", "中国", "Ä" })
+            Check(!JoinedMapWords.NeedsShaping(text), $"simple lettering in {text}");
+        Check(JoinedMapWords.Spacing("中国", .86f) > 1f && JoinedMapWords.Spacing("DEUTSCHLAND", .86f) == .86f,
+            "full-width characters have room for the outline without spreading Latin letters");
+    }
+
+    private static void JoinedNames()
+    {
+        const string caption = "भारत चीन (IND)";
+        var name = new JoinedMapWords(caption, .86f, part => part.Length * .64f);
+        var plan = Fit(name.Cells);
+        var seen = new List<string>();
+        for (int i = 0; i < name.Cells.Length; i++)
+        {
+            if (!name.DrawAt(seen.Count, i)) continue;
+            var (first, last) = plan.Line(i, name.Cells.Length);
+            Check(i >= first && i <= last && name.Cells[i] != ' ', "each shaped name is centred within a line");
+            seen.Add(name.Words[seen.Count].Text);
+        }
+        Check(string.Join(" ", seen) == caption, "the native renderer receives complete words and the country tag");
+        Check(new JoinedMapWords("भारत", .86f, _ => float.NaN).Words.Length == 1, "an unavailable face retains the source word");
     }
 
     private static void LiveGeographicNames()

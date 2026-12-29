@@ -23,5 +23,9 @@
   "map.toggle.TRADE": "COMM.",
   "map.toggle.NAMES": "NOMI",
   "map.toggle.BUILDING": "EDIFICI",
-  "map.toggle.CITIES": "CITTÀ"
+  "map.toggle.BUILDINGS": "EDIFICI",
+  "map.toggle.CITIES": "CITTÀ",
+  "map.toggle.CLOUDS": "NUVOLE",
+  "map.toggle.FOG": "NEBBIA",
+  "map.toggle.EVENTS": "EVENTI"
 }

@@ -846,7 +846,7 @@
   "Cities on the map": "Villes sur la carte",
   "Mark the cities with a dot and their name: the capitals and the great cities from far out, the towns as you come closer. Names never overlap.": "Indiquer les villes par un point et leur nom : capitales et métropoles de loin, villes moyennes en zoomant. Les noms ne se chevauchent jamais.",
   "Automatic horizontal camera pan for showcases and time-lapses (F6). Press again to stop.": "Balayage horizontal automatique de la caméra pour présentations et accélérés (F6). Appuie de nouveau pour arrêter.",
-  "PAN": "BALAYAGE",
+  "PAN": "PANO",
   "RANGE": "PORTÉE",
   "Resistance": "Résistance",
   "slipping {0:P1} of the hold a week": "relâchement de {0:P1} de l'emprise par semaine",

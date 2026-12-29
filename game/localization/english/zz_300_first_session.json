@@ -9,5 +9,14 @@
   "The game is paused. Press to let time run; press Space to stop it again.": "The game is paused. Press to let time run; press Space to stop it again.",
   "Next: {0}  →": "Next: {0}  →",
   "Shortage: {0}": "Shortage: {0}",
-  "Situation room · {0}": "Situation room · {0}"
+  "Situation room · {0}": "Situation room · {0}",
+  "BUILDINGS": "BUILDINGS",
+  "map.toggle.TRADE": "TRADE",
+  "map.toggle.NAMES": "NAMES",
+  "map.toggle.BUILDING": "BLDGS.",
+  "map.toggle.BUILDINGS": "BLDGS.",
+  "map.toggle.CITIES": "CITIES",
+  "map.toggle.CLOUDS": "CLOUDS",
+  "map.toggle.FOG": "FOG",
+  "map.toggle.EVENTS": "EVENTS"
 }

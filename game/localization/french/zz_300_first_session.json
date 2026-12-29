@@ -23,5 +23,9 @@
   "map.toggle.TRADE": "COMM",
   "map.toggle.NAMES": "NOMS",
   "map.toggle.BUILDING": "BÂTI",
-  "map.toggle.CITIES": "VILLES"
+  "map.toggle.BUILDINGS": "BÂTI",
+  "map.toggle.CITIES": "VILLES",
+  "map.toggle.CLOUDS": "NUAGES",
+  "map.toggle.FOG": "BRUME",
+  "map.toggle.EVENTS": "ÉVÉN."
 }

@@ -14,11 +14,16 @@ public partial class ExportVerification
         Check(BrandAssets.Studio() is { } && BrandAssets.GamePlaque() is { }, "both canonical brand assets load");
         var keys = new[] { Key.Escape, Key.Space, Key.Enter, Key.KpEnter };
         var pass = 0;
+        var window = GetTree().Root;
+        window.Mode = Window.ModeEnum.Windowed;
+        await Wait(.2);
         foreach (var language in new[] { "english", "russian" })
         foreach (var size in new[] { new Vector2I(1920,1080), new Vector2I(1280,720) })
         {
             Loc.Language = language; menu.VerificationReleaseLanguage(language);
-            GetTree().Root.Size = size; await Wait(.2);
+            window.Size = size;
+            await Wait(.2);
+            Check(window.Size == size, $"branding uses the requested {size.X} by {size.Y} window");
             var intro = new StartupIntro { Name = "BrandingProbe", VerificationBlockWarmup = true };
             menu.AddChild(intro);
             Check(await IntroUntil(() => intro.Timeline.CurrentPhase == StartupTimeline.Phase.Hold), "studio reaches full-opacity hold");
@@ -43,7 +48,7 @@ public partial class ExportVerification
             var loading = new LoadingScreen { Name="BrandingLoadingProbe" };
             menu.AddChild(loading); await Wait(.3);
             Check(loading.FindChild("LoadingGameLogo",true,false) is TextureRect picture && picture.Texture == BrandAssets.GamePlaque(), "campaign loading uses the same updated game plaque");
-            Check(HasLabelText(loading, Loc.Get("Preparing the world")) && HasLabelText(loading, Loc.Get("Opening the archive")), "initial loading text is localized before the first stage update");
+            Check(HasInitialLoadingText(loading, language), "initial loading text is localized before the first stage update");
             await Capture("brand-loading-"+language+"-"+size.X);
             loading.QueueFree(); await Wait(.1);
         }
@@ -51,6 +56,17 @@ public partial class ExportVerification
         var automatic = new StartupIntro { Name="AutomaticBrandingProbe" };menu.AddChild(automatic);
         Check(await IntroUntil(() => automatic.Finished,12), "unskipped studio/game sequence finishes automatically");
         Check(MainMenuScene.Wanted == MenuIntent.None, "neither startup path leaked input into a menu action");
+    }
+
+    private static bool HasInitialLoadingText(LoadingScreen loading, string language)
+    {
+        const string heading = "Preparing the world";
+        const string start = "loading.start";
+        if (Loc.Language != language || string.IsNullOrWhiteSpace(Loc.TextIn(language, heading))) return false;
+        if (loading.FindChild("LoadingStage", true, false) is not Label stage || !stage.IsVisibleInTree()) return false;
+        // A missing translation falls back to English or the key. Compare the rendered text after platform adaptation.
+        return !string.IsNullOrWhiteSpace(Loc.TextIn(language, start)) && stage.Text != start &&
+            stage.Text == Loc.Get(start) && HasLabelText(loading, Loc.Get(heading));
     }
 
     private static bool HasLabelText(Node node, string text)

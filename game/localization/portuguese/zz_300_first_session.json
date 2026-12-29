@@ -23,5 +23,9 @@
   "map.toggle.TRADE": "COMÉRC.",
   "map.toggle.NAMES": "NOMES",
   "map.toggle.BUILDING": "OBRAS",
-  "map.toggle.CITIES": "CIDADES"
+  "map.toggle.BUILDINGS": "OBRAS",
+  "map.toggle.CITIES": "CIDADES",
+  "map.toggle.CLOUDS": "NUVENS",
+  "map.toggle.FOG": "NÉVOA",
+  "map.toggle.EVENTS": "EVENTOS"
 }

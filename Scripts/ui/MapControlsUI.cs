@@ -263,11 +263,7 @@ public partial class DealOrForceGame
 
     private Button MapVisualToggle(string setting, string caption, string help, float width)
     {
-        // "TRADE" is also the name of a screen, and a language whose word for it is long
-        // ("ТОРГОВЛЯ") had it cut off here at the button's edge. The switch may have a caption of
-        // its own - map.toggle.<CAPTION> - and falls back to the shared word.
-        var ownCaption = "map.toggle." + caption;
-        var button = ActionButton(Simulation.Loc.Has(ownCaption) ? ownCaption : caption, () =>
+        var button = ActionButton(caption, () =>
         {
             SettingsCatalog.Store(setting, !SettingsCatalog.Flag(setting)); ApplySetting(setting); RefreshMapVisualToggles();
         }, MathF.Max(width, ToggleWidth), 34);
@@ -276,7 +272,9 @@ public partial class DealOrForceGame
         button.ClipText = true;
         button.ToggleMode = true;
         StyleButton(button, false);
-        Tip(button, help); button.AccessibilityName = Tr(caption); _mapVisualToggleButtons.Add((setting, button));
+        Tip(button, help);
+        CampaignChromeRenderer.UseMapToggleCaption(button);
+        _mapVisualToggleButtons.Add((setting, button));
         return button;
     }
 

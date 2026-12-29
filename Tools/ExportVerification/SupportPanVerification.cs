@@ -77,7 +77,7 @@ public partial class ExportVerification
 public sealed partial class GlobePresentation
 {
     internal readonly record struct SupportTether(Vector2 Anchor, Vector2 End,
-        Vector2 DisplayOffset, Vector3 Local, float Scale, Vector2 Size);
+        Vector2 DisplayOffset, Vector3 Local, float Scale, Vector2 Size, float PixelsPerUnit);
 
     internal void VerificationSupportTethers(int first, Dictionary<int, SupportTether> result)
     {
@@ -86,7 +86,15 @@ public sealed partial class GlobePresentation
             if (_supportMapMarkers.TryGetValue(id, out var marker) && _supportLeaders.Contains(marker) &&
                 TrySupportLeader(marker, out var anchor, out var end) && anchor.DistanceTo(end) is >= 3 and <= 210)
                 result.Add(id, new(anchor, end, marker.DisplayOffset, marker.Plate.Position,
-                    marker.Node.Scale.X, marker.Plate.Texture.GetSize()));
+                    marker.Node.Scale.X, marker.Plate.Texture.GetSize(), ProjectedPlateUnit(marker.Plate.GlobalPosition)));
+    }
+
+    // Measure the camera, not the tether. Even with unchanged node scale, the same
+    // world-space attachment projects to more pixels as the camera moves closer.
+    private float ProjectedPlateUnit(Vector3 centre)
+    {
+        var endpoint = centre + _camera.GlobalTransform.Basis.X * .01f;
+        return _camera.UnprojectPosition(endpoint).DistanceTo(_camera.UnprojectPosition(centre)) * 100;
     }
 
     internal void VerificationSupportCamera(float lat, float lon, float distance)

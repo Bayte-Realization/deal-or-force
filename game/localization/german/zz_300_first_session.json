@@ -23,5 +23,9 @@
   "map.toggle.TRADE": "HANDEL",
   "map.toggle.NAMES": "NAMEN",
   "map.toggle.BUILDING": "BAUTEN",
-  "map.toggle.CITIES": "STÄDTE"
+  "map.toggle.BUILDINGS": "BAUTEN",
+  "map.toggle.CITIES": "STÄDTE",
+  "map.toggle.CLOUDS": "WOLKEN",
+  "map.toggle.FOG": "NEBEL",
+  "map.toggle.EVENTS": "EREIGN."
 }

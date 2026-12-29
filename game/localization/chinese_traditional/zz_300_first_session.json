@@ -23,5 +23,9 @@
   "map.toggle.TRADE": "貿易",
   "map.toggle.NAMES": "名稱",
   "map.toggle.BUILDING": "建築",
-  "map.toggle.CITIES": "城市"
+  "map.toggle.BUILDINGS": "建築",
+  "map.toggle.CITIES": "城市",
+  "map.toggle.CLOUDS": "雲層",
+  "map.toggle.FOG": "戰爭迷霧",
+  "map.toggle.EVENTS": "事件脈衝"
 }

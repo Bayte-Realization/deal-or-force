@@ -105,13 +105,23 @@ public sealed partial class GlobePresentation
         bool AtBase(Vector2 delta) => Fits(delta) && TryLocate(origin + delta, out _, out _, out _, out var id) && id == province;
         bool OnMap(Vector2 delta) => Fits(delta) && TryLocate(origin + delta, out _, out _, out _, out _);
 
-        // The finder reserves 3 px but final projection only requires 1 px.
-        // Use that slack when retaining a slot so a sub-pixel pan or tilt
-        // does not pick a completely different side of the formation.
-        offset = previous;
+        // Keep the same side and row as the camera moves. Reusing the raw pixel
+        // offset makes a growing army collide with its neighbour every few frames.
+        var pitch = room.Size + Vector2.One;
+        var scaled = marker.SlotPitch == Vector2.Zero ? previous : previous * (pitch / marker.SlotPitch);
+        marker.SlotPitch = pitch;
         float reach = Math.Min(190f, room.Size.Length() * 1.8f);
-        if (previous != Vector2.Zero && previous.Length() <= CounterSlotRadius(reach) &&
-            !CounterRoomOccupied(new Rect2(room.Position + previous, room.Size).Grow(-2)) && OnMap(previous)) return true;
+        if (previous != Vector2.Zero)
+        {
+            float radius = CounterSlotRadius(reach);
+            // The final projection requires 1 px of the 3 px search margin.
+            bool Available(Vector2 delta) => delta.LengthSquared() <= radius * radius &&
+                !CounterRoomOccupied(new Rect2(room.Position + delta, room.Size).Grow(-2)) && OnMap(delta);
+            offset = scaled;
+            if (Available(scaled)) return true;
+            offset = previous;
+            if (!scaled.IsEqualApprox(previous) && Available(previous)) return true;
+        }
         return TryFindFreeCounterOffset(room, out offset, AtBase) ||
                TryFindFreeCounterOffset(room, out offset, OnMap, reach);
     }

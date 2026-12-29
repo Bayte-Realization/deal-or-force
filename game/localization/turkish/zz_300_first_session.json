@@ -23,5 +23,9 @@
   "map.toggle.TRADE": "TİCARET",
   "map.toggle.NAMES": "ADLAR",
   "map.toggle.BUILDING": "YAPILAR",
-  "map.toggle.CITIES": "ŞEHİRLER"
+  "map.toggle.BUILDINGS": "YAPILAR",
+  "map.toggle.CITIES": "KENTLER",
+  "map.toggle.CLOUDS": "BULUT",
+  "map.toggle.FOG": "SİS",
+  "map.toggle.EVENTS": "OLAYLAR"
 }

@@ -403,10 +403,8 @@ public partial class DealOrForceGame
 
     private Button PickerWeatherToggle(string setting, string caption, string help, float width)
     {
-        var ownCaption = "map.toggle." + caption;
-        var labelKey = Simulation.Loc.Has(ownCaption) ? ownCaption : caption;
         Button button = null!;
-        button = ActionButton(labelKey, () =>
+        button = ActionButton(caption, () =>
         {
             var next = !SettingsCatalog.Flag(setting);
             SettingsCatalog.Store(setting, next);
@@ -419,7 +417,7 @@ public partial class DealOrForceGame
         button.ClipText = true;
         button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         Tip(button, help);
-        button.AccessibilityName = Tr(caption);
+        CampaignChromeRenderer.UseMapToggleCaption(button);
 
         void Sync()
         {

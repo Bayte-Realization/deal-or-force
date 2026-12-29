@@ -149,45 +149,32 @@ public sealed partial class GlobePresentation
     {
         foreach (var marker in _armyStacks.Values)
         {
-            if (marker.Node is null || !IsInstanceValid(marker.Node) || !marker.Node.Visible) continue;
-            var keep = false;
-            if (marker.LockFreeDisplayArmyIds.Count > 0)
-            {
-                for (var i = 0; i < marker.LockFreeDisplayArmyIds.Count; i++)
-                {
-                    var id = marker.LockFreeDisplayArmyIds[i];
-                    if (visibleArmies.Contains(id) || _selectedArmyIds.Contains(id)) { keep = true; break; }
-                }
-            }
-            else if (marker.LockFreeArmyIds.Count > 0)
-            {
-                for (var i = 0; i < marker.LockFreeArmyIds.Count; i++)
-                {
-                    var id = marker.LockFreeArmyIds[i];
-                    if (visibleArmies.Contains(id) || _selectedArmyIds.Contains(id)) { keep = true; break; }
-                }
-            }
-            else
-            {
-                var stack = marker.DisplayStack.Count > 0 ? marker.DisplayStack : marker.Stack;
-                for (var i = 0; i < stack.Count; i++)
-                {
-                    if (visibleArmies.Contains(stack[i].Id) || _selectedArmyIds.Contains(stack[i].Id))
-                    {
-                        keep = true;
-                        break;
-                    }
-                }
-            }
-            if (!keep) marker.Node.Visible = false;
+            if (marker.Node is null || !ActiveCounterNode(marker.Node)) continue;
+            if (!HasVisibleArmy(marker, visibleArmies)) marker.Node.Visible = false;
         }
+    }
+
+    private bool HasVisibleArmy(ArmyStackMarker marker, IReadOnlySet<int> visibleArmies)
+    {
+        bool Include(int id) => visibleArmies.Contains(id) || _selectedArmyIds.Contains(id);
+        var ids = marker.LockFreeDisplayArmyIds.Count > 0 ? marker.LockFreeDisplayArmyIds : marker.LockFreeArmyIds;
+        if (ids.Count > 0)
+        {
+            foreach (var id in ids)
+                if (Include(id)) return true;
+            return false;
+        }
+        var stack = marker.DisplayStack.Count > 0 ? marker.DisplayStack : marker.Stack;
+        foreach (var army in stack)
+            if (Include(army.Id)) return true;
+        return false;
     }
 
     private float _counterScale = 1f;
     private Simulation.CounterSizes _counterSizes = new(1f);
     private float _counterScreenScale = 1f;
     private (Transform3D Camera, float Height, float Fov, int OutputHeight,
-        int Structure, int Armies, int Fleets) _lastSurfaceView;
+        int Structure, int Armies, int Fleets, int Support) _lastSurfaceView;
 
     // Read the screen transform once for the view, never per counter. It is
     // independent of the map's internal rendering resolution during a drag.
@@ -311,43 +298,37 @@ public sealed partial class GlobePresentation
         marker.Plate.Texture = _flatMap && _flatStrategicCounters
             ? CompactCounterTexture(marker.FullPlateTexture, ArmySymbolBounds)
             : marker.FullPlateTexture;
-        // PixelSize/OutlineSize rebuild Label3D meshes. Never animate those properties
-        // on every orthographic zoom frame for the entire world's counters.
-        if (!marker.LayoutInitialized || marker.FlatLayout != _flatMap)
-        {
-            marker.LayoutInitialized = true;
-            marker.FlatLayout = _flatMap;
-            marker.Plate.FixedSize = false;
-            marker.Count.FixedSize = false;
-            marker.Count.HorizontalAlignment = HorizontalAlignment.Center;
-            marker.Count.VerticalAlignment = VerticalAlignment.Center;
-            // Godot's Label3D defaults Width to 500 - a half-kilometre of text field the
-            // label then centres the text inside of, which parks the number to the right
-            // of the counter it belongs to. Zero is "as wide as the text", which is what
-            // centres the number on the anchor.
-            marker.Count.Width = 0f;
-            if (marker.Glow is not null)
-            {
-                marker.Glow.FixedSize = marker.Plate.FixedSize;
-                marker.Glow.PixelSize = marker.Plate.PixelSize;
-            }
-            marker.Compact = false;
-            marker.Plate.Scale = Vector3.One;
-            marker.Plate.Visible = true;
-            marker.Count.Visible = true;
-        }
-        if (_flatMap)
-        {
-            ApplyArmyCounterScale(marker);
-            // Density owns visibility and compactness. A zoom must not turn text back on
-            // over a hidden plate before the density pass decides where it fits.
-        }
+        if (!marker.LayoutInitialized || marker.FlatLayout != _flatMap) ResetArmyPlate(marker);
+        if (_flatMap) ApplyArmyCounterScale(marker);
         else
         {
             if (marker.Node.Position == Vector3.Zero && marker.Stack.Count > 0)
                 marker.Node.Position = ArmyMarkerPosition(marker);
             SizeSurfaceArmyCounter(marker);
         }
+        SizeArmyReadout(marker);
+    }
+
+    // Only a projection change can reset visibility. During zoom the density
+    // pass owns visibility and compaction, including the text on hidden plates.
+    private void ResetArmyPlate(ArmyStackMarker marker)
+    {
+        marker.LayoutInitialized = true;
+        marker.FlatLayout = _flatMap;
+        marker.Plate.FixedSize = marker.Count.FixedSize = false;
+        marker.Count.HorizontalAlignment = HorizontalAlignment.Center;
+        marker.Count.VerticalAlignment = VerticalAlignment.Center;
+        marker.Count.Width = 0f; // Centre on the text, not Label3D's default 500-unit field.
+        if (marker.Glow is not null) marker.Glow.FixedSize = false;
+        marker.Compact = false;
+        marker.Plate.Scale = Vector3.One;
+        marker.Plate.Visible = marker.Count.Visible = true;
+    }
+
+    // Pixel and outline changes rebuild the Label3D mesh, so keep them out
+    // of the per-frame camera update.
+    private void SizeArmyReadout(ArmyStackMarker marker)
+    {
         // Shared texture-space layout, with no separate 3D displacement or shader
         // billboard/fixed-size compensation. All four layers inherit the surface frame.
         var platePixel = _flatMap
@@ -480,15 +461,24 @@ public sealed partial class GlobePresentation
     {
         // A resize can change the lens or pixel scale with the camera still.
         var view = (_camera.GlobalTransform, Size.Y, _camera.Fov, _mapOutputSize.Y,
-            _lockFreeArmyStructureFingerprint, _armyStacks.Count, _fleetNodes.Count);
+            _lockFreeArmyStructureFingerprint, _armyStacks.Count, _fleetNodes.Count, _supportMapMarkers.Count);
         if (pass == CounterPass.Transform && _lastSurfaceView == view) return;
         _lastSurfaceView = view;
         _surfaceCamFrame = ulong.MaxValue;
         foreach (var marker in _armyStacks.Values)
             if (ActiveCounterNode(marker.Node)) SizeSurfaceArmyCounter(marker);
+        SizeSurfaceAuxiliaries();
+    }
+
+    private void SizeSurfaceAuxiliaries()
+    {
         foreach (var parts in _fleetNodes.Values)
             if (ActiveCounterNode(parts.Node))
                 parts.Node.Scale = Vector3.One * SurfaceCounterWidth(parts.Node, "fleet");
+        // The simulation can own the next layout pass for several frames.
+        // Use the same lens for the support plates and the stacks beneath them.
+        foreach (var marker in _supportMapMarkers.Values)
+            if (ActiveCounterNode(marker.Node)) SizeSurfaceSupport(marker.Node);
     }
 
     private void RestoreSurfaceLayout()
@@ -719,110 +709,9 @@ public sealed partial class GlobePresentation
         var flags = flagState ?? CounterFlagState(FlagCatalog.VisualStateHash(campaign));
         RefreshFlagsOfThisSync(flags, campaign.IsPaused);
 
-        _previousArmyPositions.Clear();
-        var leavingSnapshot = _lastLockFreeArmyVersion > 0;
-        foreach (var marker in _armyStacks.Values)
-        {
-            // A snapshot can be drawn before its Army references are hydrated.
-            // Preserve that position by ID before handing the marker back to live data.
-            if (marker.Node is not null && IsInstanceValid(marker.Node))
-            {
-                if (marker.IsLockFreeSynced && marker.LockFreeArmyIds.Count > 0)
-                {
-                    foreach (var id in marker.LockFreeArmyIds)
-                        _previousArmyPositions[id] = marker.DisplayPosition;
-                }
-                else
-                {
-                    foreach (var army in marker.Stack)
-                        _previousArmyPositions[army.Id] = marker.DisplayPosition;
-                }
-            }
-            if (marker.IsLockFreeSynced)
-            {
-                leavingSnapshot = true;
-                marker.IsLockFreeSynced = false;
-                marker.LockFreeArmyIds.Clear();
-                marker.LockFreeDisplayArmyIds.Clear();
-                marker.DisplayStack.Clear();
-                marker.ActualFingerprint = 0;
-                marker.DisplayFingerprint = 0;
-                marker.TintsKnown = false;
-            }
-            marker.Seen = false;
-            marker.Stack.Clear();
-        }
-        if (leavingSnapshot)
-        {
-            // Even the same published version must rebuild membership on the way back.
-            _lastLockFreeArmyVersion = -1;
-            _hydratedLockFreeArmyVersion = -1;
-            _lockFreeArmyStructureFingerprint = int.MinValue;
-            InvalidateFlatCounterDensity();
-        }
-
-        RefreshShownNations(campaign);
-        foreach (var army in campaign.Armies)
-        {
-            // Aboard a ship it is the fleet's to show (an anchor on the fleet says how many).
-            if (army.EmbarkedFleetId >= 0) continue;
-            var bucket = ArmyPresentationBucket(campaign, army);
-            if (!CanShowArmy(army) || !_shownNations.Contains(army.NationId)) continue;
-            if (!_armyStacks.TryGetValue(bucket, out var marker))
-            {
-                marker = _armyMarkerPool.Count > 0 ? _armyMarkerPool.Pop() : new ArmyStackMarker();
-                _armyStacks[bucket] = marker;
-            }
-            marker.Seen = true;
-            marker.Stack.Add(army);
-        }
-
-        _vanishedStacks.Clear();
-        foreach (var (bucket, marker) in _armyStacks)
-            if (!marker.Seen || marker.Stack.Count == 0) _vanishedStacks.Add(bucket);
-        foreach (var bucket in _vanishedStacks)
-        {
-            var marker = _armyStacks[bucket];
-            if (marker.Node is not null && IsInstanceValid(marker.Node))
-            {
-                if (_armyMarkerPool.Count < 512)
-                {
-                    marker.Node.Visible = false;
-                    if (marker.Glow is not null && IsInstanceValid(marker.Glow))
-                        marker.Glow.Visible = false;
-                    marker.Stack.Clear();
-                    marker.DisplayStack.Clear();
-                    marker.Seen = false;
-                    marker.CountText = "";
-                    marker.ShownDivisions = -1;
-                    marker.ShownMenTenths = -1;
-                    marker.ConditionKey = -1;
-                    marker.LastMetaProvinceId = -1;
-                    marker.ActualFingerprint = 0;
-                    marker.DisplayFingerprint = 0;
-                    marker.LayoutInitialized = false;
-                    marker.LayoutOffset = Vector2.Zero;
-                    marker.MotionSettled = false;
-                    marker.CachedGeoLat = 0f;
-                    marker.CachedGeoLon = 0f;
-                    marker.CachedGeoValid = false;
-                    marker.CachedIsMoving = false;
-                    marker.HasPendingArrivalGlide = false;
-                    marker.CachedNodeName = "";
-                    _armyMarkerPool.Push(marker);
-                }
-                else
-                {
-                    // Detach now so a replacement with the same lead ID does not
-                    // inherit an anonymous name while the old node awaits deletion.
-                    marker.Node.GetParent()?.RemoveChild(marker.Node);
-                    marker.Node.QueueFree();
-                }
-            }
-            _armyStacks.Remove(bucket);
-        }
-        if (_vanishedStacks.Count > 0) InvalidateFlatCounterDensity();
-
+        ResetCounterMembership();
+        CollectLiveArmies(campaign);
+        ReleaseMissingMarkers(snapshot: false);
         _armyMarkers.Clear();
         _armyByMarker.Clear();
         foreach (var marker in _armyStacks.Values)
@@ -830,130 +719,11 @@ public sealed partial class GlobePresentation
             var lead = marker.Stack[0];
             var nation = campaign.NationById(lead.NationId);
             if (nation is null) continue;
-
-            // The counter shows the template most of the stack is made of.
-            _templateVotes.Clear();
-            foreach (var army in marker.Stack)
-            {
-                var id = army.TemplateId ?? "";
-                _templateVotes[id] = _templateVotes.GetValueOrDefault(id) + 1;
-            }
-            var templateId = lead.TemplateId ?? "";
-            var votes = -1;
-            foreach (var (id, count) in _templateVotes)
-                if (count > votes || (count == votes && string.CompareOrdinal(id, templateId) < 0))
-                {
-                    votes = count;
-                    templateId = id;
-                }
-
-            var creating = marker.Node is null || !IsInstanceValid(marker.Node);
-            var textureChanged = RefreshLiveCounterArt(marker, nation, templateId, creating);
-            if (creating)
-            {
-                var initialLoc = ArmyPresentationLocation(marker.Stack);
-                marker.Normal = SurfacePoint(initialLoc.Latitude, initialLoc.Longitude, 1f);
-                CreateArmyStackMarker(marker, nation, lead, templateId);
-                InvalidateFlatCounterDensity();
-            }
-            else
-            {
-                if (marker.Node.GetParent() != _armyRoot)
-                {
-                    marker.Node.GetParent()?.RemoveChild(marker.Node);
-                    _armyRoot.AddChild(marker.Node);
-                }
-                var desiredName = CounterNotes ? $"DivisionStack_{nation.Tag}_{lead.ProvinceId}_{lead.Id}" : "";
-                if (CounterNotes && !string.Equals(marker.CachedNodeName, desiredName, StringComparison.Ordinal))
-                {
-                    marker.CachedNodeName = desiredName;
-                    marker.Node.Name = desiredName;
-                }
-
-                if (textureChanged || !marker.LayoutInitialized || marker.FlatLayout != _flatMap)
-                    SizeArmyCounter(marker);
-            }
+            BindArmyCounter(marker, nation, lead);
             if (marker.Node is null) continue;
-
-            var location = ArmyPresentationLocation(marker.Stack);
-            marker.CachedGeoLat = location.Latitude;
-            marker.CachedGeoLon = location.Longitude;
-            marker.CachedGeoValid = true;
-            marker.CachedIsMoving = HasMovingArmy(marker);
-            var position = ArmyMarkerPositionFromCachedGeo(marker);
-            marker.TargetPosition = position;
-            if (!marker.MotionSettled)
-            {
-                // A new province bucket starts at the formation's last drawn position
-                // when available so transitions between provinces glide smoothly instead of jumping.
-                if (_previousArmyPositions.TryGetValue(lead.Id, out var previous) &&
-                    previous != Vector3.Zero &&
-                    previous.DistanceSquaredTo(position) > 1e-8f)
-                {
-                    marker.DisplayPosition = previous;
-                    marker.HasPendingArrivalGlide = true;
-                }
-                else
-                {
-                    marker.DisplayPosition = position;
-                    marker.HasPendingArrivalGlide = false;
-                }
-                marker.Node.Position = marker.DisplayPosition;
-                marker.MotionSettled = true;
-                InvalidateFlatCounterDensity();
-            }
-            marker.Normal = SurfacePoint(location.Latitude, location.Longitude, 1f);
-            OrientSurfaceArmyCard(marker);
-            // Diagnostic geography is independent of the rendered position.
-            if (CounterNotes && marker.LastMetaProvinceId != lead.ProvinceId &&
-                _campaign.ProvinceMap is { } topology && lead.ProvinceId > 0 &&
-                lead.ProvinceId <= topology.ProvinceCount)
-            {
-                marker.LastMetaProvinceId = lead.ProvinceId;
-                var center = topology.CenterOf(lead.ProvinceId);
-                marker.Node.SetMeta("province_center_latlon", new Vector2(center.Latitude, center.Longitude));
-            }
-
-            var membership = new HashCode();
-            foreach (var army in marker.Stack) membership.Add(army.Id);
-            var signature = membership.ToHashCode();
-            if (signature != marker.ActualFingerprint)
-            {
-                marker.ActualFingerprint = signature;
-                if (CounterNotes)
-                {
-                    var ids = new Godot.Collections.Array<int>();
-                    foreach (var army in marker.Stack) ids.Add(army.Id);
-                    marker.Node.SetMeta("actual_army_ids", ids);
-                    marker.Node.SetMeta("province_id", lead.ProvinceId);
-                }
-                InvalidateFlatCounterDensity();
-            }
-
-            var divisions = 0f;
-            var personnel = 0f;
-            foreach (var army in marker.Stack)
-            {
-                divisions += army.Divisions;
-                personnel += DivisionPersonnel(army);
-            }
-            marker.DisplayDivisions = divisions;
-            var divCount = Mathf.CeilToInt(divisions);
-            var menTenths = (int)MathF.Round(personnel / 100f);
-            if (marker.ShownDivisions != divCount || marker.ShownMenTenths != menTenths)
-            {
-                var divChanged = marker.ShownDivisions != divCount;
-                marker.ShownDivisions = divCount;
-                marker.ShownMenTenths = menTenths;
-                var countText = MarkerTextCache.ArmyCount(divCount, menTenths, false);
-                if (!string.Equals(marker.CountText, countText, StringComparison.Ordinal))
-                {
-                    if (!marker.ShownCompact && (!_flatMap || marker.DisplayProvinces <= 1)) marker.Count.Text = countText;
-                    marker.CountText = countText;
-                    if (divChanged) InvalidateFlatCounterDensity();
-                }
-            }
-
+            PositionLiveCounter(marker, lead);
+            RecordArmyMembership(marker, lead.ProvinceId);
+            RefreshLiveCount(marker, marker.Stack, liveReadout: false);
             _armyMarkers.Add((marker.Node, marker.Normal));
             _armyByMarker[marker.Node] = marker.Stack;
         }
@@ -966,6 +736,232 @@ public sealed partial class GlobePresentation
         RefreshArmyMarkerVisibility();
 
         _armyStructureFingerprint = computedFingerprint ?? ArmyStructureFingerprint(campaign, flags);
+    }
+
+    private void ResetCounterMembership()
+    {
+        _previousArmyPositions.Clear();
+        var leavingSnapshot = _lastLockFreeArmyVersion > 0;
+        foreach (var marker in _armyStacks.Values)
+        {
+            RememberArmyPositions(marker);
+            if (marker.IsLockFreeSynced)
+            {
+                leavingSnapshot = true;
+                ForgetArmySnapshot(marker);
+            }
+            marker.Seen = false;
+            marker.Stack.Clear();
+        }
+        if (!leavingSnapshot) return;
+        // Even the same published version must rebuild membership on the way back.
+        _lastLockFreeArmyVersion = -1;
+        _hydratedLockFreeArmyVersion = -1;
+        _lockFreeArmyStructureFingerprint = int.MinValue;
+        InvalidateFlatCounterDensity();
+    }
+
+    // Before references are hydrated, only the published IDs can carry a
+    // division's last position from one province to the next.
+    private void RememberArmyPositions(ArmyStackMarker marker)
+    {
+        if (marker.Node is null || !IsInstanceValid(marker.Node)) return;
+        if (marker.IsLockFreeSynced && marker.LockFreeArmyIds.Count > 0)
+        {
+            foreach (var id in marker.LockFreeArmyIds) _previousArmyPositions[id] = marker.DisplayPosition;
+            return;
+        }
+        foreach (var army in marker.Stack) _previousArmyPositions[army.Id] = marker.DisplayPosition;
+    }
+
+    private static void ForgetArmySnapshot(ArmyStackMarker marker)
+    {
+        marker.IsLockFreeSynced = false;
+        marker.LockFreeArmyIds.Clear();
+        marker.LockFreeDisplayArmyIds.Clear();
+        marker.DisplayStack.Clear();
+        marker.ActualFingerprint = 0;
+        marker.DisplayFingerprint = 0;
+        marker.TintsKnown = false;
+    }
+
+    private void CollectLiveArmies(Simulation.Campaign campaign)
+    {
+        RefreshShownNations(campaign);
+        foreach (var army in campaign.Armies)
+        {
+            // Aboard a ship it is the fleet's to show (an anchor on the fleet says how many).
+            if (army.EmbarkedFleetId >= 0) continue;
+            if (!CanShowArmy(army) || !_shownNations.Contains(army.NationId)) continue;
+            var bucket = ArmyPresentationBucket(campaign, army);
+            if (!_armyStacks.TryGetValue(bucket, out var marker))
+            {
+                marker = _armyMarkerPool.Count > 0 ? _armyMarkerPool.Pop() : new ArmyStackMarker();
+                _armyStacks[bucket] = marker;
+            }
+            marker.Seen = true;
+            marker.Stack.Add(army);
+        }
+    }
+
+    private bool ReleaseMissingMarkers(bool snapshot)
+    {
+        _vanishedStacks.Clear();
+        foreach (var (bucket, marker) in _armyStacks)
+        {
+            var count = snapshot ? marker.LockFreeArmyIds.Count : marker.Stack.Count;
+            if (!marker.Seen || count == 0) _vanishedStacks.Add(bucket);
+        }
+        if (_vanishedStacks.Count == 0) return false;
+        foreach (var bucket in _vanishedStacks)
+        {
+            ReleaseArmyMarker(_armyStacks[bucket]);
+            _armyStacks.Remove(bucket);
+        }
+        InvalidateFlatCounterDensity();
+        return true;
+    }
+
+    // Both live and snapshot updates draw from this pool. A reassigned node
+    // must not inherit the previous owner's selection, motion or cached IDs.
+    private void ReleaseArmyMarker(ArmyStackMarker marker)
+    {
+        if (marker.Node is null || !IsInstanceValid(marker.Node)) return;
+        if (_armyMarkerPool.Count >= 512)
+        {
+            // Detach now so a replacement with the same lead ID does not
+            // inherit an anonymous name while the old node awaits deletion.
+            marker.Node.GetParent()?.RemoveChild(marker.Node);
+            marker.Node.QueueFree();
+            return;
+        }
+        marker.Node.Visible = false;
+        if (marker.Glow is not null && IsInstanceValid(marker.Glow)) marker.Glow.Visible = false;
+        marker.Stack.Clear();
+        ForgetArmySnapshot(marker);
+        marker.LockFreeProvinceId = 0;
+        marker.LockFreeLeadArmyId = 0;
+        marker.LockFreeArmyGroupId = -1;
+        marker.LockFreeNextProvinceId = 0;
+        marker.LockFreeMarchProgress = 0f;
+        marker.LockFreeDivisions = 0f;
+        marker.LockFreePersonnel = 0f;
+        marker.Seen = false;
+        marker.CountText = "";
+        marker.ShownDivisions = -1;
+        marker.ShownMenTenths = -1;
+        marker.ConditionKey = -1;
+        marker.LastMetaProvinceId = -1;
+        marker.LayoutInitialized = false;
+        marker.LayoutOffset = Vector2.Zero;
+        marker.MotionSettled = false;
+        marker.CachedGeoLat = 0f;
+        marker.CachedGeoLon = 0f;
+        marker.CachedGeoValid = false;
+        marker.CachedIsMoving = false;
+        marker.HasPendingArrivalGlide = false;
+        marker.CachedNodeName = "";
+        (marker.NamedTag, marker.NamedProvinceId, marker.NamedArmyId) = ("", -1, -1);
+        _armyMarkerPool.Push(marker);
+    }
+
+    private string ChooseCounterTemplate(ArmyStackMarker marker)
+    {
+        // The counter shows the template most of the stack is made of.
+        _templateVotes.Clear();
+        foreach (var army in marker.Stack)
+        {
+            var id = army.TemplateId ?? "";
+            _templateVotes[id] = _templateVotes.GetValueOrDefault(id) + 1;
+        }
+        var templateId = marker.Stack[0].TemplateId ?? "";
+        var votes = -1;
+        foreach (var (id, count) in _templateVotes)
+            if (count > votes || (count == votes && string.CompareOrdinal(id, templateId) < 0))
+            {
+                votes = count;
+                templateId = id;
+            }
+        return templateId;
+    }
+
+    private void BindArmyCounter(ArmyStackMarker marker, Nation nation, Simulation.Army lead)
+    {
+        var templateId = ChooseCounterTemplate(marker);
+        var creating = marker.Node is null || !IsInstanceValid(marker.Node);
+        var textureChanged = RefreshLiveCounterArt(marker, nation, templateId, creating);
+        if (creating)
+        {
+            var initialLoc = ArmyPresentationLocation(marker.Stack);
+            marker.Normal = SurfacePoint(initialLoc.Latitude, initialLoc.Longitude, 1f);
+            CreateArmyStackMarker(marker, nation, lead, templateId);
+            InvalidateFlatCounterDensity();
+            return;
+        }
+        if (marker.Node.GetParent() != _armyRoot)
+        {
+            marker.Node.GetParent()?.RemoveChild(marker.Node);
+            _armyRoot.AddChild(marker.Node);
+        }
+        var desiredName = CounterNotes ? $"DivisionStack_{nation.Tag}_{lead.ProvinceId}_{lead.Id}" : "";
+        if (CounterNotes && !string.Equals(marker.CachedNodeName, desiredName, StringComparison.Ordinal))
+        {
+            marker.CachedNodeName = desiredName;
+            marker.Node.Name = desiredName;
+        }
+
+        if (textureChanged || !marker.LayoutInitialized || marker.FlatLayout != _flatMap)
+            SizeArmyCounter(marker);
+    }
+
+    private void PositionLiveCounter(ArmyStackMarker marker, Simulation.Army lead)
+    {
+        var location = ArmyPresentationLocation(marker.Stack);
+        marker.CachedGeoLat = location.Latitude;
+        marker.CachedGeoLon = location.Longitude;
+        marker.CachedGeoValid = true;
+        marker.CachedIsMoving = HasMovingArmy(marker);
+        var position = ArmyMarkerPositionFromCachedGeo(marker);
+        marker.TargetPosition = position;
+        if (!marker.MotionSettled) StartArmyGlide(marker, lead.Id, position);
+        marker.Normal = SurfacePoint(location.Latitude, location.Longitude, 1f);
+        OrientSurfaceArmyCard(marker);
+        // Diagnostic geography is independent of the rendered position.
+        if (CounterNotes && marker.LastMetaProvinceId != lead.ProvinceId &&
+            _campaign.ProvinceMap is { } topology && lead.ProvinceId > 0 &&
+            lead.ProvinceId <= topology.ProvinceCount)
+        {
+            marker.LastMetaProvinceId = lead.ProvinceId;
+            var center = topology.CenterOf(lead.ProvinceId);
+            marker.Node.SetMeta("province_center_latlon", new Vector2(center.Latitude, center.Longitude));
+        }
+    }
+
+    private void StartArmyGlide(ArmyStackMarker marker, int armyId, Vector3 position)
+    {
+        marker.HasPendingArrivalGlide = _previousArmyPositions.TryGetValue(armyId, out var previous) &&
+            previous != Vector3.Zero && previous.DistanceSquaredTo(position) > 1e-8f;
+        marker.DisplayPosition = marker.HasPendingArrivalGlide ? previous : position;
+        marker.Node.Position = marker.DisplayPosition;
+        marker.MotionSettled = true;
+        InvalidateFlatCounterDensity();
+    }
+
+    private void RecordArmyMembership(ArmyStackMarker marker, int provinceId)
+    {
+        var membership = new HashCode();
+        foreach (var army in marker.Stack) membership.Add(army.Id);
+        var signature = membership.ToHashCode();
+        if (signature == marker.ActualFingerprint) return;
+        marker.ActualFingerprint = signature;
+        if (CounterNotes)
+        {
+            var ids = new Godot.Collections.Array<int>();
+            foreach (var army in marker.Stack) ids.Add(army.Id);
+            marker.Node.SetMeta("actual_army_ids", ids);
+            marker.Node.SetMeta("province_id", provinceId);
+        }
+        InvalidateFlatCounterDensity();
     }
 
     private readonly HashSet<Node3D> _coveredCounters = new();
@@ -1200,55 +1196,65 @@ public sealed partial class GlobePresentation
                 SizeArmyCounter(marker);
             // Refresh cached motion/geo under the read lock so off-lock motion interpolation
             // never races live Army.Route mutations on the background worker.
-            if (marker.Stack.Count > 0)
-            {
-                var moving = HasMovingArmy(marker);
-                marker.CachedIsMoving = moving;
-                if (moving || !marker.CachedGeoValid)
-                {
-                    var location = ArmyPresentationLocation(marker.Stack);
-                    marker.CachedGeoLat = location.Latitude;
-                    marker.CachedGeoLon = location.Longitude;
-                    marker.CachedGeoValid = true;
-                    marker.TargetPosition = ArmyMarkerPositionFromCachedGeo(marker);
-                }
-            }
-            if (!marker.Node.Visible) continue;
-            if (marker.Plate is not null && !marker.Plate.Visible) continue;
+            UpdateLiveTarget(marker);
+            if (!marker.Node.Visible || marker.Plate is { Visible: false }) continue;
             if (updatedLabels > 0 && System.Diagnostics.Stopwatch.GetElapsedTime(budgetClock).TotalMilliseconds >= ActiveLabel3dFrameBudgetMs())
                 continue;
             var stack = marker.DisplayStack.Count > 0 ? marker.DisplayStack : marker.Stack;
-            if (stack.Count == 0) continue;
-            var divisions = 0f;
-            var personnel = 0f;
-            for (var i = 0; i < stack.Count; i++)
-            {
-                divisions += stack[i].Divisions;
-                personnel += DivisionPersonnel(stack[i]);
-            }
-            if (marker.DisplayDivisions != divisions) _touchArmyDirty = true;
-            marker.DisplayDivisions = divisions;
-            var divCount = Mathf.CeilToInt(divisions);
-            var menTenths = (int)MathF.Round(personnel / 100f);
-            if (marker.ShownDivisions == divCount && marker.ShownMenTenths == menTenths) continue;
-            var divChanged = marker.ShownDivisions != divCount;
-            var text = MarkerTextCache.ArmyCount(divCount, menTenths, marker.ShownCompact);
-            marker.ShownDivisions = divCount;
-            marker.ShownMenTenths = menTenths;
-            if (!string.Equals(marker.CountText, text, StringComparison.Ordinal))
-            {
-                marker.CountText = text;
-                if (marker.Count is not null && marker.Count.Visible &&
-                    (!_flatMap || marker.DisplayProvinces <= 1 || marker.Plate?.Visible == true) &&
-                    !string.Equals(marker.Count.Text, text, StringComparison.Ordinal))
-                {
-                    marker.Count.Text = text;
-                    updatedLabels++;
-                }
-                if (divChanged) InvalidateFlatCounterDensity();
-            }
+            if (stack.Count != 0 && RefreshLiveCount(marker, stack, liveReadout: true)) updatedLabels++;
         }
         if (refreshCounters) FinishCounterPass();
+    }
+
+    private void UpdateLiveTarget(ArmyStackMarker marker)
+    {
+        if (marker.Stack.Count == 0) return;
+        marker.CachedIsMoving = HasMovingArmy(marker);
+        if (!marker.CachedIsMoving && marker.CachedGeoValid) return;
+        var location = ArmyPresentationLocation(marker.Stack);
+        marker.CachedGeoLat = location.Latitude;
+        marker.CachedGeoLon = location.Longitude;
+        marker.CachedGeoValid = true;
+        marker.TargetPosition = ArmyMarkerPositionFromCachedGeo(marker);
+    }
+
+    // Only writes to a visible Label3D consume the per-frame readout budget.
+    // The full membership pass also prepares hidden cards for a projection change.
+    private bool RefreshLiveCount(ArmyStackMarker marker, List<Simulation.Army> stack, bool liveReadout)
+    {
+        var divisions = 0f;
+        var personnel = 0f;
+        for (var i = 0; i < stack.Count; i++)
+        {
+            divisions += stack[i].Divisions;
+            personnel += DivisionPersonnel(stack[i]);
+        }
+        if (liveReadout && marker.DisplayDivisions != divisions) _touchArmyDirty = true;
+        marker.DisplayDivisions = divisions;
+        var count = Mathf.CeilToInt(divisions);
+        var men = (int)MathF.Round(personnel / 100f);
+        var divisionsChanged = marker.ShownDivisions != count;
+        if (!divisionsChanged && marker.ShownMenTenths == men) return false;
+        marker.ShownDivisions = count;
+        marker.ShownMenTenths = men;
+        var text = MarkerTextCache.ArmyCount(count, men, liveReadout && marker.ShownCompact);
+        if (string.Equals(marker.CountText, text, StringComparison.Ordinal)) return false;
+        marker.CountText = text;
+        if (divisionsChanged) InvalidateFlatCounterDensity();
+        return WriteArmyReadout(marker, text, liveReadout);
+    }
+
+    private bool WriteArmyReadout(ArmyStackMarker marker, string text, bool liveReadout)
+    {
+        if (liveReadout)
+        {
+            if (marker.Count is not { Visible: true } ||
+                (_flatMap && marker.DisplayProvinces > 1 && marker.Plate?.Visible != true) ||
+                string.Equals(marker.Count.Text, text, StringComparison.Ordinal)) return false;
+        }
+        else if (marker.ShownCompact || (_flatMap && marker.DisplayProvinces > 1)) return false;
+        marker.Count.Text = text;
+        return true;
     }
 
     private readonly HashSet<int> _liveArmyIds = new();

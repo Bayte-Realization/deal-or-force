@@ -1615,8 +1615,24 @@ void fragment() {
         } else if (!paper_only && political.a > 0.001) {
             float near_slot = 0.0;
             if (fast_mid_far) {
-                near_slot = slot_at(terrain_surface, floor(vec2(fract(UV.x), clamp(UV.y, 0.0, 1.0)) * terrain_size), terrain_size);
+                vec2 slot_cell = vec2(fract(UV.x), clamp(UV.y, 0.0, 1.0)) * terrain_size;
+                // On the unbaked political map, keep one tile read per pixel.
+                bool soften_tiles = ground_ready < 0.5 && map_smoothing > 0.5 && max(terrain_mode, max(map_mode, resource_mode)) < 0.5;
+                if (soften_tiles && id_span < 0.75) {
+                    // Reuse the border drift, capped at 3/8 of a terrain cell.
+                    float sway = clamp(terrain_warp_texels, 0.0, 0.75) * (1.0 - smoothstep(0.45, 0.75, id_span));
+                    slot_cell += map_drift * sway;
+                    slot_cell.y = clamp(slot_cell.y, 0.0, terrain_size.y - 1.0);
+                }
+                near_slot = slot_at(terrain_surface, floor(slot_cell), terrain_size);
                 ground = texture(terrain_tiles, vec3(terrain_uv, near_slot)).rgb;
+                if (soften_tiles && id_span < 1.05) {
+                    // Soften the bright end of the tile range (ice, sand) in linear light.
+                    // One scale keeps the hue. Fade at both zoom limits to avoid a new seam.
+                    float mid_scale = smoothstep(0.45, 0.48, id_span) * (1.0 - smoothstep(0.65, 1.05, id_span));
+                    float excess_light = max(dot(ground, vec3(0.2126, 0.7152, 0.0722)) - 0.20, 0.0);
+                    ground /= 1.0 + 2.2 * mid_scale * excess_light;
+                }
             } else {
             float other_slot;
             float slot_cover = terrain_coverage(terrain_surface, terrain_lookup, smooth_edges && quality_tier < 0.5, near_slot, other_slot);

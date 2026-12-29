@@ -33,6 +33,56 @@ public partial class DealOrForceGame
         _tradeInstructionScroll.CustomMinimumSize = new Vector2(narrow ? 288 : 320, 0);
     }
 
+    // A translated commodity can be longer than the entire first column. On a
+    // short row the name then owns its own line. Keep the eight column stops
+    // shared with the header and the virtual list's stride equal for all goods.
+    private void ReflowTradeRows()
+    {
+        var width = _tradeMatrixScroll.Size.X;
+        if (width > 0) SetTradeRowSize(width < 695);
+        QueueTradeWindow();
+    }
+
+    private void SetTradeRowSize(bool stacked)
+    {
+        var height = stacked ? Math.Max(48, 2 * Ui.Text(13) + 18) : 28;
+        if (_tradeRowHeight == height) return;
+        var scroll = _tradeMatrixScroll;
+        float top = scroll.ScrollVertical / (float)TradeStride;
+        _tradeRowHeight = height;
+        _tradeStacked = stacked;
+        foreach (var button in _tradeGoodButtons)
+            button.CustomMinimumSize = new Vector2(0, height);
+        foreach (var row in _tradeScreenRows) PlaceTradeName(row);
+        if (top > 0) Callable.From(() => RestoreTradeRow(scroll, height, top)).CallDeferred();
+    }
+
+    private void RestoreTradeRow(ScrollContainer scroll, int height, float top)
+    {
+        if (_tradeRowHeight != height || scroll != _tradeMatrixScroll) return;
+        if (IsInstanceValid(scroll)) scroll.ScrollVertical = Mathf.RoundToInt(top * TradeStride);
+    }
+
+    private void PlaceTradeName(TradeScreenRow row)
+    {
+        var slot = _tradeStacked ? row.Figures : row.NameSlot;
+        if (row.Name.GetParent() != slot) row.Name.Reparent(slot, false);
+        row.Name.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        if (!_tradeStacked)
+        {
+            row.Cells.OffsetTop = 3;
+            return;
+        }
+        // The icon and numbers stay on the same baseline below the full name.
+        var split = _tradeRowHeight / 2;
+        row.Cells.OffsetTop = split;
+        row.Name.AnchorBottom = 0;
+        row.Name.OffsetLeft = TradeInset;
+        row.Name.OffsetRight = -TradeInset;
+        row.Name.OffsetTop = 2;
+        row.Name.OffsetBottom = split;
+    }
+
     private static T InTradeColumn<T>(T cell, TradeColumn column) where T : Control
     {
         cell.CustomMinimumSize = new Vector2(column.Minimum, 0);

@@ -19,16 +19,18 @@ static class UiWorkspacesTests
         Description = "Wave 2+3+5D UI Workspaces, Battle/Army Panels & Outer Sovereign Atlas Shell Chrome: Region Dossier, Economy Workspace, War Ledger, ShellWorkPanelView, BattleDossierUI + BattleFactorsUI, ArmyPanelUI + ArmyRosterUI, ShellStripView, ShellCornerView, ShellNavRailView, ShellDatePlateView, ShellInboxBarView, ShellMapBarView + ShellMinimapView, ShellMessageModalView, zero raw Color literals, <800 line caps, scrollbar clearance, fingerprint safety, and EN/RU localization.")]
     public static void Run()
     {
-        RunSourceAndArchitectureContracts();
+        var sources = ReadWorkspaceSources();
+        RunSourceAndArchitectureContracts(sources);
         RunWaveM6WorkspaceSafeAreaContracts();
-        RunLocalizationContracts();
+        RunLocalizationContracts(sources.Values);
         RunReadOnlySimulationAndFingerprintContracts();
     }
 
-    private static void RunSourceAndArchitectureContracts()
+    private static string RepoRoot => Path.GetFullPath(Path.Combine(GameDataLoader.DataFolder(), ".."));
+
+    private static Dictionary<string, string> ReadWorkspaceSources()
     {
-        var dataRoot = GameDataLoader.DataFolder();
-        var repoRoot = Path.GetFullPath(Path.Combine(dataRoot, ".."));
+        var repoRoot = RepoRoot;
 
         var ownedFiles = new[]
         {
@@ -37,6 +39,7 @@ static class UiWorkspacesTests
             "Scripts/ui/Shell/ShellRegionKpiCardsView.cs",
             "Scripts/ui/Shell/ShellRegionBuildTabView.cs",
             "Scripts/ui/Shell/ShellEconomyWorkspaceView.cs",
+            "Scripts/ui/Shell/ShellEconomicHeader.cs",
             "Scripts/ui/Shell/ShellEconomyCharts.cs",
             "Scripts/ui/Shell/ShellStripView.cs",
             "Scripts/ui/Shell/ShellCornerView.cs",
@@ -71,6 +74,24 @@ static class UiWorkspacesTests
             Check(File.Exists(full + ".uid"), $"{rel}.uid sidecar exists");
         }
 
+        return sources;
+    }
+
+    private static void RunSourceAndArchitectureContracts(IReadOnlyDictionary<string, string> sources)
+    {
+        var newShell = File.ReadAllText(Path.Combine(RepoRoot, "Scripts/ui/Shell/NewShellUI.cs"));
+        CheckScrollClearance(sources);
+        CheckRegionDossier(sources);
+        CheckEconomyWorkspace(sources, newShell);
+        CheckMilitaryPanels(sources);
+        CheckShellChrome(sources);
+        CheckTouchLayout(sources);
+        CheckFlags(sources, newShell);
+        CheckWorkspaceBounds();
+    }
+
+    private static void CheckScrollClearance(IReadOnlyDictionary<string, string> sources)
+    {
         // Scrollbar right clearance (>= 14px) and ClipContents = true
         var scrollPaddingRx = new Regex(@"margin_right""\s*,\s*(\d+)", RegexOptions.Compiled);
         foreach (var rel in new[]
@@ -91,120 +112,78 @@ static class UiWorkspacesTests
             Check(hasConstClearance || (matches.Count > 0 && matches.All(m => int.Parse(m.Groups[1].Value) >= 14)),
                 $"{rel} enforces >= 14px right scrollbar clearance");
         }
+    }
 
+    private static void CheckRegionDossier(IReadOnlyDictionary<string, string> sources)
+    {
         // ShellWorkPanelView contracts
         var workPanel = sources["Scripts/ui/Shell/ShellWorkPanelView.cs"];
-        Check(workPanel.Contains("WorkPanelTabsAndBody", StringComparison.Ordinal) &&
-              workPanel.Contains("WorkPanelBodyMargin", StringComparison.Ordinal) &&
-              workPanel.Contains("WorkPanelHeadlineKpis", StringComparison.Ordinal) &&
-              workPanel.Contains("WorkPanelFooterHost", StringComparison.Ordinal) &&
-              workPanel.Contains("CloseShellWorkPanel", StringComparison.Ordinal) &&
-              workPanel.Contains("tabular: true", StringComparison.Ordinal),
-            "ShellWorkPanelView wires flush tab-body join, 16px scroll margin, inlaid KPI headline cards, 2-row footer, and tabular fonts");
+        ContainsAll(workPanel,
+            "ShellWorkPanelView wires flush tab-body join, 16px scroll margin, inlaid KPI headline cards, 2-row footer, and tabular fonts",
+            "WorkPanelTabsAndBody", "WorkPanelBodyMargin", "WorkPanelHeadlineKpis", "WorkPanelFooterHost",
+            "CloseShellWorkPanel", "tabular: true");
 
         // Region Dossier contracts
         var regVis = sources["Scripts/ui/Shell/ShellRegionVisualsView.cs"];
         var regKpi = sources["Scripts/ui/Shell/ShellRegionKpiCardsView.cs"];
         var regBld = sources["Scripts/ui/Shell/ShellRegionBuildTabView.cs"];
-        Check(regKpi.Contains("ShellRegionKpiGrid", StringComparison.Ordinal) &&
-              regKpi.Contains("InspectRegionControl", StringComparison.Ordinal) &&
-              regKpi.Contains("BuildMiniFlagFrame", StringComparison.Ordinal) &&
-              regKpi.Contains("AddTerrainCard", StringComparison.Ordinal) &&
-              regKpi.Contains("AddGarrisonList", StringComparison.Ordinal),
-            "ShellRegionKpiCardsView provides 2x2 KPI header cards, owner/controller occupation flags, terrain/supply card, and flagged garrison rows");
-        Check(regVis.Contains("SocialClass.Lower", StringComparison.Ordinal) &&
-              regVis.Contains("AddSwatchKvRow", StringComparison.Ordinal) &&
-              regVis.Contains("AddSectionHeader(", StringComparison.Ordinal) &&
-              regVis.Contains("AddMeterRow(", StringComparison.Ordinal),
-            "ShellRegionVisualsView renders cultures/faiths/classes composition bars and preserves shared AddSectionHeader/AddMeterRow helpers");
+        ContainsAll(regKpi,
+            "ShellRegionKpiCardsView provides 2x2 KPI header cards, owner/controller occupation flags, terrain/supply card, and flagged garrison rows",
+            "ShellRegionKpiGrid", "InspectRegionControl", "BuildMiniFlagFrame", "AddTerrainCard",
+            "AddGarrisonList");
+        ContainsAll(regVis,
+            "ShellRegionVisualsView renders cultures/faiths/classes composition bars and preserves shared AddSectionHeader/AddMeterRow helpers",
+            "SocialClass.Lower", "AddSwatchKvRow", "AddSectionHeader(", "AddMeterRow(");
         Check((regBld.Contains("ConstructionAdmission.Refusal", StringComparison.Ordinal) ||
                (regBld.Contains("BuildingRules.Refusal", StringComparison.Ordinal) &&
                 regBld.Contains("Waterfront.Refusal", StringComparison.Ordinal))) &&
               regBld.Contains("tabular: true", StringComparison.Ordinal),
             "ShellRegionBuildTabView renders framed build cards with cost/refusal tooltips and tabular figures");
+    }
 
-        // Economy Workspace contracts
-        var ecoView = sources["Scripts/ui/Shell/ShellEconomyWorkspaceView.cs"];
-        var ecoCharts = sources["Scripts/ui/Shell/ShellEconomyCharts.cs"];
-        Check(ecoView.Contains("ShellOpenGrandProjectsButton", StringComparison.Ordinal) &&
-              ecoView.Contains("RefreshFiscalSummaryRibbon", StringComparison.Ordinal) &&
-              ecoView.Contains("PopulateSupplyShortages", StringComparison.Ordinal) &&
-              ecoView.Contains("_budgetGrid.Columns = profile.Compact ? 1 : 2", StringComparison.Ordinal) &&
-              ecoView.Contains("tabular: true", StringComparison.Ordinal),
-            "ShellEconomyWorkspaceView wires responsive 1/2-col budget grid, fiscal ribbon, shortages strip, and preserves ShellOpenGrandProjectsButton");
-        Check(ecoCharts.Contains("ShellEconomyFiscalRibbon", StringComparison.Ordinal) &&
-              ecoCharts.Contains("ShellEconomyGrandProjectsCard", StringComparison.Ordinal) &&
-              ecoCharts.Contains("ShellEconomyOpenGrandProjectsCta", StringComparison.Ordinal) &&
-              ecoCharts.Contains("const int window = 182;", StringComparison.Ordinal) &&
-              ecoCharts.Contains("history = world.History.ForNation(n.Id)", StringComparison.Ordinal) &&
-              ecoCharts.Contains("history[start - 1].Day >= today - window", StringComparison.Ordinal) &&
-              ecoCharts.Contains("MapX(sample.Day), MapY(sample.Treasury)", StringComparison.Ordinal) &&
-              ecoCharts.Contains("chart.DrawLine(point, last, Ui.Colour(trend)", StringComparison.Ordinal) &&
-              ecoCharts.Contains("chart.DrawCircle(current", StringComparison.Ordinal) &&
-              ecoCharts.Contains("chart.DrawString(", StringComparison.Ordinal) &&
-              ecoCharts.Contains("shell.ws.eco.chart_6m", StringComparison.Ordinal) &&
-              ecoCharts.Contains("shell.ws.eco.chart_now", StringComparison.Ordinal),
-            "ShellEconomyCharts builds 4-card fiscal summary ribbon, Grand Projects CTA card, supply shortages, and labeled 6-month treasury chart");
-
+    private static void CheckMilitaryPanels(IReadOnlyDictionary<string, string> sources)
+    {
         // War Ledger contracts
         var warList = sources["Scripts/ui/WarLedgerUI.cs"];
         var warDetail = sources["Scripts/ui/WarLedgerDetailUI.cs"];
-        Check(warList.Contains("ScreenHeader(", StringComparison.Ordinal) &&
-              warList.Contains("WarLedgerScoreBar", StringComparison.Ordinal) &&
-              warList.Contains("PopulateCardFlagCluster", StringComparison.Ordinal) &&
-              warList.Contains("JumpToWarFront", StringComparison.Ordinal) &&
-              warList.Contains("OpenWarPeaceFromCard", StringComparison.Ordinal) &&
-              warList.Contains("PresentationFonts.Tabular()", StringComparison.Ordinal),
-            "WarLedgerUI preserves ScreenHeader & WarLedgerScoreBar while adding flag clusters, tabular KPIs, and Jump/Peace card actions");
-        Check(warDetail.Contains("WarLedgerDetailScoreBar", StringComparison.Ordinal) &&
-              warDetail.Contains("WarLedgerScaleCaption", StringComparison.Ordinal) &&
-              warDetail.Contains("CoalitionGrid", StringComparison.Ordinal) &&
-              warDetail.Contains("HFlowContainer", StringComparison.Ordinal) &&
-              warDetail.Contains("PresentationFonts.Tabular()", StringComparison.Ordinal),
-            "WarLedgerDetailUI preserves detail score bar/scale caption, renders flag-only coalition grids, and wraps action bars in HFlowContainer");
+        ContainsAll(warList,
+            "WarLedgerUI preserves ScreenHeader & WarLedgerScoreBar while adding flag clusters, tabular KPIs, and Jump/Peace card actions",
+            "ScreenHeader(", "WarLedgerScoreBar", "PopulateCardFlagCluster", "JumpToWarFront",
+            "OpenWarPeaceFromCard", "PresentationFonts.Tabular()");
+        ContainsAll(warDetail,
+            "WarLedgerDetailUI preserves detail score bar/scale caption, renders flag-only coalition grids, and wraps action bars in HFlowContainer",
+            "WarLedgerDetailScoreBar", "WarLedgerScaleCaption", "CoalitionGrid", "HFlowContainer",
+            "PresentationFonts.Tabular()");
 
         // Wave 3 Battle Dossier + Factors contracts
         var battleUi = sources["Scripts/ui/BattleDossierUI.cs"];
         var battleFac = sources["Scripts/ui/BattleFactorsUI.cs"];
-        Check(battleUi.Contains("BattleTelemetry.Build(", StringComparison.Ordinal) &&
-              battleUi.Contains("BattleVsHeader", StringComparison.Ordinal) &&
-              battleUi.Contains("BattlePhaseBadge", StringComparison.Ordinal) &&
-              battleUi.Contains("BattleProgressTug", StringComparison.Ordinal) &&
-              battleUi.Contains("BattleEndurance", StringComparison.Ordinal) &&
-              battleUi.Contains("FormationReadiness_", StringComparison.Ordinal) &&
-              battleUi.Contains("WithdrawFormation_", StringComparison.Ordinal) &&
-              battleUi.Contains("WithdrawHalf_", StringComparison.Ordinal) &&
-              battleUi.Contains("PresentationFonts.Tabular()", StringComparison.Ordinal),
-            "BattleDossierUI integrates BattleTelemetry (split VS header, phase badge, progress tug, width bar, frontline/reserve cards) while preserving all withdrawal/readiness controls");
-        Check(battleFac.Contains("BattleModifierChips", StringComparison.Ordinal) &&
-              battleFac.Contains("AttackDirections", StringComparison.Ordinal) &&
-              battleFac.Contains("CombinedArmsBonus", StringComparison.Ordinal) &&
-              battleFac.Contains("HasPocketCollapse", StringComparison.Ordinal),
-            "BattleFactorsUI renders color-coded BattleTelemetry modifier chips and magnitude factor bars");
+        ContainsAll(battleUi,
+            "BattleDossierUI integrates BattleTelemetry (split VS header, phase badge, progress tug, width bar, frontline/reserve cards) while preserving all withdrawal/readiness controls",
+            "BattleTelemetry.Build(", "BattleVsHeader", "BattlePhaseBadge", "BattleProgressTug", "BattleEndurance",
+            "FormationReadiness_", "WithdrawFormation_", "WithdrawHalf_", "PresentationFonts.Tabular()");
+        ContainsAll(battleFac,
+            "BattleFactorsUI renders color-coded BattleTelemetry modifier chips and magnitude factor bars",
+            "BattleModifierChips", "AttackDirections", "CombinedArmsBonus", "HasPocketCollapse");
 
         // Wave 3 Army Panel + Roster + Bottom Strip contracts
         var armyPanel = sources["Scripts/ui/ArmyPanelUI.cs"];
         var armyRoster = sources["Scripts/ui/ArmyRosterUI.cs"];
         var strip = sources["Scripts/ui/Shell/ShellStripView.cs"];
-        Check(armyPanel.Contains("ArmyStackReadinessStrip", StringComparison.Ordinal) &&
-              armyPanel.Contains("ArmyQuickMergeHq", StringComparison.Ordinal) &&
-              armyPanel.Contains("ArmyRosterFrame", StringComparison.Ordinal) &&
-              armyPanel.Contains("ArmyCommandTabs", StringComparison.Ordinal) &&
-              armyPanel.Contains("AssaultReadinessText", StringComparison.Ordinal) &&
-              armyPanel.Contains("PresentationFonts.Tabular()", StringComparison.Ordinal),
-            "ArmyPanelUI renders 4-metric stack readiness strip, quick HQ merge, and 16px scroll clearance");
-        Check(armyRoster.Contains("RefreshArmyReadinessStrip", StringComparison.Ordinal) &&
-              armyRoster.Contains("ShowBattleDetails", StringComparison.Ordinal) &&
-              armyRoster.Contains("SupplyStatus_", StringComparison.Ordinal) &&
-              armyRoster.Contains("EquipmentBar_", StringComparison.Ordinal) &&
-              armyRoster.Contains("StaffReason_", StringComparison.Ordinal),
-            "ArmyRosterUI provides aligned roster columns, lead highlight, clickable battle-jump pips, and preserves all telemetry node names");
-        Check(strip.Contains("SelectAndFocusGroup", StringComparison.Ordinal) &&
-              strip.Contains("ShellStripOverflowBadge", StringComparison.Ordinal) &&
-              strip.Contains("liveHash", StringComparison.Ordinal) &&
-              strip.Contains("ClipContents = true", StringComparison.Ordinal),
-            "ShellStripView selects full Army Groups, tracks live battle/order/war-score hash, clips tags, and shows +N overflow badge");
+        ContainsAll(armyPanel,
+            "ArmyPanelUI renders 4-metric stack readiness strip, quick HQ merge, and 16px scroll clearance",
+            "ArmyStackReadinessStrip", "ArmyQuickMergeHq", "ArmyRosterFrame", "ArmyCommandTabs",
+            "AssaultReadinessText", "PresentationFonts.Tabular()");
+        ContainsAll(armyRoster,
+            "ArmyRosterUI provides aligned roster columns, lead highlight, clickable battle-jump pips, and preserves all telemetry node names",
+            "RefreshArmyReadinessStrip", "ShowBattleDetails", "SupplyStatus_", "EquipmentBar_", "StaffReason_");
+        ContainsAll(strip,
+            "ShellStripView selects full Army Groups, tracks live battle/order/war-score hash, clips tags, and shows +N overflow badge",
+            "SelectAndFocusGroup", "ShellStripOverflowBadge", "liveHash", "ClipContents = true");
+    }
 
+    private static void CheckShellChrome(IReadOnlyDictionary<string, string> sources)
+    {
         // Wave 5D Sovereign Brass & Obsidian Outer Shell Chrome + Editorial Dispatch Modal contracts
         var corner = sources["Scripts/ui/Shell/ShellCornerView.cs"];
         var navRail = sources["Scripts/ui/Shell/ShellNavRailView.cs"];
@@ -213,43 +192,40 @@ static class UiWorkspacesTests
         var mapBar = sources["Scripts/ui/Shell/ShellMapBarView.cs"];
         var minimap = sources["Scripts/ui/Shell/ShellMinimapView.cs"];
         var msgModal = sources["Scripts/ui/Shell/ShellMessageModalView.cs"];
-        Check(corner.Contains("ShellFlagButton", StringComparison.Ordinal) &&
-              corner.Contains("ShellLCornerBackdrop", StringComparison.Ordinal) &&
-              corner.Contains("Ui.ChromeBox(", StringComparison.Ordinal) &&
-              corner.Contains("ClipContents = true", StringComparison.Ordinal) &&
-              corner.Contains("PresentationFonts.Tabular()", StringComparison.Ordinal),
-            "ShellCornerView uses Sovereign Brass chrome framing, ClipContents, Tabular figures, and preserves flag/L-corner node names");
-        Check(navRail.Contains("ShellRailHoverTag", StringComparison.Ordinal) &&
-              navRail.Contains("ApplySemanticBadgeStyle", StringComparison.Ordinal) &&
-              navRail.Contains("ActiveBar", StringComparison.Ordinal) &&
-              navRail.Contains("GetViewportSize()", StringComparison.Ordinal),
-            "ShellNavRailView renders brass active-bar indicator, semantic badge colors, and viewport-clamped hover tag");
-        Check(datePlate.Contains("Display(withTime: true)", StringComparison.Ordinal) &&
-              datePlate.Contains("ShellDatePauseButton", StringComparison.Ordinal) &&
-              datePlate.Contains("ShellSpeedPip_", StringComparison.Ordinal) &&
-              datePlate.Contains("PresentationFonts.Tabular()", StringComparison.Ordinal) &&
-              datePlate.Contains("ClipContents = true", StringComparison.Ordinal),
-            "ShellDatePlateView renders HH:00 tabular clock, tactile state-framed pause/speed chevrons, and ClipContents safety");
-        Check(inboxBar.Contains("ShellDiplomaticInboxButton", StringComparison.Ordinal) &&
-              inboxBar.Contains("ShellDiplomaticInboxBadge", StringComparison.Ordinal) &&
-              inboxBar.Contains("ClipContents = true", StringComparison.Ordinal) &&
-              inboxBar.Contains("count > 99 ? \"99+\"", StringComparison.Ordinal),
-            "ShellInboxBarView clips row contents, frames idle/pending states, and bounds count pill at 99+");
+        ContainsAll(corner,
+            "ShellCornerView uses Sovereign Brass chrome framing, ClipContents, Tabular figures, and preserves flag/L-corner node names",
+            "ShellFlagButton", "ShellLCornerBackdrop", "Ui.ChromeBox(", "ClipContents = true",
+            "PresentationFonts.Tabular()");
+        ContainsAll(navRail,
+            "ShellNavRailView renders brass active-bar indicator, semantic badge colors, and viewport-clamped hover tag",
+            "ShellRailHoverTag", "ApplySemanticBadgeStyle", "ActiveBar", "GetViewportSize()");
+        ContainsAll(datePlate,
+            "ShellDatePlateView renders HH:00 tabular clock, tactile state-framed pause/speed chevrons, and ClipContents safety",
+            "Display(withTime: true)", "ShellDatePauseButton", "ShellSpeedPip_", "PresentationFonts.Tabular()",
+            "ClipContents = true");
+        ContainsAll(inboxBar,
+            "ShellInboxBarView clips row contents, frames idle/pending states, and bounds count pill at 99+",
+            "ShellDiplomaticInboxButton", "ShellDiplomaticInboxBadge", "ClipContents = true",
+            "count > 99 ? \"99+\"");
         Check(mapBar.Contains("ShellMapMorePopover", StringComparison.Ordinal) &&
               mapBar.Contains("CloseShellMapPopover", StringComparison.Ordinal) &&
               mapBar.Contains("ShellMinimapView", StringComparison.Ordinal) &&
               minimap.Contains("Name = \"ShellMinimap\"", StringComparison.Ordinal) &&
               minimap.Contains("Ui.Colour(\"shell.brass_hi\")", StringComparison.Ordinal),
             "ShellMapBarView delegates live corner minimap to ShellMinimapView, adds scrollable clipped popover, and uses brass hover/active medallions");
-        Check(msgModal.Contains("ShellRecentNewsModal", StringComparison.Ordinal) &&
-              msgModal.Contains("ShellNewsModalHeader", StringComparison.Ordinal) &&
-              msgModal.Contains("CloseShellNewsModal", StringComparison.Ordinal) &&
-              msgModal.Contains("ShellMessagePresetCards", StringComparison.Ordinal) &&
-              msgModal.Contains("ResolveCategoryVisual", StringComparison.Ordinal) &&
-              msgModal.Contains("Key.Escape", StringComparison.Ordinal) &&
-              msgModal.Contains("PresentationFonts.Tabular()", StringComparison.Ordinal),
-            "ShellMessageModalView provides editorial header banner, preset consequence cards, Esc/× focus hygiene, category dispatch cards, and >=15px scroll clearance");
+        ContainsAll(msgModal,
+            "ShellMessageModalView provides editorial header banner, preset consequence cards, Esc/× focus hygiene, category dispatch cards, and >=15px scroll clearance",
+            "ShellRecentNewsModal", "ShellNewsModalHeader", "CloseShellNewsModal", "ShellMessagePresetCards",
+            "ResolveCategoryVisual", "Key.Escape", "PresentationFonts.Tabular()");
+    }
 
+    private static void CheckTouchLayout(IReadOnlyDictionary<string, string> sources)
+    {
+        var repoRoot = RepoRoot;
+        var corner = sources["Scripts/ui/Shell/ShellCornerView.cs"];
+        var strip = sources["Scripts/ui/Shell/ShellStripView.cs"];
+        var datePlate = sources["Scripts/ui/Shell/ShellDatePlateView.cs"];
+        var navRail = sources["Scripts/ui/Shell/ShellNavRailView.cs"];
         // Wave M4 Mobile/Android HUD polish contracts: visible KPI figures, shrink-to-content outliner,
         // unclipped army chip, touch tooltip suppression, and zero-alloc fast-forward ticks
         var alertColPath = Path.Combine(repoRoot, "Scripts/ui/Shell/ShellAlertColumnView.cs");
@@ -257,50 +233,35 @@ static class UiWorkspacesTests
         var alertColSrc = string.Join("\n", alertColLines);
         Check(alertColLines.Length < 800 && !alertColSrc.Contains("new Color(", StringComparison.Ordinal),
             $"Wave M4: ShellAlertColumnView stays <800 lines ({alertColLines.Length}) with zero raw Color literals");
-        Check(alertColSrc.Contains("_alertRows.RemoveChild(ch)", StringComparison.Ordinal) &&
-              alertColSrc.Contains("_outlinerRows.RemoveChild(ch)", StringComparison.Ordinal) &&
-              alertColSrc.Contains("_outlinerScroll.CustomMinimumSize = Vector2.Zero", StringComparison.Ordinal) &&
-              alertColSrc.Contains("Math.Clamp(_sheet.GetCombinedMinimumSize().Y", StringComparison.Ordinal),
-            "Wave M4: ShellAlertColumnView removes stale rows synchronously and clamps sheet height to content");
-        var figBlockIdx = corner.IndexOf("var fig = new Label", StringComparison.Ordinal);
-        var capBlockIdx = corner.IndexOf("var cap = new Label", StringComparison.Ordinal);
-        Check(figBlockIdx > 0 && capBlockIdx > figBlockIdx &&
-              !corner[figBlockIdx..capBlockIdx].Contains("ClipText = true", StringComparison.Ordinal) &&
-              corner.Contains("var narrow = cellW < 92f", StringComparison.Ordinal),
-            "Wave M4: ShellCornerView KPI figure/unit labels avoid Godot 4 zero-width ClipText bug and scale cleanly on narrow touch cells");
-        Check(strip.Contains("var h = touch ? 44f", StringComparison.Ordinal) &&
-              strip.Contains("_profile.LeftRail.Right + 14f", StringComparison.Ordinal) &&
-              strip.Contains("_lastMergeTier", StringComparison.Ordinal),
-            "Wave M4: ShellStripView lifts touch army chip height/clearance and caches division visibility scans");
+        ContainsAll(alertColSrc,
+            "Wave M4: ShellAlertColumnView removes stale rows synchronously and clamps sheet height to content",
+            "_alertRows.RemoveChild(ch)", "_outlinerRows.RemoveChild(ch)",
+            "_outlinerScroll.CustomMinimumSize = Vector2.Zero", "Math.Clamp(_sheet.GetCombinedMinimumSize().Y");
+        CheckUnclippedLabels(sources);
+        ContainsAll(strip,
+            "Wave M4: ShellStripView lifts touch army chip height/clearance and caches division visibility scans",
+            "var h = touch ? 44f", "_profile.LeftRail.Right + 14f", "_lastMergeTier");
         var uiThemeSrc = File.ReadAllText(Path.Combine(repoRoot, "Scripts/ui/UiTheme.cs"));
         Check(uiThemeSrc.Contains("PlatformProfile.Current?.IsTouchPrimary == true", StringComparison.Ordinal),
             "Wave M4: Ui.Tip suppresses sticky hover tooltips on touch-primary devices");
 
-        // Wave M4 Round 2: TooltipKeeper touch guard, DatePlate DEFCON/chevron fit, 4 ClipText fixes,
+        // Wave M4 Round 2: TooltipKeeper touch guard, DatePlate DEFCON/chevron fit,
         // SafeArea & narrow-screen ShellLayout, NavRail reflow, weekly rank/decision cache, InterfaceCadence zero-alloc
         var tooltipKeeperSrc = File.ReadAllText(Path.Combine(repoRoot, "Scripts/ui/TooltipKeeper.cs"));
         Check(tooltipKeeperSrc.Contains("PlatformProfile.Current?.IsTouchPrimary == true", StringComparison.Ordinal),
             "Wave M4 R2: TooltipKeeper._Process skips tooltips and 60 Hz polling on touch while OnAdded suppresses native popups");
-        Check(datePlate.Contains("_defconCap.Text = touch ? \"DEF\" : \"DEFCON\"", StringComparison.Ordinal) &&
-              datePlate.Contains("_lampsFit = !touch || worldW >= 230f", StringComparison.Ordinal) &&
-              datePlate.Contains("_lampsRow.Visible = _defconVisible == true && _lampsFit", StringComparison.Ordinal) &&
-              datePlate.Contains("_lampsRow.Visible = showDefcon && _lampsFit", StringComparison.Ordinal) &&
-              datePlate.Contains("_tensionCaption.Visible = _defconVisible == false && _tensionCaptionFits", StringComparison.Ordinal) &&
-              datePlate.Contains("touchPipW = Math.Clamp", StringComparison.Ordinal),
-            "Wave M4 R2: ShellDatePlateView compacts DEFCON/Tension and sizes speed chevrons strictly inside bounds on touch");
-        var ecoChartsSrc = sources["Scripts/ui/Shell/ShellEconomyCharts.cs"];
-        var ecoWsSrc = sources["Scripts/ui/Shell/ShellEconomyWorkspaceView.cs"];
-        Check(ecoChartsSrc.Contains("valueLbl = new Label { Text = \"—\" };", StringComparison.Ordinal) &&
-              ecoChartsSrc.Contains("bar.RemoveChild(ch)", StringComparison.Ordinal) &&
-              ecoWsSrc.Contains("var l = new Label { Text = title };", StringComparison.Ordinal) &&
-              !msgModal[msgModal.IndexOf("var pillLbl = new Label", StringComparison.Ordinal)..(msgModal.IndexOf("pillBox.AddChild(pillLbl)", StringComparison.Ordinal))].Contains("ClipText = true", StringComparison.Ordinal),
-            "Wave M4 R2: Economy KPI figures, section headings, Grand Projects button, and Message Preset pills avoid zero-width ClipText bug");
-        Check(navRail.Contains("if (visChanged && _profile is not null) Layout(_profile);", StringComparison.Ordinal) &&
-              navRail.Contains("_decisionsCache.Week == week", StringComparison.Ordinal),
-            "Wave M4 R2: ShellNavRailView reflows visible buttons (zero dead hole) and caches decisions by week/rev/PP");
-        Check(corner.Contains("_rankCache.Week == week", StringComparison.Ordinal) &&
-              corner.Contains("_profile?.TouchMode != true", StringComparison.Ordinal),
-            "Wave M4 R2: ShellCornerView caches overall rank weekly/by-rev and suppresses Alt keycaps on touch");
+        ContainsAll(datePlate,
+            "Wave M4 R2: ShellDatePlateView compacts DEFCON/Tension and sizes speed chevrons strictly inside bounds on touch",
+            "_defconCap.Text = touch ? \"DEF\" : \"DEFCON\"", "_lampsFit = !touch || worldW >= 230f",
+            "_lampsRow.Visible = _defconVisible == true && _lampsFit",
+            "_lampsRow.Visible = showDefcon && _lampsFit",
+            "_tensionCaption.Visible = _defconVisible == false && _tensionCaptionFits", "touchPipW = Math.Clamp");
+        ContainsAll(navRail,
+            "Wave M4 R2: ShellNavRailView reflows visible buttons (zero dead hole) and caches decisions by week/rev/PP",
+            "if (visChanged && _profile is not null) Layout(_profile);", "_decisionsCache.Week == week");
+        ContainsAll(corner,
+            "Wave M4 R2: ShellCornerView caches overall rank weekly/by-rev and suppresses Alt keycaps on touch",
+            "_rankCache.Week == week", "_profile?.TouchMode != true");
         var cadenceSrc = File.ReadAllText(Path.Combine(repoRoot, "Scripts/ui/InterfaceCadence.cs"));
         Check(!cadenceSrc.Contains(".All.Any(", StringComparison.Ordinal),
             "Wave M4 R2: InterfaceCadence eliminates 100ms LINQ allocation");
@@ -313,13 +274,43 @@ static class UiWorkspacesTests
         Check(!narrowTouch.TopPlate.Intersects(narrowTouch.TouchModeBar) &&
               narrowTouch.StatCellWidth * 8f <= narrowTouch.TopPlate.W,
             "Wave M4 R2: ShellLayout prevents narrow (<1000px) TopPlate/TouchModeBar overlap and stat cell overflow");
-        var mapEditorSrc = File.ReadAllText(Path.Combine(repoRoot, "Scripts/ui/ScenarioMapEditor.cs"));
+    }
+
+    private static void CheckUnclippedLabels(IReadOnlyDictionary<string, string> sources)
+    {
+        var corner = sources["Scripts/ui/Shell/ShellCornerView.cs"];
+        var figBlockIdx = corner.IndexOf("var fig = new Label", StringComparison.Ordinal);
+        var capBlockIdx = corner.IndexOf("var cap = new Label", StringComparison.Ordinal);
+        Check(figBlockIdx > 0 && capBlockIdx > figBlockIdx &&
+              !corner[figBlockIdx..capBlockIdx].Contains("ClipText = true", StringComparison.Ordinal) &&
+              corner.Contains("var narrow = cellW < 92f", StringComparison.Ordinal),
+            "Wave M4: ShellCornerView KPI figure/unit labels avoid Godot 4 zero-width ClipText bug and scale cleanly on narrow touch cells");
+
+        ContainsAll(sources["Scripts/ui/Shell/ShellEconomyCharts.cs"],
+            "ShellEconomyCharts.cs keeps the KPI value unclipped and removes stale stack segments",
+            "valueLbl = new Label { Text = \"—\" };", "bar.RemoveChild(ch)");
+        ContainsAll(sources["Scripts/ui/Shell/ShellEconomyWorkspaceView.cs"],
+            "ShellEconomyWorkspaceView.cs keeps section headings unclipped", "var l = new Label { Text = title };");
+
+        var modal = sources["Scripts/ui/Shell/ShellMessageModalView.cs"];
+        var pill = modal.IndexOf("var pillLbl = new Label", StringComparison.Ordinal);
+        var end = modal.IndexOf("pillBox.AddChild(pillLbl)", StringComparison.Ordinal);
+        Check(pill >= 0 && end > pill, "ShellMessageModalView.cs builds and attaches the preset pill label");
+        Check(!modal[pill..end].Contains("ClipText = true", StringComparison.Ordinal),
+            "ShellMessageModalView.cs keeps the preset pill label unclipped");
+
+        var mapEditorSrc = File.ReadAllText(Path.Combine(RepoRoot, "Scripts/ui/ScenarioMapEditor.cs"));
         var hoverIdx = mapEditorSrc.IndexOf("_hoverReadout = new Label", StringComparison.Ordinal);
         var hoverEnd = mapEditorSrc.IndexOf("bannerRow.AddChild(_hoverReadout);", StringComparison.Ordinal);
         Check(hoverIdx > 0 && hoverEnd > hoverIdx &&
               !mapEditorSrc[hoverIdx..hoverEnd].Contains("ClipText = true", StringComparison.Ordinal),
             "Wave M4 R2: ScenarioMapEditor _hoverReadout avoids zero-width ClipText collapse");
+    }
 
+    private static void CheckFlags(IReadOnlyDictionary<string, string> sources, string newShellSrc)
+    {
+        var repoRoot = RepoRoot;
+        var corner = sources["Scripts/ui/Shell/ShellCornerView.cs"];
         // Wave 5I Waving Flags across ALL 7 New Shell flag views + FlagClothSettingsPulse + Hover Tag fix
         var flagShellFiles = new[]
         {
@@ -341,14 +332,16 @@ static class UiWorkspacesTests
             Check(text.Contains("FlagClothPresentation.Material", StringComparison.Ordinal),
                 $"Wave 5I: {rel} wires FlagClothPresentation.Material onto flag TextureRects");
         }
-        var newShellSrc = File.ReadAllText(Path.Combine(repoRoot, "Scripts/ui/Shell/NewShellUI.cs"));
-        Check(newShellSrc.Contains("FlagClothSettingsPulse", StringComparison.Ordinal) &&
-              newShellSrc.Contains("FlagClothPresentation.Synchronize()", StringComparison.Ordinal),
-            "Wave 5I: NewShellUI ensures FlagClothSettingsPulse and calls FlagClothPresentation.Synchronize() on build");
+        ContainsAll(newShellSrc,
+            "Wave 5I: NewShellUI ensures FlagClothSettingsPulse and calls FlagClothPresentation.Synchronize() on build",
+            "FlagClothSettingsPulse", "FlagClothPresentation.Synchronize()");
         Check(corner.Contains("_profile.CornerNode.Bottom + 6f", StringComparison.Ordinal) &&
               !corner.Contains("flagBtn.Position.X + flagBtn.Size.X + 8f", StringComparison.Ordinal),
             "Wave 5I: ShellCornerView places flag hover tag below top-plate/XP strip instead of over Treasury");
+    }
 
+    private static void CheckWorkspaceBounds()
+    {
         // Layout safety across 1920x1080 and 1280x720
         InterfaceSkin.ResetCatalog();
         foreach (var (w, h) in new[] { (1920f, 1080f), (1280f, 720f) })
@@ -361,10 +354,57 @@ static class UiWorkspacesTests
         }
     }
 
-    private static void RunLocalizationContracts()
+    private static void ContainsAll(string text, string label, params string[] required)
+    {
+        var missing = required.Where(piece => !text.Contains(piece, StringComparison.Ordinal)).ToArray();
+        if (missing.Length > 0) label += $" — missing {string.Join(" | ", missing)}";
+        Check(missing.Length == 0, label);
+    }
+
+    private static readonly Regex Comments = new(@"/\*.*?\*/|//[^\n]*", RegexOptions.Singleline);
+
+    private static void CheckEconomyWorkspace(IReadOnlyDictionary<string, string> sources, string newShell)
+    {
+        var view = Comments.Replace(sources["Scripts/ui/Shell/ShellEconomyWorkspaceView.cs"], "");
+        var charts = Comments.Replace(sources["Scripts/ui/Shell/ShellEconomyCharts.cs"], "");
+        var header = Comments.Replace(sources["Scripts/ui/Shell/ShellEconomicHeader.cs"], "");
+
+        ContainsAll(view, "ShellEconomyWorkspaceView.cs lays out revenue and spending in one compact or two regular columns",
+            "leftCol.AddChild(_budgetGrid);", "_budgetGrid.AddChild(revCol);", "_budgetGrid.AddChild(expCol);",
+            "_budgetGrid.Columns = profile.Compact ? 1 : 2;", "tabular: true");
+        ContainsAll(view, "ShellEconomyWorkspaceView.cs builds and refreshes the fiscal ribbon",
+            "ShellEconomyCharts.BuildFiscalSummaryRibbon(_ctx, rootCol)", "ShellEconomyCharts.RefreshFiscalSummaryRibbon(_ribbon,");
+        ContainsAll(view, "ShellEconomyWorkspaceView.cs mounts and refreshes the shortages list",
+            "rightCol.AddChild(_shortagesBox);", "ShellEconomyCharts.PopulateSupplyShortages(_ctx, _shortagesBox,");
+        ContainsAll(charts, "ShellEconomyCharts.cs builds the fiscal summary and draws the labelled six-month treasury chart",
+            "ShellEconomyFiscalRibbon", "const int window = 182;", "history = world.History.ForNation(n.Id)",
+            "history[start - 1].Day >= today - window", "MapX(sample.Day), MapY(sample.Treasury)",
+            "chart.DrawLine(point, last, Ui.Colour(trend)", "chart.DrawCircle(current", "chart.DrawString(",
+            "shell.ws.eco.chart_6m", "shell.ws.eco.chart_now");
+
+        // The header and summary card are independent entry points. Neither can stand in for the other.
+        ContainsAll(view, "ShellEconomyWorkspaceView.cs mounts the economy variant of the shared header",
+            "BuildHeader(rootCol);", "new ShellEconomicHeader(_ctx, parent, construction: false, Close)");
+        ContainsAll(header, "ShellEconomicHeader.cs puts ShellOpenGrandProjectsButton in the economy header",
+            "_construction = construction;", "parent.AddChild(head);", "AddProjects(head);",
+            "Name = _construction ? \"ShellConstructionOpenGrandProjectsButton\" : \"ShellOpenGrandProjectsButton\"",
+            "head.AddChild(projects);");
+        Check(Regex.IsMatch(header, @"\bprojects\.Pressed\s*\+=\s*\(\)\s*=>\s*\{[^{}]*\b_ctx\.OpenGrandProjects\?\.Invoke\(\);"),
+            "ShellEconomicHeader.cs routes projects.Pressed to _ctx.OpenGrandProjects");
+
+        ContainsAll(view, "ShellEconomyWorkspaceView.cs mounts the Grand Projects summary card",
+            "ShellEconomyCharts.BuildGrandProjectsCtaCard(_ctx, rightCol)");
+        ContainsAll(charts, "ShellEconomyCharts.cs mounts a separate Grand Projects action in the card",
+            "ShellEconomyGrandProjectsCard", "ShellEconomyOpenGrandProjectsCta", "rightCol.AddChild(card);", "col.AddChild(openBtn);");
+        Check(Regex.IsMatch(charts, @"\bopenBtn\.Pressed\s*\+=\s*\(\)\s*=>\s*\{[^{}]*\bctx\.OpenGrandProjects\?\.Invoke\(\);"),
+            "ShellEconomyCharts.cs routes openBtn.Pressed to ctx.OpenGrandProjects");
+        ContainsAll(Comments.Replace(newShell, ""), "NewShellUI.cs binds OpenGrandProjects and opens the projects workspace",
+            "ctx.OpenGrandProjects = OpenNewShellGrandProjects;", "_openScreen = \"GrandProjects\";", "_shell?.GrandProjects.Open();");
+    }
+
+    private static void RunLocalizationContracts(IEnumerable<string> sources)
     {
         var dataRoot = GameDataLoader.DataFolder();
-        var repoRoot = Path.GetFullPath(Path.Combine(dataRoot, ".."));
         var enPath = Path.Combine(dataRoot, "localization", "english", "97_ui_workspaces.json");
         var ruPath = Path.Combine(dataRoot, "localization", "russian", "97_ui_workspaces.json");
         Check(File.Exists(enPath) && File.Exists(ruPath), "EN and RU 97_ui_workspaces.json exist");
@@ -386,41 +426,22 @@ static class UiWorkspacesTests
             Check(enPh.SequenceEqual(ruPh), $"placeholder parity matches for '{key}'");
         }
 
-        // Every shell.ws.* key referenced across all 20 owned UI files must exist in 97_ui_workspaces.json
+        CheckWorkspaceKeys(sources, enMap, ruMap);
+    }
+
+    private static void CheckWorkspaceKeys(IEnumerable<string> sources,
+        IReadOnlyDictionary<string, string> enMap, IReadOnlyDictionary<string, string> ruMap)
+    {
+        // Scan the same files whose ownership and sidecars were checked above, including the shared header.
         var keyRx = new Regex(@"""(shell\.ws\.[a-z0-9_.]+)""", RegexOptions.Compiled);
-        var referenced = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var rel in new[]
-                 {
-                     "Scripts/ui/Shell/ShellWorkPanelView.cs",
-                     "Scripts/ui/Shell/ShellRegionVisualsView.cs",
-                     "Scripts/ui/Shell/ShellRegionKpiCardsView.cs",
-                     "Scripts/ui/Shell/ShellRegionBuildTabView.cs",
-                     "Scripts/ui/Shell/ShellEconomyWorkspaceView.cs",
-                     "Scripts/ui/Shell/ShellEconomyCharts.cs",
-                     "Scripts/ui/Shell/ShellStripView.cs",
-                     "Scripts/ui/Shell/ShellCornerView.cs",
-                     "Scripts/ui/Shell/ShellNavRailView.cs",
-                     "Scripts/ui/Shell/ShellDatePlateView.cs",
-                     "Scripts/ui/Shell/ShellInboxBarView.cs",
-                     "Scripts/ui/Shell/ShellMapBarView.cs",
-                     "Scripts/ui/Shell/ShellMinimapView.cs",
-                     "Scripts/ui/Shell/ShellMessageModalView.cs",
-                     "Scripts/ui/WarLedgerUI.cs",
-                     "Scripts/ui/WarLedgerDetailUI.cs",
-                     "Scripts/ui/BattleDossierUI.cs",
-                     "Scripts/ui/BattleFactorsUI.cs",
-                     "Scripts/ui/ArmyPanelUI.cs",
-                     "Scripts/ui/ArmyRosterUI.cs"
-                 })
-        {
-            var text = File.ReadAllText(Path.Combine(repoRoot, rel));
-            foreach (Match m in keyRx.Matches(text))
-                referenced.Add(m.Groups[1].Value);
-        }
+        var referenced = sources.SelectMany(text => keyRx.Matches(text))
+            .Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
         Check(referenced.Count >= 100, $"UI workspace, battle/army & outer shell views reference {referenced.Count} shell.ws.* localization keys");
         foreach (var key in referenced)
-            if (!key.StartsWith("shell.ws.build.", StringComparison.Ordinal))
-                Check(enMap.ContainsKey(key) && ruMap.ContainsKey(key), $"referenced key '{key}' exists in both EN and RU 97_ui_workspaces.json");
+        {
+            if (key.StartsWith("shell.ws.build.", StringComparison.Ordinal)) continue;
+            Check(enMap.ContainsKey(key) && ruMap.ContainsKey(key), $"referenced key '{key}' exists in both EN and RU 97_ui_workspaces.json");
+        }
     }
 
     private static void RunReadOnlySimulationAndFingerprintContracts()
@@ -491,8 +512,7 @@ static class UiWorkspacesTests
 
     private static void RunWaveM6WorkspaceSafeAreaContracts()
     {
-        var dataRoot = GameDataLoader.DataFolder();
-        var repoRoot = Path.GetFullPath(Path.Combine(dataRoot, ".."));
+        var repoRoot = RepoRoot;
 
         // 1. Desktop FullWorkspace parity (1920x1080 & 1280x720)
         var d1080 = ShellLayout.ForViewport(1920f, 1080f, atWar: false, touchMode: false);
@@ -540,8 +560,8 @@ static class UiWorkspacesTests
             "ShellXpStripView clamps authored skin width against NewsCard/TouchModeBar and hides observer badge when narrow");
 
         // 5. ShellOrchestrator FitWorkspaceLayer includes hud.peace_panel and workspace.situation
-        Check(orchSrc.Contains("\"hud.peace_panel\"", StringComparison.Ordinal) &&
-              orchSrc.Contains("\"workspace.situation\"", StringComparison.Ordinal),
-            "ShellOrchestrator FitWorkspaceLayer fits hud.peace_panel and workspace.situation inside FullWorkspace");
+        ContainsAll(orchSrc,
+            "ShellOrchestrator FitWorkspaceLayer fits hud.peace_panel and workspace.situation inside FullWorkspace",
+            "\"hud.peace_panel\"", "\"workspace.situation\"");
     }
 }

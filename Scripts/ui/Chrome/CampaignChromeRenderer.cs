@@ -262,7 +262,7 @@ internal static class CampaignChromeRenderer
     // The same names are looked up on thousands of controls when a language changes.
     private static readonly StringName Source = LocSourceMeta, Applied = LocAppliedMeta,
         Upper = LocUpperMeta, Hint = LocHintMeta, Tip = LocTipMeta, AppliedTip = LocTipAppliedMeta,
-        Tab = "loc_tab", Heading = "loc_tip_heading";
+        Tab = "loc_tab", Heading = "loc_tip_heading", MapToggle = "loc_map_toggle";
 
     public static void RefreshLocalisedTextTree(Node node)
     {
@@ -282,13 +282,44 @@ internal static class CampaignChromeRenderer
         if (control.HasMeta(Tip)) RefreshHint(control);
     }
 
-    private static void RefreshOwnCaption(Control control)
+    // Retain the shared word as the source. A mod may translate only that word,
+    // and the preferred short label may change when the player switches language.
+    public static void UseMapToggleCaption(Button button)
+    {
+        button.SetMeta(MapToggle, true);
+        RefreshOwnCaption(button);
+    }
+
+    private static string MapToggleKey(string caption)
+    {
+        var compact = "map.toggle." + caption;
+        if (Local(compact)) return compact;
+        if (caption == "BUILDINGS" && Local("map.toggle.BUILDING")) return "map.toggle.BUILDING";
+        if (Local(caption)) return caption;
+        return Loc.RawText(compact) is null ? caption : compact;
+
+        static bool Local(string key) => Loc.TextIn(Loc.Language, key) is { Length: > 0 };
+    }
+
+    private static string CaptionText(Control control)
+    {
+        var source = control.GetMeta(Source).AsString();
+        if (!control.HasMeta(MapToggle)) return Loc.Get(source);
+        control.AccessibilityName = Loc.Get(source);
+        return Loc.Get(MapToggleKey(source));
+    }
+
+    private static bool HasOwnCaption(Control control)
     {
         var current = control switch { Button b => b.Text, Label l => l.Text, _ => null };
-        if (current is null) return;
-        // A live value (or mod) has replaced the authored caption.
-        if (control.HasMeta(Applied) && current != control.GetMeta(Applied).AsString()) return;
-        var translated = Loc.Get(control.GetMeta(Source).AsString());
+        // A live value or mod may have replaced the authored caption.
+        return current is not null && (!control.HasMeta(Applied) || current == control.GetMeta(Applied).AsString());
+    }
+
+    private static void RefreshOwnCaption(Control control)
+    {
+        if (!HasOwnCaption(control)) return;
+        var translated = CaptionText(control);
         if (control.HasMeta(Upper)) translated = translated.ToUpper(Loc.Culture);
 
         if (control is Button button)

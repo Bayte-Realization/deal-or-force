@@ -23,5 +23,9 @@
   "map.toggle.TRADE": "व्यापार",
   "map.toggle.NAMES": "नाम",
   "map.toggle.BUILDING": "भवन",
-  "map.toggle.CITIES": "शहर"
+  "map.toggle.BUILDINGS": "भवन",
+  "map.toggle.CITIES": "शहर",
+  "map.toggle.CLOUDS": "बादल",
+  "map.toggle.FOG": "कोहरा",
+  "map.toggle.EVENTS": "घटनाएँ"
 }

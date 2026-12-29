@@ -17,9 +17,9 @@ public partial class ExportVerification
         var globe = game.VerificationMapControl;
         world.IsPaused = true;
         ApplyCountryTourLanguage(game);
+        await VerifyMapToggleLabelsIfRequested(game);
         var before = CampaignFingerprint.Of(world);
-        var expected = System.Environment.GetEnvironmentVariable("DOF_LABEL_BATCH") != "0" &&
-            DisplayServer.GetName() != "headless";
+        var expected = ExpectCountryBatches;
         var passes = CountryWordViews(out var hierarchy);
         foreach (var (name, flat, lat, lon, distance) in passes)
         {
@@ -35,7 +35,7 @@ public partial class ExportVerification
                 Check(globe.VerificationCaptionErrors(world, checkRendered: true).Length == 0,
                     name + " current country titles and unambiguous atlas captions match drawn words");
             }
-            Check((expected ? data.Words > 50 : data.Words == 0) && data.Count > 250, name + " complete names");
+            Check(CompleteNames(globe, world, data, expected), name + " complete names");
             Check(data.Valid, name + " visible, finite, correctly projected letters");
             PrintCountryWordSample(name, data);
             await Capture("country-words-" + name);
@@ -43,10 +43,18 @@ public partial class ExportVerification
         Check(CampaignFingerprint.Of(world) == before, "atlas sweep leaves gameplay untouched");
     }
 
+    private static bool ExpectCountryBatches =>
+        System.Environment.GetEnvironmentVariable("DOF_LABEL_BATCH") != "0" && DisplayServer.GetName() != "headless";
+
+    private static bool CompleteNames(GlobePresentation globe, Campaign world, WordSample data, bool expected) =>
+        Loc.Language is "hindi" or "chinese_simplified" or "chinese_traditional" or "cantonese"
+            ? globe.VerificationNativeNames(world)
+            : (expected ? data.Words > 50 : data.Words == 0) && data.Count > 250;
+
     private static void ApplyCountryTourLanguage(DealOrForceGame game)
     {
         var lang = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
-        if (lang is "russian" or "english")
+        if (lang is "russian" or "english" or "hindi" or "chinese_simplified" or "chinese_traditional" or "cantonese")
         {
             Loc.Language = lang;
             game.Call("RefreshLocalisedText");
@@ -73,6 +81,8 @@ public partial class ExportVerification
             ("coast-flat", true, 52f, 5f, 5.4f),
             ("sahara-return", false, 21f, 13f, 12.5f)
         }).ToArray();
+        if (Loc.Language == "hindi")
+            return passes.Concat(new[] { ("india", false, 24f, 80f, 8.3f), ("india-flat", true, 24f, 80f, 6.9f) }).ToArray();
         return passes;
     }
 
@@ -111,7 +121,7 @@ public partial class GlobePresentation
         {
             _countryWords.TryGetValue(id, out var batch);
             var count = batch is null ? item.Glyphs.Length : batch.Letters.Length;
-            valid &= count == item.Text.Count(c => c != ' ');
+            valid &= count == (item.Joined?.Words.Length ?? item.Text.Count(c => c != ' '));
             if (count < 1 || !TryLetterPosition(item, batch, root, count / 2, out var middle)) return;
             var depth = camera.Basis.Z.Dot(camera.Origin - middle);
             if (depth <= 0f) return;
@@ -136,6 +146,37 @@ public partial class GlobePresentation
             if (IsInstanceValid(pin.Name) && pin.Name.IsVisibleInTree())
                 largestCity = MathF.Max(largestCity, pin.CachedNamePixelSize * pin.CachedFontSize / (_flatMap ? 1f : fixedPixel));
         return largestCity;
+    }
+
+    internal bool VerificationNativeNames(Campaign world)
+    {
+        if (_countryLabelCache.Count < 100) return false;
+        int shaped = 0;
+        foreach (var (id, label) in _countryLabelCache)
+        {
+            if (_countryWords.ContainsKey(id)) continue;
+            if (!CompleteNativeRuns(label)) return false;
+            if (label.Joined != null) shaped++;
+        }
+        return SampleNativeName(world, shaped);
+    }
+
+    private static bool CompleteNativeRuns(in CountryLabelCacheEntry label)
+    {
+        var native = label.Glyphs.Select(g => g.Node.Text);
+        if (!JoinedMapWords.NeedsShaping(label.Text))
+            return string.Concat(native) == label.Text.Replace(" ", "");
+        return native.SequenceEqual(label.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    private bool SampleNativeName(Campaign world, int shaped)
+    {
+        var tag = Loc.Language == "hindi" ? "IND" : "CHN";
+        var idToRead = world.NationByTag(tag).MapIndex;
+        if (!_countryLabelCache.TryGetValue(idToRead, out var item)) return false;
+        GD.Print($"NATIVE_NAMES locale={Loc.Language} captions={_countryLabelCache.Count} joined={shaped} " +
+                 $"sample={item.Text} pieces={item.Glyphs.Length}");
+        return Loc.Language == "hindi" ? shaped > 80 && item.Joined is not null : item.Glyphs.Length > 0;
     }
 
     internal WordSample VerificationCountryWords()

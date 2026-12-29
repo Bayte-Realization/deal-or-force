@@ -32,6 +32,7 @@ public sealed partial class GlobePresentation
         public float Longitude;
         public Vector3 Normal;
         public Vector2 DisplayOffset;
+        public Vector2 SlotPitch;
         public bool DisplayFaded;
     }
 
@@ -526,14 +527,18 @@ public sealed partial class GlobePresentation
                         continue;
                     }
                     SendMarker(marker.Node, position, _supportReadSeconds);
-                    position = marker.Node.Position;
-                    var card = SurfaceCounterWidth(marker.Node, "support");
-                    OrientSurfaceCounter(marker.Node, position.Normalized());
-                    if (MathF.Abs(marker.Node.Scale.X - card) > 0.00001f) marker.Node.Scale = Vector3.One * card;
+                    OrientSurfaceCounter(marker.Node, marker.Node.Position.Normalized());
+                    SizeSurfaceSupport(marker.Node);
                 }
             }
         if (forceLayout) RefreshSupportMarkerSelection();
         if (_supportRangeProjection != _flatMap) BuildSupportRange();
+    }
+
+    private void SizeSurfaceSupport(Node3D node)
+    {
+        var width = SurfaceCounterWidth(node, "support");
+        if (MathF.Abs(node.Scale.X - width) > .00001f) node.Scale = Vector3.One * width;
     }
 
     private bool IsVisibleSupportMarker(SupportMapMarker marker) =>

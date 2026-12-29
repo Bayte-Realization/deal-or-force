@@ -33,7 +33,8 @@ public partial class DealOrForceGame
         {
             if (!row.Figures.IsVisibleInTree() || !viewport.Encloses(row.Select.GetGlobalRect())) continue;
             visible++;
-            Control[] columns = { row.Name, row.Made, row.Wanted, row.Bought, row.Sold, row.Net, row.Price, row.SupplyReading };
+            Control[] columns = { row.NameSlot, row.Made, row.Wanted, row.Bought, row.Sold, row.Net, row.Price, row.SupplyReading };
+            CheckTradeName(row, faults);
             for (int i = 0; i < Math.Min(columns.Length, headings.Length); i++)
             {
                 var cell = columns[i].GetGlobalRect();
@@ -63,5 +64,18 @@ public partial class DealOrForceGame
             var width = label.GetThemeFont("font").GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size")).X;
             if (width > label.Size.X + 1) faults.Add($"{label.Text} needs {width} in {label.Size.X}");
         }
+    }
+
+    private void CheckTradeName(TradeScreenRow row, List<string> faults)
+    {
+        var label = row.Name;
+        var text = label.GetThemeFont("font").GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size"));
+        if (row.Select.AccessibilityName != label.Text || label.GetVisibleLineCount() < 1)
+            faults.Add($"missing commodity name {row.Good}");
+        if (!_tradeStacked) return;
+        if (text.X > label.Size.X + 1 || !row.Select.GetGlobalRect().Grow(1).Encloses(label.GetGlobalRect()))
+            faults.Add($"cut narrow commodity name {row.Good}");
+        if (label.GetGlobalRect().End.Y > row.Made.GetGlobalRect().Position.Y + 1)
+            faults.Add($"overlapping commodity and quantity {row.Good}");
     }
 }

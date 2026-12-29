@@ -23,5 +23,9 @@
   "map.toggle.TRADE": "贸易",
   "map.toggle.NAMES": "名称",
   "map.toggle.BUILDING": "建筑",
-  "map.toggle.CITIES": "城市"
+  "map.toggle.BUILDINGS": "建筑",
+  "map.toggle.CITIES": "城市",
+  "map.toggle.CLOUDS": "云层",
+  "map.toggle.FOG": "迷雾",
+  "map.toggle.EVENTS": "事件"
 }

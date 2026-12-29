@@ -43,7 +43,9 @@ public partial class DealOrForceGame
     private sealed class TradeScreenRow
     {
         public Button Select;
-        public HBoxContainer Figures;
+        public Control Figures;
+        public HBoxContainer Cells;
+        public Control NameSlot;
         public TextureRect Icon;
         public Label Name;
         public Label Made;
@@ -98,9 +100,10 @@ public partial class DealOrForceGame
     private bool _preparingTrade;
     private bool _tradeScrollPending;
     private bool _tradePartnersPending;
-    private const int TradeRowHeight = 28;
+    private int _tradeRowHeight = 28;
+    private bool _tradeStacked;
     private const int TradeRowGap = 2;
-    private const int TradeStride = TradeRowHeight + TradeRowGap;
+    private int TradeStride => _tradeRowHeight + TradeRowGap;
     private const int TradeMargin = 3;
 
     private void BuildTradeScreen()
@@ -219,7 +222,7 @@ public partial class DealOrForceGame
         _tradeMatrixScroll = matrixScroll;
         matrixScroll.Name = "TradeMatrixScroll";
         matrixScroll.GetVScrollBar().ValueChanged += _ => QueueTradeWindow();
-        matrixScroll.Resized += QueueTradeWindow;
+        matrixScroll.Resized += ReflowTradeRows;
         // The goods, and on a short canvas the partners under them, in one scroll (FitTradeCompact).
         var matrixColumn = new VBoxContainer { Name = "TradeMatrixColumn", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         matrixColumn.AddThemeConstantOverride("separation", 10);
@@ -496,7 +499,7 @@ public partial class DealOrForceGame
             foreach (var good in goods)
             {
                 var button = new Button { SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                    CustomMinimumSize = new Vector2(0, TradeRowHeight) };
+                    CustomMinimumSize = new Vector2(0, _tradeRowHeight) };
                 button.AddThemeStyleboxOverride("normal", normal);
                 button.AddThemeStyleboxOverride("hover", active);
                 button.AddThemeStyleboxOverride("pressed", active);
@@ -580,6 +583,7 @@ public partial class DealOrForceGame
                 row.Icon.Texture = TradeIcon(row.Good);
                 row.Icon.Modulate = ArtColour("icon_" + GoodIcon(row.Good), "icon.commodity");
                 row.Name.Text = Loc.Get(CommodityCatalog.Get(row.Good).Name);
+                button.AccessibilityName = row.Name.Text;
             }
             if (repaint || before.Made != next.Made) row.Made.Text = TradeReading.Quantity(next.Made);
             if (repaint || before.Wanted != next.Wanted) row.Wanted.Text = TradeReading.Quantity(next.Wanted);
@@ -608,7 +612,8 @@ public partial class DealOrForceGame
             if (repaint || row.Cause != cause)
             {
                 var description = Loc.Get(CommodityCatalog.Get(row.Good).Description);
-                row.Select.TooltipText = Ui.Tip(cause.Length == 0 ? description : description + "\n" + cause);
+                row.Select.TooltipText = Ui.Tip(row.Name.Text + "\n" +
+                    (cause.Length == 0 ? description : description + "\n" + cause));
                 row.Cause = cause;
             }
             if (repaint || (before.Supply < ShortageThreshold) != (supplied < ShortageThreshold))
@@ -626,14 +631,17 @@ public partial class DealOrForceGame
     private TradeScreenRow BuildTradeMatrixRow(Commodity good, Button button)
     {
         var inner = new HBoxContainer();
-        var row = new TradeScreenRow { Good = good, Select = button, Figures = inner };
+        var frame = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        var row = new TradeScreenRow { Good = good, Select = button, Figures = frame, Cells = inner };
+        frame.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        button.AddChild(frame);
         inner.AddThemeConstantOverride("separation", TradeGutter);
         inner.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         inner.OffsetLeft = TradeInset;
         inner.OffsetRight = -TradeInset;
         inner.OffsetTop = 3;
         inner.OffsetBottom = -3;
-        row.Select.AddChild(inner);
+        frame.AddChild(inner);
 
         row.Icon = new TextureRect
         {
@@ -656,8 +664,13 @@ public partial class DealOrForceGame
             return label;
         }
 
-        row.Name = InTradeColumn(Fixed(Title("", 13, Ui.Colour("text.body"))), TradeName);
-        inner.AddChild(row.Name);
+        row.NameSlot = InTradeColumn(new Control(), TradeName);
+        inner.AddChild(row.NameSlot);
+        row.Name = Fixed(Title("", 13, Ui.Colour("text.body")));
+        row.Name.MouseFilter = MouseFilterEnum.Ignore;
+        row.Name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        row.NameSlot.AddChild(row.Name);
+        PlaceTradeName(row);
         row.Made = Figure(TradeLocal);
         row.Wanted = Figure(TradeDemand);
         row.Bought = Figure(TradeIn);
