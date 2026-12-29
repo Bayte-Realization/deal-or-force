@@ -36,6 +36,8 @@ public partial class ExportVerification
             var row = game.FindChild("PickerCountryRow0", true, false) as Button;
             var exact = (row?.FindChild("PickerCountryTag", true, false) as Label)?.Text == tag;
             Check(exact, $"1619 exact search finds {tag} first");
+            var small = row?.FindChild("PickerFlag", true, false) as TextureRect;
+            var rowShown = CourtFlagShown(small, DealOrForceGame.FlagTextureFor(tag));
             if (!exact || !await ClickCampaignIdentity(row, "picker row " + tag)) continue;
             await Wait(.25);
 
@@ -48,16 +50,19 @@ public partial class ExportVerification
                   texture is not null && (subject || texture.GetHeight() == 480),
                 $"1619 {tag} opening art {sprite}, expected {expected}, {texture?.GetWidth()}x{texture?.GetHeight()} mipmaps={texture?.GetImage()?.HasMipmaps()}");
 
-            var small = row.FindChild("PickerFlag", true, false) as TextureRect;
-            var pocket = game.FindChild("PickerFlagPocket", true, false);
-            var large = pocket?.FindChild("FlagTexture", true, false) as TextureRect;
-            var title = game.FindChild("PickerCountryName", true, false) as Label;
-            Check(title?.Text == nation.MapName && game.VerificationPickerUsesNation(nation) &&
-                  CourtFlagShown(small, texture) && CourtFlagShown(large, texture),
+            Check(rowShown && small.Texture == texture && CourtDossierShows(game, nation, texture),
                 $"1619 {tag} selected on map, list and dossier show its flag");
             await Capture("court-picker-" + tag);
         }
         Check(random == world.Random.State, "1619 searches and flag previews preserve the campaign RNG");
+    }
+
+    private static bool CourtDossierShows(DealOrForceGame game, Nation nation, Texture2D texture)
+    {
+        var pocket = game.FindChild("PickerFlagPocket", true, false);
+        var large = pocket?.FindChild("FlagTexture", true, false) as TextureRect;
+        var title = game.FindChild("PickerCountryName", true, false) as Label;
+        return title?.Text == nation.MapName && game.VerificationPickerUsesNation(nation) && CourtFlagShown(large, texture);
     }
 
     private static bool CourtFlagShown(TextureRect rect, Texture2D texture)

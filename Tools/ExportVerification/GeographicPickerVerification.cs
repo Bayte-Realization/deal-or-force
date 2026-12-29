@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using DealOrForce.Simulation;
 using Godot;
@@ -12,6 +13,8 @@ public partial class ExportVerification
     {
         if (DisplayServer.GetName() == "headless")
             throw new InvalidOperationException("The geographic picker requires a rendered window.");
+        var language = VerificationArgument(OS.GetCmdlineUserArgs(), "--verify-language") ?? "english";
+        game.ApplySettingChoice("language", language);
         game.VerificationOpenScenarioLibrary("1986");
         await Wait(.5);
         if (!await game.VerificationLoadScenario("1986"))
@@ -19,6 +22,10 @@ public partial class ExportVerification
         await Wait(.6);
         var original = game.VerificationWorld;
         var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        Check(Loc.Language == language, "country picker uses " + language);
+        await CheckPickerDirectory(game, touch);
+        if (OS.GetCmdlineUserArgs().Contains("--picker-languages"))
+            await CheckPickerLanguages(game, touch, language);
         await PressRosterTarget(PickerButton(game, "PickerWorldFormatToggle"), "world format", touch);
         await Wait(.45);
         var option = CheckPickerMapButtons(game);
@@ -27,6 +34,7 @@ public partial class ExportVerification
             throw new InvalidOperationException("Start with a clean profile on a different map.");
         await PressRosterTarget(option, "Geographic map", touch);
         await AwaitGeographicSwitch(game, original);
+        Check(Loc.Language == language, "map changes retain " + language);
         await Capture("geographic-picker");
         await VerifyGeographicStart(game, touch);
     }

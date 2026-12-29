@@ -2684,11 +2684,11 @@ static class AndroidPlatformTests
               pickerWorld.Contains("PlayerSettings.Set(\"sim_tempo_preset\"", StringComparison.Ordinal) &&
               pickerWorld.Contains("PlayerSettings.Set(\"hours_per_tick\"", StringComparison.Ordinal) &&
               !pickerUi.Contains("new Color(", StringComparison.Ordinal) &&
-              pickerUi.Contains("new HBoxContainer { Name = \"PickerActionsFlow\"", StringComparison.Ordinal) &&
+              pickerUi.Contains("new HFlowContainer { Name = \"PickerActionsFlow\"", StringComparison.Ordinal) &&
               pickerUi.Contains("CollapsePickerWorldFormat()", StringComparison.Ordinal) &&
               pickerActionsWidth > 0f && pickerActionsWidth <= 620f &&
               panelsJson.Contains("\"picker.actions\"", StringComparison.Ordinal),
-            $"CountryPickerWorldSetupUI defaults to compact 1-line collapsed brass World Format bar with drawer toggle, palette tokens, Tempo persistence, single-row action bar, and compact width ({pickerActionsWidth:0}px <= 620px)");
+            $"CountryPickerWorldSetupUI defaults to compact 1-line collapsed brass World Format bar with drawer toggle, palette tokens, Tempo persistence, wrapping actions, and compact width ({pickerActionsWidth:0}px <= 620px)");
     }
 
     // Both the rescaled slot and the original pixel offset must pass the same

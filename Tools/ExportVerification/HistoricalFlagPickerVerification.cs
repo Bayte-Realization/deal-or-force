@@ -75,6 +75,8 @@ public partial class ExportVerification
                 var row = game.FindChild("PickerCountryRow0", true, false) as Button;
                 var exact = (row?.FindChild("PickerCountryTag", true, false) as Label)?.Text == tag;
                 Check(exact, $"picker exact match {period} {tag}");
+                var small = row?.FindChild("PickerFlag", true, false) as TextureRect;
+                var rowShown = CourtFlagShown(small, DealOrForceGame.FlagTextureFor(tag));
                 if (!exact || !await ClickCampaignIdentity(row, "picker row " + tag)) continue;
                 await Wait(.45);
 
@@ -88,13 +90,9 @@ public partial class ExportVerification
                 Check(onDisk, $"{period} {tag} resolves to loose PNG rather than a drawn fallback: {source}");
                 var texture = DealOrForceGame.FlagTextureFor(tag);
                 var counter = DealOrForceGame.FlagForCounter(tag, out var pending);
-                var small = row.FindChild("PickerFlag", true, false) as TextureRect;
-                var large = game.FindChild("PickerFlagPocket", true, false)?.FindChild("FlagTexture", true, false) as TextureRect;
-                var selected = game.VerificationPickerUsesNation(nation) &&
-                    (game.FindChild("PickerCountryName", true, false) as Label)?.Text == nation.MapName;
-                var rowShown = CourtFlagShown(small, texture);
-                var dossierShown = CourtFlagShown(large, texture);
-                Check(selected && rowShown && dossierShown, $"{period} {tag} map highlight, row and dossier");
+                var selected = game.VerificationPickerUsesNation(nation);
+                var dossierShown = CourtDossierShows(game, nation, texture);
+                Check(selected && rowShown && small.Texture == texture && dossierShown, $"{period} {tag} map highlight, row and dossier");
                 Check(texture is not null && !pending && counter == texture, $"{period} {tag} map counter lookup reuses UI texture");
 
                 var digest = onDisk ? Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant() : "";

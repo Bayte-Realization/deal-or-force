@@ -42,12 +42,6 @@ public partial class DealOrForceGame
     private Button _pickerAdvancedFold;
     private bool _pickerActionsLayoutQueued;
 
-    private GridContainer _pickerMovements;
-    private VBoxContainer _pickerMovementsBox;
-    private PanelContainer _pickerMovementsWell;
-    private Button _pickerMovementsFold;
-    private Campaign _pickerMovementsCampaign;
-    private readonly System.Collections.Generic.List<(Nation Movement, Button Button)> _pickerMovementButtons = new();
     private void BuildCountryPicker()
     {
         _pickerLayer = FullLayer("CountryPicker");
@@ -83,39 +77,15 @@ public partial class DealOrForceGame
         _pickerCountryPanel = panel;
         var rows = PanelRows(panel, 18, 14, 7);
 
-        var listHeader = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        listHeader.AddThemeConstantOverride("separation", 6);
-        rows.AddChild(listHeader);
-        var listCaption = Title("COUNTRIES", 12, MenuChromeTheme.BrassHi);
-        listCaption.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        listHeader.AddChild(listCaption);
-        _pickerResultsCount = Title("", 11, MenuChromeTheme.PaperDim);
-        _pickerResultsCount.AutowrapMode = TextServer.AutowrapMode.Off;
-        _pickerResultsCount.HorizontalAlignment = HorizontalAlignment.Right;
-        MenuChromeTheme.StyleExistingLabel(_pickerResultsCount, 11, MenuChromeTheme.PaperDim, tabular: true);
-        listHeader.AddChild(_pickerResultsCount);
-
         var touchBtn = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
-        _pickerSearch = new LineEdit
-        {
-            Name = "PickerCountrySearch",
-            CustomMinimumSize = new Vector2(0, touchBtn ? 46 : 36),
-            ClearButtonEnabled = true
-        };
-        Placeholder(_pickerSearch, "Search countries or tags…");
-        MenuChromeTheme.StyleLineEdit(_pickerSearch);
-        _pickerSearch.TextChanged += _ =>
-        {
-            if (_pickerResultsScroll is not null) _pickerResultsScroll.ScrollVertical = 0;
-            RebuildPickerResults();
-        };
-        rows.AddChild(_pickerSearch);
+        BuildPickerTabs(rows);
+        BuildPickerSearch(rows);
 
         var resultsFrame = new PanelContainer
         {
             Name = "PickerResultsFrame",
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(0, touchBtn ? 148 : 114),
+            SizeFlagsVertical = SizeFlags.ExpandFill,
             ClipContents = true
         };
         _pickerResultsFrame = resultsFrame;
@@ -152,57 +122,6 @@ public partial class DealOrForceGame
         _pickerEmpty.HorizontalAlignment = HorizontalAlignment.Center;
         _pickerEmpty.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _pickerResults.AddChild(_pickerEmpty);
-
-        // The countries without land (Movements): a headquarters instead of a map, so a row of
-        // their own rather than something a player has to know to search for. A movement's
-        // name sets its own width, so an unchecked flow left the buttons a ragged pile - two
-        // wide, three narrow, wrapping wherever they met. Now a two-column grid of equal cells
-        // in a scroll, reading like the country list above it; a long name clips and leaves
-        // the full text to the tooltip.
-        //
-        // Folded away until asked for. Open, it put "Alaska", "Ambazonia" and "Bavaria Party"
-        // between the search box and the country a newcomer had just clicked, and nothing on
-        // the screen said what they were. One row now says it - a movement is something you
-        // can play - and the list is a press away for whoever wants it.
-        _pickerMovementsBox = new VBoxContainer();
-        _pickerMovementsBox.AddThemeConstantOverride("separation", 4);
-        rows.AddChild(_pickerMovementsBox);
-        _pickerMovementsFold = ActionButton("Play a movement without land", () =>
-        {
-            _pickerMovementsWell.Visible = !_pickerMovementsWell.Visible;
-            MenuChromeTheme.StylePlateButton(_pickerMovementsFold, _pickerMovementsWell.Visible, 12);
-            if (_pickerMovementsWell.Visible)
-                SyncPickerMovements();
-            QueuePickerActionsLayout();
-        }, 330, DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true ? PickerTouchRowHeight : 32);
-        _pickerMovementsFold.Name = "PickerMovementsFold";
-        _pickerMovementsFold.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _pickerMovementsFold.ClipText = true;
-        _pickerMovementsFold.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        MenuChromeTheme.StylePlateButton(_pickerMovementsFold, false, 12);
-        _pickerMovementsFold.TooltipText = Tr("Parties, fronts and governments in exile: a headquarters and supporters instead of provinces.");
-        _pickerMovementsBox.AddChild(_pickerMovementsFold);
-
-        _pickerMovementsWell = new PanelContainer
-        {
-            Visible = false,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill
-        };
-        _pickerMovementsWell.AddThemeStyleboxOverride("panel", MenuChromeTheme.WellBox(6, 6));
-        _pickerMovementsBox.AddChild(_pickerMovementsWell);
-
-        var movementScroll = new ScrollContainer
-        {
-            CustomMinimumSize = new Vector2(0, 88),
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
-        };
-        _pickerMovementsWell.AddChild(movementScroll);
-        _pickerMovements = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _pickerMovements.AddThemeConstantOverride("h_separation", 4);
-        _pickerMovements.AddThemeConstantOverride("v_separation", 4);
-        movementScroll.AddChild(_pickerMovements);
-
-        rows.AddChild(MenuChromeTheme.CreateEngravedRule("PickerListDivider", 1f));
 
         var dossierScroll = new ScrollContainer
         {
@@ -251,16 +170,16 @@ public partial class DealOrForceGame
         Ui.Place(actions, "picker.actions");
         MenuChromeTheme.StyleArchitecturalPlate(actions, brassCorners: true, padX: 0, padY: 0);
         var actionMargin = Margin(actions, 8, 5);
-        // A MarginContainer gives its one child the whole rectangle, so the rows stack in a
-        // box of their own inside it: the 1-row action bar, the collapsed format bar, and drawers.
+        // Let long translations flow above the format bar without shortening any action.
         var actionStack = new VBoxContainer();
         _pickerActionsStack = actionStack;
         actionStack.MinimumSizeChanged += QueuePickerActionsLayout;
         actions.Resized += QueuePickerActionsLayout;
         actionStack.AddThemeConstantOverride("separation", 4);
         actionMargin.AddChild(actionStack);
-        var actionRow = new HBoxContainer { Name = "PickerActionsFlow", ClipContents = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        actionRow.AddThemeConstantOverride("separation", 5);
+        var actionRow = new HFlowContainer { Name = "PickerActionsFlow", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        actionRow.AddThemeConstantOverride("h_separation", 5);
+        actionRow.AddThemeConstantOverride("v_separation", 4);
         actionStack.AddChild(actionRow);
         actionRow.AddChild(PickerActionChip("Back", ShowMainMenu, touchBtn ? 86 : 80));
         var random = PickerActionChip("picker.action.random", PickRandomNation, touchBtn ? 92 : 86);
@@ -280,8 +199,6 @@ public partial class DealOrForceGame
         _pickerAdvancedFold = ActionButton("picker.action.more", TogglePickerAdvanced, touchBtn ? 78 : 72, touchBtn ? PickerTouchChipHeight : 32);
         _pickerAdvancedFold.Name = "PickerAdvancedFold";
         _pickerAdvancedFold.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _pickerAdvancedFold.ClipText = true;
-        _pickerAdvancedFold.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         MenuChromeTheme.StylePlateButton(_pickerAdvancedFold, false, touchBtn ? PickerTouchFont : 12);
         _pickerAdvancedFold.TooltipText = Ui.Tip(Tr("picker.action.more_tip"));
         actionRow.AddChild(_pickerAdvancedFold);
@@ -366,8 +283,7 @@ public partial class DealOrForceGame
         var touch = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         var button = ActionButton(text, onPressed, width, touch ? PickerTouchChipHeight : 32);
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        button.ClipText = true;
-        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        button.ExpandIcon = false;
         MenuChromeTheme.StyleWellButton(button, selected: false, fontSize: touch ? PickerTouchFont : 12);
         return button;
     }
@@ -465,16 +381,6 @@ public partial class DealOrForceGame
                 if (_pickerCountryPanel is not null)
                 {
                     var touchBtn = DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true;
-                    if (_pickerResultsFrame is not null)
-                    {
-                        // On short landscape screens give the dossier more room without
-                        // shrinking a single tap target. All results remain scrollable.
-                        var touchRows = view.Y < 750f || _pickerMovementsWell is { Visible: true } ? 2 : 3;
-                        var targetResultsH = touchBtn ? PickerTouchRowHeight * touchRows + 20f :
-                            PickerRowHeight * (view.Y >= 900f ? 4 : 3) + 20f;
-                        if (Math.Abs(_pickerResultsFrame.CustomMinimumSize.Y - targetResultsH) > 0.5f)
-                            _pickerResultsFrame.CustomMinimumSize = new Vector2(0, targetResultsH);
-                    }
                     // Wider on a phone, where the country's card is set in the larger type.
                     var panelWidth = touchBtn ? Mathf.Clamp(view.X * 0.33f, 420f, 520f) : Mathf.Clamp(view.X * 0.28f, 396f, 444f);
                     var panelHeight = Mathf.Clamp(view.Y - 36f, 520f, 920f);
@@ -601,13 +507,14 @@ public partial class DealOrForceGame
         _pickerSubheading.Text = $"{_campaign.Date.Display()} · {Tr("Click the map or search")}";
         _pickerSeats.Visible = false;
         _pickerSeatToggle.Visible = false;
-        CollapsePickerMovements();
+        _pickerList = PickerTab.Countries;
+        _pickerOffset = 0;
         CollapsePickerWorldFormat();
         CollapsePickerAdvanced();
         SyncPickerMapSelection();
         SyncPickerTempoSelection();
         SyncPickerMechanicsRow();
-        SetPickerNation(_pickerNation ?? _campaign.Player, true);
+        SetPickerNation(_pickerNation ?? _campaign.Player, true, showProfile: false);
         RefreshPickerSeedNote();
         Ui.FocusInputIfDesktop(_pickerSearch);
     }
@@ -622,7 +529,7 @@ public partial class DealOrForceGame
     /// </summary>
     private string CapitalName(Simulation.Nation nation) => CountryNames.Capital(nation, _campaign);
 
-    private void SetPickerNation(Nation nation, bool focus)
+    private void SetPickerNation(Nation nation, bool focus, bool showProfile = true)
     {
         if (nation is null) return;
         if (_pickerNation != nation && _pickerDossierScroll is not null) _pickerDossierScroll.ScrollVertical = 0;
@@ -717,46 +624,50 @@ public partial class DealOrForceGame
         MenuChromeTheme.StylePlateButton(_pickerSeatToggle, _campaign.HumanSeats.Contains(nation.Id), 13);
         RefreshPickerSeats();
         RebuildPickerResults();
+        DisplayPickerTab(showProfile ? PickerTab.Profile : _pickerList);
         QueuePickerActionsLayout();
+    }
+
+    private int PickerPageSize()
+    {
+        var query = _pickerSearch.Text.Trim();
+        return query.Length == 0 ? 16 : 24;
+    }
+
+    private Nation[] PickerCandidates(Nation[] playable, string query)
+    {
+        if (query.Length == 0)
+            return PickerShowsMovements
+                ? playable.Where(PlayableMovement).OrderBy(n => n.DisplayName).ToArray()
+                : playable.Where(n => !n.Landless).OrderByDescending(n => n.Gdp).ToArray();
+
+        var search = new Simulation.CountryNameSearch(query, _campaign);
+        return playable.Where(n => !PickerShowsMovements || PlayableMovement(n))
+            .Where(nation => search.InList(_campaign, nation))
+            .OrderByDescending(n => string.Equals(n.Tag, query, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(n => n.MapName.StartsWith(query, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(n => n.Landless)
+            .ThenByDescending(n => n.Gdp).ToArray();
     }
 
     private void RebuildPickerResults()
     {
         if (_campaign is null || _pickerResults is null) return;
-        var query = _pickerSearch?.Text?.Trim() ?? "";
+        var query = _pickerSearch.Text.Trim();
         var playable = _campaign.Nations
             .Where(nation => _campaign.StatesOf(nation).Length > 0 || PlayableMovement(nation))
             .ToArray();
-        var gdpOrder = playable
-            .Where(n => !n.Landless)
+        _pickerMovementsFold.Visible = playable.Any(PlayableMovement);
+        if (!_pickerMovementsFold.Visible) _pickerList = PickerTab.Countries;
+        BindPickerRows(SlicePickerPage(PickerCandidates(playable, query)), playable);
+    }
+
+    private void BindPickerRows(ReadOnlySpan<Nation> matches, Nation[] playable)
+    {
+        var gdpOrder = playable.Where(n => !n.Landless)
             .OrderByDescending(n => n.Gdp)
             .Select((n, idx) => (n.Id, Rank: idx + 1))
             .ToDictionary(x => x.Id, x => x.Rank);
-
-        var search = query.Length == 0 ? null : new Simulation.CountryNameSearch(query, _campaign);
-        var filtered = playable.Where(nation => search is null || search.InList(_campaign, nation));
-
-        // Caption matching can resolve culture and religion. Evaluate it once per search.
-        if (query.Length != 0) filtered = filtered.ToArray();
-        var maxRows = query.Length == 0 ? 16 : 24;
-        var ordered = query.Length == 0
-            ? filtered.Where(n => !n.Landless).OrderByDescending(n => n.Gdp)
-            : filtered
-                .OrderByDescending(n => string.Equals(n.Tag, query, StringComparison.OrdinalIgnoreCase))
-                .ThenByDescending(n => n.MapName.StartsWith(query, StringComparison.OrdinalIgnoreCase))
-                .ThenBy(n => n.Landless)
-                .ThenByDescending(n => n.Gdp);
-        var allMatchedCount = query.Length == 0 ? gdpOrder.Count : filtered.Count();
-        var matches = ordered.Take(maxRows).ToArray();
-
-        if (_pickerResultsCount is not null)
-        {
-            _pickerResultsCount.Text = query.Length == 0
-                ? Simulation.Loc.Format("aaa.ui.picker_results_browse_fmt", matches.Length, allMatchedCount)
-                : Simulation.Loc.Format("aaa.ui.picker_results_search_fmt", allMatchedCount);
-            _pickerResultsCount.TooltipText = Ui.Tip(Tr("aaa.ui.picker_scroll_hint"));
-        }
-
         _pickerEmpty.Visible = matches.Length == 0;
         if (_pickerEmpty.Visible) _pickerEmpty.Text = Tr("aaa.ui.picker_results_none");
         for (var i = matches.Length; i < _pickerRows.Count; i++)
@@ -771,7 +682,7 @@ public partial class DealOrForceGame
             var nation = matches[i];
             var picked = _pickerHotseatMode ? _campaign.HumanSeats.Contains(nation.Id) : nation == _pickerNation;
             var rankBadge = !nation.Landless && gdpOrder.TryGetValue(nation.Id, out var r) ? $"№{r}" : "★";
-            var displayName = nation.MapName;
+            var displayName = nation.Landless ? nation.DisplayName : nation.MapName;
             if (i == _pickerRows.Count) _pickerRows.Add(CreatePickerResult(i, touch));
             var row = _pickerRows[i];
             row.Nation = nation;
@@ -796,24 +707,13 @@ public partial class DealOrForceGame
             button.AccessibilityName = $"{rankBadge} · {nation.Tag} · {displayName}";
             button.TooltipText = Ui.Tip(nation.Landless
                 ? Simulation.Loc.Format("aaa.ui.picker_row_movement_tip_fmt",
-                    displayName, nation.Tag, Fmt.People(nation.Movement.Cadres), Fmt.Percent(nation.Movement.Legitimacy))
+                    displayName, nation.Tag, Fmt.People(nation.Movement.Cadres), Fmt.Percent(nation.Movement.Legitimacy)) +
+                    "\n" + Simulation.Loc.Get(Movements.DefinitionOf(nation)?.Description ?? "")
                 : Simulation.Loc.Format("aaa.ui.picker_row_tip_fmt",
                     displayName, nation.Tag, rankBadge.TrimStart('№'),
                     Fmt.Money(nation.Gdp), Fmt.People(nation.Population),
                     MathF.Round(nation.Prestige).ToString("N0", Simulation.Loc.Culture)));
-            if (query.Length == 0 && nation == _pickerNation)
-                Callable.From(() =>
-                {
-                    if (IsInstanceValid(button) && button.IsVisibleInTree() && row.Nation == _pickerNation)
-                        _pickerResultsScroll.EnsureControlVisible(button);
-                }).CallDeferred();
         }
-
-        if (_pickerMovements is null) return;
-        _pickerMovementsBox.Visible = _campaign.Nations.Any(PlayableMovement);
-        if (!_pickerMovementsBox.Visible || _pickerMovementsWell is not { Visible: true })
-            return;
-        SyncPickerMovements();
     }
 
     // Rebind a short list of rows instead of rebuilding its nodes on every map
@@ -864,6 +764,16 @@ public partial class DealOrForceGame
         };
         cells.AddChild(flag);
         var name = Column("PickerCountryTitle", touch ? PickerTouchFont : 14, MenuChromeTheme.Paper);
+        if (touch)
+        {
+            // Wrapped, clipped labels can report a one-pixel minimum height.
+            // Use the entire row even when the name needs only one line.
+            name.SizeFlagsVertical = SizeFlags.Fill;
+            name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            name.VerticalAlignment = VerticalAlignment.Center;
+            name.MaxLinesVisible = 2;
+            name.AddThemeConstantOverride("line_spacing", 0);
+        }
         var tag = Column("PickerCountryTag", touch ? 14 : 12, MenuChromeTheme.PaperFaint, touch ? 42 : 38);
         tag.HorizontalAlignment = HorizontalAlignment.Right;
         var resting = new StyleBoxFlat
@@ -873,67 +783,6 @@ public partial class DealOrForceGame
         };
         row = new PickerResult(button, rank, flag, name, tag, resting);
         return row;
-    }
-
-    private void CollapsePickerMovements()
-    {
-        if (_pickerMovementsWell is not null) _pickerMovementsWell.Visible = false;
-        if (_pickerMovementsFold is not null) MenuChromeTheme.StylePlateButton(_pickerMovementsFold, false, 12);
-    }
-
-    private void SyncPickerMovements()
-    {
-        if (_campaign is null || _pickerMovements is null) return;
-        if (ReferenceEquals(_pickerMovementsCampaign, _campaign) && _pickerMovementButtons.Count > 0)
-        {
-            foreach (var (movement, button) in _pickerMovementButtons)
-            {
-                if (!IsInstanceValid(button)) continue;
-                var picked = movement == _pickerNation;
-                if (picked)
-                    MenuChromeTheme.StylePlateButton(button, active: true, fontSize: 12);
-                else
-                    MenuChromeTheme.StyleWellButton(button, selected: false, fontSize: 12);
-            }
-            return;
-        }
-
-        _pickerMovementsCampaign = _campaign;
-        _pickerMovementButtons.Clear();
-        foreach (var child in _pickerMovements.GetChildren())
-        {
-            _pickerMovements.RemoveChild(child);
-            child.QueueFree();
-        }
-        // Alphabetical, so a movement stands where a reader looks for it rather than where the
-        // nation list happened to load it.
-        var movements = _campaign.Nations.Where(PlayableMovement).OrderBy(movement => movement.DisplayName).ToArray();
-        _pickerMovementsBox.Visible = movements.Length > 0;
-        foreach (var movement in movements)
-        {
-            var captured = movement;
-            var picked = movement == _pickerNation;
-            var button = ActionButton(movement.DisplayName, () => SetPickerNation(captured, true), 0, 28, picked);
-            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.ClipText = true;
-            // Clipped mid-word read as a typo ("Ambazonia Interi"); an ellipsis reads as "more".
-            button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            if (picked)
-                MenuChromeTheme.StylePlateButton(button, active: true, fontSize: 12);
-            else
-                MenuChromeTheme.StyleWellButton(button, selected: false, fontSize: 12);
-            // Its own flag on the button, loaded lazily when the player expands the movement drawer.
-            var flag = $"flag_{movement.Tag.ToLowerInvariant()}";
-            var flagPath = SpriteCatalog.TextureOf(flag, $"res://game/gfx/flags/{flag}.png");
-            button.Icon = FlagTexture(movement.Tag) ??
-                (ResourceLoader.Exists(flagPath) ? GD.Load<Texture2D>(flagPath) : null);
-            button.ExpandIcon = false;
-            button.AddThemeConstantOverride("icon_max_width", 24);
-            button.TooltipText = Ui.Tip(movement.DisplayName + "\n" +
-                Simulation.Loc.Get(Movements.DefinitionOf(movement)?.Description ?? ""));
-            _pickerMovements.AddChild(button);
-            _pickerMovementButtons.Add((movement, button));
-        }
     }
 
     /// <summary>A movement without land that its definition lets a player be.</summary>

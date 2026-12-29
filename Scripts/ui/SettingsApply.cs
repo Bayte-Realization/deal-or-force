@@ -180,6 +180,7 @@ public partial class DealOrForceGame
                     SyncPickerTempoSelection();
                     SyncPickerMechanicsRow();
                     AlignPickerDrawerCaptions();
+                    RefreshPickerLanguage();
                     if (_languageButton is not null && GodotObject.IsInstanceValid(_languageButton))
                     {
                         var caption = LanguageButtonLabel();
