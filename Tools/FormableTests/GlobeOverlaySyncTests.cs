@@ -32,6 +32,8 @@ public static class GlobeOverlaySyncTests
         HorizonMonotonicityAndSafety();
         CityRelayoutImmediateTriggers();
         OverlayRedrawPolicy();
+        SupportOrdersWhilePaused();
+        SupportCounterResizeContract();
         SourceWiringContracts();
         LiveMapSurfaceSyncContracts();
         CounterPicturesNeverWaitForTheCard();
@@ -153,6 +155,45 @@ public static class GlobeOverlaySyncTests
             "camera move without active 2D overlays or animation skips empty _Draw()");
         Check(!MapOverlaySyncRules.ShouldQueueOverlayRedraw(cameraMoved: false, animating: false, hasActive2DOverlays: true),
             "stationary camera with settled 2D overlays avoids idle redraws");
+    }
+
+    private static void SupportOrdersWhilePaused()
+    {
+        var formation = new SupportFormation { Id = 118, ProvinceId = 7 };
+        formation.Route.Add(8);
+        formation.RouteModes.Add((int)SupportMoveMode.Land);
+        var first = MapOverlaySyncRules.SupportRouteKey(formation);
+        Check(first == MapOverlaySyncRules.SupportRouteKey(formation), "an unchanged support order keeps its key");
+
+        formation.Route[0] = 6;
+        Check(first != MapOverlaySyncRules.SupportRouteKey(formation),
+            "a paused redirect to another neighbour updates the trail and arrival estimate");
+
+        formation.Route.Add(9);
+        formation.RouteModes.Add((int)SupportMoveMode.Land);
+        var viaSix = MapOverlaySyncRules.SupportRouteKey(formation);
+        formation.Route[0] = 8;
+        var viaEight = MapOverlaySyncRules.SupportRouteKey(formation);
+        Check(viaSix != viaEight, "different intermediate stops matter even with the same destination");
+        formation.RouteModes[0] = (int)SupportMoveMode.Sea;
+        var bySea = MapOverlaySyncRules.SupportRouteKey(formation);
+        Check(viaEight != bySea, "using a sea leg changes the path through the same provinces");
+        formation.MoveProgress = .25f;
+        bySea = MapOverlaySyncRules.SupportRouteKey(formation);
+        formation.SeaCourseMask = 1;
+        Check(bySea != MapOverlaySyncRules.SupportRouteKey(formation), "a different sailing course invalidates the path");
+    }
+
+    private static void SupportCounterResizeContract()
+    {
+        // The camera can resize plates before the next fenced collision pass.
+        var source = File.ReadAllText(Path.Combine(FindRepoRoot(), "Scripts", "gfx", "GlobeSupportPresentation.cs"));
+        var start = source.IndexOf("private void PlaceSupportMarker(", StringComparison.Ordinal);
+        var end = source.IndexOf("\n    }", start, StringComparison.Ordinal);
+        var resize = source[start..end];
+        Check(!resize.Contains("marker.DisplayOffset =") && !resize.Contains("marker.Plate.Position =") &&
+              !resize.Contains("marker.Readiness.Position =") && !resize.Contains("SetSupportOffset("),
+            "zoom alone leaves the displaced support plate, label and leader in their existing slot");
     }
 
     private static void SourceWiringContracts()

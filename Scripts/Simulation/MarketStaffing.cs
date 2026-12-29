@@ -262,6 +262,18 @@ public static partial class MarketSystem
         campaign is { HouseholdStaffingEnabled: true, Defines: { HouseholdDynamicsEnabled: true, OrganicValueAddedGdpEnabled: true } }
             && (state.NonBuildingJobs >= 0f || state.PopulationGroupCount > 0);
 
+    // Until the first household review, outside work is inferred from installed
+    // shifts. Capture it before changing the roster, never on a quote or order.
+    internal static void PreserveOpeningJobs(Campaign campaign, ScenarioState state, BuildingKind kind,
+        Nation nation = null)
+    {
+        if (state.NonBuildingJobs >= 0f || !HasHouseholdJobs(campaign, state)) return;
+        // Transport levels also change staffing at other workplaces.
+        if (kind is not (BuildingKind.Infrastructure or BuildingKind.RailNetwork) &&
+            BuildingCatalog.Get(kind).Jobs <= 0f) return;
+        state.NonBuildingJobs = StaffRegion(campaign, state, nation: nation).OutsideJobs;
+    }
+
     internal static RegionStaffing StaffRegion(Campaign campaign, ScenarioState state, BuildingKind? plusOne = null, Nation nation = null)
     {
         var employed = CountWorkers(state, out var labour);

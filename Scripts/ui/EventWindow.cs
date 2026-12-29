@@ -31,7 +31,7 @@ public partial class DealOrForceGame
             {
                 // Leave the clock and map controls in reach. Both panes scroll independently.
                 var width = Math.Min(1040f / ratio, room.X * .80f);
-                var height = Math.Min(540f / ratio, room.Y * .74f);
+                var height = Math.Min(562f / ratio, room.Y * .74f);
                 return new Vector2(width, height).Round();
             }
             var target = choices >= 3 ? new Vector2(1210, 732) : new Vector2(1060, 594);

@@ -65,6 +65,8 @@ public partial class DealOrForceGame
         EnsureNewShellFlagClothPulse();
         TouchScrollController.EnsureInstalled(this);
         _shell = new ShellOrchestrator(CreateShellContext(_newShellRoot));
+        // The budget and other permanent controls measure their touch targets during Build.
+        BindTouchModeToShell();
         _shell.Build();
         ApplyUiShellSetting();
     }

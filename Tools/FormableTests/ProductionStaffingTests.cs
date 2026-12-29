@@ -19,6 +19,7 @@ internal static class ProductionStaffingTests
         MarketStaffing(c, usa);
         StaffingSaves(c);
         OpeningMethodChanges();
+        OpeningConstruction();
         LegacyEmployment();
         if (Environment.GetEnvironmentVariable("DOF_PRODUCTION_STAFFING_SAVE") is { Length: > 0 } path)
             AuditStaffing(Path.GetFullPath(path));
@@ -207,6 +208,64 @@ internal static class ProductionStaffingTests
         MarketSystem.Prime(legacy);
         Check(legacy.NationByTag("USA")!.EmployedShare == .25f,
             "the original market still applies its recorded vacancy convention to old campaigns");
+    }
+
+    private static (Campaign World, Nation Owner, ScenarioState Site) OpeningDistrict()
+    {
+        var world = new Campaign(470);
+        var owner = world.AddNation(new Nation { Tag = "TST", MapIndex = 1, Population = 1_000_000,
+            Literacy = .90f, Gdp = 10f, Treasury = 5f }, player: true);
+        var site = new ScenarioState { Id = "opening", MapIndex = 1, NationMapIndex = owner.MapIndex,
+            Population = owner.Population, Urbanization = .75f };
+        site.PopulationGroups.Add(new PopulationGroup { Size = site.Population, Employment = .8f });
+        site.Buildings[BuildingKind.Agriculture] = 1;
+        site.Buildings[BuildingKind.Infrastructure] = 3;
+        world.States.Add(site);
+        world.InvalidateStateIndex();
+        return (world, owner, site);
+    }
+
+    private static (float Outside, float Shifts) OpeningDemolition(bool demolishFirst)
+    {
+        var (world, owner, site) = OpeningDistrict();
+        var before = MarketSystem.StaffRegion(world, site);
+        var remove = new DemolishBuildingCommand { IssuerId = owner.Id, StateMapIndex = site.MapIndex,
+            Building = BuildingKind.Infrastructure };
+        var method = new SetProductionMethodCommand { IssuerId = owner.Id,
+            BuildingId = "Agriculture", MethodId = "pm_agri_precision" };
+        if (demolishFirst) remove.Apply(world);
+        method.Apply(world);
+        if (!demolishFirst) remove.Apply(world);
+
+        var after = MarketSystem.StaffRegion(world, site);
+        Check(site.Buildings[BuildingKind.Infrastructure] == 2 &&
+            ProductionMethods.ActiveFor(owner, BuildingKind.Agriculture)?.Id == method.MethodId,
+            "both opening orders took effect");
+        Check(before.OutsideJobs > 0f && site.NonBuildingJobs == before.OutsideJobs &&
+            after.PlantJobs < before.PlantJobs && after.Employed == before.Employed,
+            "demolition cannot turn lost shifts into outside jobs before the first review");
+        return (after.OutsideJobs, after.PlantJobs);
+    }
+
+    private static void OpeningConstruction()
+    {
+        Check(OpeningDemolition(true) == OpeningDemolition(false),
+            "demolition and a method change preserve the same opening workforce in either order");
+        var (world, owner, site) = OpeningDistrict();
+        const BuildingKind kind = BuildingKind.CivilianIndustry;
+        new DemolishBuildingCommand { IssuerId = owner.Id, StateMapIndex = site.MapIndex, Building = kind }.Apply(world);
+        var before = MarketSystem.StaffRegion(world, site);
+        var preview = BuildingEraPresentation.PreviewJobs(world, owner, site, kind);
+        new QueueConstructionCommand { IssuerId = owner.Id, StateMapIndex = site.MapIndex, Building = kind }.Apply(world);
+        Check(site.NonBuildingJobs < 0f && world.Construction.Count == 1,
+            "a rejected demolition and an unstarted site leave household accounts untouched");
+        owner.InstantConstruction = true;
+        ConstructionSystem.Tick(world);
+        var after = MarketSystem.StaffRegion(world, site);
+        long jobs = BuildingEraPresentation.InstalledJobs(world, owner, site, kind);
+        Check(jobs > 0 && jobs == preview.Added && after.OutsideJobs == before.OutsideJobs &&
+            preview.Filled == (long)Math.Round(jobs * (double)after.PlantCoverage),
+            "opening a workplace before the first review keeps outside jobs and the advertised crew");
     }
 
     private static void OpeningMethodChanges()

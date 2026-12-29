@@ -10,8 +10,10 @@ func map_control(ctx: Variant) -> Node:
 func camera(ctx: Variant) -> Camera3D:
 	return ctx.get_scene_root().find_children("*", "Camera3D", true, false)[0]
 
-func focus_card(ctx: Variant, card: Node3D, distance: float) -> void:
+func focus_card(ctx: Variant, card: Node3D, distance: float, opposite: bool = false) -> void:
 	var normal: Vector3 = card.position.normalized()
+	if opposite:
+		normal = -normal
 	var latitude: float = rad_to_deg(asin(normal.y))
 	var longitude: float = wrapf(rad_to_deg(atan2(normal.x, normal.z)) - 180.0, -180.0, 180.0)
 	map_control(ctx).call("FocusOn", latitude, longitude, distance)
@@ -72,6 +74,13 @@ func run(ctx: Variant) -> void:
 	for wing: Node3D in ctx.get_scene_root().find_children("LongRange_*", "Node3D", true, false):
 		positions[wing.name] = wing.position
 	inspect_reach(ctx, "Globe reach operational")
+	# Keep the same paused selection while its entire outline passes behind the globe.
+	await focus_card(ctx, card, 6.8, true)
+	var reach: MeshInstance3D = ctx.get_scene_root().find_child("SelectedLongRangeReach", true, false)
+	if reach.visible or reach.mesh.get_surface_count() != 0:
+		ctx.error("The standby ring never left the visible hemisphere")
+	await focus_card(ctx, card, 6.8)
+	inspect_reach(ctx, "Globe reach after returning from the opposite hemisphere")
 	await focus_card(ctx, card, 5.35)
 	inspect_reach(ctx, "Globe reach close")
 	for wing: Node3D in ctx.get_scene_root().find_children("LongRange_*", "Node3D", true, false):

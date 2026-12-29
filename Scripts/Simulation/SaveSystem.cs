@@ -76,7 +76,8 @@ public sealed partial class SaveMetadata
     }
 
     private bool MentionsDate(string name, string shown) =>
-        name.Contains(GameDate, StringComparison.OrdinalIgnoreCase) || name.Contains(shown, StringComparison.OrdinalIgnoreCase);
+        name.Contains(GameDate, StringComparison.OrdinalIgnoreCase) || name.Contains(shown, StringComparison.OrdinalIgnoreCase) ||
+        name.Contains(LegacyNameDate, StringComparison.OrdinalIgnoreCase);
 }
 
 public readonly record struct SaveLoadResult(Campaign Campaign, SaveMetadata Metadata, string Warning)
@@ -268,7 +269,7 @@ public static partial class SaveSystem
         return new SaveMetadata
         {
             Slot = target.Slot,
-            DisplayName = automatic ? SaveMetadata.Suggest(campaign, target.WatchingWorld)
+            DisplayName = automatic ? SaveMetadata.Suggest(campaign, target.WatchingWorld, forHeader: true)
                 : string.IsNullOrWhiteSpace(target.Title) ? SlotTitle(target.Slot) : target.Title.Trim(),
             AutomaticTitle = automatic,
             NationTag = player?.Tag ?? "",

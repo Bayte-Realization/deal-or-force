@@ -1,0 +1,5 @@
+{
+  "trade.urban_power.help": "Da dove nasce la domanda?",
+  "trade.urban_power.opening": "Stima iniziale della domanda. Il calcolo tiene conto dei consumi elettrici delle città anche senza centrali. Se il bene scarseggia, la produzione di elettricità può calare.",
+  "trade.urban_power.settled": "Domanda all’ultima chiusura del mercato. Il calcolo tiene conto dei consumi elettrici delle città anche senza centrali. Se il bene scarseggia, la produzione di elettricità può calare."
+}

@@ -24,10 +24,13 @@ public sealed partial class SaveMetadata
     [JsonIgnore] public string ArchiveDate => GameHour is >= 0 and < 24
         ? $"{DisplayDate}, {GameHour.Value:00}:00" : DisplayDate;
 
-    internal static string Suggest(Campaign campaign, bool world)
+    private string LegacyNameDate => global::DealOrForce.Simulation.GameDate.LegacyStored(GameDate);
+
+    internal static string Suggest(Campaign campaign, bool world, bool forHeader = false)
     {
         var player = world ? null : campaign.Player;
-        return Caption(player?.DisplayName, campaign.ObserverMode, campaign.Date.Display(withTime: true));
+        var date = forHeader ? campaign.Date.HeaderDate() : campaign.Date.Display(withTime: true);
+        return Caption(player?.DisplayName, campaign.ObserverMode, date);
     }
 
     private static string Caption(string name, bool observing, string date)
@@ -60,7 +63,7 @@ public sealed partial class SaveMetadata
             if (prefix == NationName || prefix == subject) generated = true;
             // Same founding name under two forms of government. Treat it as
             // a suggestion only when the old date also matches the snapshot.
-            else if ((savedDate == GameDate || savedDate == DisplayDate) &&
+            else if ((savedDate == GameDate || savedDate == LegacyNameDate) &&
                      !string.IsNullOrEmpty(subject) &&
                      NationNaming.WithoutFormOfState(prefix) == NationNaming.WithoutFormOfState(subject))
             {

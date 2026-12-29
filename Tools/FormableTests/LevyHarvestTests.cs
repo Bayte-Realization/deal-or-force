@@ -199,6 +199,7 @@ internal static class LevyHarvestTests
         EventSystem.Tick(invalid);
         Check(invalid.ScheduledEvents.Single(s => s.Muster != null).Muster.Choice == 2 && invalid.Player.Treasury == 0,
             "timeout must not hire");
+        CheckExpiredMuster(invalid, p);
         var old = World();
         old.InheritedIdentity = "2024";
         EventSystem.RaiseEraChoice(old, old.Player, EventCatalog.Find(Root));
@@ -209,6 +210,23 @@ internal static class LevyHarvestTests
         Check(old.ScheduledEvents.Single().Muster == null && old.Armies.Single().Sowing == null,
             "a saved generic answer cannot conscript a later formation");
         Console.WriteLine("PASS muster: calendar, era, start, options, memory, client authority, funds, deadline, old answer");
+    }
+
+    private static void CheckExpiredMuster(Campaign c, PendingCampaignEvent petition)
+    {
+        var note = c.DeferredDecisions.Capture().Single();
+        Check(note.Choice == petition.Options[2].Title, "the guard remains on duty when the petition expires");
+        Day(c, note.Due);
+        EventChains.RaiseDue(c);
+        var receipt = c.PendingEvents.Single(p => p.Muster is not null);
+        Day(c, receipt.ExpiresDay);
+        c.Defines.EventIntervalDays = 0;
+        EventSystem.Tick(c);
+        c = Reload(c);
+        note = c.DeferredDecisions.Capture().Single();
+        Check(note.State == FollowUpState.Expired && note.Reply == receipt.Options[1].Title, "harvest default");
+        var expected = Loc.Format("history.decision.expired", c.Date.Display(c.Calendar)) + "\n" + Loc.Get(note.Reply);
+        Check(DecisionNoteText.Describe(c, note).Reason == expected, "the dated harvest entry names the default answer");
     }
 
     private static void Recruitment()

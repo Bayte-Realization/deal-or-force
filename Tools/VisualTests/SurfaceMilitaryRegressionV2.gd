@@ -35,7 +35,10 @@ func inspect_auxiliary(ctx: Variant, label: String) -> void:
 		for layer: Variant in [plate, text]:
 			if layer.fixed_size or layer.billboard != BaseMaterial3D.BILLBOARD_DISABLED:
 				ctx.error("Independent auxiliary billboard")
-		if text.position != Vector3.ZERO or plate.scale != Vector3.ONE or text.scale != Vector3.ONE:
+		var expected_text: Vector3 = Vector3.ZERO
+		if String(card.name).begins_with("LongRange_"):
+			expected_text = plate.position + Vector3(0.0, 0.0, 0.02)
+		if text.position != expected_text or plate.scale != Vector3.ONE or text.scale != Vector3.ONE:
 			ctx.error("Auxiliary selection inflated or detached a layer")
 		if not flat and (card.scale.x <= 0.0 or card.scale.x > 0.121):
 			ctx.error("Auxiliary footprint outside default limit")

@@ -539,17 +539,12 @@ public sealed class SetProductionMethodCommand : ICampaignCommand
     public string BuildingId { get; init; } = "";
     public string MethodId { get; init; } = "";
 
-    // Before the first household review, outside work is inferred from
-    // existing shifts. Keep that opening count before changing the shifts.
     private static void PreserveOpeningJobs(Campaign campaign, Nation nation, BuildingKind building)
     {
         if (!campaign.HouseholdStaffingEnabled || BuildingCatalog.Get(building).Jobs <= 0f) return;
         foreach (var state in campaign.StatesOf(nation))
-        {
-            if (state.NonBuildingJobs >= 0f || state.Buildings.GetValueOrDefault(building) <= 0 ||
-                !MarketSystem.HasHouseholdJobs(campaign, state)) continue;
-            state.NonBuildingJobs = MarketSystem.StaffRegion(campaign, state, nation: nation).OutsideJobs;
-        }
+            if (state.Buildings.GetValueOrDefault(building) > 0)
+                MarketSystem.PreserveOpeningJobs(campaign, state, building, nation);
     }
 
     public void Apply(Campaign campaign)

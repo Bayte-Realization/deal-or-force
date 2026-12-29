@@ -276,6 +276,7 @@ public partial class ExportVerification
                 game.Call("Refresh");
                 await Wait(.3);
                 var name = "decision-" + target;
+                ReportDecisionScroll(game, target);
                 await Capture(name);
                 await VerifyEventFold(game, item, name, true);
             }
@@ -288,6 +289,26 @@ public partial class ExportVerification
             game.Call("Refresh");
             await Wait(.2);
         }
+    }
+
+    private void ReportDecisionScroll(DealOrForceGame game, string language)
+    {
+        float Extra(string name)
+        {
+            var scroll = (ScrollContainer)game.FindChild(name, true, false);
+            var bar = scroll.GetVScrollBar();
+            return (float)Math.Max(0, bar.MaxValue - bar.Page);
+        }
+
+        var choices = Extra("EventChoicesScroll");
+        var article = Extra("EventArticleScroll");
+        GD.Print(FormattableString.Invariant($"DECISION_SCROLL lang={language} choices={choices:F1} article={article:F1}"));
+        if (!Platform.GodotPlatformBridge.EmulatedPhone) return;
+        var size = game.GetViewportRect().Size;
+        var landscape = size.X >= 1280 && size.Y >= 720;
+        var tablet = size.X >= 1024 && size.Y >= 768;
+        if (landscape || tablet)
+            Check(choices <= 1 && article <= 1, language + " fits the complete teacher decision at large type");
     }
 
     private void CheckEventBounds(PanelContainer panel, Button fold, string label)

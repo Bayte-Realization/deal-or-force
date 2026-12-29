@@ -244,32 +244,51 @@ public partial class DealOrForceGame
             if (child is not PanelContainer panel || !panel.HasMeta("skin_layout")) continue;
             var key = panel.GetMeta("skin_layout").AsString();
             if (!key.StartsWith("modal.", StringComparison.Ordinal) && key != "hud.support_panel") continue;
-            // The new shell fits this dock to an absolute rectangle. Classic
-            // owns relative anchors, so a delayed fit would double its height.
-            if (key == "hud.support_panel") WindowFit.Release(panel);
-            Ui.Place(panel, key);
-            var gutter = 12f;
-            if (key == "modal.diplomacy")
-            {
-                gutter /= Ui.PixelScale(layer);
-                // A touch ledger can use the space beneath the map, leaving the rail and clock exposed.
-                if (IsTouchPrimaryUi) panel.OffsetBottom = (1f - panel.AnchorBottom) * layer.Size.Y - gutter;
-            }
-            var shift = MathF.Max(0, railEnd.X + gutter - panel.Position.X);
-            panel.OffsetLeft += shift;
-            if (key == "hud.support_panel")
-            {
-                panel.OffsetRight += shift; // A dock moves intact; a ledger keeps its right edge.
-                var headerEnd = local * (_hudTopPanel.GetGlobalTransformWithCanvas() * _hudTopPanel.Size);
-                panel.OffsetTop += MathF.Max(0, headerEnd.Y + 8 - panel.Position.Y);
-                if (IsTouchPrimaryUi && _mapControlsPanel is { Visible: true })
-                {
-                    var bar = local * (_mapControlsPanel.GetGlobalTransformWithCanvas() * Vector2.Zero);
-                    if (bar.X < panel.Position.X + panel.Size.X && bar.Y > panel.Position.Y + 200)
-                        panel.OffsetBottom = MathF.Min(panel.OffsetBottom, bar.Y - 6 - layer.Size.Y * panel.AnchorBottom);
-                }
-            }
+            PlaceClassicWorkspace(panel, key, layer, railEnd.X, local);
         }
+    }
+
+    private void PlaceClassicWorkspace(PanelContainer panel, string key, Control layer, float railRight, Transform2D local)
+    {
+        // Classic uses relative anchors again after a switch from the new shell.
+        if (key is "hud.support_panel" or "modal.trade") WindowFit.Release(panel);
+        Ui.Place(panel, key);
+        var gutter = LedgerGutter(panel, key, layer);
+        var shift = MathF.Max(0, railRight + gutter - panel.Position.X);
+        panel.OffsetLeft += shift;
+        if (key == "modal.trade") ContainClassicTrade(panel, layer.Size, gutter);
+        if (key != "hud.support_panel") return;
+
+        panel.OffsetRight += shift;
+        var headerEnd = local * (_hudTopPanel.GetGlobalTransformWithCanvas() * _hudTopPanel.Size);
+        panel.OffsetTop += MathF.Max(0, headerEnd.Y + 8 - panel.Position.Y);
+        if (!IsTouchPrimaryUi || _mapControlsPanel is not { Visible: true }) return;
+        var bar = local * (_mapControlsPanel.GetGlobalTransformWithCanvas() * Vector2.Zero);
+        if (bar.X < panel.Position.X + panel.Size.X && bar.Y > panel.Position.Y + 200)
+            panel.OffsetBottom = MathF.Min(panel.OffsetBottom, bar.Y - 6 - layer.Size.Y * panel.AnchorBottom);
+    }
+
+    private float LedgerGutter(PanelContainer panel, string key, Control layer)
+    {
+        if (key is not ("modal.diplomacy" or "modal.trade")) return 12f;
+        var gutter = 12f / Ui.PixelScale(layer);
+        if (IsTouchPrimaryUi) panel.OffsetBottom = (1f - panel.AnchorBottom) * layer.Size.Y - gutter;
+        return gutter;
+    }
+
+    private static void ContainClassicTrade(PanelContainer panel, Vector2 room, float gutter)
+    {
+        // A translated rail can be wider than its skin. Fit to the remaining rectangle, even
+        // when the table's minimum size has already forced the right edge out of the viewport.
+        var start = panel.Position;
+        var right = room.X < 1200 ? room.X - gutter : panel.AnchorRight * room.X + panel.OffsetRight;
+        var bottom = panel.AnchorBottom * room.Y + panel.OffsetBottom;
+        panel.SetAnchorsPreset(LayoutPreset.TopLeft);
+        panel.OffsetLeft = start.X;
+        panel.OffsetTop = start.Y;
+        panel.OffsetRight = MathF.Min(right, room.X - gutter);
+        panel.OffsetBottom = MathF.Min(bottom, room.Y - gutter);
+        WindowFit.Contain(panel);
     }
 
     private void LayoutCampaignShell()

@@ -1,0 +1,5 @@
+{
+  "trade.urban_power.help": "Woher kommt die Nachfrage?",
+  "trade.urban_power.opening": "Geschätzte Nachfrage zu Beginn. Auch ohne Kraftwerke zählt der Strombedarf der Städte. Fehlt diese Ware, kann die Stromerzeugung sinken.",
+  "trade.urban_power.settled": "Nachfrage bei der letzten Marktabrechnung. Auch ohne Kraftwerke zählt der Strombedarf der Städte. Fehlt diese Ware, kann die Stromerzeugung sinken."
+}

@@ -1,0 +1,5 @@
+{
+  "trade.urban_power.help": "點解會有需求？",
+  "trade.urban_power.opening": "開局估計嘅需求。就算冇起發電廠，計需求嗰陣都會計埋城市用電。呢種貨唔夠，發電量可能會跌。",
+  "trade.urban_power.settled": "上次市場結算時嘅需求。就算冇起發電廠，計需求嗰陣都會計埋城市用電。呢種貨唔夠，發電量可能會跌。"
+}

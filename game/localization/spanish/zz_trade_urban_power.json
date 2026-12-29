@@ -1,0 +1,5 @@
+{
+  "trade.urban_power.help": "¿De dónde viene la demanda?",
+  "trade.urban_power.opening": "Estimación inicial de la demanda. El consumo eléctrico de las ciudades cuenta incluso sin centrales. Si falta este bien, puede bajar la producción eléctrica.",
+  "trade.urban_power.settled": "Demanda en el último cierre del mercado. El consumo eléctrico de las ciudades cuenta incluso sin centrales. Si falta este bien, puede bajar la producción eléctrica."
+}

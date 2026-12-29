@@ -325,6 +325,9 @@ internal static class DeferredDecisionsTests
         response = Reload(expired).DeferredDecisions.Capture().Single();
         Check(response.State == FollowUpState.Expired && response.Reply == delivered.Options[1].Title &&
             expired.PendingEvents.Count == 0, "the deadline's default answer differs from an active reply");
+        var notice = Loc.Format("history.decision.expired", expired.Date.Display(expired.Calendar));
+        Check(DecisionNoteText.Describe(expired, response).Reason == notice + "\n" + Loc.Get(response.Reply),
+            "an ordinary timeout retains the default notice and actual answer");
 
         var noClock = Reload(original);
         noClock.HistoricalEra = null;

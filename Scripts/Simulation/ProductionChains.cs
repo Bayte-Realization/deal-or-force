@@ -227,6 +227,44 @@ public static partial class ProductionChains
         foreach (var recipe in National) if (recipe.Output.Length > 0) yield return recipe.Good;
     }
 
+    // A rule of the active catalogue, not a reconstruction of last week's buyers.
+    // Read one region set under the publication lock so a mod reload cannot mix versions.
+    internal static bool HasUrbanPowerDemand(Campaign campaign, Commodity good)
+    {
+        bool secondary = Secondary(campaign);
+        lock (CatalogSync)
+        {
+            bool demand = false, power = false;
+            foreach (var row in Regions(secondary))
+            {
+                if (row.Good == good) demand |= HasUrbanTerm(row.Demand);
+                if (row.Good == Commodity.Energy) power |= UrbanPowerLoss(row, good);
+            }
+            return demand && power;
+        }
+    }
+
+    private static bool UrbanPowerLoss(Recipe row, Commodity good)
+    {
+        if (row.Shortfall.Length != 1 || row.Needs.Length != 0) return false;
+        var (input, floor) = row.Shortfall[0];
+        return input == good && floor < 1f && HasUrbanTerm(row.Output);
+    }
+
+    private static bool HasUrbanTerm(Term[] terms)
+    {
+        bool found = false;
+        foreach (var term in terms)
+        {
+            if (term.Weight < 0f) return false; // A subtraction may cancel the urban term.
+            if (term.Weight == 0f) continue;
+            ReadOnlySpan<int> factors = term.Factors;
+            if (factors.IndexOfAnyExcept(SlotPopulation, SlotUrbanization, SlotIncome) >= 0) continue;
+            found |= factors.Contains(SlotPopulation) && factors.Contains(SlotUrbanization);
+        }
+        return found;
+    }
+
     /// <summary>And every good some recipe wants. A good nobody wants is worth nothing.</summary>
     public static IEnumerable<Commodity> GoodsConsumed()
     {

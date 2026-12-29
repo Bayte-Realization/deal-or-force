@@ -63,7 +63,7 @@ public partial class DealOrForceGame
         _eventPanel.MouseFilter = MouseFilterEnum.Stop;
         _eventPrint = new DispatchPrintView(_eventPanel);
         var touch = IsTouchPrimaryUi;
-        var rows = touch ? PanelRows(_eventPanel, 16, 13, 8) : PanelRows(_eventPanel, 26, 22, 12);
+        var rows = touch ? PanelRows(_eventPanel, 16, 10, 6) : PanelRows(_eventPanel, 26, 22, 12);
         BuildEventHeader(rows, touch);
         _eventColumns = new BoxContainer { Name = "EventColumns", SizeFlagsVertical = SizeFlags.ExpandFill };
         _eventColumns.AddThemeConstantOverride("separation", touch ? 12 : 20);
@@ -105,7 +105,8 @@ public partial class DealOrForceGame
             Name = "EventArticleScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             VerticalScrollMode = ScrollContainer.ScrollMode.Reserve,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
-            SizeFlagsStretchRatio = touch ? .78f : .88f, FollowFocus = true
+            // A third translated answer needs room for both the outcome and the price.
+            SizeFlagsStretchRatio = touch ? .68f : .88f, FollowFocus = true
         };
         _eventColumns.AddChild(_eventArticleScroll);
         var article = new VBoxContainer { Name = "EventArticle", SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -135,7 +136,7 @@ public partial class DealOrForceGame
         var answers = new VBoxContainer
         {
             Name = "EventResponses", SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsStretchRatio = touch ? 1.22f : 1.12f
+            SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsStretchRatio = touch ? 1.32f : 1.12f
         };
         _eventColumns.AddChild(answers);
         _eventPrint.IncludeArticle(_eventGrip, _eventArticleScroll, answers);
@@ -418,8 +419,8 @@ public partial class DealOrForceGame
         pad.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         pad.AddThemeConstantOverride("margin_left", hasIcon ? 44 : isTouch ? 12 : 18);
         pad.AddThemeConstantOverride("margin_right", isTouch ? 12 : 18);
-        pad.AddThemeConstantOverride("margin_top", isTouch ? 5 : 12);
-        pad.AddThemeConstantOverride("margin_bottom", isTouch ? 5 : 12);
+        pad.AddThemeConstantOverride("margin_top", isTouch ? 4 : 12);
+        pad.AddThemeConstantOverride("margin_bottom", isTouch ? 4 : 12);
         button.AddChild(pad);
 
         var col = new VBoxContainer
@@ -436,6 +437,7 @@ public partial class DealOrForceGame
             var line = Title(text, size, Ui.Colour(colour));
             line.Name = name;
             line.AddThemeFontSizeOverride("font_size", EventTextSize(size, floor));
+            if (isTouch) line.AddThemeConstantOverride("line_spacing", 0);
             line.MouseFilter = MouseFilterEnum.Ignore;
             col.AddChild(line);
             return line;

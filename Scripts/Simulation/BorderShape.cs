@@ -127,7 +127,7 @@ public static class BorderShape
             // The region's land border, by owner.
             lengths.Clear();
             var total = 0; var own = 0;
-            foreach (var (next, edges) in TerritorialCoherence.RegionBorders(c, region))
+            foreach (var (next, edges) in TerritorialCoherence.EdgesOf(c, region))
             {
                 if (!board.OwnerOf.TryGetValue(next, out var by)) continue;   // sea, lakes, nobody's
                 total += edges;
@@ -194,7 +194,7 @@ public static class BorderShape
     private static bool AsDrawn(Board board, Campaign c, int region, int owner, int wrapper, Dictionary<int, int> moved)
     {
         if (!c.Defines.BorderShapeIgnoresDrawnBorders || !Drawn(board, c, region, owner)) return false;
-        foreach (var next in TerritorialCoherence.RegionBorders(c, region).Keys)
+        foreach (var next in TerritorialCoherence.EdgesOf(c, region).Keys)
             if (OwnerOfRegion(board, moved, next) == wrapper && !Drawn(board, c, next, wrapper)) return false;
         return true;
     }
@@ -205,7 +205,7 @@ public static class BorderShape
         var owner = OwnerOfRegion(board, moved, region);
         if (owner != nation && owner != other) return 0f;
         var total = 0; var own = 0; var byOther = 0; var byNation = 0;
-        foreach (var (next, edges) in TerritorialCoherence.RegionBorders(c, region))
+        foreach (var (next, edges) in TerritorialCoherence.EdgesOf(c, region))
         {
             var by = OwnerOfRegion(board, moved, next);
             if (by <= 0) continue;
@@ -273,7 +273,7 @@ public static class BorderShape
         foreach (var id in moved.Keys)
         {
             affected.Add(id);
-            foreach (var next in TerritorialCoherence.RegionBorders(c, id).Keys) affected.Add(next);
+            foreach (var next in TerritorialCoherence.EdgesOf(c, id).Keys) affected.Add(next);
         }
         var wrap = M.Clamp(c.Defines.BorderWrapShare, 0.5f, 1f);
         var before = 0f; var after = 0f;
@@ -317,7 +317,7 @@ public static class BorderShape
         var total = 0; var own = 0;
         var by = _pocketByScratch ??= new Dictionary<int, int>();
         by.Clear();
-        foreach (var (next, edges) in TerritorialCoherence.RegionBorders(c, state.MapIndex))
+        foreach (var (next, edges) in TerritorialCoherence.EdgesOf(c, state.MapIndex))
         {
             if (!board.OwnerOf.TryGetValue(next, out var holder)) continue;
             total += edges;

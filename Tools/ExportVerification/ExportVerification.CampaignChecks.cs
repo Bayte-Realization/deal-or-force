@@ -37,6 +37,7 @@ public partial class ExportVerification
         yield return new("--verify-dispatch-style-only", () => VerifyDispatchStyle(game));
         yield return new("--verify-region-ink-only", () => VerifyRegionInk(game));
         yield return new("--verify-households-only", () => VerifyHouseholds(game));
+        yield return new("--verify-trade-demand-only", () => VerifyTradeDemand(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-army-strip-only", () => VerifyArmyStrip(game));
         yield return new("--verify-plan-removal-only", () => VerifyPlanRemoval(game));
         yield return new("--verify-army-workspace-only", () => VerifyArmyWorkspace(game));

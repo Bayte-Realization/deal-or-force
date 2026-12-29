@@ -641,7 +641,6 @@ public partial class DealOrForceGame : Control
         Timed("map_controls", BuildMapControls);
         Timed("strategic_hud", BuildStrategicHud);
         Timed("new_shell", BuildNewShell);
-        BindTouchModeToShell();
         Resized += LayoutCampaignShell;
         LayoutCampaignShell();
         BuildControlsErgonomics();

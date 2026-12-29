@@ -1,0 +1,5 @@
+{
+  "trade.urban_power.help": "D’où vient la demande ?",
+  "trade.urban_power.opening": "Demande estimée au départ. Les besoins en électricité des villes comptent même sans centrale. Une pénurie de ce bien peut réduire la production électrique.",
+  "trade.urban_power.settled": "Demande au dernier bilan du marché. Les besoins en électricité des villes comptent même sans centrale. Une pénurie de ce bien peut réduire la production électrique."
+}

@@ -1,0 +1,5 @@
+{
+  "trade.urban_power.help": "Why is there demand?",
+  "trade.urban_power.opening": "Estimated opening demand. City power needs count even if no power plants have been built. A shortage of this good can reduce power output.",
+  "trade.urban_power.settled": "Demand at the last market settlement. City power needs count even if no power plants have been built. A shortage of this good can reduce power output."
+}

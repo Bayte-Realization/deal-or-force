@@ -31,6 +31,7 @@ internal static partial class PortCourtTests
             NoPower();
             Cabinets();
             Check(Play("english") == Play("russian"), "different languages, same orders and fingerprint");
+            TimeoutReceipt();
         }
         finally { Loc.Language = language; }
     }
@@ -351,6 +352,27 @@ internal static partial class PortCourtTests
         Check(world.PendingEvents.Count == 0 && world.ScheduledEvents.Count == 0 && world.Nations[1].Stability == .6f,
             "a stale opening cannot apply even the first effect");
         Console.WriteLine("PASS port court: expiry, notice, war, title, army, replacement, era and late human reply");
+    }
+
+    private static void TimeoutReceipt()
+    {
+        var c = Proposal(2);
+        var hearing = Deliver(c);
+        Day(c, hearing.ExpiresDay);
+        c.Defines.EventIntervalDays = 0;
+        EventSystem.Tick(c);
+        Check(!c.PendingEvents.Contains(hearing) && c.Nations.All(n => Charges(n) == 0), "expiry cannot charge either party");
+        c = Reload(c);
+        var note = c.DeferredDecisions.Capture().Single();
+        Check(note is { State: FollowUpState.Expired, Reply: "port_court.timeout" }, "hearing lapsed without a ruling");
+        foreach (var language in new[] { "english", "russian" })
+        {
+            Loc.Language = language;
+            var view = DecisionNoteText.Describe(c, note);
+            string expected = c.Date.Display(c.Calendar) + " · " + Loc.Get("port_court.timeout");
+            Check(view.HistoryStatus == Loc.Get("history.decision.timeout") && view.Reason == expected,
+                language + " show one dated receipt without a default judgment");
+        }
     }
 
     private static void Cabinets()

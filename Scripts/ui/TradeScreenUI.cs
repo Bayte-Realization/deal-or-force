@@ -122,6 +122,7 @@ public partial class DealOrForceGame
         _tradeScreenLayer.AddChild(shade);
 
         var panel = TexturedPanel(_tradeScreenLayer);
+        panel.Name = "TradeWorkspacePanel";
         Ui.Place(panel, "modal.trade");
 
         var rows = PanelRows(panel, 22, 16, 9);
@@ -130,9 +131,9 @@ public partial class DealOrForceGame
             iconPath: "res://game/gfx/interface/icons/icon_economy.png");
         var toProduction = ActionButton("Production", () => { CloseTradeScreen(); OpenProductionScreen(); }, 0, 32,
             iconPath: "res://game/gfx/interface/icons/icon_industry.png");
-        ScreenHeader(rows, "Trade",
-            "trade.week.title",
-            false, toEconomy, toProduction, HandbookButton("trade"), ActionButton("×", CloseTradeScreen, 38, 32));
+        var close = ActionButton("×", CloseTradeScreen, 38, 32);
+        close.Name = "TradeClose";
+        ScreenHeader(rows, "Trade", "trade.week.title", false, toEconomy, toProduction, HandbookButton("trade"), close);
 
         _tradeScreenSummary = Title("", 13, Ui.Colour("text.body"));
         _tradeScreenSummary.Name = "TradeWeekSummary";
@@ -274,9 +275,7 @@ public partial class DealOrForceGame
         partners.AddChild(_tradePartnersShown);
 
         // ---- the instructions, whole, on the right: they are the controls this screen reads.
-        // A share of the width, not a fixed 560: beside the goods table's 680 the fixed column made the
-        // window 1360 wide, wider than a 16:9 phone's workspace, and the head's buttons and the column
-        // stood past the screen's edge (fit pass, 5 December 2026). 320 at least, about a third.
+        // Share the remaining width with the goods table, including on 4:3 tablets.
         var instructionsScroll = new ScrollContainer
         {
             CustomMinimumSize = new Vector2(320, 0),
@@ -308,24 +307,19 @@ public partial class DealOrForceGame
         instructionsScroll.AddChild(instructionRows);
         BuildTradeInstructions(instructionRows);
 
-        // On a short canvas the three strategic goods head the instructions column, which scrolls,
-        // instead of taking three lines of the window's height from the goods table.
-        // And the partners go under the goods, in the goods' scroll: two lists sharing a phone's
-        // height were 119 and 58 pixels tall, neither of them readable (fit pass, 5 December 2026).
+        // Keep the selected good at the top. Strategic reports follow it in the same scroll.
         var coverIndex = cover.GetIndex();
         void FitTradeCompact()
         {
             if (!IsInstanceValid(cover) || !IsInstanceValid(instructionRows) || !IsInstanceValid(rows) ||
                 !IsInstanceValid(partners) || !IsInstanceValid(matrixColumn)) return;
             var compact = InterfaceScale.CompactCanvas;
-            // Allow long commodity names on the standard 1280-wide phone canvas.
-            // Smaller zoomed canvases share the width with the 320-wide instruction pane.
-            market.CustomMinimumSize = new Vector2(GetViewportRect().Size.X >= 1280 ? 716 : 0, 0);
-            Node coverHome = compact ? instructionRows : rows;
+            FitTradeColumns(rows, body, market);
+            Node coverHome = compact ? _tradeInstructionRows : rows;
             if (cover.GetParent() != coverHome)
             {
                 cover.Reparent(coverHome, false);
-                if (compact) instructionRows.MoveChild(cover, 0);
+                if (compact) _tradeInstructionRows.MoveChild(cover, 1);
                 else rows.MoveChild(cover, Math.Min(coverIndex, rows.GetChildCount() - 1));
             }
             Node partnersHome = compact ? matrixColumn : market;

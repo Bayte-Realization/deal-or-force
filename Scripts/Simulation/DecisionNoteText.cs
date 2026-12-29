@@ -30,13 +30,21 @@ internal static class DecisionNoteText
             _ => ("history.decision.changed", "history.decision.done")
         };
         var day = note.State == FollowUpState.Waiting ? note.Due : note.ChangedDay;
-        var reason = Loc.Format(key, DateAt(world, note, day));
-        if (note.Closed && !string.IsNullOrEmpty(note.Reply))
-            reason += "\n" + Caption(note.Reply, "history.decision.recorded");
+        var reason = Outcome(note, key, DateAt(world, note, day));
         if (note.BusyDay > 0 && note.State != FollowUpState.Busy)
             reason += "\n" + Loc.Format("history.decision.postponed", DateAt(world, note, note.BusyDay));
         return new("choice." + note.Sequence.ToString(CultureInfo.InvariantCulture), title, answer, state, reason)
             { HistoryStatus = Loc.Get(status) };
+    }
+
+    private static string Outcome(DecisionNote note, string key, string date)
+    {
+        if (!note.Closed || string.IsNullOrEmpty(note.Reply)) return Loc.Format(key, date);
+        var reply = Caption(note.Reply, "history.decision.recorded");
+        // An unanswered port hearing closes without a default ruling. Its receipt already explains the timeout and fee.
+        if (note is { State: FollowUpState.Expired, Reply: "port_court.timeout" })
+            return Loc.Format("history.decision.chosen", date, reply);
+        return Loc.Format(key, date) + "\n" + reply;
     }
 
     private static string Caption(string key, string fallback)

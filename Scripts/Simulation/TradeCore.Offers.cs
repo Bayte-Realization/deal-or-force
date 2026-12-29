@@ -101,11 +101,14 @@ public static partial class TradeNetwork
         private readonly Campaign _campaign;
         private readonly TradeWorkspace _work;
         private readonly int _slots;
-        private readonly bool _indexed, _quotesById;
+        private enum QuoteSource : byte { Lookup, WeekIndex, Range, StandardOffers }
+        private readonly QuoteSource _source;
+        private readonly bool _quotesById;
         private readonly nint _select;
         private readonly NativeTradeWeek.Offer[] _offers;
 
-        internal CommodityPreparation(Campaign campaign, TradeWorkspace work, int slots, bool indexed)
+        internal CommodityPreparation(Campaign campaign, TradeWorkspace work, int slots, bool indexed,
+            int from, ReadOnlySpan<Commodity> goods)
         {
             _campaign = campaign;
             _work = work;
@@ -115,8 +118,47 @@ public static partial class TradeNetwork
                 _offers = ArrayPool<NativeTradeWeek.Offer>.Shared.Rent(count);
             // The native selector also needs its candidate ids. If the
             // backend changed, rebuild from the live dictionaries.
-            _indexed = indexed && work.NativeOffersIndexed == (_offers != null);
-            _quotesById = _indexed || QuotesMatchIds(work, slots);
+            bool reuse = indexed && work.NativeOffersIndexed == (_offers != null);
+            _quotesById = reuse || QuotesMatchIds(work, slots);
+            if (reuse) _source = QuoteSource.WeekIndex;
+            else if (_quotesById && count >= 32 && goods.Length > 1) _source = ReadRows(from, goods);
+        }
+
+        // A yield can replace any quote. Read adjacent goods together, touching
+        // only this worker's rows and only for the current preparation range.
+        private QuoteSource ReadRows(int from, ReadOnlySpan<Commodity> goods)
+        {
+            var timer = KernelTelemetry.Begin();
+            var books = CollectionsMarshal.AsSpan(_work.CommodityBuffers).Slice(from, goods.Length);
+            foreach (var book in books) ResetQuoteRow(book, _slots);
+            var source = _offers == null ? QuoteSource.Range : QuoteSource.StandardOffers;
+            var nations = CollectionsMarshal.AsSpan(_work.TradingNations);
+            for (int i = 0; i < nations.Length; i++)
+            {
+                var country = nations[i];
+                source = ReadMarket(country, goods, books, source);
+                if (source == QuoteSource.Lookup) return source;
+                if (source == QuoteSource.StandardOffers) ReadPolicy(ref _offers[i], country.Id);
+            }
+            if (_offers != null) KernelTelemetry.EndPack(KernelId.TradeOffers, timer);
+            return source;
+        }
+
+        private static QuoteSource ReadMarket(Nation nation, ReadOnlySpan<Commodity> goods,
+            Span<CommodityBuffer> books, QuoteSource source)
+        {
+            if (nation.TradeSettings is not { Count: 0 }) source = QuoteSource.Range;
+            for (int i = 0; i < goods.Length; i++)
+            {
+                if (!nation.Market.TryGetValue(goods[i], out var quote))
+                {
+                    source = QuoteSource.Range;
+                    continue;
+                }
+                if (quote is null) return QuoteSource.Lookup;
+                books[i].NationQuotes[nation.Id] = quote;
+            }
+            return source;
         }
 
         public void Dispose()
@@ -141,7 +183,7 @@ public static partial class TradeNetwork
                 RunGuarantees(_campaign, good, _work, book, lanes);
             if (book.SellerIds.Count == 0)
             {
-                bool empty = _indexed && native && book.Buyers == 0;
+                bool empty = _source == QuoteSource.WeekIndex && native && book.Buyers == 0;
                 if (!empty) GreyMarketOnly(good, book);
                 return 0;
             }
@@ -156,7 +198,7 @@ public static partial class TradeNetwork
 
         private void Reset(CommodityBuffer book)
         {
-            if (!_indexed) ResetQuoteRow(book, _slots);
+            if (_source == QuoteSource.Lookup) ResetQuoteRow(book, _slots);
             book.SellerIds.Clear();
             book.SellerNations.Clear();
             book.SellerQuotes.Clear();
@@ -215,38 +257,63 @@ public static partial class TradeNetwork
                 ImportLimit = TradeDesk.ForGood(null, good, TradeDesk.ImportCeiling),
                 Priority = TradeDesk.ForGood(null, good, TradeDesk.ImportPriority)
             };
-            if (_indexed)
-            {
-                for (int i = 0; i < book.Candidates; i++)
-                {
-                    int id = book.BuyerIds[i];
-                    _offers[i] = defaults;
-                    SetOffer(ref _offers[i], good, _work.NationByIdDense[id], book.NationQuotes[id]);
-                }
-                return book.Candidates;
-            }
+            if (_source == QuoteSource.WeekIndex) return PackCandidates(good, book, defaults);
+            if (_source == QuoteSource.StandardOffers) return PackStandard(book, defaults);
             int used = 0;
             foreach (var n in CollectionsMarshal.AsSpan(_work.TradingNations))
             {
-                if (!n.Market.TryGetValue(good, out var quote)) continue;
-                int id = n.Id;
-                if ((uint)id >= (uint)_slots) return -1;
-                book.NationQuotes[id] = quote;
+                if (!TryReadQuote(n, good, book, out var quote)) continue;
+                if ((uint)n.Id >= (uint)_slots) return -1;
                 _offers[used] = defaults;
                 SetOffer(ref _offers[used++], good, n, quote);
             }
             return used;
         }
 
+        // A complete range without country-specific rules has one offer per
+        // country. The native selector borrows these offers as read-only inputs.
+        private int PackStandard(CommodityBuffer book, NativeTradeWeek.Offer defaults)
+        {
+            int count = _work.TradingNations.Count;
+            for (int i = 0; i < count; i++)
+            {
+                ref var offer = ref _offers[i];
+                var quote = book.NationQuotes[offer.Nation];
+                offer.Production = quote.Production;
+                offer.Demand = quote.Demand;
+                offer.Reserve = defaults.Reserve;
+                offer.ImportLimit = defaults.ImportLimit;
+                offer.Priority = defaults.Priority;
+            }
+            return count;
+        }
+
+        private int PackCandidates(Commodity good, CommodityBuffer book, NativeTradeWeek.Offer defaults)
+        {
+            for (int i = 0; i < book.Candidates; i++)
+            {
+                int id = book.BuyerIds[i];
+                _offers[i] = defaults;
+                SetOffer(ref _offers[i], good, _work.NationByIdDense[id], book.NationQuotes[id]);
+            }
+            return book.Candidates;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void ReadPolicy(ref NativeTradeWeek.Offer offer, int id)
+        {
+            offer.Nation = id;
+            offer.ImportAccess = _work.ImportAccessById[id];
+            offer.ExportAccess = _work.ExportAccessById[id];
+            offer.Ceiling = _work.CeilingById[id];
+        }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void SetOffer(ref NativeTradeWeek.Offer offer, Commodity good, Nation n, MarketQuote quote)
         {
-            offer.Nation = n.Id;
+            ReadPolicy(ref offer, n.Id);
             offer.Production = quote.Production;
             offer.Demand = quote.Demand;
-            offer.ImportAccess = _work.ImportAccessById[n.Id];
-            offer.ExportAccess = _work.ExportAccessById[n.Id];
-            offer.Ceiling = _work.CeilingById[n.Id];
             if (n.TradeSettings.Count == 0) return;
             offer.Reserve = TradeDesk.ForGood(n, good, TradeDesk.ExportReserve);
             offer.ImportLimit = TradeDesk.ForGood(n, good, TradeDesk.ImportCeiling);
@@ -254,9 +321,9 @@ public static partial class TradeNetwork
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private bool TrySellerQuote(Nation n, Commodity good, CommodityBuffer book, out MarketQuote quote)
+        private bool TryReadQuote(Nation n, Commodity good, CommodityBuffer book, out MarketQuote quote)
         {
-            if (_indexed)
+            if (_source != QuoteSource.Lookup)
             {
                 quote = book.NationQuotes[n.Id];
                 return quote != null;
@@ -295,7 +362,7 @@ public static partial class TradeNetwork
             var export = _work.ExportAccessById;
             foreach (var n in CollectionsMarshal.AsSpan(_work.TradingNations))
             {
-                if (!TrySellerQuote(n, good, book, out var quote)) continue;
+                if (!TryReadQuote(n, good, book, out var quote)) continue;
                 float access = (uint)n.Id < (uint)export.Length ? export[n.Id] : TradePolicyRules.ExportAccess(n.TradePolicy);
                 float capacity = Exportable(quote, access, TradeDesk.ForGood(n, good, TradeDesk.ExportReserve));
                 if (PoolTraceSink is not null && quote.Production > quote.Demand)

@@ -208,6 +208,7 @@ public static class ConstructionSystem
         // An inland yard cost what a coastal one cost and is worth a fraction of it. That
         // is the whole of the compromise: the building is allowed, the geography is priced.
         var yield = Waterfront.Yield(campaign, state.MapIndex, project.Building);
+        MarketSystem.PreserveOpeningJobs(campaign, state, project.Building);
         CivilianSites.Include(state, project.Building, project.Size, PaidTowardSite(nation, project));
         state.Buildings[project.Building] = state.Buildings.GetValueOrDefault(project.Building) + 1;
         if (campaign.PoliticalRosters is not null)

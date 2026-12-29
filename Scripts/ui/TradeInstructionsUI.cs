@@ -65,6 +65,9 @@ public partial class DealOrForceGame
     private ColorRect _tradeGoodMeterFill;
     private Control _tradeGoodMeter;
     private Label _tradeGoodFlow;
+    private Button _tradeDemandInfo;
+    private Label _tradeDemandNote;
+    private string _tradeDemandCopy;
     private Label _tradeInstructionSummary;
     private VBoxContainer _tradePartnerControls;
     private CheckButton _tradeDelegated;
@@ -252,12 +255,46 @@ public partial class DealOrForceGame
 
     // ---------------------------------------------------------------- what about a good ---
 
+    // The question mark and the commodity icon use the same space. Picking a good
+    // must not move the selector or the order buttons. The note opens on a single tap.
+    private void BuildTradeDemandSlot(HBoxContainer heading)
+    {
+        var slot = new CenterContainer { CustomMinimumSize = new Vector2(StaffHeight, StaffHeight) };
+        heading.AddChild(slot);
+        _tradeGoodMark = Symbol("good_food", 20, "icon.commodity");
+        if (_tradeGoodMark is not null) slot.AddChild(_tradeGoodMark);
+        _tradeDemandInfo = new Button
+        {
+            Name = "TradeDemandInfo", Text = "?", Visible = false, ToggleMode = true,
+            CustomMinimumSize = slot.CustomMinimumSize
+        };
+        StyleButton(_tradeDemandInfo, false);
+        var savedScroll = 0;
+        _tradeDemandInfo.Toggled += open =>
+        {
+            _tradeDemandNote.Visible = open;
+            if (!open)
+            {
+                _tradeInstructionScroll.ScrollVertical = savedScroll;
+                return;
+            }
+            savedScroll = _tradeInstructionScroll.ScrollVertical;
+            GetTree().Connect(SceneTree.SignalName.ProcessFrame, Callable.From(RevealDemandNote), (uint)ConnectFlags.OneShot);
+        };
+        slot.AddChild(_tradeDemandInfo);
+    }
+
+    private void RevealDemandNote()
+    {
+        if (IsInstanceValid(_tradeDemandNote) && _tradeDemandNote.IsVisibleInTree())
+            _tradeInstructionScroll.EnsureControlVisible(_tradeDemandNote);
+    }
+
     private void BuildTradeGoodCard(VBoxContainer parent)
     {
         var card = TradeCard(parent, "ABOUT ONE GOOD", out var heading, out _tradeGoodCount);
 
-        _tradeGoodMark = Symbol("good_food", 20, "icon.commodity");
-        if (_tradeGoodMark is not null) heading.AddChild(_tradeGoodMark);
+        BuildTradeDemandSlot(heading);
         _tradeGoodPicker = new OptionButton { Name = "TradeGoodPicker", CustomMinimumSize = new Vector2(190, 32),
             FitToLongestItem = false, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _tradeGoodPicker.ItemSelected += _ => RefreshTradeInstructions();
@@ -292,6 +329,13 @@ public partial class DealOrForceGame
         _tradeGoodFlow.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         card.AddChild(_tradeGoodFlow);
 
+        _tradeDemandNote = Title("", 12, Ui.Colour("text.body_soft"));
+        _tradeDemandNote.Name = "TradeDemandNote";
+        _tradeDemandNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _tradeDemandNote.Visible = false;
+        card.AddChild(_tradeDemandNote);
+        _tradeDemandCopy = null;
+
         foreach (var (id, definition) in Ordered(TradeDesk.GoodScope))
             AddTradeControl(card, id, definition);
     }
@@ -312,7 +356,10 @@ public partial class DealOrForceGame
         // A rule about a country, or a rule about a country and one good. The same control
         // serves both, because "no oil from them" and "nothing from them" are the same
         // decision at two widths and a player should not have to find two screens for it.
-        _tradePartnerThisGoodOnly = new CheckButton { Text = Tr("for the good above only") };
+        _tradePartnerThisGoodOnly = new CheckButton
+        {
+            Text = Tr("for the good above only"), AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
         _tradePartnerThisGoodOnly.TooltipText = Ui.Tip(Tr(
             "Apply the rules below to the good selected above rather than to everything. " +
             "A rule naming a good is read first, and what the country said in general is the fallback."));
@@ -649,7 +696,9 @@ public partial class DealOrForceGame
     /// </summary>
     private void RefreshTradeGoodReading(Nation player, Commodity commodity)
     {
-        if (!player.Market.TryGetValue(commodity, out var quote))
+        player.Market.TryGetValue(commodity, out var quote);
+        RefreshTradeDemandNote(player, commodity, quote);
+        if (quote is null)
         {
             _tradeGoodBalance.Text = "";
             _tradeGoodFlow.Text = "";
@@ -666,6 +715,35 @@ public partial class DealOrForceGame
 
         _tradeGoodBalance.Text = TradeReading.Domestic(quote);
         _tradeGoodFlow.Text = TradeReading.Foreign(quote);
+    }
+
+    private void RefreshTradeDemandNote(Nation player, Commodity good, MarketQuote quote)
+    {
+        string text = TradeDemandExplanation(player, good, quote);
+        if (_tradeDemandCopy == text) return;
+        _tradeDemandCopy = text;
+        bool show = text.Length > 0;
+        if (_tradeGoodMark is not null) _tradeGoodMark.Visible = !show;
+        _tradeDemandInfo.Visible = show;
+        _tradeDemandInfo.TooltipText = Ui.Tip(text);
+        _tradeDemandInfo.AccessibilityName = show ? Tr("trade.urban_power.help") : "";
+        _tradeDemandInfo.AccessibilityDescription = text;
+        _tradeDemandNote.Text = text;
+        if (show) return;
+        _tradeDemandInfo.SetPressedNoSignal(false);
+        _tradeDemandNote.Visible = false;
+    }
+
+    private string TradeDemandExplanation(Nation player, Commodity good, MarketQuote quote)
+    {
+        if (quote is not { Demand: > 0f and < float.PositiveInfinity }) return "";
+        if (!player.Market.ContainsKey(Commodity.Energy)) return "";
+        if (!ProductionChains.HasUrbanPowerDemand(_campaign, good)) return "";
+        if (_campaign.TradeRoutesDay > _campaign.ElapsedDays) return "";
+        if (_campaign.TradeRoutesDay > 0) return Tr("trade.urban_power.settled");
+        if (_campaign.ElapsedDays < Math.Max(1, _campaign.Defines.EconomyTickDays))
+            return Tr("trade.urban_power.opening");
+        return ""; // An older save can have a quote without a recorded settlement.
     }
 
     /// <summary>A setting's value, printed the way its declared shape asks for.</summary>

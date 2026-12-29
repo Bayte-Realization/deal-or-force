@@ -76,7 +76,7 @@ public sealed partial class GlobePresentation
     /// <summary>A box over the map: the divisions and the formations in it, one selection.</summary>
     public event Action<IReadOnlyList<Simulation.Army>, List<SupportFormation>> SelectionBoxPicked;
     // Days left for the cards of moving formations, recomputed when the formation has moved on.
-    private readonly Dictionary<int, (long Key, int Days)> _supportEta = new();
+    private readonly Dictionary<int, ((long Day, int Route, float Progress) Key, int Days)> _supportEta = new();
     private (int Province, int Selection, long Hours, string Text) _supportMoveTip = (-1, 0, -1, "");
 
     /// <summary>The roster extends the marker distance. Coverage is a separate, explicit preview.</summary>
@@ -212,18 +212,20 @@ public sealed partial class GlobePresentation
                     if (marker.Node.Visible != visible) marker.Node.Visible = visible;
                 }
         if (_flatMap) UpdateMarkerVisibility(_supportMarkerRoot, _supportVisibility, true);
-        // Screen-width ribbons only need rebuilding when projection/viewport/zoom changes or camera moves past a wrap/horizon angle.
-        if (_supportRangeNode.Visible && Time.GetTicksMsec() >= _nextSupportRangeRefreshMs)
-        {
-            var camNormal = _flatMap ? Vector3.Back : _camera.GlobalPosition.Normalized();
-            var dirtyView = _supportRangeProjection != _flatMap ||
-                _supportRangeViewport != Size ||
-                MathF.Abs(_supportRangeFlatZoom - _flatZoom) > 0.025f ||
-                MathF.Abs(_supportRangeViewDistance - ViewDistance) > 0.12f ||
-                float.IsNaN(_supportRangeFlatX) ||
-                (_flatMap ? MathF.Abs(_supportRangeFlatX - _flatX) >= 1.5f : _supportRangeCamNormal.Dot(camNormal) < 0.9985f);
-            if (dirtyView) BuildSupportRange();
-        }
+        // A standby outline or a moving trail can be entirely behind the horizon.
+        // Its empty mesh must still be rebuilt when the camera turns back.
+        if (!HasSupportReach || _supportRangePending) return;
+        if (Time.GetTicksMsec() >= _nextSupportRangeRefreshMs && SupportViewChanged()) BuildSupportRange();
+    }
+
+    private bool SupportViewChanged()
+    {
+        if (_supportRangeProjection != _flatMap || _supportRangeViewport != Size) return true;
+        if (MathF.Abs(_supportRangeFlatZoom - _flatZoom) > 0.025f) return true;
+        if (MathF.Abs(_supportRangeViewDistance - ViewDistance) > 0.12f) return true;
+        if (float.IsNaN(_supportRangeFlatX)) return true;
+        return _flatMap ? MathF.Abs(_supportRangeFlatX - _flatX) >= 1.5f
+            : _supportRangeCamNormal.Dot(_camera.GlobalPosition.Normalized()) < 0.9985f;
     }
 
     private readonly List<SupportFormation> _supportOwnedScratch = new();
@@ -264,7 +266,8 @@ public sealed partial class GlobePresentation
         foreach (var formation in owned)
         {
             reachHash.Add(formation.Id); reachHash.Add(formation.BaseProvinceId); reachHash.Add(formation.ProvinceId);
-            reachHash.Add(formation.Route.Count); reachHash.Add((int)(formation.MoveProgress * 16f));
+            reachHash.Add(MapOverlaySyncRules.SupportRouteKey(formation));
+            reachHash.Add((int)(formation.MoveProgress * 16f));
             reachHash.Add(formation.Mission); reachHash.Add(SupportCore.Displaced(_campaign, formation));
         }
         var reachFingerprint = reachHash.ToHashCode();
@@ -340,7 +343,7 @@ public sealed partial class GlobePresentation
             };
             _supportMapMarkers[formation.Id] = marker;
             _supportVisibility.Add((node, normal));
-            PlaceSupportMarker(marker);
+            ReanchorSupportMarker(marker);
         }
         _selectedSupportIds.RemoveWhere(id => !_supportMapMarkers.ContainsKey(id));
         RefreshSupportMarkerSelection();
@@ -356,15 +359,14 @@ public sealed partial class GlobePresentation
         marker.Latitude = latitude;
         marker.Longitude = longitude;
         marker.Normal = SurfacePoint(latitude, longitude, 1f).Normalized();
-        PlaceSupportMarker(marker);
+        ReanchorSupportMarker(marker);
         return true;
     }
 
     /// <summary>Days until a moving formation works again, kept until it has moved on.</summary>
     private int SupportEta(SupportFormation formation)
     {
-        var key = ((long)_campaign.ElapsedDays << 32) ^ ((long)formation.Route.Count << 20) ^
-                  BitConverter.SingleToInt32Bits(formation.MoveProgress);
+        var key = ((long)_campaign.ElapsedDays, MapOverlaySyncRules.SupportRouteKey(formation), formation.MoveProgress);
         if (_supportEta.TryGetValue(formation.Id, out var known) && known.Key == key) return known.Days;
         var days = LongRangeMovement.DaysLeft(_campaign, formation);
         _supportEta[formation.Id] = (key, days);
@@ -375,10 +377,16 @@ public sealed partial class GlobePresentation
         _flatIdleSupportScale != _flatSupportScale && (_flatStrategicCounters || !_selectedSupportIds.Contains(marker.Formation.Id))
             ? _flatIdleSupportScale : _flatSupportScale;
 
+    private void ReanchorSupportMarker(SupportMapMarker marker)
+    {
+        SetSupportOffset(marker, Vector2.Zero, Vector3.Zero);
+        PlaceSupportMarker(marker);
+    }
+
+    // A zoom can resize the card several frames before the next collision pass.
+    // Keep its slot and leader until layout can validate them together.
     private void PlaceSupportMarker(SupportMapMarker marker)
     {
-        marker.DisplayOffset = Vector2.Zero;
-        marker.Plate.Position = Vector3.Zero;
         marker.Node.Position = SupportPoint(marker.Latitude, marker.Longitude);
         var flatScale = MathF.Max(.00001f, _counterWorldPixel);
         marker.Node.Scale = Vector3.One * (_flatMap ? flatScale * FlatSupportScale(marker) : SurfaceCounterWidth(marker.Node, "support"));
@@ -392,7 +400,6 @@ public sealed partial class GlobePresentation
         marker.Plate.PixelSize = platePixel;
         marker.Readiness.PixelSize = platePixel * .34f;
         marker.Readiness.Visible = SupportReadinessVisible(marker);
-        marker.Readiness.Position = new Vector3(0f, 0f, .02f);
         marker.Readiness.Width = 0f;
         marker.Readiness.RenderPriority = 8;
         marker.Readiness.HorizontalAlignment = HorizontalAlignment.Center;
@@ -509,7 +516,7 @@ public sealed partial class GlobePresentation
         foreach (var marker in _supportMapMarkers.Values)
             if (IsInstanceValid(marker.Node))
             {
-                if (forceLayout) PlaceSupportMarker(marker);
+                if (forceLayout) ReanchorSupportMarker(marker);
                 else
                 {
                     var position = SupportPoint(marker.Latitude, marker.Longitude);
@@ -584,11 +591,11 @@ public sealed partial class GlobePresentation
         // or why not.
         if (_selectedSupportIds.Count == 0 || SupportRebaseArmed || _campaign?.Player is null ||
             !TryPick(pixel, out var destination, updateSelection: false) || destination.ProvinceId <= 0) return "";
-        var selection = 17;
+        var append = Input.IsKeyPressed(Key.Shift);
+        var selection = HashCode.Combine(_supportRangeFingerprint, append);
         foreach (var id in _selectedSupportIds.OrderBy(id => id)) selection = selection * 31 + id;
         if (_supportMoveTip.Province == destination.ProvinceId && _supportMoveTip.Selection == selection &&
             _supportMoveTip.Hours == _campaign.ElapsedHours) return _supportMoveTip.Text;
-        var append = Input.IsKeyPressed(Key.Shift);
         var previews = LongRangeMovement.PreviewRelocate(_campaign, _campaign.Player.Id, _selectedSupportIds, destination.ProvinceId, append);
         var lines = new List<string> { destination.State?.DisplayName ?? "" };
         var going = previews.Where(p => p.Accepted).ToList();

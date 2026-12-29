@@ -88,6 +88,7 @@ public sealed class DemolishBuildingCommand : ICampaignCommand
         var definition = BuildingCatalog.Get(Building);
         var proceeds = ConstructionCost.DemolitionProceeds(campaign, nation, state, Building);
         var yield = Waterfront.Yield(campaign, state.MapIndex, Building);
+        MarketSystem.PreserveOpeningJobs(campaign, state, Building, nation);
         var size = CivilianSites.Remove(state, Building, standing);
 
         // GDP falls on its own as the building's output leaves the market; nothing to take back.

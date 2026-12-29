@@ -108,15 +108,20 @@ public struct GameDate
     /// "3 August 2026" in a Russian game, and the continue line printed it beside the name's own
     /// "3 августа 2026".
     /// </summary>
-    public static string DisplayStored(string stored)
+    public static string DisplayStored(string stored) => ParseStored(stored)?.Display() ?? stored ?? "";
+
+    // A title from an earlier build may contain a translated month in the original order.
+    internal static string LegacyStored(string stored) => ParseStored(stored)?.Original() ?? stored ?? "";
+
+    private static DateCaption? ParseStored(string stored)
     {
-        if (string.IsNullOrWhiteSpace(stored)) return stored ?? "";
+        if (string.IsNullOrWhiteSpace(stored)) return null;
         var parts = stored.Trim().Split(' ', 3);
         if (parts.Length < 3 ||
             !int.TryParse(parts[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var day))
-            return stored;
+            return null;
         var month = Array.IndexOf(MonthNames, parts[1]);
-        if (month < 0) return stored;
+        if (month < 0) return null;
         var rest = parts[2];
         string year;
         if (rest.EndsWith(" BCE", StringComparison.Ordinal) &&
@@ -125,8 +130,8 @@ public struct GameDate
         else if (long.TryParse(rest, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
             year = rest;
         else
-            return stored;
-        return $"{day} {Loc.Get(MonthNames[month])} {year}";
+            return null;
+        return new DateCaption(day, Loc.Get(MonthNames[month]), year);
     }
 
     [System.Text.Json.Serialization.JsonIgnore]
@@ -134,9 +139,8 @@ public struct GameDate
         Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// The date in the player's language. Day, month and year in that order, which every
-    /// language the game ships in happens to share; a language that does not would want a
-    /// frame here rather than three pieces glued together.
+    /// The date in the player's language. The standard Gregorian captions and the save list
+    /// share a display format. ToString and the original save header keep their own order.
     /// </summary>
     /// <param name="withTime">
     /// Show the clock even at midnight. A campaign stepping six hours at a time spends three
@@ -144,9 +148,38 @@ public struct GameDate
     /// a clock that vanished for that quarter would read as a bug rather than as a tidiness.
     /// A campaign stepping a whole day is never anywhere but midnight, so it says nothing.
     /// </param>
-    public string Display(bool withTime = false) => Hour == 0 && !withTime
-        ? $"{Day} {Loc.Get(MonthNames[Month - 1])} {DisplayYear}"
-        : $"{Day} {Loc.Get(MonthNames[Month - 1])} {DisplayYear}, {Hour:00}:00";
+    public string Display(bool withTime = false) => Caption.Display(Hour == 0 && !withTime ? "" : TimeSuffix);
+
+    internal string HeaderDate() => Caption.Original(TimeSuffix);
+    private DateCaption Caption => new(Day, Loc.Get(MonthNames[Month - 1]), DisplayYear);
+    private string TimeSuffix => (uint)Hour < 24 ? DateCaption.Hours[Hour] : $", {Hour:00}:00";
+
+    // Only the built-in Gregorian display changes order. Keep the existing spelling of months
+    // and BCE years, including any translations a language pack supplied.
+    private readonly record struct DateCaption(int Day, string Month, string Year)
+    {
+        internal static readonly string[] Hours = Enumerable.Range(0, 24).Select(h => $", {h:00}:00").ToArray();
+
+        internal string Original(string time = "") => $"{Day} {Month} {Year}{time}";
+
+        internal string Display(string time = "") => Loc.Language switch
+        {
+            "chinese_simplified" or "chinese_traditional" or "cantonese" => Chinese(time),
+            "german" => $"{Day}. {Month} {Year}{time}",
+            "spanish" or "portuguese" => $"{Day} de {Month} de {Year}{time}",
+            "french" when Day == 1 => $"1er {Month} {Year}{time}",
+            _ => Original(time)
+        };
+
+        private string Chinese(string time)
+        {
+            // The translated BCE year already includes 年. Keep the original order
+            // if a partial language pack supplies a different calendar vocabulary.
+            if (!Month.EndsWith('月')) return Original(time);
+            if (Year.EndsWith('年')) return $"{Year}{Month}{Day}日{time}";
+            return long.TryParse(Year, out _) ? $"{Year}年{Month}{Day}日{time}" : Original(time);
+        }
+    }
 
     internal static bool IsArchiveDate(string text)
     {

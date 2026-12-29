@@ -1,0 +1,5 @@
+{
+  "trade.urban_power.help": "Talep nereden geliyor?",
+  "trade.urban_power.opening": "Başlangıçtaki talep tahmini. Santral kurulmasa bile kentlerin elektrik ihtiyacı hesaba katılır. Bu malın kıtlığı elektrik üretimini düşürebilir.",
+  "trade.urban_power.settled": "Son piyasa hesabındaki talep. Santral kurulmasa bile kentlerin elektrik ihtiyacı hesaba katılır. Bu malın kıtlığı elektrik üretimini düşürebilir."
+}

@@ -653,7 +653,7 @@ public static partial class TradeNetwork
 
         void PrepareCommodities(int from, int to)
         {
-            using var batch = new CommodityPreparation(campaign, work, idSlots, reuse);
+            using var batch = new CommodityPreparation(campaign, work, idSlots, reuse, from, catalog.AsSpan(from, to - from));
             for (var ci = from; ci < to; ci++)
             {
                 var buffer = work.CommodityBuffers[ci];

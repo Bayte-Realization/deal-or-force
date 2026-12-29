@@ -1,0 +1,5 @@
+{
+  "trade.urban_power.help": "De onde vem a demanda?",
+  "trade.urban_power.opening": "Demanda estimada no início. O cálculo considera o consumo de energia nas cidades mesmo sem usinas. A falta deste produto pode reduzir a geração de energia.",
+  "trade.urban_power.settled": "Demanda no último fechamento do mercado. O cálculo considera o consumo de energia nas cidades mesmo sem usinas. A falta deste produto pode reduzir a geração de energia."
+}

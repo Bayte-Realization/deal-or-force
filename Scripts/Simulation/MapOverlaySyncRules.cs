@@ -15,6 +15,20 @@ public static class MapOverlaySyncRules
     internal static double PhaseInterval(bool mobile) => mobile ? 0.045 : 0.030;
     internal static double CombatInterval(bool mobile, bool paused) => paused ? 0 : mobile ? 0.045 : 0.033;
 
+    // Orders can replace a route in place while the clock and formation stay still.
+    // The projected trail and the arrival estimate need the same ordered itinerary.
+    internal static int SupportRouteKey(SupportFormation formation)
+    {
+        if (formation.Route.Count == 0) return 0;
+        var key = new HashCode();
+        key.Add(formation.ProvinceId);
+        key.Add(formation.SeaCourseMask);
+        key.Add(formation.Route.Count);
+        foreach (var province in formation.Route) key.Add(province);
+        foreach (var mode in formation.RouteModes) key.Add(mode);
+        return key.ToHashCode();
+    }
+
     public static float GlobeHorizonCosine(float globeRadius, float cameraDistance, float extraMargin)
     {
         if (!float.IsFinite(globeRadius) || globeRadius <= 0f) return 0f;

@@ -469,14 +469,7 @@ static class UiFeaturePassTests
             // 4. EventUI & DomesticCrisisUI thread-safety and inline UI contracts.
             var eventUiCs = Read(root, "Scripts/ui/EventUI.cs");
             var domesticCs = Read(root, "Scripts/ui/DomesticCrisisUI.cs");
-            Check(eventUiCs.Contains("campaign.TryEnterRead(50, true)") &&
-                  eventUiCs.Contains("campaign.ExitRead()") &&
-                  eventUiCs.Contains("ScriptedEffects.InlineSummary(campaign, player, option.Effect, option.Modifiers)") &&
-                  eventUiCs.Contains("ScriptedEffects.PreviewForNation(campaign, player, option.Effect)") &&
-                  eventUiCs.Contains("isTouch ? 64 : 58") &&
-                  eventUiCs.Contains("RunConsoleWrite(") &&
-                  !eventUiCs.Contains("_campaign.Commands.ApplyAll("),
-                "EventUI guards RefreshEventInterface/OptionTooltip with TryEnterRead, shows InlineSummary & PreviewForNation, and executes via RunConsoleWrite");
+            CheckEventAccess(eventUiCs);
             Check(!eventUiCs.Contains("AttachEventChoiceLabels") ||
                   !Regex.IsMatch(eventUiCs[eventUiCs.IndexOf("AttachEventChoiceLabels", StringComparison.Ordinal)..], @"new Color\("),
                 "EventUI choice labels use Ui.Colour tokens without raw new Color(...) literals");
@@ -496,6 +489,24 @@ static class UiFeaturePassTests
             Loc.ResetCatalog();
             Loc.Language = prevLang;
         }
+    }
+
+    private static void CheckEventAccess(string source)
+    {
+        var refresh = source.IndexOf("private void RefreshEventInterface()", StringComparison.Ordinal);
+        var present = source.IndexOf("PresentEvent(campaign, player, pending, open)", StringComparison.Ordinal);
+        var read = source.IndexOf("!campaign.TryEnterRead()) return;", StringComparison.Ordinal);
+        var release = source.IndexOf("finally { campaign.ExitRead(); }", StringComparison.Ordinal);
+        Check(refresh >= 0 && read > refresh && present > read && release > present,
+            "event presentation stays within a non-blocking campaign read with a guaranteed release");
+        Check(source.Contains("ScriptedEffects.InlineSummary(campaign, player, option.Effect, option.Modifiers)") &&
+              source.Contains("ScriptedEffects.PreviewForNation(campaign, player, option.Effect)"),
+            "event choices and tooltips preview the scaled consequences for the current player");
+        Check(source.Contains("isTouch ? 64 : 58"), "event answers keep the touch target height");
+        Check(Regex.IsMatch(source, @"RunConsoleWrite\(world =>\s*\{\s*world\.Commands\.Enqueue\(new ResolveCampaignEventCommand") &&
+              Regex.Matches(source, @"\.Commands\.ApplyAll\(").Count == 1 &&
+              source.Contains("world.Commands.ApplyAll(world);"),
+            "an event response is enqueued and applied once through the campaign write gate");
     }
 
     private static void CheckNoLegacyTreasury(string where, ScriptedEffects.Effect eff, List<string> hits)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace DealOrForce.Simulation;
 
@@ -52,6 +53,18 @@ public static class TerritorialCoherence
         AdjacencyBuilds++;
 
         foreach (var next in board.Neighbours.Values) next.Clear();
+        RefreshOwners(board, c);
+        for (var p = 1; p <= map.ProvinceCount; p++)
+        {
+            int region = map.ProvinceToState[p];
+            if (region != 0) CountProvinceEdges(board, map, p, region);
+        }
+        RemoveIsolatedRegions(board);
+        return board;
+    }
+
+    private static void RefreshOwners(Board board, Campaign c)
+    {
         foreach (var owned in board.OwnedRegions.Values) owned.Clear();
         foreach (var state in c.States)
         {
@@ -60,26 +73,32 @@ public static class TerritorialCoherence
                 board.OwnedRegions[state.NationMapIndex] = owned = new HashSet<int>();
             owned.Add(state.MapIndex);
         }
-        for (var p = 1; p <= map.ProvinceCount; p++)
+    }
+
+    private static void CountProvinceEdges(Board board, ProvinceTopology map, int province, int region)
+    {
+        // Reserve the region on its first province, preserving traversal order. An isolated
+        // region needs no dictionary. Replace NoBorders before recording an actual edge.
+        if (!board.Neighbours.TryGetValue(region, out var next))
+            board.Neighbours[region] = next = NoBorders;
+        // A ferry does not close an enclave. Only borders drawn on land count here.
+        foreach (var q in map.LandNeighbors[province])
         {
-            int a = map.ProvinceToState[p];
-            if (a == 0) continue;
-            if (!board.Neighbours.TryGetValue(a, out var next)) board.Neighbours[a] = next = new();
-            // Drawn borders: whether a country lies in pieces is a question about the map, and a
-            // ferry does not close an enclave (ProvinceTopology.LandNeighbors).
-            foreach (var q in map.LandNeighbors[p])
-            {
-                int b = map.ProvinceToState[q];
-                if (a != b && b != 0) next[b] = next.GetValueOrDefault(b) + 1;
-            }
+            int neighbour = map.ProvinceToState[q];
+            if (neighbour == region || neighbour == 0) continue;
+            if (ReferenceEquals(next, NoBorders)) board.Neighbours[region] = next = new();
+            CollectionsMarshal.GetValueRefOrAddDefault(next, neighbour, out _)++;
         }
+    }
+
+    private static void RemoveIsolatedRegions(Board board)
+    {
         // A region that no longer touches anything must leave the table. An empty dictionary
         // left behind would still answer ContainsKey, and a package's component count would move.
         board.Stale.Clear();
         foreach (var (region, next) in board.Neighbours)
-            if (next.Count == 0) board.Stale.Add(region);
+            if (ReferenceEquals(next, NoBorders) || next.Count == 0) board.Stale.Add(region);
         foreach (var region in board.Stale) board.Neighbours.Remove(region);
-        return board;
     }
 
     public static bool TouchesOwnedGround(Campaign c, Nation nation, int region)
@@ -96,7 +115,19 @@ public static class TerritorialCoherence
     private static readonly Dictionary<int, int> NoBorders = new();
 
     /// <summary>A region's neighbours with the length of the border to each, in province edges.</summary>
-    public static IReadOnlyDictionary<int, int> RegionBorders(Campaign c, int region)
+    public static IReadOnlyDictionary<int, int> RegionBorders(Campaign c, int region) =>
+        BorderRow(c, region);
+
+    // Enumerate a region without boxing one enumerator per row or exposing a mutable table.
+    internal readonly struct BorderEdges(Dictionary<int, int> row)
+    {
+        public Dictionary<int, int>.Enumerator GetEnumerator() => row.GetEnumerator();
+        public Dictionary<int, int>.KeyCollection Keys => row.Keys;
+    }
+
+    internal static BorderEdges EdgesOf(Campaign c, int region) => new(BorderRow(c, region));
+
+    private static Dictionary<int, int> BorderRow(Campaign c, int region)
     {
         if (c?.ProvinceMap is null) return NoBorders;
         var board = Ensure(c);
