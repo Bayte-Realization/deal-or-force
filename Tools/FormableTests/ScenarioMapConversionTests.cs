@@ -12,7 +12,7 @@ using DealOrForce.Simulation;
 /// The real maps are laid over each other here, and a real world is carried from the standard map to the
 /// compact one and played on it.
 /// </summary>
-static class ScenarioMapConversionTests
+static partial class ScenarioMapConversionTests
 {
     static void Check(bool ok, string label)
     {
@@ -100,16 +100,7 @@ static class ScenarioMapConversionTests
         Check(agree >= compactNation.Count * 0.99,
             $"the standard map's 2024 owners carried to the compact map agree with its own for {agree * 100.0 / compactNation.Count:F2}% of provinces");
 
-        clock.Restart();
-        var cached = ProvinceCrosswalk.Between(MapCatalog.StandardId, MapCatalog.CompactId, standard, cache);
-        var firstMs = clock.ElapsedMilliseconds;
-        clock.Restart();
-        var again = ProvinceCrosswalk.Between(MapCatalog.StandardId, MapCatalog.CompactId, null, cache);
-        var secondMs = clock.ElapsedMilliseconds;
-        Check(again.SourceOf.SequenceEqual(cached.SourceOf) && again.TargetOf.SequenceEqual(cached.TargetOf) &&
-              again.SourceOf.SequenceEqual(toCompact.SourceOf),
-            $"the crosswalk is kept in the cache and read back the same ({firstMs} ms built, {secondMs} ms read)");
-        Check(secondMs < firstMs, "and reading it back is quicker than building it");
+        CheckCache(standard, toCompact, cache);
     }
 
     private static ProvinceTopology Topology(string mapId)

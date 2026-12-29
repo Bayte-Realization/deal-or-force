@@ -86,7 +86,7 @@ public static partial class ProductionChains
             foreach (var state in states)
             {
                 float factor = output * WarDamage.OutputFactor(c, n, state) * HeldRegions.WorkedAt(c, n, state);
-                FillRegion(slots, n, state, factor, null);
+                FillRegion(slots, new ProductionSite(n, state, factor), null);
                 AddOrders(n, result, slots, state.Buildings.GetValueOrDefault(BuildingKind.PowerPlant) * factor * extra);
                 var deposit = state.ResourceDeposits.GetValueOrDefault(_fuel);
                 if (deposit > 0f) AddOutput(n, quote, result, slots, state.MapIndex, deposit, c.Defines);

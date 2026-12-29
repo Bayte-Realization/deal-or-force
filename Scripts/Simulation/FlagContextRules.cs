@@ -67,6 +67,11 @@ public static partial class FlagCatalog
         string tag, CandidateSources sources)
     {
         var culture = ValueOf("culture", c, n);
+        bool stable = PreferCountryBase && KeepsNationalIdentity(n);
+        string home = stable ? "flag_" + tag : "";
+        string form = stable ? Slug(n.FormedNationId) : "";
+        string shared = stable ? "flag_formable_" + form : "";
+        string local = stable ? home + "_" + form : "";
         // Iterate backwards so original candidate positions remain valid while
         // applying the existing culture/tag constraints before redirection.
         for (var i = names.Count-1; i >= 0; i--)
@@ -80,9 +85,7 @@ public static partial class FlagCatalog
                 names.RemoveAt(i);
                 continue;
             }
-            var stableIdentity = PreferCountryBase && KeepsNationalIdentity(n) &&
-                (name == "flag_" + Slug(n.Tag) || name == "flag_formable_" + Slug(n.FormedNationId) ||
-                 name == "flag_" + Slug(n.Tag) + "_" + Slug(n.FormedNationId));
+            var stableIdentity = stable && (name == home || name == shared || name == local);
             var resolved = false;
             // Bounded even for a mod that accidentally creates a fallback cycle.
             for (var depth = 0; depth < 16; depth++)

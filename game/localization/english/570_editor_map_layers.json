@@ -1,0 +1,4 @@
+{
+  "editor.map.layer_conflict": "This map shares a file with another layer or the scenario description. Give each layer its own file in scenario.json, then reopen the scenario.",
+  "editor.map.save_source": "Save {0} before switching to {1}? Each map has its own file. Small islands may disappear on a coarser map."
+}

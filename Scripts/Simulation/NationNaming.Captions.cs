@@ -35,7 +35,7 @@ public static partial class NationNaming
         return IsCompleteTitle(local) ? local : Loc.Format(form, local);
     }
 
-    private static string StoredForm(string title, string basis)
+    internal static string StoredForm(string title, string basis)
     {
         if (string.IsNullOrEmpty(basis)) return null;
         foreach (var key in StateFormKeys)

@@ -123,9 +123,9 @@ public sealed partial class GlobePresentation
     {
         if (_flatMap)
             return Math.Clamp(Ui.Metric("map.flat_counter_width", 64f), 40f, 96f) *
-                   _counterFlatFar / _counterSizeFactor;
+                   _flatCounterRatio;
         var centre = camera.Origin.Normalized() * GlobeRadius;
-        var worldWidth = SurfaceCounterWidthAt(centre) / _counterSizeFactor;
+        var worldWidth = SurfaceCounterWidthAt(centre, unscaled: true);
         var depth = MathF.Max(.001f, (camera.Origin - centre).Dot(camera.Basis.Z));
         return worldWidth / (depth * _surfaceUnitsPerPixelScale);
     }
@@ -163,7 +163,7 @@ public sealed partial class GlobePresentation
         var entering = !_touchArmyOverview;
         _touchArmyOverview = true;
         var minimum = Math.Clamp(view.Y * scale / 25f, 36f, 44f);
-        var width = MathF.Max(minimum, physical) * _counterSizeFactor / scale;
+        var width = MathF.Max(minimum, MathF.Max(minimum, physical) * _counterSizes.Army) / scale;
         _touchCardSize = new Vector2(width, width * .58f);
         _touchCardStep = _touchCardSize + Vector2.One * (3f / scale);
         var bounds = new Rect2(Vector2.Zero, view);
@@ -259,36 +259,64 @@ public sealed partial class GlobePresentation
 
     private readonly HashSet<int> _touchPickIds = new();
 
+    private void CollectVisibleTouchArmyIds(TouchArmyCard picked)
+    {
+        _touchPickIds.Clear();
+        foreach (var marker in picked.Members)
+            if (VisibleCounterPlate(marker.Plate)) AddDisplayedArmyIds(marker);
+    }
+
+    private void AddDisplayedArmyIds(ArmyStackMarker marker)
+    {
+        if (marker.IsLockFreeSynced && marker.LockFreeArmyIds.Count > 0)
+        {
+            _touchPickIds.UnionWith(marker.LockFreeDisplayArmyIds.Count > 0
+                ? marker.LockFreeDisplayArmyIds : marker.LockFreeArmyIds);
+            return;
+        }
+        foreach (var army in marker.DisplayStack.Count > 0 ? marker.DisplayStack : marker.Stack)
+            _touchPickIds.Add(army.Id);
+    }
+
+    private IReadOnlyList<Simulation.Army> ResolveTouchSelection(Simulation.Campaign campaign, bool selectableOnly)
+    {
+        _pickedArmyScratch.Clear();
+        foreach (var army in campaign.Armies)
+        {
+            if (!_touchPickIds.Contains(army.Id)) continue;
+            if (!selectableOnly || Simulation.ArmyInteraction.CanSelect(campaign, army)) _pickedArmyScratch.Add(army);
+        }
+        return _pickedArmyScratch.ToArray();
+    }
+
+    private static bool TouchArmyDrawn(TouchArmyCard card) =>
+        card.Host.OnTouchCanvas && IsInstanceValid(card.Host.FullPlateTexture);
+
+    private TouchArmyCard TouchArmyAt(Vector2 pixel)
+    {
+        // In a packed view the last card drawn owns the overlapping pixels.
+        for (var index = _touchCards.Count - 1; index >= 0; index--)
+        {
+            var card = _touchCards[index];
+            if (card.Room.HasPoint(pixel) && TouchArmyDrawn(card)) return card;
+        }
+        return null;
+    }
+
     private bool TryPickTouchArmyCard(Vector2 pixel, out IReadOnlyList<Simulation.Army> armies, bool selectableOnly)
     {
         armies = null;
         if (_campaign is null || _touchCards.Count == 0) return false;
-        TouchArmyCard picked = null;
-        foreach (var card in _touchCards)
-            if (card.Room.HasPoint(pixel)) { picked = card; break; }
+        var picked = TouchArmyAt(pixel);
         if (picked is null) return false;
         var campaign = _campaign;
         var locked = campaign.AccessGate.IsHeldByCurrentThread;
         if (!locked && !TryBeginPriorityActionRead(out campaign, 45)) return false;
         try
         {
-            _touchPickIds.Clear();
-            foreach (var marker in picked.Members)
-            {
-                if (!IsInstanceValid(marker.Plate) || !marker.Plate.IsVisibleInTree()) continue;
-                if (marker.IsLockFreeSynced && marker.LockFreeArmyIds.Count > 0)
-                    _touchPickIds.UnionWith(marker.LockFreeDisplayArmyIds.Count > 0
-                        ? marker.LockFreeDisplayArmyIds : marker.LockFreeArmyIds);
-                else
-                    foreach (var army in marker.DisplayStack.Count > 0 ? marker.DisplayStack : marker.Stack)
-                        _touchPickIds.Add(army.Id);
-            }
+            CollectVisibleTouchArmyIds(picked);
             if (_touchPickIds.Count == 0) return false;
-            _pickedArmyScratch.Clear();
-            foreach (var army in campaign.Armies)
-                if (_touchPickIds.Contains(army.Id) && (!selectableOnly || Simulation.ArmyInteraction.CanSelect(campaign, army)))
-                    _pickedArmyScratch.Add(army);
-            armies = _pickedArmyScratch.ToArray();
+            armies = ResolveTouchSelection(campaign, selectableOnly);
             return true;
         }
         finally { if (!locked) campaign.ExitRead(); }
@@ -318,8 +346,8 @@ public sealed partial class GlobePresentation
         }
         foreach (var card in _touchCards)
         {
+            if (!TouchArmyDrawn(card)) continue;
             var plate = card.Host.FullPlateTexture;
-            if (!IsInstanceValid(plate) || !card.Host.OnTouchCanvas) continue;
             var r = card.Room;
             var x = r.Position.X;
             var y = r.Position.Y;

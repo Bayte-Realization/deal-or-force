@@ -64,7 +64,7 @@ public sealed partial class GlobePresentation
     /// frame's own layout pass would not choose.
     ///
     /// `SizeArmyCounter` used to scale by `_counterWorldPixel` alone while `UpdateCounterScale`
-    /// scaled by `_counterWorldPixel * _counterFlatFar`. A counter created or re-laid-out
+    /// scaled by `_counterWorldPixel * _flatArmyScale`. A counter created or re-laid-out
     /// between the two was therefore drawn at the full, un-foreshortened size for a frame or
     /// two before the next pass pulled it back - which is exactly the momentary swell a player
     /// sees when a division crosses a border and a new counter appears next to its neighbours.
@@ -75,7 +75,7 @@ public sealed partial class GlobePresentation
         // Projection changes can place a stack before the first flat layout pass.
         var pixel = _counterWorldPixel > 0f ? _counterWorldPixel :
             _camera.Size / Math.Max(1f, _camera.GetViewport().GetVisibleRect().Size.Y);
-        ApplyArmyCounterFrame(marker, pixel * _counterFlatFar);
+        ApplyArmyCounterFrame(marker, pixel * _flatArmyScale);
     }
 
     private void SnapArmyCounter(ArmyStackMarker marker, Vector3 position)
@@ -268,8 +268,8 @@ public sealed partial class GlobePresentation
             var (width, height) = (64f, 40f);
             if (markers[0].Plate?.Texture is { } texture)
             {
-                width = texture.GetWidth() * markers[0].Plate.PixelSize * _counterFlatFar;
-                height = texture.GetHeight() * markers[0].Plate.PixelSize * _counterFlatFar;
+                width = texture.GetWidth() * markers[0].Plate.PixelSize * _flatArmyScale;
+                height = texture.GetHeight() * markers[0].Plate.PixelSize * _flatArmyScale;
             }
             var gap = Math.Clamp(Ui.Metric("map.flat_counter_gap", 4f), 0f, 16f);
             for (var index = 0; index < markers.Count; index++)
@@ -309,7 +309,7 @@ public sealed partial class GlobePresentation
                 continue;
             var delta = at - center;
             var half = new Vector2(counter.Plate.Texture.GetWidth(), counter.Plate.Texture.GetHeight()) *
-                GlobeLineSanity.FiniteOr(counter.Plate.PixelSize * _counterFlatFar * .5f, 1f);
+                GlobeLineSanity.FiniteOr(counter.Plate.PixelSize * _flatFleetScale * .5f, 1f);
             var ratio = Math.Min(half.X / Math.Max(.01f, Math.Abs(delta.X)), half.Y / Math.Max(.01f, Math.Abs(delta.Y)));
             if (!float.IsFinite(ratio) || ratio >= 1f || delta.LengthSquared() < 36f) continue;
             var edgePt = center + delta * ratio;
@@ -360,7 +360,7 @@ public sealed partial class GlobePresentation
             if (!marker.Node.IsVisibleInTree() || _camera.IsPositionBehind(marker.Node.GlobalPosition)) continue;
             var at = _camera.UnprojectPosition(marker.Node.GlobalPosition);
             if (!screenBounds.HasPoint(at)) continue;
-            var half = marker.Plate.Texture.GetSize() * marker.Plate.PixelSize * _counterFlatFar * .5f;
+            var half = marker.Plate.Texture.GetSize() * marker.Plate.PixelSize * _flatArmyScale * .5f;
             var room = new Rect2(at - half, half * 2f);
             // The counters of one country that would overlap become one counter with all their
             // divisions - as a Paradox map does - instead of forty plates and forty labels piled
@@ -586,7 +586,7 @@ public sealed partial class GlobePresentation
             {
                 var gap = Math.Clamp(Ui.Metric("map.flat_counter_gap", 4f), 0f, 16f);
                 var size = new Vector2(counter.Plate.Texture.GetWidth(), counter.Plate.Texture.GetHeight()) *
-                    counter.Plate.PixelSize * _counterFlatFar + Vector2.One * gap;
+                    counter.Plate.PixelSize * _flatFleetScale + Vector2.One * gap;
                 var room = new Rect2(at - size * .5f, size);
                 TryFindFreeCounterOffset(room, out offset);
                 room.Position += offset;

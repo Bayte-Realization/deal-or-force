@@ -147,6 +147,31 @@ public sealed partial class GlobePresentation
         }
     }
 
+    // Hints live in a separate canvas layer. Compare their window bounds with
+    // the displayed plates, including displacement, rotation and GUI scaling.
+    internal Rect2 SelectedSupportOverlap(Rect2 hint)
+    {
+        if (_selectedSupportIds.Count == 0 || !MilitaryMarkersEnabled) return default;
+        if (!IsInstanceValid(_camera)) return default;
+        var toWindow = GetGlobalTransformWithCanvas();
+        var overlap = default(Rect2);
+        foreach (var id in _selectedSupportIds)
+        {
+            if (TryCoveredSupport(id, toWindow, hint, out var bounds))
+                overlap = overlap.HasArea() ? overlap.Merge(bounds) : bounds;
+        }
+        return overlap;
+    }
+
+    private bool TryCoveredSupport(int id, Transform2D toWindow, Rect2 hint, out Rect2 bounds)
+    {
+        bounds = default;
+        if (!_supportMapMarkers.TryGetValue(id, out var marker)) return false;
+        if (!TryCounterScreenRoom(marker.Plate, out var plate)) return false;
+        bounds = (toWindow * plate).Grow(1f);
+        return bounds.Intersects(hint);
+    }
+
     private bool TryCounterScreenRoom(Sprite3D plate, out Rect2 room)
     {
         room = default;

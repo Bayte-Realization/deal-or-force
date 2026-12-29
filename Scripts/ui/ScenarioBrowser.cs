@@ -33,6 +33,9 @@ public partial class DealOrForceGame
             rows.AddChild(columns);
             _scroll = new ScrollContainer { Name = "ScenarioList", SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 SizeFlagsStretchRatio = .8f, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+            // Reserve eleven em beside the thumbnail, insets and scrollbar. A
+            // neutral opening then fits two whole lines at the largest text size.
+            if (phone) _scroll.CustomMinimumSize = new Vector2(96 + 11 * Ui.Text(16), 0);
             columns.AddChild(_scroll);
             _cards = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             _cards.AddThemeConstantOverride("separation", phone ? 4 : 10);
@@ -58,21 +61,27 @@ public partial class DealOrForceGame
             var launch = new HBoxContainer();
             launch.AddThemeConstantOverride("separation", 10);
             details.AddChild(launch);
-            Button Add(string key, string name, Action run, float weight, bool primary = false)
+            Button Add(string key, string name, Action run, bool primary = false)
             {
                 var height = phone ? 46 : primary && !compact ? 50 : 44;
                 var button = ScenarioButton(key, run, height, primary);
                 button.Name = name;
-                button.SizeFlagsStretchRatio = weight;
+                if (phone) WrapTouchCaption(button);
                 launch.AddChild(button);
                 return button;
             }
-            _play = Add("Choose country on map", "StartSelectedScenario", Play, 1.26f, true);
-            _borders = Add("scenario.border.tab", "EditScenarioBorders", () => Edit(ScenarioAction.SourceBorders), .72f);
+            _play = Add("Choose country on map", "StartSelectedScenario", Play, true);
+            _play.SizeFlagsStretchRatio = phone ? 1.15f : 1.26f;
+            _borders = Add("scenario.border.tab", "EditScenarioBorders", () => Edit(ScenarioAction.SourceBorders));
             _borders.TooltipText = Loc.Get("scenario.border.shortcut");
-            _history = Add("scenario.sheet.editor", "EditScenarioHistory", () => Edit(ScenarioAction.SourceHistory), 1.1f);
+            _history = Add("scenario.sheet.editor", "EditScenarioHistory", () => Edit(ScenarioAction.SourceHistory));
             _history.TooltipText = Loc.Get("scenario.border.history");
-            _edit = Add("Edit selected scenario on map", "EditSelectedScenario", () => Edit(ScenarioAction.EditFile), .92f);
+            _edit = Add("Edit selected scenario on map", "EditSelectedScenario", () => Edit(ScenarioAction.EditFile));
+            // Give touch commands equal room for whole words at large text sizes.
+            if (phone) return;
+            _borders.SizeFlagsStretchRatio = .72f;
+            _history.SizeFlagsStretchRatio = 1.1f;
+            _edit.SizeFlagsStretchRatio = .92f;
         }
 
         private void Edit(ScenarioAction action)
@@ -81,6 +90,12 @@ public partial class DealOrForceGame
         }
 
         private void Play() => Edit(ScenarioAction.Play);
+
+        private static void WrapTouchCaption(Button button)
+        {
+            button.ClipText = false;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
 
         private void AddCard(ScenarioEntry entry)
         {
@@ -185,6 +200,12 @@ public partial class DealOrForceGame
             {
                 var button = ScenarioButton(caption, () => open(action, _chosen, _error), phone ? 46 : compact ? 36 : 40);
                 button.Name = nodeName;
+                if (phone)
+                {
+                    // Let the grid grow just the row that needs a second line.
+                    WrapTouchCaption(button);
+                    button.AddThemeColorOverride("font_color", MenuChromeTheme.Paper);
+                }
                 if (action is ScenarioAction.Copy or ScenarioAction.Map) button.Disabled = !options.MapReady;
                 actions.AddChild(button);
             }

@@ -59,8 +59,7 @@ public partial class ScenarioMapEditor
             _mapNote.Text = Loc.Format("This world is a map of its own ({0:N0} provinces): it has no other formats.", Draft.ProvinceCount);
             return;
         }
-        var home = Draft.HasSavedVersion ? Draft.HomeMapId : Draft.MapId;
-        var file = Draft.MapId == home ? "world.json" : $"world.{Draft.MapId}.json";
+        var file = Draft.WorldFileName;
         if (Draft.CarryReport is { } carried)
         {
             var cleared = carried.Cleared.Count == 0 ? "" : " " + Loc.Format("Emptied: {0}.",
@@ -86,14 +85,14 @@ public partial class ScenarioMapEditor
     {
         if (Draft is null || string.IsNullOrEmpty(mapId) || mapId == Draft.MapId || SwitchMapRequested is null) return;
         _map?.FinishStroke();
-        // Unsaved edits travel with the draft when the other format has no world of its own yet. When it has
-        // one, opening it would leave them behind: say so first.
-        if (Draft.Dirty && Draft.HasSavedVersion && HasSavedWorldFor(mapId))
+        // A saved layer can lose a small island in conversion. Keep its edits at source
+        // before switching. An untouched preview can still return without writing a file.
+        if (Draft.Dirty && Draft.HasSavedVersion && !Draft.UnchangedPreview)
         {
             var dialog = new ConfirmationDialog
             {
                 Name = "SwitchMapWithChanges", Title = Loc.Get("Unsaved changes"), Exclusive = true,
-                DialogText = Loc.Format("{0} has its own world in this scenario. Save the changes made here before opening it?", MapName(mapId)),
+                DialogText = Loc.Format("editor.map.save_source", MapName(Draft.MapId), MapName(mapId)),
                 OkButtonText = Loc.Get("Save and switch"), CancelButtonText = Loc.Get("Cancel")
             };
             AddChild(dialog);
@@ -104,9 +103,6 @@ public partial class ScenarioMapEditor
         }
         BeginMapSwitch(mapId);
     }
-
-    private bool HasSavedWorldFor(string mapId) =>
-        mapId == Draft.HomeMapId || Draft.SavedWorldMaps.Contains(mapId);
 
     private bool SaveForSwitch()
     {

@@ -735,15 +735,8 @@ public partial class DealOrForceGame
             .Select((n, idx) => (n.Id, Rank: idx + 1))
             .ToDictionary(x => x.Id, x => x.Rank);
 
-        var filtered = playable
-            .Where(nation => query.Length == 0 ||
-                nation.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                nation.MapName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                nation.Tag.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                Simulation.StateIdentity.Caption(_campaign, nation, true)
-                    .Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                Simulation.StateIdentity.Caption(_campaign, nation, false)
-                    .Contains(query, StringComparison.OrdinalIgnoreCase));
+        var search = query.Length == 0 ? null : new Simulation.CountryNameSearch(query, _campaign);
+        var filtered = playable.Where(nation => search is null || search.InList(_campaign, nation));
 
         // Caption matching can resolve culture and religion. Evaluate it once per search.
         if (query.Length != 0) filtered = filtered.ToArray();

@@ -83,13 +83,17 @@ static class CombatAttritionRefactorTests
         Console.WriteLine($"ATTRITION_BENCH formations=64 iterations={iterations} legacy_ms={legacyTime:F2} current_ms={timer.Elapsed.TotalMilliseconds:F2} legacy_bytes={legacyBytes} current_bytes={GC.GetAllocatedBytesForCurrentThread() - allocated}");
     }
 
+    // This oracle covers the old arithmetic when the whole calculated line is present.
+    // CasualtyPersonnelTests covers smaller rosters independently.
+    static float Divisions(int i) => i % 7 == 0 ? .01f : .25f + i % 5;
+    static int Roster(int i) => (int)MathF.Ceiling(Divisions(i) * MilitaryBootstrap.DivisionSize);
     static List<Army> Side(int count) => Enumerable.Range(0, count).Select(i => new Army
     {
-        Id = i, TemplateId = i % 3 == 0 ? "militia" : "infantry", Divisions = i % 7 == 0 ? .01f : .25f + i % 5,
+        Id = i, TemplateId = i % 3 == 0 ? "militia" : "infantry", Divisions = Divisions(i),
         Organisation = .05f + i % 8 * .12f, Strength = .1f + i % 9 * .1f,
         SupplyLevel = .2f + i % 5 * .16f, Equipment = .3f + i % 6 * .1f,
         Cohesion = .3f + i % 4 * .16f, Experience = i % 5 * .13f,
-        Entrenchment = .6f, Personnel = 15_000, Recovering = i * 3,
+        Entrenchment = .6f, Personnel = Roster(i), MaxPersonnel = Roster(i), Recovering = i * 3,
         Stance = (ArmyStance)(i % 3), CutOff = i % 4 == 0
     }).ToList();
 

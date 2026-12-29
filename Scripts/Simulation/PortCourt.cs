@@ -67,7 +67,7 @@ internal static class PortCourt
         return land;
     }
 
-    private static string Closure(Campaign c, PortCourtCase court, int recipient, CampaignEventDefinition card)
+    internal static string Closure(Campaign c, PortCourtCase court, int recipient, CampaignEventDefinition card)
     {
         if (!c.FeatureEnabled("land_arrangements") || !c.FeatureEnabled("events") ||
             !string.Equals(c.HistoricalEra?.Id, court.Era, StringComparison.OrdinalIgnoreCase) ||

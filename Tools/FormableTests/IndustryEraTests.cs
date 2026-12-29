@@ -102,6 +102,10 @@ internal static class IndustryEraTests
 
     private static void CheckSavedContracts(Campaign c, Nation n, ScenarioState state)
     {
+        // The large balance used to isolate availability cannot represent even the
+        // whole 1630 quote. Fund both contracts from a balance that can pay by day.
+        // ConstructionFundingTests separately exercises the unrepresentable case.
+        n.Treasury = 10f;
         // Simulate a scenario mod allowing two contracts, followed by its removal.
         using var patch = JsonDocument.Parse("""
             {
@@ -125,12 +129,20 @@ internal static class IndustryEraTests
         var project = c.GrandProjects.Last();
         Check(BuildingRules.Refusal(c, n, site.Building).Length > 0 &&
             !Availability.Allowed(c, n, Availability.GrandProjects, Arsenal), "restrictions restored");
-        c.StepOpensNewDay = true;
-        ConstructionSystem.Tick(c);
-        Check(site.ProgressDays > 0 && site.Paid > 0, "earlier construction is still funded");
+        CheckExistingSitePayment(c, n, site);
         project.Status = GrandProjectStatus.AwaitingStageFunding;
         new AdvanceGrandProjectStageCommand(n.Id, project.Id).Apply(c);
         Check(project.Stage == 2, "existing project can fund its next stage");
+    }
+
+    private static void CheckExistingSitePayment(Campaign c, Nation n, ConstructionProject site)
+    {
+        double before = n.Treasury;
+        c.StepOpensNewDay = true;
+        ConstructionSystem.Tick(c);
+        Check(site.ProgressDays > 0 && site.Paid > 0, "earlier construction is still funded");
+        Check(before - n.Treasury == site.Paid + (double)site.WorkshopPaymentRemainder,
+            "a restricted contract credits exactly the amount debited");
     }
 
     private static void Check(bool success, string label)

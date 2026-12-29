@@ -98,7 +98,7 @@ internal sealed partial class ShellAlertColumnView
     {
         if (_priorities is null || !_sheetStack.Visible) return;
         var free = columnHeight - _sheet.GetThemeStylebox("panel").GetMinimumSize().Y -
-                   (_briefingRow.Visible ? _briefingRow.GetCombinedMinimumSize().Y : 0f);
+            BriefingHeight(_profile.Compact);
         foreach (var node in _sheetStack.GetChildren())
             if (node is Control { Visible: true } child && child != _alertRows)
                 free -= child.GetCombinedMinimumSize().Y;
@@ -107,6 +107,11 @@ internal sealed partial class ShellAlertColumnView
                 free -= child.GetCombinedMinimumSize().Y;
         _priorities.CustomMinimumSize = new Vector2(0, Math.Clamp(free, 0f, _matterRowsHeight));
     }
+
+    // Both scroll areas share the same frame and two fixed controls. Reserve
+    // their measured height first so a third priority cannot lose its reason.
+    private float FixedColumnHeight => _sheet.GetThemeStylebox("panel").GetMinimumSize().Y +
+        _outlinerTopRule.GetCombinedMinimumSize().Y + _outlinerToggleBtn.GetCombinedMinimumSize().Y;
 
     /// <summary>The open list shares the column with the priorities and Watching.</summary>
     private float RestHeight(ShellAlertSnapshot snap)
@@ -117,9 +122,9 @@ internal sealed partial class ShellAlertColumnView
         var column = _profile is null ? 360f : ColumnHeight(_profile);
         var above = BriefingHeight(compact) +
                     _matterRowsHeight + RestRowHeight + 4f;
-        var below = 46f + (_outlinerOpen ? 92f : 0f);
-        var minimum = MattersTouch && _outlinerOpen ? RestRowHeight : RestRowHeight * 2f;
-        return MathF.Min(rows * RestRowHeight, MathF.Max(minimum, column - above - below));
+        var below = FixedColumnHeight + (_outlinerOpen ? 92f : 0f);
+        var wholeRows = MathF.Floor((column - above - below) / RestRowHeight);
+        return RestRowHeight * Math.Clamp(wholeRows, 1f, rows);
     }
 
     private void BuildMatterRows(ShellAlertSnapshot snap)

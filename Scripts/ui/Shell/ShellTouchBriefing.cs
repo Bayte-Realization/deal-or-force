@@ -19,7 +19,10 @@ internal sealed partial class ShellAlertColumnView
     private int _archiveCount = -1;
     private string _archiveLanguage = "";
 
-    private float BriefingHeight(bool compact) => _briefingRow.GetCombinedMinimumSize().Y;
+    internal VBoxContainer EventDock { get; private set; }
+
+    private float BriefingHeight(bool compact) =>
+        _briefingRow.GetCombinedMinimumSize().Y + EventDock.GetCombinedMinimumSize().Y;
 
     // Keep the envelope in exactly the same place as the clipping folds. A wide
     // journal button can share its space. On smaller screens extend the row to
@@ -39,6 +42,10 @@ internal sealed partial class ShellAlertColumnView
         };
         _briefingRow.AddThemeConstantOverride("separation", 2);
         parent.AddChild(_briefingRow);
+        // A folded decision stays reachable even when all other matters are tucked away.
+        EventDock = new VBoxContainer { Name = "EventDock", MouseFilter = Control.MouseFilterEnum.Ignore };
+        EventDock.MinimumSizeChanged += () => _hasPreSnapHash = _hasSnapHash = false;
+        parent.AddChild(EventDock);
         _briefingToggle = BriefingButton("ShellBriefingToggle", 0, ToggleBriefing);
         var lines = BriefingLines(_briefingToggle);
         lines.OffsetLeft = 8;
@@ -167,7 +174,7 @@ internal sealed partial class ShellAlertColumnView
         _briefingHasWork = snap.OutlinerGroups.Count > 0 &&
             snap.OutlinerGroups[0].TopicKey is "diplomatic_work" or "contract_credit";
         var total = snap.Alerts.Count + snap.Rest.Count;
-        var top = snap.Alerts.Count == 0 ? null : snap.Alerts[0];
+        var top = BriefingLead(snap);
         _briefingHeading.Text = (_briefingOpen ? "▴ " : "▾ ") + Loc.Format("dispatch.inbox.matters", total);
         var lead = _briefingOpen ? Loc.Get("capital.briefing.map") : top?.Title ?? Loc.Get("hud.briefing.quiet");
         _briefingLead.Text = _briefingOpen ? lead : BriefingCaption(top, lead);
@@ -181,6 +188,15 @@ internal sealed partial class ShellAlertColumnView
         }));
         _briefingMail.Visible = !observing;
         _briefingMailFace.Show(observing ? default : _inboxBar.Notice);
+    }
+
+    private ShellAlertEntry BriefingLead(ShellAlertSnapshot snap)
+    {
+        // A minimized decision already has its own row below this caption.
+        var showOtherMatters = EventDock.GetCombinedMinimumSize().Y > 0;
+        foreach (var item in snap.Alerts)
+            if (!showOtherMatters || item.Route != CampaignAlertRoute.Event) return item;
+        return null;
     }
 
     private string BriefingCaption(ShellAlertEntry top, string lead)

@@ -22,6 +22,12 @@ public partial class ExportVerification
         yield return new("--verify-appearance-only", () => VerifyAppearanceEditor(game), CheckAccess.Isolated);
         yield return new("--verify-menu-latency-only", () => VerifyMenuLatency(game), CheckAccess.Isolated);
         yield return new("--verify-relief-shots-only", () => CaptureReliefShots(game, args), CheckAccess.Development);
+        foreach (var probe in CampaignWorkspaceChecks(game)) yield return probe;
+        foreach (var probe in BeforeTourChecks(game, args)) yield return probe;
+    }
+
+    private IEnumerable<Probe> CampaignWorkspaceChecks(DealOrForceGame game)
+    {
         yield return new("--verify-economy-cause-only", () => VerifyEconomyCause(game));
         yield return new("--verify-clock-dispatch-only", () => VerifyClockDispatch(game));
         yield return new("--verify-touch-guide-only", () => VerifyTouchGuide(game));
@@ -61,6 +67,10 @@ public partial class ExportVerification
         yield return new("--verify-succession-brief-only", () => VerifySuccessionBrief(game));
         yield return new("--verify-era-choices-only", () => VerifyEraChoices(game));
         yield return new("--verify-region-touch-only", () => VerifyRegionTouch(game));
+    }
+
+    private IEnumerable<Probe> BeforeTourChecks(DealOrForceGame game, string[] args)
+    {
         yield return new("--verify-three-matters-only", () => VerifyThreeMatters(game));
         yield return new("--verify-bench-only", () => VerifyBench(game))
             { Finish = VerificationFinish.Benchmark };
@@ -100,7 +110,9 @@ public partial class ExportVerification
         yield return new("--verify-label-batch-only", () => VerifyCountryWords(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-counter-flags-only", () => VerifyColdCounterFlags(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-desktop-resume-only", () => VerifyDesktopResume(game), CheckAccess.IsolatedDevelopment);
+        yield return new("--verify-safe-edges-only", () => VerifySafeEdges(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-army-counter-scale-only", () => VerifyArmyCounterScale(game));
+        yield return new("--verify-counter-dials-only", () => VerifyCounterDials(game), CheckAccess.IsolatedDevelopment);
     }
 
     private IEnumerable<Probe> AfterMapChecks(DealOrForceGame game, string[] args)
@@ -149,6 +161,11 @@ public partial class ExportVerification
         yield return new("--verify-benelux-motto", () => VerifyBeneluxMotto(game));
         yield return new("--verify-capital-loss", () => VerifyCapitalLoss(game));
         yield return new("--verify-partial-withdrawal-only", () => VerifyPartialWithdrawal(game));
+        foreach (var probe in CampaignPresentationChecks(game)) yield return probe;
+    }
+
+    private IEnumerable<Probe> CampaignPresentationChecks(DealOrForceGame game)
+    {
         yield return new("--verify-portraits-front-only", async () =>
         {
             await VerifyPoliticalAppointments(game);
@@ -195,13 +212,13 @@ public partial class ExportVerification
 
     private async Task VerifyPeerChecks(DealOrForceGame game, string[] args)
     {
-        bool developmentProbe = args.Contains("--verify-development");
         await VerifyScenarioPeer(game, args);
-        if (developmentProbe && args.Contains("--verify-network-recovery"))
+        if (!args.Contains("--verify-development")) return;
+        if (args.Contains("--verify-network-recovery"))
             await VerifyNetworkRecoveryPeer(game, args);
-        if (developmentProbe && args.Contains("--verify-network-catchup"))
+        if (args.Contains("--verify-network-catchup"))
             await VerifyNetworkCatchUpPeer(game, args);
-        if (developmentProbe && HasIsolatedDocuments && args.Contains("--verify-network-diplomacy"))
+        if (HasIsolatedDocuments && args.Contains("--verify-network-diplomacy"))
             await VerifyCabinetPeer(game, args);
     }
 

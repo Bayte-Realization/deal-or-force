@@ -36,6 +36,7 @@ public static class CampaignChronicle
             // A save re-written by a v2 reader predating the optional detail table can
             // retain the private row without the facts needed to describe it.
             if (entry.Kind == SuccessionBrief.Kind && entry.Handover is null) continue;
+            if (entry.Handover?.Port is not null && !ReferenceEquals(campaign.Player, viewer)) continue;
             found.Add(Describe(campaign, entry));
         }
         return found.Count == 0 ? new[] { Blank() } : found;
@@ -238,6 +239,9 @@ public static class CampaignChronicle
         if (attacker.Length > 0 && defender.Length > 0) return Loc.Format("{0}–{1} War", attacker, defender);
         return NationNaming.LooksLikeKey(war.Name) ? "" : war.Name;
     }
+
+    internal static string OpeningTitle(Campaign campaign, Nation n) =>
+        HistoricalCountryTitles.Chronicle(campaign, n);
 
     /// <summary>The calendar year a campaign day falls in, counted back from the date today.</summary>
     internal static int YearOfDay(Campaign campaign, int day)

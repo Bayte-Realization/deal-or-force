@@ -1,0 +1,6 @@
+{
+  "atlas.direction.north": "{0} · север",
+  "atlas.direction.south": "{0} · юг",
+  "atlas.direction.west": "{0} · запад",
+  "atlas.direction.east": "{0} · восток"
+}

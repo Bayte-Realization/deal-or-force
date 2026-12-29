@@ -132,7 +132,7 @@ internal sealed class MenuCycleProbe
             CheckClosed();
         }
         _pass = Passes;
-        GD.Print("M02_SERIES_END passes=5");
+        GD.Print($"M02_SERIES_END passes={Passes}");
 #if !DOF_ANDROID_SHELL
         if (diagnostic) await Diagnostic();
 #endif

@@ -778,7 +778,7 @@ public static class StatePartition
         parent.BrainDrainPressure = Blend(parent.BrainDrainPressure, child.BrainDrainPressure);
         parent.ReviewBirths += child.ReviewBirths; parent.ReviewDeaths += child.ReviewDeaths;
         parent.ReviewNetMigration += child.ReviewNetMigration;
-        parent.ReviewInternalMigration += child.ReviewInternalMigration;
+        InternalMigration.MergeReview(campaign, parent, child);
         parent.LastDemographyDay = Math.Max(parent.LastDemographyDay, child.LastDemographyDay);
         parent.LastHouseholdReviewDay = Math.Max(parent.LastHouseholdReviewDay, child.LastHouseholdReviewDay);
         parent.LastFoughtDay = Math.Max(parent.LastFoughtDay, child.LastFoughtDay);

@@ -122,6 +122,7 @@ public partial class ExportVerification
         yield return new("--verify-scenario-source-only", () => VerifyScenarioSourceEditor(menu))
             { ProfileError = "Scenario editor checks require an isolated documents profile." };
         yield return new("--verify-mod-history-only", () => VerifyScenarioHistoryEditor(menu), CheckAccess.Isolated);
+        yield return new("--verify-safe-editor-only", () => VerifySafeEditor(menu), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-editor-entry-only", () => VerifyMenuMapEntry(menu), CheckAccess.Isolated);
         yield return new("--verify-scenario-menu-only", () => VerifyScenarioChooser(menu, args), CheckAccess.Isolated);
         yield return new("--verify-release-only", () => VerifyReleaseMenu(menu, development));

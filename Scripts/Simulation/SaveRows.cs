@@ -12,6 +12,17 @@ namespace DealOrForce.Simulation;
 // checks each of them against the type it writes, so a field added to one of these types
 // without being added here fails the bench instead of silently not being saved.
 
+internal static class SaveRowReader
+{
+    // Stream deserialization can supply a complete row in a non-final input block.
+    // Skip() rejects that block even for a scalar. TrySkip consumes one whole value
+    // and lets us reject an incomplete extension without advancing into the next field.
+    internal static void SkipValue(ref Utf8JsonReader reader)
+    {
+        if (!reader.TrySkip()) throw new JsonException("Incomplete value in a saved row.");
+    }
+}
+
 // Only a synchronous disk read shares short, exact strings. Restore the outer
 // pool on a nested read or an exception. Mods can still supply arbitrarily many
 // distinct labels without growing the temporary table past its limit.
@@ -111,7 +122,7 @@ public sealed class NationHistorySampleConverter : JsonConverter<NationHistorySa
             reader.Read();
             if (reader.TokenType != JsonTokenType.Number)
             {
-                reader.Skip();
+                SaveRowReader.SkipValue(ref reader);
                 continue;
             }
             if (string.Equals(name, "Day", StringComparison.OrdinalIgnoreCase))
@@ -311,7 +322,7 @@ public sealed class PopulationGroupConverter : JsonConverter<PopulationGroup>
                     case 7: group.Wealth = reader.GetSingle(); break;
                     case 8: group.StandardOfLiving = reader.GetSingle(); break;
                     case 9: group.Radicalism = reader.GetSingle(); break;
-                    default: reader.Skip(); break;
+                    default: SaveRowReader.SkipValue(ref reader); break;
                 }
             }
             if (reader.TokenType != JsonTokenType.EndArray || index != 10)
@@ -337,7 +348,7 @@ public sealed class PopulationGroupConverter : JsonConverter<PopulationGroup>
                 case "wealth": group.Wealth = reader.GetSingle(); break;
                 case "standardofliving": group.StandardOfLiving = reader.GetSingle(); break;
                 case "radicalism": group.Radicalism = reader.GetSingle(); break;
-                default: reader.Skip(); break;
+                default: SaveRowReader.SkipValue(ref reader); break;
             }
         }
         return group;
@@ -480,7 +491,7 @@ public sealed class PublicImageConverter : JsonConverter<PublicImage>
                     case 7: image.Status = reader.GetInt32(); break;
                     case 8: image.LastReason = SaveRowStrings.Reason(ref reader); break;
                     case 9: image.LastIncidentDay = reader.GetInt32(); break;
-                    default: reader.Skip(); break;
+                    default: SaveRowReader.SkipValue(ref reader); break;
                 }
             }
             return image;
@@ -504,7 +515,7 @@ public sealed class PublicImageConverter : JsonConverter<PublicImage>
                 case "status": image.Status = reader.GetInt32(); break;
                 case "lastreason": image.LastReason = SaveRowStrings.Reason(ref reader); break;
                 case "lastincidentday": image.LastIncidentDay = reader.GetInt32(); break;
-                default: reader.Skip(); break;
+                default: SaveRowReader.SkipValue(ref reader); break;
             }
         }
         return image;
@@ -561,7 +572,7 @@ public sealed class MarketQuoteConverter : JsonConverter<MarketQuote>
                     case 9: quote.Stocked = reader.GetSingle(); break;
                     case 10: quote.Drawn = reader.GetSingle(); break;
                     case 11: quote.Outlet = reader.GetSingle(); break;
-                    default: reader.Skip(); break;
+                    default: SaveRowReader.SkipValue(ref reader); break;
                 }
             }
             return quote;
@@ -590,7 +601,7 @@ public sealed class MarketQuoteConverter : JsonConverter<MarketQuote>
                 case "stocked": quote.Stocked = reader.GetSingle(); break;
                 case "drawn": quote.Drawn = reader.GetSingle(); break;
                 case "outlet": quote.Outlet = reader.GetSingle(); break;
-                default: reader.Skip(); break;
+                default: SaveRowReader.SkipValue(ref reader); break;
             }
         }
         return quote;
@@ -643,7 +654,7 @@ public sealed class OpinionReasonConverter : JsonConverter<OpinionReason>
                     case 2: reason.ExpiresDay = reader.GetInt32(); break;
                     case 3: reason.Stacks = reader.GetInt32(); break;
                     case 4: reason.Scale = reader.GetSingle(); break;
-                    default: reader.Skip(); break;
+                    default: SaveRowReader.SkipValue(ref reader); break;
                 }
             }
             return reason;
@@ -662,7 +673,7 @@ public sealed class OpinionReasonConverter : JsonConverter<OpinionReason>
                 case "expiresday": reason.ExpiresDay = reader.GetInt32(); break;
                 case "stacks": reason.Stacks = reader.GetInt32(); break;
                 case "scale": reason.Scale = reader.GetSingle(); break;
-                default: reader.Skip(); break;
+                default: SaveRowReader.SkipValue(ref reader); break;
             }
         }
         return reason;
@@ -717,7 +728,7 @@ public sealed class ChronicleEntryConverter : JsonConverter<ChronicleEntry>
                     case 11: subject = reader.GetString() ?? ""; break;
                     case 12: place = reader.GetString() ?? ""; break;
                     case 13: isPublic = reader.TokenType == JsonTokenType.Number ? reader.GetInt32() != 0 : reader.GetBoolean(); break;
-                    default: reader.Skip(); break;
+                    default: SaveRowReader.SkipValue(ref reader); break;
                 }
             }
             return new ChronicleEntry(sequence, day, new GameDate { Year = year, Month = month, Day = dateDay, Hour = hour }, kind,
@@ -744,7 +755,7 @@ public sealed class ChronicleEntryConverter : JsonConverter<ChronicleEntry>
                 case "subject": subject = reader.GetString() ?? ""; break;
                 case "place": place = reader.GetString() ?? ""; break;
                 case "public": isPublic = reader.GetBoolean(); break;
-                default: reader.Skip(); break;
+                default: SaveRowReader.SkipValue(ref reader); break;
             }
         }
         return new ChronicleEntry(sequence, day, date, kind, actorId, targetId, actorName, targetName, subject, place, isPublic);
@@ -803,7 +814,7 @@ public sealed class LandBattleRoundConverter : JsonConverter<LandBattle.Round>
                     case 11: round.DefenderOrganisationSpent = reader.GetSingle(); break;
                     case 12: round.HasOrganisationTelemetry = reader.TokenType == JsonTokenType.Number ? reader.GetInt32() != 0 : reader.GetBoolean(); break;
                     case 13: round.Note = reader.GetString() ?? ""; break;
-                    default: reader.Skip(); break;
+                    default: SaveRowReader.SkipValue(ref reader); break;
                 }
             }
             return round;
@@ -831,7 +842,7 @@ public sealed class LandBattleRoundConverter : JsonConverter<LandBattle.Round>
                 case "defenderorganisationspent": round.DefenderOrganisationSpent = reader.GetSingle(); break;
                 case "hasorganisationtelemetry": round.HasOrganisationTelemetry = reader.GetBoolean(); break;
                 case "note": round.Note = reader.GetString() ?? ""; break;
-                default: reader.Skip(); break;
+                default: SaveRowReader.SkipValue(ref reader); break;
             }
         }
         return round;

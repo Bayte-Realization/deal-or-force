@@ -490,7 +490,7 @@ public static class AllyRivalShift
         var right = campaign.NationById(other);
         if (left is null || right is null || string.IsNullOrEmpty(code)) return;
         if (relation.Stance == DiplomaticStance.Allied)
-            AllianceSystem.Break(campaign, left, right, out _);
+            AllianceSystem.Break(campaign, left, right, out _, peaceful: false);
         if (relation.GuaranteeByA || relation.GuaranteeByB)
         {
             relation.GuaranteeByA = false;

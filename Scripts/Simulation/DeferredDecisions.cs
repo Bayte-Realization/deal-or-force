@@ -16,6 +16,8 @@ internal sealed record DecisionNote(long Sequence, int Owner, int Day, GameDate 
     // Local annotations only. Equal bookings are served in insertion order.
     public int Ahead { get; init; }
     public int BusyDay { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CourtSignature Signature { get; init; }
     internal bool IsBooking(ScheduledCampaignEvent item) =>
         item.JournalOwner == Owner && item.Day == Due && item.EventId == Next;
 
@@ -23,7 +25,7 @@ internal sealed record DecisionNote(long Sequence, int Owner, int Day, GameDate 
     internal bool Closed => !Scheduled && State != FollowUpState.Delivered;
 
     internal DecisionNote Close(FollowUpState state, int day, string reply = "") =>
-        this with { State = state, Next = "", PendingId = 0, ChangedDay = day, Reply = reply ?? "" };
+        this with { State = state, Next = "", PendingId = 0, Signature = null, ChangedDay = day, Reply = reply ?? "" };
 }
 
 public sealed partial class Campaign
@@ -33,7 +35,7 @@ public sealed partial class Campaign
 
 /// <summary>One note per delayed domestic choice. Retain the answer even if the global
 /// chronicle rolls over before the next chapter. No per-day entries or saved prose.</summary>
-internal sealed class DeferredDecisions
+internal sealed partial class DeferredDecisions
 {
     internal const int PerCountry = 12;
     private readonly Dictionary<int, List<DecisionNote>> _books = new();
@@ -47,7 +49,11 @@ internal sealed class DeferredDecisions
             item.Day, item.EventId, heldLand, FollowUpState.Waiting, answer.Day, Era: world.HistoricalEra?.Id ?? "");
         // The new item is already at the tail. Earlier appointments may have
         // come from an event with no private record at all.
-        Add(row with { Ahead = world.ScheduledEvents.Count(row.IsBooking) - 1 });
+        Add(row with
+        {
+            Ahead = world.ScheduledEvents.Count(row.IsBooking) - 1,
+            Signature = CourtSignature.Sign(world, nation, item.Court)
+        });
     }
 
     private void Add(DecisionNote note)

@@ -184,7 +184,7 @@ internal sealed class ShellContext
     {
         var vp = GetViewportSize();
         var touch = IsTouchMode?.Invoke() ?? (PlatformProfile.Current?.IsTouchPrimary == true);
-        var sa = touch ? (PlatformProfile.Current?.SafeArea ?? default) : default;
+        var sa = touch ? TouchSafeFrame.Read(vp) : default;
         return ShellLayout.ForViewport(vp.X, vp.Y, atWar, touch, sa.Left, sa.Top, sa.Right, sa.Bottom);
     }
 

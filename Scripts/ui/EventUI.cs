@@ -11,14 +11,11 @@ public partial class DealOrForceGame
     private Control _eventLayer = null!;
     private Label _eventGrip = null!;
     private Label _eventDeadline = null!;
-    private Button _eventArtButton = null!;
-    private TextureRect _eventFullPicture = null!;
     private BoxContainer _eventColumns = null!;
     private ScrollContainer _eventArticleScroll = null!;
     private HBoxContainer _eventPaging = null!;
     private Button _eventPrevious = null!;
     private Button _eventNext = null!;
-    private (Vector2 Canvas, float Scale, int Floor) _eventLayout;
     private Label _eventTitle = null!;
     private Label _eventDescription = null!;
     private TextureRect _eventPicture = null!;
@@ -65,13 +62,24 @@ public partial class DealOrForceGame
         Ui.Place(_eventPanel, "modal.event");
         _eventPanel.MouseFilter = MouseFilterEnum.Stop;
         _eventPrint = new DispatchPrintView(_eventPanel);
-        var rows = PanelRows(_eventPanel, 26, 22, 12);
+        var touch = IsTouchPrimaryUi;
+        var rows = touch ? PanelRows(_eventPanel, 16, 13, 8) : PanelRows(_eventPanel, 26, 22, 12);
+        BuildEventHeader(rows, touch);
+        _eventColumns = new BoxContainer { Name = "EventColumns", SizeFlagsVertical = SizeFlags.ExpandFill };
+        _eventColumns.AddThemeConstantOverride("separation", touch ? 12 : 20);
+        rows.AddChild(_eventColumns);
+        BuildEventStory(touch);
+        BuildEventResponses(touch);
+        GetViewport().SizeChanged += ReflowOpenEvent;
+    }
 
+    private void BuildEventHeader(VBoxContainer rows, bool touch)
+    {
         // The title bar is the handle. Dragging anywhere else would fight the buttons.
         var header = new HBoxContainer { Name = "EventHeader" };
         header.AddThemeConstantOverride("separation", 14);
         rows.AddChild(header);
-        _eventGrip = Title("EVENT  ·  drag to move", 14, Ui.Colour("text.caption"));
+        _eventGrip = Title(touch ? "event.read.drag" : "EVENT  ·  drag to move", 14, Ui.Colour("text.caption"));
         _eventGrip.VerticalAlignment = VerticalAlignment.Center;
         _eventGrip.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _eventGrip.MouseFilter = MouseFilterEnum.Stop;
@@ -83,30 +91,25 @@ public partial class DealOrForceGame
         _eventDeadline.AutowrapMode = TextServer.AutowrapMode.Off;
         _eventDeadline.VerticalAlignment = VerticalAlignment.Center;
         header.AddChild(_eventDeadline);
-        _eventArtButton = ActionButton("event.read.art", () => ShowEventArt(!_eventFullPicture.Visible), 0, 46);
-        _eventArtButton.Name = "EventShowArt";
-        _eventArtButton.FocusMode = FocusModeEnum.All;
-        header.AddChild(_eventArtButton);
-        _eventFullPicture = new TextureRect
-        {
-            Name = "EventFullArt", ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            SizeFlagsVertical = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore, Visible = false
-        };
-        rows.AddChild(_eventFullPicture);
-        _eventColumns = new BoxContainer { Name = "EventColumns", SizeFlagsVertical = SizeFlags.ExpandFill };
-        _eventColumns.AddThemeConstantOverride("separation", 20);
-        rows.AddChild(_eventColumns);
+        _eventFold = ActionButton("event.fold.hide", FoldEvent, 0, 46);
+        _eventFold.Name = "EventFold";
+        _eventFold.FocusMode = FocusModeEnum.All;
+        _eventFold.TooltipText = Ui.Tip(Loc.Get("event.fold.tip"));
+        header.AddChild(_eventFold);
+    }
+
+    private void BuildEventStory(bool touch)
+    {
         _eventArticleScroll = new ScrollContainer
         {
             Name = "EventArticleScroll", HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             VerticalScrollMode = ScrollContainer.ScrollMode.Reserve,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
-            SizeFlagsStretchRatio = .88f, FollowFocus = true
+            SizeFlagsStretchRatio = touch ? .78f : .88f, FollowFocus = true
         };
         _eventColumns.AddChild(_eventArticleScroll);
         var article = new VBoxContainer { Name = "EventArticle", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        article.AddThemeConstantOverride("separation", 12);
+        article.AddThemeConstantOverride("separation", touch ? 6 : 12);
         _eventArticleScroll.AddChild(article);
         _eventPicture = new TextureRect
         {
@@ -125,10 +128,14 @@ public partial class DealOrForceGame
         _eventPrint.Include(_eventDeadline, DispatchPrintView.Type.Accent);
         _eventPrint.Include(_eventTitle, DispatchPrintView.Type.Heading);
         _eventPrint.Include(_eventDescription, DispatchPrintView.Type.Body);
+    }
+
+    private void BuildEventResponses(bool touch)
+    {
         var answers = new VBoxContainer
         {
             Name = "EventResponses", SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 1.12f
+            SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsStretchRatio = touch ? 1.22f : 1.12f
         };
         _eventColumns.AddChild(answers);
         _eventPrint.IncludeArticle(_eventGrip, _eventArticleScroll, answers);
@@ -144,7 +151,7 @@ public partial class DealOrForceGame
         };
         answers.AddChild(_eventOptionsScroll);
         _eventOptions = new VBoxContainer { Name = "EventChoices", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _eventOptions.AddThemeConstantOverride("separation", 8);
+        _eventOptions.AddThemeConstantOverride("separation", touch ? 5 : 8);
         _eventOptionsScroll.AddChild(_eventOptions);
         _eventPaging = new HBoxContainer { Name = "EventPaging", Visible = false };
         _eventPrevious = ActionButton("event.read.previous", () => PageEventChoices(-1), 0, 46);
@@ -162,61 +169,6 @@ public partial class DealOrForceGame
         bar.Changed += UpdateEventPaging;
         bar.ValueChanged += _ => UpdateEventPaging();
         answers.Resized += UpdateEventPaging;
-        GetViewport().SizeChanged += ReflowOpenEvent;
-    }
-
-    private void ReflowOpenEvent()
-    {
-        if (_eventLayer is { Visible: true }) Callable.From(RefreshEventInterface).CallDeferred();
-    }
-
-    private int EventTextSize(int step, int physicalFloor) =>
-        Math.Max(Ui.Text(Ui.TypeStep(step)), (int)Math.Ceiling(physicalFloor / _eventLayout.Scale));
-
-    private void LayoutEventPanel(bool touch, int optionCount)
-    {
-        var (canvas, scale, _) = _eventLayout;
-        var skin = InterfaceSkin.Layout(Ui.ForDevice("modal.event"));
-        var a = new Vector2(skin.AnchorLeft * canvas.X + skin.OffsetLeft, skin.AnchorTop * canvas.Y + skin.OffsetTop);
-        var b = new Vector2(skin.AnchorRight * canvas.X + skin.OffsetRight, skin.AnchorBottom * canvas.Y + skin.OffsetBottom);
-        // Respect a roomier skin. At desktop 1280 the canvas can still be 1920
-        // wide, so both text and its column need the same physical size floor.
-        var ratio = Math.Min(1f, scale);
-        // A third choice often adds two wrapped rows of costs and consequences.
-        // Use the available desktop space before turning on the answer pager.
-        var target = touch ? new Vector2(1210, 676) :
-            optionCount >= 3 ? new Vector2(1210, 732) : new Vector2(1060, 594);
-        var width = Math.Min(canvas.X - 32, Math.Max(b.X - a.X, target.X / ratio));
-        var height = Math.Min(canvas.Y - 28, Math.Max(b.Y - a.Y, target.Y / ratio));
-        var size = new Vector2(Math.Max(1f, width), Math.Max(1f, height)).Round();
-        Unpin(_eventPanel);
-        _eventPanel.Size = size;
-        var centre = (a + b - size) * .5f;
-        var origin = _eventPlaced ?? centre;
-        _eventPanel.Position = new Vector2(Math.Clamp(origin.X, 0, Math.Max(0, canvas.X - size.X)),
-            Math.Clamp(origin.Y, 0, Math.Max(0, canvas.Y - size.Y))).Round();
-        _eventColumns.Vertical = width * ratio < 820;
-        _eventPicture.CustomMinimumSize = new Vector2(0, MathF.Round(170 / ratio));
-        _eventGrip.AddThemeFontSizeOverride("font_size", EventTextSize(13, touch ? 16 : 13));
-        _eventDeadline.AddThemeFontSizeOverride("font_size", EventTextSize(16, touch ? 17 : 15));
-        _eventTitle.AddThemeFontSizeOverride("font_size", EventTextSize(28, 24));
-        _eventDescription.AddThemeFontSizeOverride("font_size", EventTextSize(16, touch ? 18 : 16));
-        foreach (var button in new[] { _eventArtButton, _eventPrevious, _eventNext })
-        {
-            button.AddThemeFontSizeOverride("font_size", EventTextSize(16, touch ? 17 : 14));
-            button.CustomMinimumSize = new Vector2(0, MathF.Ceiling((touch ? 50 : 40) / ratio));
-        }
-    }
-
-    private void ShowEventArt(bool show)
-    {
-        show &= _eventFullPicture.Texture is not null;
-        _eventFullPicture.Visible = show;
-        _eventColumns.Visible = !show;
-        var key = show ? "event.read.back" : "event.read.art";
-        _eventArtButton.Text = _eventArtButton.AccessibilityName = Loc.Get(key);
-        _eventArtButton.SetMeta(LocSourceMeta, key);
-        _eventArtButton.SetMeta(LocAppliedMeta, _eventArtButton.Text);
     }
 
     private void UpdateEventPaging()
@@ -238,131 +190,174 @@ public partial class DealOrForceGame
 
     private void UpdateEventDeadline(Campaign world, PendingCampaignEvent pending)
     {
-        _eventDeadline.Visible = pending.ExpiresDay is > 0 and < int.MaxValue;
+        _eventDeadline.Visible = HasEventDeadline(pending);
         if (_eventDeadline.Visible)
             _eventDeadline.Text = Loc.Format("event.read.deadline", Math.Max(0, pending.ExpiresDay - world.ElapsedDays));
+    }
+
+    // Keep an explicit tap through a busy simulation tick. The next HUD read
+    // consumes it without making the render thread wait for the worker.
+    private bool _eventOpenRequested;
+
+    private void OpenWaitingEvent()
+    {
+        _eventOpenRequested = true;
+        RefreshEventInterface();
     }
 
     private void RefreshEventInterface()
     {
         var campaign = _campaign;
-        if (campaign?.Player is null || !_hudLayer.Visible) return;
-        if (!campaign.TryEnterRead(50, true)) return;
+        if (campaign is null || !_hudLayer.Visible || !campaign.TryEnterRead()) return;
         try
         {
+            var open = _eventOpenRequested;
+            _eventOpenRequested = false;
             var player = campaign.Player;
-            if (player is null) return;
-            // Nobody playing, nobody asked: the simulation answers what is on the table (EventSystem).
-            var pending = campaign.NobodyPlays ? null : campaign.PendingEvents.FirstOrDefault(item => item.NationId == player.Id);
-            if (pending is null)
-            {
-                if (_eventLayer is not null) _eventLayer.Visible = false;
-                _shownEvent = null;
-                return;
-            }
-            if (_eventLayer is null) EnsureScreen("events", BuildEventInterface);
-            var newlyShown = _shownEvent != pending;
-            var alreadyOpen = !newlyShown && _eventLayer.Visible;
-            var appearance = CurrentWorkspaceAppearance;
-            var stamp = (campaign.ElapsedDays, campaign.StrategicRevision);
-            var layout = (GetViewportRect().Size, Math.Clamp(Ui.PixelScale(_eventLayer), .5f, 4f), Ui.PhoneTextFloor);
-            if (alreadyOpen && _eventAppearance == appearance && _eventLayout == layout &&
-                _eventChoiceViews.Count == pending.Options.Length)
-            {
-                if (_eventPreviewStamp == stamp) return;
-                UpdateEventDeadline(campaign, pending);
-                if (pending.Muster != null) _eventDescription.Text = LevyHarvest.Article(campaign, pending);
-                // Time can run while the player reads an event. Reuse the controls so a
-                // changed projection cannot interrupt a press or move keyboard focus.
-                for (var i = 0; i < pending.Options.Length; i++)
-                {
-                    var option = pending.Options[i];
-                    var (button, summary) = _eventChoiceViews[i];
-                    if (pending.Muster != null) button.Disabled = LevyHarvest.Blocked(campaign, pending, i);
-                    summary.Text = EventChoiceSummary(campaign, player, option, pending, i);
-                    summary.Visible = summary.Text.Length > 0;
-                    SetEventChoiceName(button, option, summary.Text);
-                    button.TooltipText = Ui.Tip(OptionTooltip(campaign, player, option));
-                }
-                _eventPreviewStamp = stamp;
-                return;
-            }
-            var scroll = alreadyOpen ? _eventOptionsScroll.ScrollVertical : 0;
-            var articleScroll = alreadyOpen ? _eventArticleScroll.ScrollVertical : 0;
-            _eventLayout = layout;
-            var isTouch = appearance.Touch;
-            LayoutEventPanel(isTouch, pending.Options.Length);
-            UpdateEventDeadline(campaign, pending);
-            _shownEvent = pending;
-            // Stopping time is a preference. In multiplayer it is the wrong default outright:
-            // one player's event should not stop everybody else's war.
-            if (!alreadyOpen && SettingsCatalog.Flag("pause_on_event") && !_networkConnected)
-            {
-                campaign.IsPaused = true;
-                _pause.Text = "▶";
-            }
-            // Through the table, every one of them. These strings come out of game/events as
-            // values rather than as literals in the source, so nothing looked them up and the
-            // window stayed English in a Russian game - while the tooltips beneath the buttons
-            // were translated, because Ui.Tip does its own lookup.
-            _eventTitle.Text = Loc.Get(pending.Title);
-            _eventDescription.Text = pending.Muster != null
-                ? LevyHarvest.Article(campaign, pending) : PortCourt.Article(campaign, pending);
-            var source = EventCatalog.Find(pending.EraEventId);
-            SetEventPicture(source ?? EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));
-            _eventPrint.Present(DispatchPrintStyle.OriginalEra(campaign, pending.CreatedDay, source?.Era),
-                EventSystem.IsCabinetBusiness(pending) ? source : null);
-            ShowEventArt(alreadyOpen && _eventFullPicture.Visible);
-            // Events and mods may offer one, two or many choices; never assume two.
-            _eventChoiceViews.Clear();
-            foreach (var child in _eventOptions.GetChildren())
-            {
-                _eventOptions.RemoveChild(child);
-                child.QueueFree();
-            }
-            var choiceHeight = isTouch ? 64 : 58;
-            for (var index = 0; index < pending.Options.Length; index++)
-            {
-                var captured = index;
-                var option = pending.Options[index];
-                var summary = EventChoiceSummary(campaign, player, option, pending, index);
-                var button = ActionButton(option.Title, () => ResolveShownEvent(captured), 0, choiceHeight, index == 0);
-                button.Name = $"EventChoice{index}";
-                if (pending.Muster != null) button.Disabled = LevyHarvest.Blocked(campaign, pending, index);
-                button.ClipContents = true;
-                button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-                var summaryLabel = AttachEventChoiceLabels(button, option, summary, index == 0, isTouch);
-                _eventChoiceViews.Add((button, summaryLabel));
-                button.TooltipText = Ui.Tip(OptionTooltip(campaign, player, option));
-                _eventOptions.AddChild(button);
-                if (index > 0)
-                {
-                    var previous = _eventChoiceViews[index - 1].Button;
-                    previous.FocusNeighborBottom = previous.GetPathTo(button);
-                    button.FocusNeighborTop = button.GetPathTo(previous);
-                }
-            }
-            _eventArticleScroll.ScrollVertical = articleScroll;
-            _eventOptionsScroll.ScrollVertical = scroll;
-            _eventAppearance = appearance;
-            _eventPreviewStamp = stamp;
-            _eventLayer.Visible = true;
-            if (!alreadyOpen && !IsGlobeObscuredByFullCoverModal()) _eventLayer.MoveToFront();
-            if (newlyShown)
-            {
-                // Until the two columns have a width, a long first article can
-                // grow the dialog beyond the bottom of the viewport.
-                Callable.From(() =>
-                {
-                    if (_shownEvent == pending && _eventLayer.Visible && !_eventDragging)
-                        LayoutEventPanel(isTouch, pending.Options.Length);
-                }).CallDeferred();
-                PlayStrategicCue("event_alert");
-            }
+            var pending = campaign.NobodyPlays ? null : WaitingEvent(campaign, player);
+            if (pending is null) ClearEventWindow();
+            else PresentEvent(campaign, player, pending, open);
         }
-        finally
+        finally { campaign.ExitRead(); }
+    }
+
+    private static PendingCampaignEvent WaitingEvent(Campaign world, Nation player) =>
+        player is null ? null : world.PendingEvents.Find(item => item.NationId == player.Id);
+
+    private void PresentEvent(Campaign campaign, Nation player, PendingCampaignEvent pending, bool open)
+    {
+        if (_eventLayer is null) EnsureScreen("events", BuildEventInterface);
+        var fresh = _shownEvent != pending;
+        var view = ReadEventViewport();
+        if (!fresh && !open && _reminderStamp.HasValue)
         {
-            campaign.ExitRead();
+            ShowEventReminder(campaign, pending, view);
+            return;
+        }
+        HideEventReminder();
+        SyncEventContents(campaign, player, pending, view);
+        if (open || !_eventLayer.Visible) RevealEventPanel();
+        if (fresh) AnnounceEvent(campaign);
+    }
+
+    private void SyncEventContents(Campaign campaign, Nation player, PendingCampaignEvent pending,
+        EventViewport view)
+    {
+        var fresh = _shownEvent != pending;
+        var appearance = CurrentWorkspaceAppearance;
+        var stamp = (campaign.ElapsedDays, campaign.StrategicRevision);
+        if (!fresh && CanReuseEventControls(appearance, view, pending))
+        {
+            if (_eventPreviewStamp == stamp) return;
+            RefreshEventTerms(campaign, player, pending);
+            _eventPreviewStamp = stamp;
+            return;
+        }
+
+        var scroll = fresh ? 0 : _eventOptionsScroll.ScrollVertical;
+        var articleScroll = fresh ? 0 : _eventArticleScroll.ScrollVertical;
+        _eventLayout = view;
+        _shownEvent = pending;
+        LayoutEventPanel(appearance.Touch, pending.Options.Length);
+        UpdateEventDeadline(campaign, pending);
+        PresentEventArticle(campaign, pending);
+        BuildEventChoices(campaign, player, pending, appearance.Touch);
+        _eventArticleScroll.ScrollVertical = articleScroll;
+        _eventOptionsScroll.ScrollVertical = scroll;
+        _eventAppearance = appearance;
+        _eventPreviewStamp = stamp;
+        // Wait for line wrapping before trimming unused space. Never move a
+        // live choice under a finger as the day or its prices change.
+        GetTree().Connect(SceneTree.SignalName.ProcessFrame, Callable.From(() => FitEventPage(pending)),
+            (uint)ConnectFlags.OneShot);
+    }
+
+    private bool CanReuseEventControls(WorkspaceAppearance appearance, EventViewport view, PendingCampaignEvent pending) =>
+        _eventAppearance == appearance && _eventLayout == view && _eventChoiceViews.Count == pending.Options.Length;
+
+    private void RevealEventPanel()
+    {
+        _eventLayer.Show();
+        if (!IsGlobeObscuredByFullCoverModal()) _eventLayer.MoveToFront();
+    }
+
+    private void AnnounceEvent(Campaign campaign)
+    {
+        if (SettingsCatalog.Flag("pause_on_event") && !_networkConnected)
+        {
+            campaign.IsPaused = true;
+            _pause.Text = "▶";
+        }
+        PlayStrategicCue("event_alert");
+    }
+
+    private static string EventArticle(Campaign campaign, PendingCampaignEvent pending) =>
+        pending switch
+        {
+            { Bureau: not null } => ResearchBureaus.Article(campaign, pending),
+            { Muster: not null } => LevyHarvest.Article(campaign, pending),
+            _ => PortCourt.Article(campaign, pending)
+        };
+
+    private void PresentEventArticle(Campaign campaign, PendingCampaignEvent pending)
+    {
+        _eventTitle.Text = Loc.Get(pending.Title);
+        _eventDescription.Text = EventArticle(campaign, pending);
+        var source = EventCatalog.Find(pending.EraEventId);
+        SetEventPicture(source ?? EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));
+        _eventPrint.Present(DispatchPrintStyle.OriginalEra(campaign, pending.CreatedDay, source?.Era),
+            EventSystem.IsCabinetBusiness(pending) ? source : null);
+    }
+
+    // Refresh prices in place so a new day cannot interrupt a press or move focus.
+    private void RefreshEventTerms(Campaign campaign, Nation player, PendingCampaignEvent pending)
+    {
+        UpdateEventDeadline(campaign, pending);
+        if (pending.Bureau != null || pending.Muster != null) _eventDescription.Text = EventArticle(campaign, pending);
+        for (var i = 0; i < pending.Options.Length; i++)
+        {
+            var option = pending.Options[i];
+            var (button, summary) = _eventChoiceViews[i];
+            summary.Text = EventChoiceSummary(campaign, player, option, pending, i);
+            summary.Visible = summary.Text.Length > 0;
+            SetEventChoiceName(button, option, summary.Text);
+            SetEventTerms(button, campaign, pending, i);
+        }
+    }
+
+    private void SetEventTerms(Button button, Campaign campaign, PendingCampaignEvent pending, int index)
+    {
+        if (pending.Bureau != null) button.Disabled = ResearchBureaus.Refusal(campaign, pending, index).Length > 0;
+        else if (pending.Muster != null) button.Disabled = LevyHarvest.Blocked(campaign, pending, index);
+        button.TooltipText = Ui.Tip(OptionTooltip(campaign, campaign.Player, pending.Options[index]));
+    }
+
+    private void BuildEventChoices(Campaign campaign, Nation player, PendingCampaignEvent pending, bool isTouch)
+    {
+        _eventChoiceViews.Clear();
+        foreach (var child in _eventOptions.GetChildren())
+        {
+            _eventOptions.RemoveChild(child);
+            child.QueueFree();
+        }
+        int choiceHeight = isTouch ? 64 : 58;
+        for (var index = 0; index < pending.Options.Length; index++)
+        {
+            var captured = index;
+            var option = pending.Options[index];
+            var summary = EventChoiceSummary(campaign, player, option, pending, index);
+            var button = ActionButton(option.Title, () => ResolveShownEvent(pending, captured), 0, choiceHeight, index == 0);
+            button.Name = $"EventChoice{index}";
+            button.ClipContents = true;
+            button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var label = AttachEventChoiceLabels(button, option, summary, index == 0, isTouch);
+            _eventChoiceViews.Add((button, label));
+            SetEventTerms(button, campaign, pending, index);
+            _eventOptions.AddChild(button);
+            if (index == 0) continue;
+            var previous = _eventChoiceViews[index - 1].Button;
+            previous.FocusNeighborBottom = previous.GetPathTo(button);
+            button.FocusNeighborTop = button.GetPathTo(previous);
         }
     }
 
@@ -378,8 +373,6 @@ public partial class DealOrForceGame
         FrameEventPicture();
         _eventPicture.Texture = _eventPictureFrame ?? source;
         _eventPicture.Visible = source is not null;
-        _eventFullPicture.Texture = source;
-        _eventArtButton.Visible = source is not null;
     }
 
     private void FrameEventPicture()
@@ -423,10 +416,10 @@ public partial class DealOrForceGame
             ClipContents = true
         };
         pad.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        pad.AddThemeConstantOverride("margin_left", hasIcon ? 44 : 18);
-        pad.AddThemeConstantOverride("margin_right", 18);
-        pad.AddThemeConstantOverride("margin_top", isTouch ? 8 : 12);
-        pad.AddThemeConstantOverride("margin_bottom", isTouch ? 8 : 12);
+        pad.AddThemeConstantOverride("margin_left", hasIcon ? 44 : isTouch ? 12 : 18);
+        pad.AddThemeConstantOverride("margin_right", isTouch ? 12 : 18);
+        pad.AddThemeConstantOverride("margin_top", isTouch ? 5 : 12);
+        pad.AddThemeConstantOverride("margin_bottom", isTouch ? 5 : 12);
         button.AddChild(pad);
 
         var col = new VBoxContainer
@@ -435,7 +428,7 @@ public partial class DealOrForceGame
             MouseFilter = MouseFilterEnum.Ignore,
             ClipContents = true
         };
-        col.AddThemeConstantOverride("separation", 4);
+        col.AddThemeConstantOverride("separation", isTouch ? 1 : 4);
         pad.AddChild(col);
 
         Label AddLine(string name, string text, string colour, int size, int floor)
@@ -447,10 +440,10 @@ public partial class DealOrForceGame
             col.AddChild(line);
             return line;
         }
-        AddLine("EventAnswer", option.Title, primary ? "text.accent" : "text.body", 20, isTouch ? 19 : 17);
+        AddLine("EventAnswer", option.Title, primary ? "text.accent" : "text.body", isTouch ? 17 : 20, 17);
         if (!string.IsNullOrWhiteSpace(option.Consequence))
-            AddLine("EventConsequence", option.Consequence, "text.body_soft", 16, isTouch ? 17 : 15);
-        var summaryLbl = AddLine("EventCost", summary, "text.accent", 16, isTouch ? 18 : 15);
+            AddLine("EventConsequence", option.Consequence, "text.body_soft", 16, isTouch ? 16 : 15);
+        var summaryLbl = AddLine("EventCost", summary, "text.accent", 16, isTouch ? 16 : 15);
         summaryLbl.Text = summary;
         summaryLbl.Visible = summary.Length > 0;
         summaryLbl.RemoveMeta(LocSourceMeta);
@@ -467,11 +460,10 @@ public partial class DealOrForceGame
         return summaryLbl;
     }
 
-    private void ResolveShownEvent(int option)
+    private void ResolveShownEvent(PendingCampaignEvent shown, int option)
     {
-        var shown = _shownEvent;
         var campaign = _campaign;
-        if (shown is null || campaign?.Player is null) return;
+        if (!_eventLayer.Visible || shown != _shownEvent || campaign?.Player?.Id != shown.NationId) return;
         var playerId = campaign.Player.Id;
         var eventId = shown.Id;
         RunConsoleWrite(world =>
@@ -482,8 +474,7 @@ public partial class DealOrForceGame
             });
             world.Commands.ApplyAll(world);
         });
-        _eventLayer.Visible = false;
-        _shownEvent = null;
+        ClearEventWindow();
         Refresh();
     }
 
@@ -516,20 +507,6 @@ public partial class DealOrForceGame
         }
     }
 
-    /// <summary>
-    /// Put the window somewhere, never far enough off the edge to lose the bar that drags
-    /// it back, and remember it.
-    /// </summary>
-    private void PlaceEventWindow(Vector2 wanted)
-    {
-        var room = GetViewportRect().Size - _eventPanel.Size;
-        var placed = new Vector2(
-            Mathf.Clamp(wanted.X, 0f, MathF.Max(0f, room.X)),
-            Mathf.Clamp(wanted.Y, 0f, MathF.Max(0f, room.Y)));
-        _eventPanel.Position = placed;
-        _eventPlaced = placed;
-    }
-
     /// <summary>Take a control off its anchors without moving it.</summary>
     private static void Unpin(Control control)
     {
@@ -548,6 +525,7 @@ public partial class DealOrForceGame
     private static string EventChoiceSummary(Campaign campaign, Nation player, CampaignEventOption option,
         PendingCampaignEvent pending, int index)
     {
+        if (pending.Bureau != null) return ResearchBureaus.Summary(campaign, pending, index);
         var effects = ScriptedEffects.InlineSummary(campaign, player, option.Effect, option.Modifiers);
         if (pending.Muster is { Choice: < 0 })
             return LevyHarvest.Summary(campaign, pending, index) + (effects.Length > 0 ? " · " + effects : "");
@@ -577,40 +555,29 @@ public partial class DealOrForceGame
             : Loc.Format("In {0} days a follow-up may appear if its conditions still hold.", option.NextDays);
     }
 
+    // Built only by SetEventTerms within RefreshEventInterface's campaign read lock.
     private static string OptionTooltip(Campaign campaign, Nation player, CampaignEventOption option)
     {
         var text = Loc.Get(option.Consequence);
-        var locked = campaign is not null && campaign.TryEnterRead(50, true);
-        if (campaign is not null && !locked) return text;
-        try
-        {
-            if (option.NextDays > 0 && !string.IsNullOrEmpty(option.Next))
-                text += "\n" + EventFollowUpText(campaign, option, compact: false);
-            if (option.Effect is null && option.Modifiers.Length == 0) return text;
-            var effectLines = campaign is not null && player is not null
-                ? ScriptedEffects.PreviewForNation(campaign, player, option.Effect)
-                : ScriptedEffects.Lines(option.Effect);
-            var lines = new List<string>(effectLines.Count + option.Modifiers.Length);
-            lines.AddRange(effectLines);
+        if (option.NextDays > 0 && !string.IsNullOrEmpty(option.Next))
+            text += "\n" + EventFollowUpText(campaign, option, compact: false);
+        if (option.Effect is null && option.Modifiers.Length == 0) return text;
 
-            // Include option modifiers that are not already granted inside option.Effect.Grants.
-            if (option.Modifiers.Length > 0)
-            {
-                var granted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                if (option.Effect is not null)
-                    foreach (var (id, _) in option.Effect.Grants) granted.Add(id);
-                var extraMods = option.Modifiers.Where(m => !granted.Contains(m.Id))
-                    .Select(m => (m.Id, m.Days)).ToArray();
-                if (extraMods.Length > 0)
-                    lines.AddRange(ScriptedEffects.SpiritLines(extraMods));
-            }
+        var effectLines = ScriptedEffects.PreviewForNation(campaign, player, option.Effect);
+        var lines = new List<string>(effectLines.Count + option.Modifiers.Length);
+        lines.AddRange(effectLines);
+        AppendOptionModifiers(option, lines);
+        if (lines.Count == 0) return text;
+        return text + "\n\n" + Loc.Get("Effects:") + "\n" + string.Join("\n", lines.Select(line => "  " + line));
+    }
 
-            if (lines.Count == 0) return text;
-            return text + "\n\n" + Loc.Get("Effects:") + "\n" + string.Join("\n", lines.Select(line => "  " + line));
-        }
-        finally
-        {
-            if (locked) campaign!.ExitRead();
-        }
+    private static void AppendOptionModifiers(CampaignEventOption option, List<string> lines)
+    {
+        if (option.Modifiers.Length == 0) return;
+        var granted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (option.Effect is not null)
+            foreach (var (id, _) in option.Effect.Grants) granted.Add(id);
+        var extra = option.Modifiers.Where(m => !granted.Contains(m.Id)).Select(m => (m.Id, m.Days)).ToArray();
+        if (extra.Length > 0) lines.AddRange(ScriptedEffects.SpiritLines(extra));
     }
 }

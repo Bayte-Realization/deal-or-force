@@ -32,18 +32,36 @@ public static class SettingsRows
     /// <summary>
     /// Build one option into `parent`, calling `applied` with its id whenever it changes.
     /// </summary>
-    public static void Build(SettingDefinition definition, Container parent, Action<string> applied)
+    public static void Build(SettingDefinition definition, Container parent, Action<string> applied, bool groupCounters = true)
     {
         if (definition is null || parent is null) return;
-        if (definition.Id == "map_nis_sharpness" && !MapUpscaling.Supported("nis")) return;
-        if (GraphicsPresets.IsPresetSetting(definition.Id)) { PresetRows.Build(definition, parent, applied); return; }
-        if (LanguageRows.IsLanguageSetting(definition.Id)) { LanguageRows.Build(definition, parent, applied); return; }
+        if (groupCounters && CounterSizeRows.Grouped(definition)) return;
+        if (HandledSeparately(definition, parent, applied)) return;
 
         var touch = SettingsCatalog.TouchDevice;
         var block = new VBoxContainer { Name = "SettingRow_" + definition.Id, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         block.AddThemeConstantOverride("separation", 3);
         parent.AddChild(block);
 
+        var row = AddSettingName(definition, block);
+        AddSettingControl(definition, row, applied);
+        AddSettingNotes(definition, block, row);
+        if (groupCounters && definition.Id == CounterSizes.SharedId)
+            CounterSizeRows.Add(block, applied);
+        parent.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", touch ? 1f : 2f));
+    }
+
+    private static bool HandledSeparately(SettingDefinition definition, Container parent, Action<string> applied)
+    {
+        if (definition.Id == "map_nis_sharpness" && !MapUpscaling.Supported("nis")) return true;
+        if (GraphicsPresets.IsPresetSetting(definition.Id)) { PresetRows.Build(definition, parent, applied); return true; }
+        if (LanguageRows.IsLanguageSetting(definition.Id)) { LanguageRows.Build(definition, parent, applied); return true; }
+        return false;
+    }
+
+    private static HBoxContainer AddSettingName(SettingDefinition definition, VBoxContainer block)
+    {
+        var touch = SettingsCatalog.TouchDevice;
         var row = new HBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         row.AddThemeConstantOverride("separation", 10);
         block.AddChild(row);
@@ -57,14 +75,22 @@ public static class SettingsRows
         // larger type pushed the row, and with it the window, past the screen.
         name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         row.AddChild(name);
+        return row;
+    }
 
+    private static void AddSettingControl(SettingDefinition definition, Container row, Action<string> applied)
+    {
         switch (definition.Kind)
         {
             case SettingKind.Toggle: Toggle(definition, row, applied); break;
             case SettingKind.Choice: Choice(definition, row, applied); break;
             case SettingKind.Slider: Slider(definition, row, applied); break;
         }
+    }
 
+    private static void AddSettingNotes(SettingDefinition definition, VBoxContainer block, HBoxContainer row)
+    {
+        var touch = SettingsCatalog.TouchDevice;
         if (definition.Description.Length > 0)
         {
             var note = DealOrForceGame.RowLabel(DealOrForceGame.Tr(definition.Description), 12,
@@ -73,14 +99,7 @@ public static class SettingsRows
             if (touch) AddHintButton(row, note, definition);
             block.AddChild(note);
         }
-        if (definition.Kind == SettingKind.Slider && InterfaceScale.SliderMaximum(definition) is var top && top < definition.Maximum - 0.001f)
-        {
-            var limit = DealOrForceGame.RowLabel(Loc.Format(
-                "This screen takes the interface up to {0}: a larger size would leave its windows no room for what they show.",
-                Reading(definition, top)), 11, MenuChromeTheme.BrassHi);
-            limit.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            block.AddChild(limit);
-        }
+        if (definition.Kind == SettingKind.Slider) AddScaleLimit(definition, block);
         // Say whose option this is. Inside a campaign it is that campaign's alone; from the
         // main menu it is only where new campaigns start.
         if (definition.Campaign)
@@ -96,8 +115,17 @@ public static class SettingsRows
                 DealOrForceGame.Tr("Takes effect the next time the game starts."), 11,
                 MenuChromeTheme.BrassHi));
         }
+    }
 
-        parent.AddChild(MenuChromeTheme.CreateEngravedRule("SettingsRowRule", touch ? 1f : 2f));
+    private static void AddScaleLimit(SettingDefinition definition, VBoxContainer block)
+    {
+        var top = InterfaceScale.SliderMaximum(definition);
+        if (top >= definition.Maximum - .001f) return;
+        var limit = DealOrForceGame.RowLabel(Loc.Format(
+            "This screen takes the interface up to {0}: a larger size would leave its windows no room for what they show.",
+            Reading(definition, top)), 11, MenuChromeTheme.BrassHi);
+        limit.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        block.AddChild(limit);
     }
 
     // Keep an independent touch target for the explanation alongside the setting.
@@ -337,7 +365,8 @@ public static class SettingsRows
         foreach (var (section, rows) in found)
         {
             BuildSectionHead(section, parent, withDescription: false);
-            foreach (var definition in rows) Build(definition, parent, applied);
+            // Search exposes each matching type directly, including a type whose parent did not match.
+            foreach (var definition in rows) Build(definition, parent, applied, groupCounters: false);
         }
     }
 

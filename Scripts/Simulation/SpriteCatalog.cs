@@ -110,6 +110,10 @@ public static class SpriteCatalog
     /// variant search and every list that asks "does this flag exist" find it without knowing
     /// it was never a file.
     /// </summary>
+    internal static bool HasName(ReadOnlySpan<char> name) =>
+        !name.IsEmpty && (Volatile.Read(ref _state).Sprites.GetAlternateLookup<ReadOnlySpan<char>>().ContainsKey(name) ||
+                          FlagDesignCatalog.HasName(name));
+
     public static bool Has(string name) =>
         !string.IsNullOrEmpty(name) &&
         (Volatile.Read(ref _state).Sprites.ContainsKey(name) || FlagDesignCatalog.Has(name));

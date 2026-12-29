@@ -456,7 +456,7 @@ public static partial class LogisticsSystem
             board.StateByIdx[idx] = st;
         }
 
-        var generation = NextGeneration(board);
+        NextGeneration(board);
         CollectCorridors(campaign, nation, board, shared);
         var insurgent = true;
         var p2n = topology.ProvinceToNation;
@@ -465,8 +465,7 @@ public static partial class LogisticsSystem
         CollectRoots(campaign, nation, territory, board, shared);
         if (insurgent && board.Roots.Count == 0 && InsurgentSeat(campaign, nation, territory) is var seat and > 0) board.Roots.Add(seat);
         if (ports is not null && !ports.Matches(topology, controllers)) ports = null;
-        var waters = TraceNetwork(nation, topology, controllers, generation, board, ports,
-            board.Belligerent ? campaign : null);
+        var waters = new SupplyTrace(campaign, nation, board, ports).Trace(board.Belligerent);
 
         CountHeld(campaign, territory, board);
         StageDepots(campaign, nation, armies, territory, board, shared, ports, insurgent, waters);
@@ -569,7 +568,7 @@ public static partial class LogisticsSystem
             TraceDepots(nation, topology, controllers, generation, board, 1, ports?.Graph);
         }
 
-        SupplyBySea(campaign, nation, armies, controllers, generation, board, ports, waters);
+        new SupplyTrace(campaign, nation, board, ports).SupplyBySea(armies, waters);
     }
 
     private static void Deliver(Campaign campaign, Nation nation, List<Army> armies, Scratch board)
@@ -738,82 +737,6 @@ public static partial class LogisticsSystem
         }
     }
 
-    /// <summary>
-    /// Supply by sea, for ground of one's own that no road reaches.
-    ///
-    /// The trace above walks the land, so every island that is not a region of its own was
-    /// cut off from the moment the campaign began - and the deployment put divisions on
-    /// them: six of Japan's seventeen, on Rishiri, Shikoku's islets and the Amakusa chain,
-    /// starved to six per cent and were buried inside six weeks of peace. The same trace
-    /// starved every beachhead an invasion took, because a beachhead is exactly ground no
-    /// road reaches.
-    ///
-    /// So a formation on a coastal province its country holds, that the land trace did not
-    /// reach, is supplied through the nearest port the trace did reach on the same sea,
-    /// SeaSupplyHops further away than that port is. A blockade still bites: the supply
-    /// that arrives is charged for any enemy fleet sitting off it, below, like any coast's.
-    /// </summary>
-    private static void SupplyBySea(Campaign campaign, Nation nation, List<Army> armies, ushort[] controllers,
-        int generation, Scratch board, CoastIndex index, int[] waters)
-    {
-        var topology = campaign.ProvinceMap;
-        var stamp = board.Stamp;
-        List<int> ports = null;
-        foreach (var army in armies)
-        {
-            if (army.EmbarkedFleetId >= 0) continue;
-            var province = army.ProvinceId;
-            if (province <= 0 || province >= stamp.Length) continue;
-            // Reached over land within the trace range: the road is the answer. Reached only past
-            // it, a ship from a port of its own may still be the shorter way (below).
-            var byLand = stamp[province] == generation;
-            if (byLand && board.Distance[province] <= campaign.Defines.SupplyTraceRange) continue;
-            if (controllers[province] != nation.MapIndex) continue;
-            if (!SeaLanes.TryHarbourPoint(topology, province, out var latitude, out var longitude)) continue;
-            var basin = waters?[province] ?? SeaLanes.HarbourBasin(topology, province);
-            if (basin < 0) continue;
-
-            // The ports the land trace reached, found once for the country and only if some
-            // formation needs one.
-            if (ports is null)
-            {
-                ports = board.Ports;
-                ports.Clear();
-                var coasts = index is null ? SeaLanes.CoastalProvinceArray(topology) : null;
-                var owned = index is null ? default : index.Ports((ushort)nation.MapIndex);
-                int count = coasts?.Length ?? owned.Length;
-                for (var ci = 0; ci < count; ci++)
-                {
-                    var coast = coasts is null ? owned[ci].Province : coasts[ci];
-                    if (coast >= stamp.Length || stamp[coast] != generation || controllers[coast] != nation.MapIndex) continue;
-                    var srcState = board.Source[coast];
-                    var isIso = (uint)srcState < (uint)board.HubGenByState.Length &&
-                                board.HubGenByState[srcState] == generation &&
-                                (board.HubFlagsByState[srcState] & 1) != 0;
-                    if (!isIso) ports.Add(coast);
-                }
-            }
-
-            var best = -1;
-            var bestDistance = float.MaxValue;
-            foreach (var port in ports)
-            {
-                if ((waters?[port] ?? SeaLanes.HarbourBasin(topology, port)) != basin) continue;
-                if (!SeaLanes.TryHarbourPoint(topology, port, out var portLatitude, out var portLongitude)) continue;
-                var distance = NavalOperations.Distance(latitude, longitude, portLatitude, portLongitude);
-                if (distance >= bestDistance) continue;
-                bestDistance = distance;
-                best = port;
-            }
-            if (best < 0) continue;
-            var bySea = board.Distance[best] + Math.Max(0, campaign.Defines.SeaSupplyHops);
-            if (byLand && bySea >= board.Distance[province]) continue;
-            stamp[province] = generation;
-            board.Distance[province] = board.Distance[best] + Math.Max(0, campaign.Defines.SeaSupplyHops);
-            board.Source[province] = board.Source[best];
-        }
-    }
-
     private static int InsurgentSeat(Campaign campaign, Nation nation, List<int> territory)
     {
         var topology = campaign.ProvinceMap;
@@ -900,193 +823,6 @@ public static partial class LogisticsSystem
             board.Generation = 1;
         }
         return board.Generation;
-    }
-
-    // Only compare a pocket in a country with closures. Reuse this worker after
-    // delivery, without changing stocks or applying another day of hunger.
-    private static void CheckSeaIsolation(Campaign campaign, Nation nation, List<Army> armies,
-        List<int> territory, Scratch board, Scratch shared, CoastIndex ports, bool insurgent)
-    {
-        var topology = campaign.ProvinceMap;
-        var suspects = board.BlockedByPassage;
-        suspects.Clear();
-        foreach (var army in armies)
-        {
-            int p = army.ProvinceId;
-            if (army.CutOff && p > 0 && p <= topology.ProvinceCount && board.Reach[p] != board.Generation)
-                suspects.Add((army, p));
-        }
-        if (suspects.Count == 0) return;
-        // If every controlled harbour was already reached, reopening a sea
-        // passage cannot add another entry point. Keep ordinary land pockets cheap.
-        if (!HasUnreachedHarbour(campaign, nation, board, ports))
-        {
-            suspects.Clear();
-            return;
-        }
-        int open = NextGeneration(board);
-        TraceNetwork(nation, topology, campaign.ProvinceController, open, board, ports, null);
-        bool staged = false;
-        foreach (var entry in suspects)
-        {
-            if (board.Reach[entry.Province] != open) continue;
-            if (!staged)
-            {
-                StageDepots(campaign, nation, armies, territory, board, shared, ports, insurgent, null);
-                staged = true;
-            }
-            if (board.Stamp[entry.Province] != open) continue;
-            int state = board.Source[entry.Province];
-            if (board.HubGenByState[state] == open && (board.HubFlagsByState[state] & 1) != 0) continue;
-            lock (shared.BlockedByPassage) shared.BlockedByPassage.Add(entry);
-        }
-        suspects.Clear();
-    }
-
-    private static bool HasUnreachedHarbour(Campaign campaign, Nation nation, Scratch board, CoastIndex ports)
-    {
-        if (ports is not null)
-        {
-            foreach (var port in ports.Ports((ushort)nation.MapIndex))
-                if (board.Reach[port.Province] != board.Generation) return true;
-            return false;
-        }
-        var controls = campaign.ProvinceController;
-        foreach (int port in SeaLanes.CoastalProvinceArray(campaign.ProvinceMap))
-            if (controls[port] == nation.MapIndex && board.Reach[port] != board.Generation) return true;
-        return false;
-    }
-
-    private static ReadOnlySpan<NativeProvinceGraph.SupplyCoast> ProjectPorts(Scratch board,
-        ReadOnlySpan<NativeProvinceGraph.SupplyCoast> ports, int[] waters, scoped ref int slots)
-    {
-        if (board.RoutedPorts.Length < ports.Length)
-            Array.Resize(ref board.RoutedPorts, ports.Length);
-        for (int i = 0; i < ports.Length; i++)
-        {
-            int province = ports[i].Province;
-            int water = waters[province];
-            slots = Math.Max(slots, water + 1);
-            board.RoutedPorts[i] = new(province, water);
-        }
-        return board.RoutedPorts.AsSpan(0, ports.Length);
-    }
-
-    private static int[] TraceNetwork(Nation nation, ProvinceTopology topology, ushort[] controllers,
-        int generation, Scratch board, CoastIndex ports, Campaign shipping)
-    {
-        var owner = (ushort)nation.MapIndex;
-        var waters = shipping is not null && ports is not null && ports.Ports(owner).Length > 1
-            ? SeaLanes.RestrictedHarbours(shipping, nation.Id) : null;
-        if (ports?.Graph is { } graph)
-        {
-            if (++board.OpenBasinGen == int.MaxValue) { Array.Clear(board.OpenBasinStamp); board.OpenBasinGen = 1; }
-            int slots = ports.BasinSlots;
-            var endpoints = ports.Ports(owner);
-            if (waters is not null) endpoints = ProjectPorts(board, endpoints, waters, ref slots);
-            if (board.OpenBasinStamp.Length < slots)
-                Array.Resize(ref board.OpenBasinStamp, slots);
-            if (graph.TryLogisticsNetwork(topology, controllers, owner, board.CorridorStamp, board.CorridorGen,
-                CollectionsMarshal.AsSpan(board.Roots), endpoints, board.OpenBasinStamp, board.OpenBasinGen,
-                board.Reach, generation, board.QueueBuf)) return waters;
-        }
-
-        var reach = board.Reach;
-        var qBuf = board.QueueBuf;
-        var qHead = 0;
-        var qTail = 0;
-        var roots = board.Roots;
-        for (var ri = 0; ri < roots.Count; ri++)
-        {
-            var root = roots[ri];
-            if (reach[root] == generation) continue;
-            reach[root] = generation;
-            qBuf[qTail++] = root;
-        }
-        var ownMap = (ushort)nation.MapIndex;
-        var corrStamp = board.CorridorStamp;
-        var corrGen = board.CorridorGen;
-        var neighbors = topology.Neighbors;
-        while (qHead < qTail)
-        {
-            var province = qBuf[qHead++];
-            var adj = neighbors[province];
-            for (var ai = 0; ai < adj.Length; ai++)
-            {
-                var neighbor = adj[ai];
-                if (reach[neighbor] == generation) continue;
-                var ctrl = controllers[neighbor];
-                if (ctrl != ownMap && (ctrl == 0 || ctrl >= corrStamp.Length || corrStamp[ctrl] != corrGen))
-                    continue;
-                reach[neighbor] = generation;
-                qBuf[qTail++] = neighbor;
-            }
-        }
-
-        // A synchronous slice can use just this controller's range. If no index
-        // is available, use the original coast list and the live control layer.
-        int[] coasts = null, coastBasins = null;
-        ReadOnlySpan<NativeProvinceGraph.SupplyCoast> owned = default;
-        if (ports is null) coasts = SeaLanes.CoastalProvinceArray(topology, out coastBasins);
-        else owned = ports.Ports(ownMap);
-        var count = coasts?.Length ?? owned.Length;
-        if (count == 0) return waters;
-        if (++board.OpenBasinGen == int.MaxValue) { Array.Clear(board.OpenBasinStamp); board.OpenBasinGen = 1; }
-        var bGen = board.OpenBasinGen;
-        var anyBasin = false;
-        for (var ci = 0; ci < count; ci++)
-        {
-            var coast = coasts is null ? owned[ci].Province : coasts[ci];
-            if (reach[coast] == generation && controllers[coast] == ownMap)
-            {
-                if (ports is null && shipping is not null)
-                {
-                    waters = SeaLanes.RestrictedHarbours(shipping, nation.Id);
-                    shipping = null;
-                }
-                var basin = waters?[coast] ?? (coastBasins is null ? owned[ci].Basin : coastBasins[ci]);
-                if (basin >= 0)
-                {
-                    if (basin >= board.OpenBasinStamp.Length)
-                        Array.Resize(ref board.OpenBasinStamp, Math.Max(basin + 32, board.OpenBasinStamp.Length * 2));
-                    board.OpenBasinStamp[basin] = bGen;
-                    anyBasin = true;
-                }
-            }
-        }
-        if (!anyBasin) return waters;
-        qHead = 0;
-        qTail = 0;
-        var basinStamp = board.OpenBasinStamp;
-        for (var ci = 0; ci < count; ci++)
-        {
-            var coast = coasts is null ? owned[ci].Province : coasts[ci];
-            if (reach[coast] != generation && controllers[coast] == ownMap)
-            {
-                var basin = waters?[coast] ?? (coastBasins is null ? owned[ci].Basin : coastBasins[ci]);
-                if (basin >= 0 && basin < basinStamp.Length && basinStamp[basin] == bGen)
-                {
-                    reach[coast] = generation;
-                    qBuf[qTail++] = coast;
-                }
-            }
-        }
-        while (qHead < qTail)
-        {
-            var province = qBuf[qHead++];
-            var adj = neighbors[province];
-            for (var ai = 0; ai < adj.Length; ai++)
-            {
-                var neighbor = adj[ai];
-                if (reach[neighbor] == generation) continue;
-                var ctrl = controllers[neighbor];
-                if (ctrl != ownMap && (ctrl == 0 || ctrl >= corrStamp.Length || corrStamp[ctrl] != corrGen))
-                    continue;
-                reach[neighbor] = generation;
-                qBuf[qTail++] = neighbor;
-            }
-        }
-        return waters;
     }
 
     private static void CountUnreached(ProvinceTopology topology, Army army, Scratch board)
@@ -1195,7 +931,7 @@ public static partial class LogisticsSystem
         Dictionary<int, float> cutOffDivisions = null;
         var besiegedBuilt = false;
         GenerationalStampSet besieged = null;
-        var armies = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(campaign.Armies);
+        var armies = CollectionsMarshal.AsSpan(campaign.Armies);
         for (var i = 0; i < armies.Length; i++)
         {
             var army = armies[i];

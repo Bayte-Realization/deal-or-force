@@ -149,10 +149,6 @@ public sealed partial class GlobePresentation
     /// kept and only their positions are written - and the roster is rebuilt only when the
     /// set of fleets actually changes.
     /// </summary>
-    private Transform3D _lastScaleCamera;
-    private int _lastScaleStructure = int.MinValue;
-    private int _lastScaleArmyCount = -1;
-    private int _lastScaleFleetCount = -1;
     private int _fleetUpdateStateKey = int.MinValue;
 
     private void UpdateFleetMarkers()
@@ -214,16 +210,21 @@ public sealed partial class GlobePresentation
         }
     }
 
+    private bool FleetAnchorVisible(Node3D node) =>
+        IsInstanceValid(node) && node.Visible && !_camera.IsPositionBehind(node.GlobalPosition);
+
+    private Sprite3D FleetPlate(Simulation.Fleet fleet) =>
+        _fleetNodes.TryGetValue(fleet.Id, out var parts) ? parts.Plate : null;
+
     private bool TryPickFleet(Vector2 pixel, out Simulation.Fleet fleet)
     {
         fleet = null;
-        if ((!_flatMap && ViewDistance > 13.5f) || !IsInstanceValid(_camera)) return false;
+        if (!ArmyAndFleetPickingEnabled) return false;
         var bestDistance = float.MaxValue;
         foreach (var (node, candidate) in _fleetByMarker)
         {
-            if (!IsInstanceValid(node) || !node.Visible || _camera.IsPositionBehind(node.GlobalPosition)) continue;
-            if (!_fleetNodes.TryGetValue(candidate.Id, out var parts) ||
-                !TryHitSurfaceCounter(parts.Plate, pixel, out var distance)) continue;
+            if (!FleetAnchorVisible(node)) continue;
+            if (!TryHitSurfaceCounter(FleetPlate(candidate), pixel, out var distance)) continue;
             if (distance >= bestDistance) continue;
             bestDistance = distance;
             fleet = candidate;
@@ -256,12 +257,14 @@ public sealed partial class GlobePresentation
     private List<Simulation.Fleet> FleetsInScreenRect(Rect2 rect)
     {
         var found = new List<Simulation.Fleet>();
-        if (!IsInstanceValid(_camera) || (!_flatMap && ViewDistance > 13.5f) || _campaign?.Player is null) return found;
+        if (!ArmyAndFleetPickingEnabled || _campaign?.Player is null) return found;
         foreach (var (node, candidate) in _fleetByMarker)
         {
-            if (!IsInstanceValid(node) || !node.Visible || _camera.IsPositionBehind(node.GlobalPosition)) continue;
+            if (!FleetAnchorVisible(node)) continue;
             if (candidate.NationId != _campaign.Player.Id) continue;
-            if (rect.HasPoint(_camera.UnprojectPosition(node.GlobalPosition))) found.Add(candidate);
+            var plate = FleetPlate(candidate);
+            if (VisibleCounterPlate(plate) && rect.HasPoint(_camera.UnprojectPosition(plate.GlobalPosition)))
+                found.Add(candidate);
         }
         return found;
     }

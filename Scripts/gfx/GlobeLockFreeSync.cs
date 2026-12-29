@@ -1344,7 +1344,7 @@ public sealed partial class GlobePresentation
         for (var i = 0; i < snap.Nations.Length; i++)
         {
             var n = snap.Nations[i];
-            nationSnap[i] = new NationLabelSnapshot(n.MapIndex, n.Tag, n.MapName);
+            nationSnap[i] = new NationLabelSnapshot(n.MapIndex, n.Tag, n.MapName, n.AtlasLabel);
         }
         _labelOwner = owners;
         var fastForward = !snap.IsPaused && snap.Speed >= 7;

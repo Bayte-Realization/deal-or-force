@@ -15,7 +15,7 @@ using DealOrForce.Simulation;
 /// table of who lives where (PopulationFolding): slivers are folded into their nearest kin with
 /// nobody lost, the same way on every machine, and never the people somebody there is for.
 /// </summary>
-static class LongCampaignTests
+static partial class LongCampaignTests
 {
     static void Check(bool ok, string label)
     {
@@ -599,86 +599,8 @@ static class LongCampaignTests
         var folder = Path.Combine(Path.GetTempPath(), "dof-long-campaign-" + Guid.NewGuid().ToString("N"));
         try
         {
-            // A save from before the archive: nobody retired, no field of it in the file.
-            var old = Build();
-            old.C.Defines.SaveTextFormat = true;
-            SaveSystem.Save(folder, "old", old.C, "tests");
-            var oldText = File.ReadAllText(Path.Combine(folder, "old.dofsave"));
-            Check(!oldText.Contains("\"RetiredDay\"") && !oldText.Contains("\"GoneSinceDay\""),
-                "a world nobody has been retired in is written as it always was: no archive in the file");
-            Check(!oldText.Contains("\"MediatorId\"") && oldText.Contains("\"TruceUntil\""),
-                "and a relation no longer writes \"nobody\" for the three countries it does not have");
-            var loadedOld = SaveSystem.Load(folder, "old", "tests");
-            Check(loadedOld.Success && CampaignFingerprint.Of(loadedOld.Campaign) == CampaignFingerprint.Of(old.C),
-                "it loads as the world that was saved: " + loadedOld.Warning);
-            var mediated = loadedOld.Campaign.DormantRelations.Values.First();
-            Check(mediated.MediatorId == -1 && mediated.InterveningPowerId == -1 && mediated.InterventionTargetId == -1,
-                "with nobody mediating and nobody intervening, as a new relation has it");
-
-            // The file the build before the diet wrote. The one above is the new writer's, so
-            // reading it back proves only that the new writer agrees with itself; this is that
-            // file laid out the old way - every relation spelling out its three "nobody"s and
-            // spread over lines like any other object - which is what a player's save looks like.
-            var ancientText = OldLayout(oldText);
-            foreach (var file in Directory.GetFiles(folder, "old.*"))
-                File.Copy(file, Path.Combine(folder, "ancient" + Path.GetExtension(file)), overwrite: true);
-            File.WriteAllText(Path.Combine(folder, "ancient.dofsave"), ancientText);
-            var relationCount = old.C.Relations.Count + old.C.DormantRelations.Count;
-            Check(Occurrences(ancientText, "\"InterventionTargetId\": -1") == relationCount && ancientText.Contains("\"TruceUntil\": ") &&
-                  !oldText.Contains("\"TruceUntil\": "),
-                $"the old layout: each of {relationCount:N0} relations writes its \"nobody\"s and takes a line per member");
-            var ancient = SaveSystem.Load(folder, "ancient", "tests");
-            Check(ancient.Success && CampaignFingerprint.Of(ancient.Campaign) == CampaignFingerprint.Of(old.C) &&
-                  ancient.Campaign.DormantRelations.Keys.SequenceEqual(loadedOld.Campaign.DormantRelations.Keys) &&
-                  ancient.Campaign.Relations.Keys.SequenceEqual(loadedOld.Campaign.Relations.Keys) &&
-                  ancient.Campaign.Nations.All(n => n.RetiredDay < 0 && n.GoneSinceDay < 0),
-                "a save in the old layout loads as the same world, its relations in the same tables in the same order, nobody retired: " + ancient.Warning);
-            Check(ancient.Campaign.DormantRelations.Values.All(r => r.MediatorId == -1 && r.InterveningPowerId == -1 && r.InterventionTargetId == -1),
-                "its spelled-out \"nobody\"s read as the -1 they always were");
-            ancient.Campaign.AttachProvinceTopology(old.C.ProvinceMap);
-            var ancientSweep = LongCampaign.Run(ancient.Campaign);
-            Check(ancientSweep.Retired == 1 && ancient.Campaign.NationById(old.LongDead.Id).RetiredDay == Today,
-                "and it goes on the diet at its first sweep like any other");
-
-            loadedOld.Campaign.AttachProvinceTopology(old.C.ProvinceMap);
-            Check(new[] { old.LongDead, old.LatelyDead, old.Entangled }.All(n =>
-                    loadedOld.Campaign.NationById(n.Id) is { DebtMechanicActive: false, PublicDebt: 0f, Treasury: 3.25f }),
-                "the old save settles former issuers on map attachment and preserves their cash");
-            var later = LongCampaign.Run(loadedOld.Campaign);
-            Check(later.Retired == 1 && loadedOld.Campaign.NationById(old.LongDead.Id).RetiredDay == Today,
-                "and goes on the diet at its first sweep: the same country retired, by the day its ledger closed");
-
-            // A save with the archive in it, both formats.
-            var world = Build();
-            var c = world.C;
-            // Kill leaves outstanding bonds to test the sweep itself. A current save follows
-            // the territorial settlement, which has already closed the former issuers' books.
-            foreach (var dead in new[] { world.LongDead, world.LatelyDead, world.Entangled })
-                LandlessFinance.Retire(c, dead);
-            LongCampaign.Run(c);
-            var print = CampaignFingerprint.Of(c);
-            foreach (var text in new[] { false, true })
-            {
-                c.Defines.SaveTextFormat = text;
-                var slot = text ? "text" : "packed";
-                SaveSystem.Save(folder, slot, c, "tests");
-                var back = SaveSystem.Load(folder, slot, "tests");
-                Check(back.Success, $"a save with a retired country in it loads ({slot}): " + back.Warning);
-                var loaded = back.Campaign;
-                loaded.AttachProvinceTopology(c.ProvinceMap);
-                var record = loaded.NationById(world.LongDead.Id);
-                Check(CampaignFingerprint.Of(loaded) == print, $"as the same world ({slot})");
-                Check(record.RetiredDay == Today && record.Tag == world.LongDead.Tag && record.Name == world.LongDead.Name &&
-                      record.Market.Count == 0 && record.Technologies.Contains("test_knowledge") &&
-                      loaded.RetiredNations == 1 && loaded.ActiveNations.Count == c.ActiveNations.Count,
-                    $"with the record as it was left, still out of the walk ({slot})");
-                Check(loaded.DormantRelations.Keys.SequenceEqual(c.DormantRelations.Keys) &&
-                      loaded.Relations.Keys.SequenceEqual(c.Relations.Keys),
-                    $"and both relation tables in the order the swept world holds them ({slot})");
-                Check(loaded.NationById(world.LatelyDead.Id).GoneSinceDay == Today - 364,
-                    $"and the clock of the not yet retired ({slot})");
-                Check(LongCampaign.Run(loaded).Retired == 0, $"a sweep of the loaded world finds nothing new ({slot})");
-            }
+            SaveBeforeRetirement(folder);
+            SaveWithArchive(folder);
             var before = new FileInfo(Path.Combine(folder, "old.dofsave")).Length;
             var after = new FileInfo(Path.Combine(folder, "text.dofsave")).Length;
             Check(after < before, $"the file with the archive is the smaller one ({after:N0} bytes against {before:N0})");
@@ -687,6 +609,110 @@ static class LongCampaignTests
         {
             try { Directory.Delete(folder, true); } catch (IOException) { }
         }
+    }
+
+    static bool SameRelationOrder(Campaign left, Campaign right) =>
+        left.DormantRelations.Keys.SequenceEqual(right.DormantRelations.Keys) &&
+        left.Relations.Keys.SequenceEqual(right.Relations.Keys);
+
+    static bool NoIntervention(DiplomaticRelation row) =>
+        row.MediatorId == -1 && row.InterveningPowerId == -1 && row.InterventionTargetId == -1;
+
+    static void SaveBeforeRetirement(string folder)
+    {
+        // A save from before the archive: nobody retired, no field of it in the file.
+        var old = Build();
+        old.C.Defines.SaveTextFormat = true;
+        SaveSystem.Save(folder, "old", old.C, "tests");
+        var oldText = File.ReadAllText(Path.Combine(folder, "old.dofsave"));
+        Check(!oldText.Contains("\"RetiredDay\"") && !oldText.Contains("\"GoneSinceDay\""),
+            "a world nobody has been retired in is written as it always was: no archive in the file");
+        Check(!oldText.Contains("\"MediatorId\"") && oldText.Contains("\"TruceUntil\""),
+            "and a relation no longer writes \"nobody\" for the three countries it does not have");
+        var loadedOld = SaveSystem.Load(folder, "old", "tests");
+        Check(loadedOld.Success && CampaignFingerprint.Of(loadedOld.Campaign) == CampaignFingerprint.Of(old.C),
+            "it loads as the world that was saved: " + loadedOld.Warning);
+        var mediated = loadedOld.Campaign.DormantRelations.Values.First();
+        Check(NoIntervention(mediated),
+            "with nobody mediating and nobody intervening, as a new relation has it");
+
+        ReadLegacyLayout(folder, old, oldText, loadedOld.Campaign);
+        loadedOld.Campaign.AttachProvinceTopology(old.C.ProvinceMap);
+        Check(new[] { old.LongDead, old.LatelyDead, old.Entangled }.All(n =>
+                loadedOld.Campaign.NationById(n.Id) is { DebtMechanicActive: false, PublicDebt: 0f, Treasury: 3.25f }),
+            "the old save settles former issuers on map attachment and preserves their cash");
+        var later = LongCampaign.Run(loadedOld.Campaign);
+        Check(later.Retired == 1 && loadedOld.Campaign.NationById(old.LongDead.Id).RetiredDay == Today,
+            "and goes on the diet at its first sweep: the same country retired, by the day its ledger closed");
+    }
+
+    static void ReadLegacyLayout(string folder, World old, string oldText, Campaign current)
+    {
+        // The file the build before the diet wrote. The one above is the new writer's, so
+        // reading it back proves only that the new writer agrees with itself; this is that
+        // file laid out the old way - every relation spelling out its three "nobody"s and
+        // spread over lines like any other object - which is what a player's save looks like.
+        var ancientText = OldLayout(oldText);
+        foreach (var file in Directory.GetFiles(folder, "old.*"))
+            File.Copy(file, Path.Combine(folder, "ancient" + Path.GetExtension(file)), overwrite: true);
+        File.WriteAllText(Path.Combine(folder, "ancient.dofsave"), ancientText);
+        var relationCount = old.C.Relations.Count + old.C.DormantRelations.Count;
+        Check(Occurrences(ancientText, "\"InterventionTargetId\": -1") == relationCount && ancientText.Contains("\"TruceUntil\": ") &&
+              !oldText.Contains("\"TruceUntil\": "),
+            $"the old layout: each of {relationCount:N0} relations writes its \"nobody\"s and takes a line per member");
+        var ancient = SaveSystem.Load(folder, "ancient", "tests");
+        Check(ancient.Success && PreservesPreArchiveWorld(ancient.Campaign, old.C, current),
+            "a save in the old layout loads as the same world, its relations in the same tables in the same order, nobody retired: " + ancient.Warning);
+        Check(ancient.Campaign.DormantRelations.Values.All(NoIntervention),
+            "its spelled-out \"nobody\"s read as the -1 they always were");
+        ancient.Campaign.AttachProvinceTopology(old.C.ProvinceMap);
+        var ancientSweep = LongCampaign.Run(ancient.Campaign);
+        Check(ancientSweep.Retired == 1 && ancient.Campaign.NationById(old.LongDead.Id).RetiredDay == Today,
+            "and it goes on the diet at its first sweep like any other");
+    }
+
+    static bool PreservesPreArchiveWorld(Campaign legacy, Campaign original, Campaign current) =>
+        CampaignFingerprint.Of(legacy) == CampaignFingerprint.Of(original) &&
+        SameRelationOrder(legacy, current) &&
+        legacy.Nations.All(n => n.RetiredDay < 0 && n.GoneSinceDay < 0);
+
+    static void SaveWithArchive(string folder)
+    {
+        // A save with the archive in it, both formats.
+        var world = Build();
+        var c = world.C;
+        // Kill leaves outstanding bonds to test the sweep itself. A current save follows
+        // the territorial settlement, which has already closed the former issuers' books.
+        foreach (var dead in new[] { world.LongDead, world.LatelyDead, world.Entangled })
+            LandlessFinance.Retire(c, dead);
+        LongCampaign.Run(c);
+        var print = CampaignFingerprint.Of(c);
+        foreach (var text in new[] { false, true })
+        {
+            c.Defines.SaveTextFormat = text;
+            var slot = text ? "text" : "packed";
+            SaveSystem.Save(folder, slot, c, "tests");
+            var back = SaveSystem.Load(folder, slot, "tests");
+            Check(back.Success, $"a save with a retired country in it loads ({slot}): " + back.Warning);
+            var loaded = back.Campaign;
+            loaded.AttachProvinceTopology(c.ProvinceMap);
+            Check(CampaignFingerprint.Of(loaded) == print, $"as the same world ({slot})");
+            Check(ArchivedRecordMatches(world, loaded),
+                $"with the record as it was left, still out of the walk ({slot})");
+            Check(SameRelationOrder(loaded, c),
+                $"and both relation tables in the order the swept world holds them ({slot})");
+            Check(loaded.NationById(world.LatelyDead.Id).GoneSinceDay == Today - 364,
+                $"and the clock of the not yet retired ({slot})");
+            Check(LongCampaign.Run(loaded).Retired == 0, $"a sweep of the loaded world finds nothing new ({slot})");
+        }
+    }
+
+    static bool ArchivedRecordMatches(World world, Campaign loaded)
+    {
+        var record = loaded.NationById(world.LongDead.Id);
+        return record.RetiredDay == Today && record.Tag == world.LongDead.Tag && record.Name == world.LongDead.Name &&
+               record.Market.Count == 0 && record.Technologies.Contains("test_knowledge") &&
+               loaded.RetiredNations == 1 && loaded.ActiveNations.Count == world.C.ActiveNations.Count;
     }
 
     // ---- nothing walks the retired -----------------------------------------------------------
@@ -1229,75 +1255,5 @@ static class LongCampaignTests
         Check(on.C.States.All(s => s.PopulationGroups.All(g => g.Size > 0)), "and leaves no emptied group behind");
         var share = on.C.FoldedCulturePeople / (double)Math.Max(1, on.C.States.Sum(s => (long)s.Population));
         Check(share < 0.0005, $"those counted under another people in three weeks are a sliver of the world themselves ({share:P4})");
-    }
-
-    static void RetirementEndpoints()
-    {
-        void Pair(long key, int a, int b, bool busy, bool close, string note)
-        {
-            var c = new Campaign(61130, new Defines { RetireDeadAfterDays = 10 });
-            for (int id = 0; id < 3; id++)
-                c.AddNation(new Nation
-                {
-                    Tag = $"Z{id}", MapIndex = id + 1, Population = id == 2 ? 0 : 1_000,
-                    GoneSinceDay = id == 2 ? 1 : -1, IsHuman = id == 0
-                });
-            c.Fallen.Add(2);
-            SetDay(c, 84);
-            var row = new DiplomaticRelation { A = a, B = b, Stance = DiplomaticStance.AtWar };
-            c.Relations.Add(key, row);
-            var rng = c.Random.State;
-            var report = LongCampaign.Run(c);
-            Check(report.Gone == 1 && report.Busy == (busy ? 1 : 0) && report.Retired == (busy ? 0 : 1) &&
-                  report.StaleWarsClosed == (close ? 1 : 0) && c.Random.State == rng &&
-                  row.Stance == (close ? DiplomaticStance.Neutral : DiplomaticStance.AtWar), note);
-        }
-
-        long live = CampaignDiplomacy.PairKey(0, 1);
-        long dead = CampaignDiplomacy.PairKey(0, 2);
-        Pair(live, 0, 1, false, false, "an unrelated retirement leaves two living countries at war");
-        Pair(dead, 0, 2, true, true, "an old war with a gone country closes before its retirement");
-        Pair(live, 0, 2, true, true, "a key for two living countries cannot hide a gone endpoint");
-        Pair(dead, 0, 1, false, false, "a stale key cannot close a war between living countries");
-        Pair(-1, 0, 2, true, true, "a negative dictionary key does not identify a country");
-        Pair(999999L << 32, 0, 2, true, true, "an oversized high half is ignored");
-        Pair(999999, 0, 2, true, true, "an oversized low half is ignored");
-        Pair(dead, -1, 2, true, false, "a missing left end keeps the known candidate busy");
-        Pair(dead, 2, 999999, true, false, "a missing right end cannot prove a war stale");
-        Pair(dead, 0, -1, false, false, "an incomplete unrelated row leaves retirement alone");
-    }
-
-    static void InterruptedSweep()
-    {
-        var direct = Build();
-        var staged = Build();
-        var other = Build();
-        var rng = staged.C.Random.State;
-        LongCampaign.Sweep(direct.C);
-        var expected = LongCampaign.Last;
-        using var pass = LongCampaign.SweepStages(staged.C).GetEnumerator();
-        Check(pass.MoveNext() && staged.LongDead.RetiredDay == Today &&
-              staged.C.DormantRelations.Values.All(r => r.A != staged.LongDead.Id && r.B != staged.LongDead.Id),
-            "a pause after retirement exposes no orphaned sleeping relation");
-        var first = LongCampaign.Last;
-        other.C.Defines.RetireDeadAfterDays = 0;
-        var second = LongCampaign.Run(other.C);
-        var otherPrint = CampaignFingerprint.Of(other.C);
-        Check(!ReferenceEquals(first, second) && second.Retired == 0,
-            "a second world completes a different sweep during a pause");
-        Check(pass.MoveNext() && ReferenceEquals(LongCampaign.Last, first),
-            "pruning resumes the first world's report");
-        LongCampaign.Run(other.C);
-        Check(!pass.MoveNext() && ReferenceEquals(LongCampaign.Last, first) &&
-              first.ToString() == expected.ToString() && staged.C.Random.State == rng &&
-              staged.C.DormantRelations.Keys.SequenceEqual(direct.C.DormantRelations.Keys) &&
-              CampaignFingerprint.Of(staged.C) == CampaignFingerprint.Of(direct.C) &&
-              CampaignFingerprint.Of(other.C) == otherPrint,
-            "interleaved and direct sweeps agree in every decision, table order, world and RNG");
-        SetDay(staged.C, Today + 7);
-        Check(!LongCampaign.SweepStages(staged.C).Any(), "an ordinary week does no monthly work");
-        SetDay(staged.C, Today + 28);
-        staged.C.Defines.LongCampaignEnabled = false;
-        Check(!LongCampaign.SweepStages(staged.C).Any(), "a disabled monthly sweep stays disabled");
     }
 }

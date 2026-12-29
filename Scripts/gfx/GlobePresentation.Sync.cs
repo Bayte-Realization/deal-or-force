@@ -223,7 +223,8 @@ public sealed partial class GlobePresentation
                 break;
             case 2:
                 UpdateCityLabels(step);
-                if (CanRenderSettlements()) UpdateSettlementModels(step);
+                if (CanRenderSettlements())
+                    using (FrameSeams.Hud("settlement models")) UpdateSettlementModels(step);
                 else if (SettlementBuildingCount > 0) HideSettlementModels();
                 break;
             case 3:
@@ -246,12 +247,33 @@ public sealed partial class GlobePresentation
         UpdateSupportPresentation(step);
     }
 
+    private bool _counterLayoutPending;
+
+    private void ApplyCounterLayoutChange()
+    {
+        if (_campaign is null)
+        {
+            UpdateCounterScale(force: true);
+            WakeGlobeRendering();
+            return;
+        }
+        // Resizing puts a support plate back at the geographical anchor. Move
+        // the other plates and lay out its slot before presenting the new frame.
+        // A busy writer leaves the request for the next regular fenced pass.
+        _counterLayoutPending = true;
+        if (!TryBeginActionRead(out var world, 0)) return;
+        try { SyncCounterLayouts(); }
+        finally { world.ExitRead(); }
+    }
+
     private void SyncCounterLayouts()
     {
+        var resized = _counterLayoutPending;
+        _counterLayoutPending = false;
         using (SimProfiler.Measure("f:army vis"))
         {
             RefreshArmyMarkerVisibility();
-            UpdateCounterScale();
+            UpdateCounterScale(force: resized);
         }
         if (!MilitaryMarkersEnabled) return;
         if (_flatMap)
@@ -259,5 +281,6 @@ public sealed partial class GlobePresentation
         else
             using (SimProfiler.Measure("f:surface layout")) UpdateSurfaceCounterDensity();
         LayoutSupportCounters();
+        if (resized) WakeGlobeRendering();
     }
 }

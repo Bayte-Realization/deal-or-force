@@ -181,6 +181,7 @@ public static partial class TradeNetwork
         internal bool[] HasAgreementById = Array.Empty<bool>();
         internal ulong[] CustomsUnionMaskById = Array.Empty<ulong>();
         internal bool CustomsUnionOverflow;
+        internal ulong[] UnionMasks => CustomsUnionOverflow ? null : CustomsUnionMaskById;
         internal float GlobalTradeMultiplier = 1f;
         internal float[] AffinityValues = Array.Empty<float>();
         internal readonly PartnerGrid Partners = new();
@@ -226,11 +227,96 @@ public static partial class TradeNetwork
         // Each country's customs unions this week: the organisations it belongs to that have
         // chosen a common market (doctrine "common_market").
         internal readonly Dictionary<int, List<int>> CustomsUnions = new();
+
         // The terms of every trade agreement in force this week, keyed (lower id << 32) | higher id,
         // read once at the start of the week so a good's worker never opens a relation per pair.
         internal readonly Dictionary<long, TradeTerms> PairTerms = new(PairKeyComparer.Instance);
         // The supply guarantees in force, by the good they promise, in relation order.
         internal readonly Dictionary<Commodity, List<(TradeTerms Terms, int GuarantorId, int ReceiverId)>> Guarantees = new();
+
+        internal void PrepareNativePartners(int buyers, int sellers)
+        {
+            int neededPairs = buyers * sellers;
+            if (NativeBuyerIds.Length < buyers)
+            {
+                var cap = Math.Max(buyers + 64, 128);
+                NativeBuyerIds = new int[cap];
+                NativeBuyerMapIdx = new ushort[cap];
+                NativeBuyerReach = new float[cap];
+            }
+            if (NativeSellerIds.Length < sellers)
+            {
+                var cap = Math.Max(sellers + 64, 128);
+                NativeSellerIds = new int[cap];
+                NativeSellerMapIdx = new ushort[cap];
+                NativeSellerReach = new float[cap];
+            }
+            if (NativePairOpinion.Length < neededPairs)
+            {
+                NativePairOpinion = new float[neededPairs];
+                NativePairStance = new byte[neededPairs];
+                NativePairFlags = new byte[neededPairs];
+            }
+
+            PackEndpoints(ActiveBuyers.AsSpan(0, buyers), NativeBuyerIds, NativeBuyerMapIdx, NativeBuyerReach);
+            PackEndpoints(CollectionsMarshal.AsSpan(UniqueSellers)[..sellers], NativeSellerIds, NativeSellerMapIdx, NativeSellerReach);
+        }
+
+        private void PackEndpoints(ReadOnlySpan<int> nations, int[] slots, ushort[] maps, float[] reach)
+        {
+            for (int i = 0; i < nations.Length; i++)
+            {
+                var id = nations[i];
+                var nation = NationByIdDense[id];
+                slots[i] = (uint)id < (uint)DistanceSlots.Length ? DistanceSlots[id] : -1;
+                maps[i] = nation is not null ? (ushort)nation.MapIndex : (ushort)0;
+                reach[i] = ReachOr(this, id, 0.5f);
+            }
+        }
+
+        // The usual case is one bit per active union. If a 65th union is present, rebuild
+        // the complete membership lists in the same organization and member order.
+        internal void ReadCustomsUnions(Campaign campaign, int slots)
+        {
+            if (CustomsUnionMaskById.Length < slots) CustomsUnionMaskById = new ulong[slots + 64];
+            else Array.Clear(CustomsUnionMaskById, 0, slots);
+            CustomsUnionOverflow = false;
+            if (IndexCustomsUnions(campaign, slots)) return;
+
+            CustomsUnionOverflow = true;
+            foreach (var unions in CustomsUnions.Values) unions.Clear();
+            IndexCustomsUnions(campaign, slots);
+        }
+
+        private bool IndexCustomsUnions(Campaign campaign, int slots)
+        {
+            var index = 0;
+            foreach (var organization in campaign.Organizations)
+            {
+                if (organization.Dissolved || organization.DoctrineId != campaign.Defines.CustomsUnionDoctrine) continue;
+                if (!CustomsUnionOverflow && index == 64) return false;
+                IndexMembers(campaign, organization, slots, index);
+                index++;
+            }
+            return true;
+        }
+
+        private void IndexMembers(Campaign campaign, InternationalOrganization organization, int slots, int index)
+        {
+            foreach (var id in organization.Members)
+            {
+                if ((uint)id >= (uint)slots || !InternationalOrganizations.Eligible(campaign, NationByIdDense[id])) continue;
+                if (CustomsUnionOverflow) AddMembership(id, organization.Id);
+                else CustomsUnionMaskById[id] |= 1UL << index;
+            }
+        }
+
+        private void AddMembership(int member, int organization)
+        {
+            if (!CustomsUnions.TryGetValue(member, out var unions))
+                CustomsUnions[member] = unions = new List<int>();
+            unions.Add(organization);
+        }
     }
 
     private static readonly TradeRoute[] NoRoutes = Array.Empty<TradeRoute>();
@@ -339,10 +425,8 @@ public static partial class TradeNetwork
     public static IEnumerable<int> RouteStages(Campaign campaign) => RouteWeek(campaign, synchronous: false);
     internal const string RouteWarmupTarget = nameof(RouteWeek);
 
-    private static IEnumerable<int> RouteWeek(Campaign campaign, bool synchronous)
+    private static int ResetTradingNations(Campaign campaign, TradeWorkspace work, IReadOnlyList<Nation> nations)
     {
-        var nations = campaign.ActiveNations;
-        var work = Workspace(campaign);
         campaign.TradeRoutes.Clear();
         work.TradingNations.Clear();
         BeginRouteIndex(work);
@@ -358,6 +442,12 @@ public static partial class TradeNetwork
             work.TradingNations.Add(nation);
         }
         var idSlots = maxNationId + 1;
+        IndexNations(work, nations, idSlots);
+        return idSlots;
+    }
+
+    private static void IndexNations(TradeWorkspace work, IReadOnlyList<Nation> nations, int idSlots)
+    {
         if (work.NationByIdDense.Length < idSlots) work.NationByIdDense = new Nation[idSlots + 64];
         else Array.Clear(work.NationByIdDense, 0, idSlots);
         for (var ni = 0; ni < nations.Count; ni++)
@@ -365,7 +455,34 @@ public static partial class TradeNetwork
             var n = nations[ni];
             if ((uint)n.Id < (uint)idSlots) work.NationByIdDense[n.Id] = n;
         }
+    }
 
+    private static void ReadTradePolicy(Campaign campaign, TradeWorkspace work, int idSlots)
+    {
+        if (work.ImportAccessById.Length < idSlots)
+        {
+            work.ImportAccessById = new float[idSlots + 64];
+            work.ExportAccessById = new float[idSlots + 64];
+            work.CeilingById = new float[idSlots + 64];
+            work.HasAgreementById = new bool[idSlots + 64];
+        }
+        else
+        {
+            Array.Clear(work.HasAgreementById, 0, idSlots);
+        }
+        var trading = work.TradingNations;
+        for (var ti = 0; ti < trading.Count; ti++)
+        {
+            var n = trading[ti];
+            if ((uint)n.Id >= (uint)idSlots) continue;
+            work.ImportAccessById[n.Id] = TradePolicyRules.ImportAccess(n.TradePolicy);
+            work.ExportAccessById[n.Id] = TradePolicyRules.ExportAccess(n.TradePolicy);
+            work.CeilingById[n.Id] = Ceiling(campaign, n, work);
+        }
+    }
+
+    private static Commodity[] PrepareTrade(Campaign campaign, TradeWorkspace work, int idSlots, bool synchronous)
+    {
         Commodity[] indexed;
         using (SimProfiler.Measure("    mkt:trade"))
         {
@@ -373,64 +490,87 @@ public static partial class TradeNetwork
                 indexed = ResetQuotes(work, idSlots, synchronous || Campaign.IsUnboundedStep);
             MeasureReach(campaign, work, idSlots);
             CampaignDiplomacy.SharesLandBorder(campaign, 0, 0);
-            if (work.CustomsUnionMaskById.Length < idSlots) work.CustomsUnionMaskById = new ulong[idSlots + 64];
-            else Array.Clear(work.CustomsUnionMaskById, 0, idSlots);
-            work.CustomsUnionOverflow = false;
-            var unionSlot = 0;
-            foreach (var organization in campaign.Organizations)
-            {
-                if (organization.Dissolved || organization.DoctrineId != campaign.Defines.CustomsUnionDoctrine) continue;
-                if (unionSlot < 64)
-                {
-                    var bit = 1UL << unionSlot;
-                    foreach (var member in organization.Members)
-                        if ((uint)member < (uint)idSlots && InternationalOrganizations.Eligible(campaign, work.NationByIdDense[member]))
-                            work.CustomsUnionMaskById[member] |= bit;
-                }
-                else
-                {
-                    work.CustomsUnionOverflow = true;
-                    break;
-                }
-                unionSlot++;
-            }
-            if (work.CustomsUnionOverflow)
-            {
-                foreach (var unions in work.CustomsUnions.Values) unions.Clear();
-                foreach (var organization in campaign.Organizations)
-                {
-                    if (organization.Dissolved || organization.DoctrineId != campaign.Defines.CustomsUnionDoctrine) continue;
-                    foreach (var member in organization.Members)
-                    {
-                        if ((uint)member >= (uint)idSlots || !InternationalOrganizations.Eligible(campaign, work.NationByIdDense[member])) continue;
-                        if (!work.CustomsUnions.TryGetValue(member, out var unions)) work.CustomsUnions[member] = unions = new List<int>();
-                        unions.Add(organization.Id);
-                    }
-                }
-            }
-            if (work.ImportAccessById.Length < idSlots)
-            {
-                work.ImportAccessById = new float[idSlots + 64];
-                work.ExportAccessById = new float[idSlots + 64];
-                work.CeilingById = new float[idSlots + 64];
-                work.HasAgreementById = new bool[idSlots + 64];
-            }
-            else
-            {
-                Array.Clear(work.HasAgreementById, 0, idSlots);
-            }
-            var trading = work.TradingNations;
-            for (var ti = 0; ti < trading.Count; ti++)
-            {
-                var n = trading[ti];
-                if ((uint)n.Id >= (uint)idSlots) continue;
-                work.ImportAccessById[n.Id] = TradePolicyRules.ImportAccess(n.TradePolicy);
-                work.ExportAccessById[n.Id] = TradePolicyRules.ExportAccess(n.TradePolicy);
-                work.CeilingById[n.Id] = Ceiling(campaign, n, work);
-            }
+            work.ReadCustomsUnions(campaign, idSlots);
+            ReadTradePolicy(campaign, work, idSlots);
             work.GlobalTradeMultiplier = DefconSystem.GlobalTradeMultiplier(campaign);
             ReadAgreements(campaign, work);
         }
+        return indexed;
+    }
+
+    private static bool CanRouteInParallel(Campaign campaign, int goods) =>
+        DeterministicParallel.Enabled(campaign) && goods >= 8 &&
+        System.Environment.GetEnvironmentVariable("BDOF_NO_PARALLEL_TRADE") != "1";
+
+    private static int BuyerBatchSize(Campaign campaign, TradeWorkspace work, bool synchronous) =>
+        work.Partners.SettlementRows != 0 && (synchronous || Campaign.IsUnboundedStep && campaign.MidStep)
+            ? Kernels.NativeTradeSettlement.MaxBuyers : 8;
+
+    private static void PublishTrade(Campaign campaign, TradeWorkspace work)
+    {
+        campaign.TradeRoutesDay = campaign.ElapsedDays;
+        work.FiledCount = campaign.TradeRoutes.Count;
+        work.IndexReady = true;
+        ImportIndexBuilds++;
+        TraceSettledWeek(campaign);
+    }
+
+    // One buyer lookup per row. The same membership test feeds managed scores,
+    // native pair flags and direct affinity queries.
+    private readonly struct BuyerUnions
+    {
+        private readonly ulong[] _masks;
+        private readonly ulong _buyerMask;
+        private readonly List<int> _unions;
+
+        public BuyerUnions(TradeWorkspace work, ulong[] masks, int buyer)
+        {
+            _masks = masks;
+            _buyerMask = masks is not null && (uint)buyer < (uint)masks.Length ? masks[buyer] : 0UL;
+            _unions = masks is null ? work.CustomsUnions.GetValueOrDefault(buyer) : null;
+        }
+
+        public bool Active => _buyerMask != 0UL || _unions is { Count: > 0 };
+
+        public byte NativeFlags(TradeWorkspace work, int seller)
+        {
+            const byte member = 8, shared = 4;
+            if (!Active) return 0;
+            return SharesWith(work, seller) ? (byte)(member | shared) : member;
+        }
+
+        public bool SharesWith(TradeWorkspace work, int seller)
+        {
+            if (_masks is not null)
+                return (uint)seller < (uint)_masks.Length && (_buyerMask & _masks[seller]) != 0UL;
+            if (work.CustomsUnions.GetValueOrDefault(seller) is not { Count: > 0 } memberships) return false;
+            foreach (var union in _unions)
+                if (memberships.Contains(union)) return true;
+            return false;
+        }
+    }
+
+    private static bool TradeBlocked(DiplomaticRelation relation) =>
+        relation.Stance == DiplomaticStance.AtWar || relation.EmbargoByA || relation.EmbargoByB;
+
+    // Agreements apply per good later in AgreementFactor.
+    private static float DiplomaticAffinity(DiplomaticRelation relation)
+    {
+        if (relation is null) return 1f;
+        if (TradeBlocked(relation)) return -1f;
+        var score = 1f;
+        score *= M.Clamp(1f + relation.Opinion / 160f, 0.35f, 1.65f);
+        if (relation.Stance == DiplomaticStance.Allied) score *= 1.30f;
+        else if (relation.Stance == DiplomaticStance.Rival) score *= 0.68f;
+        return score;
+    }
+
+    private static IEnumerable<int> RouteWeek(Campaign campaign, bool synchronous)
+    {
+        var nations = campaign.ActiveNations;
+        var work = Workspace(campaign);
+        var idSlots = ResetTradingNations(campaign, work, nations);
+        var indexed = PrepareTrade(campaign, work, idSlots, synchronous);
         // Suspend unconditionally after preparation so step/isolation callers can pause cleanly
         // between workspace setup and commodity routing (CampaignIsolationTests).
         yield return 0;
@@ -438,8 +578,7 @@ public static partial class TradeNetwork
         var catalog = CommodityCatalog.Snapshot.AllGoods;
         bool reuse = ReferenceEquals(catalog, indexed) && (synchronous || Campaign.IsUnboundedStep);
         while (work.CommodityBuffers.Count < catalog.Length) work.CommodityBuffers.Add(new CommodityBuffer());
-        var parallelTrade = DeterministicParallel.Enabled(campaign) && catalog.Length >= 8 &&
-                            System.Environment.GetEnvironmentVariable("BDOF_NO_PARALLEL_TRADE") != "1";
+        var parallelTrade = CanRouteInParallel(campaign, catalog.Length);
         var prepBatch = parallelTrade || Campaign.IsUnboundedStep ? Math.Max(1, catalog.Length) : 12;
         for (var start = 0; start < catalog.Length; start += prepBatch)
         {
@@ -454,10 +593,7 @@ public static partial class TradeNetwork
             }
             if (Campaign.StageOverdue()) yield return 0;
         }
-        int activeBuyers;
-        using (SimProfiler.Measure("    mkt:trade"))
-        using (SimProfiler.Measure("      trade:partners"))
-            activeBuyers = PreparePartnerLists(work, catalog.Length, idSlots);
+        var activeBuyers = PreparePartnerLists(work, catalog.Length, idSlots);
         if (Campaign.StageOverdue()) yield return 0;
         if (!EnsureDistancesUnchanged(campaign, work))
         {
@@ -488,25 +624,17 @@ public static partial class TradeNetwork
                     }, minItems: 2);
                 if (end < catalog.Length && Campaign.StageOverdue()) yield return 0;
             }
-            for (var ci = 0; ci < catalog.Length; ci++)
-            {
-                using (SimProfiler.Measure("    mkt:trade"))
-                    MergeCommodity(campaign, work, work.CommodityBuffers[ci]);
-                if (ci + 1 < catalog.Length && Campaign.StageOverdue()) yield return 0;
-            }
-            if (Campaign.StageOverdue()) yield return 0;
         }
-        else
+
+        // A serial week settles buyers before each merge. The parallel week has
+        // settled them already. Both publish in the same catalogue order.
+        for (var ci = 0; ci < catalog.Length; ci++)
         {
-            for (var ci = 0; ci < catalog.Length; ci++)
+            var buf = work.CommodityBuffers[ci];
+            if (!parallelTrade)
             {
-                // One good's routing used to be a single 76 ms stage: the heaviest
-                // indivisible piece left in a late week. The seams sit between buyer
-                // batches, so the sellers' capacities still run down in the same order.
-                var buf = work.CommodityBuffers[ci];
                 var buyers = buf.Buyers;
-                int chunk = work.Partners.SettlementRows != 0 && (synchronous || Campaign.IsUnboundedStep && campaign.MidStep)
-                    ? Kernels.NativeTradeSettlement.MaxBuyers : 8;
+                int chunk = BuyerBatchSize(campaign, work, synchronous);
                 for (var from = 0; from < buyers; from += chunk)
                 {
                     using (SimProfiler.Measure("    mkt:trade"))
@@ -514,16 +642,13 @@ public static partial class TradeNetwork
                         RunBuyers(campaign, catalog[ci], work, buf, from, Math.Min(buyers, from + chunk));
                     yield return 0;
                 }
-                using (SimProfiler.Measure("    mkt:trade"))
-                    MergeCommodity(campaign, work, buf);
-                yield return 0;
             }
+            using (SimProfiler.Measure("    mkt:trade"))
+                MergeCommodity(campaign, work, buf);
+            // The final parallel merge has the same overdue check as the others.
+            if (!parallelTrade || Campaign.StageOverdue()) yield return 0;
         }
-        campaign.TradeRoutesDay = campaign.ElapsedDays;
-        work.FiledCount = campaign.TradeRoutes.Count;
-        work.IndexReady = true;
-        ImportIndexBuilds++;
-        TraceSettledWeek(campaign);
+        PublishTrade(campaign, work);
 
         void PrepareCommodities(int from, int to)
         {
@@ -542,6 +667,8 @@ public static partial class TradeNetwork
 
     private static int PreparePartnerLists(TradeWorkspace work, int commodityCount, int slotsLen)
     {
+        using var trade = SimProfiler.Measure("    mkt:trade");
+        using var partners = SimProfiler.Measure("      trade:partners");
         if (work.SellerSlots.Length < slotsLen) work.SellerSlots = new int[slotsLen];
         Array.Fill(work.SellerSlots, -1);
         if (work.BuyerSlots.Length < slotsLen) work.BuyerSlots = new int[slotsLen];
@@ -593,6 +720,59 @@ public static partial class TradeNetwork
         return activeBuyerCount;
     }
 
+    // Native affinity consumes the same embargo and membership decisions as
+    // the managed path. A missing seller or the buyer itself cannot form a pair.
+    private readonly struct AffinityRow
+    {
+        private readonly Campaign _campaign;
+        private readonly TradeWorkspace _work;
+        private readonly int _buyerId, _buyerMap;
+
+        public AffinityRow(Campaign campaign, TradeWorkspace work, int buyerId, int buyerMap)
+        {
+            _campaign = campaign;
+            _work = work;
+            _buyerId = buyerId;
+            _buyerMap = buyerMap;
+        }
+
+        public void Pack(int index, int sellerId, Nation seller, BuyerUnions unions)
+        {
+            if (seller is null || sellerId == _buyerId)
+            {
+                Write(index, 32, 0, 0f);
+                return;
+            }
+
+            byte flags = 0;
+            byte stance = 0;
+            float opinion = 0f;
+            var relation = CampaignDiplomacy.Peek(_campaign, _buyerId, sellerId);
+            if (relation is not null)
+            {
+                flags |= 1;
+                if (TradeBlocked(relation))
+                {
+                    Write(index, 2, 0, 0f);
+                    return;
+                }
+                opinion = relation.Opinion;
+                if (relation.Stance == DiplomaticStance.Allied) stance = 1;
+                else if (relation.Stance == DiplomaticStance.Rival) stance = 2;
+            }
+            flags |= unions.NativeFlags(_work, sellerId);
+            if (CampaignDiplomacy.SharesLandBorder(_campaign, _buyerMap, seller.MapIndex)) flags |= 16;
+            Write(index, flags, stance, opinion);
+        }
+
+        private void Write(int index, byte flags, byte stance, float opinion)
+        {
+            _work.NativePairFlags[index] = flags;
+            _work.NativePairStance[index] = stance;
+            _work.NativePairOpinion[index] = opinion;
+        }
+    }
+
     private static IEnumerable<int> PreparePartnerAffinityStages(Campaign campaign, TradeWorkspace work, int activeBuyerCount)
     {
         var uniqueSellers = work.UniqueSellers;
@@ -621,48 +801,8 @@ public static partial class TradeNetwork
         {
             var tPackTradeAff = Kernels.KernelTelemetry.Begin();
             var neededPairs = activeBuyerCount * stride;
-            if (work.NativeBuyerIds.Length < activeBuyerCount)
-            {
-                var cap = Math.Max(activeBuyerCount + 64, 128);
-                work.NativeBuyerIds = new int[cap];
-                work.NativeBuyerMapIdx = new ushort[cap];
-                work.NativeBuyerReach = new float[cap];
-            }
-            if (work.NativeSellerIds.Length < stride)
-            {
-                var cap = Math.Max(stride + 64, 128);
-                work.NativeSellerIds = new int[cap];
-                work.NativeSellerMapIdx = new ushort[cap];
-                work.NativeSellerReach = new float[cap];
-            }
-            if (work.NativePairOpinion.Length < neededPairs)
-            {
-                work.NativePairOpinion = new float[neededPairs];
-                work.NativePairStance = new byte[neededPairs];
-                work.NativePairFlags = new byte[neededPairs];
-            }
-
-            var distSlots = work.DistanceSlots;
-            var reachById = work.TransportReachById;
-            for (var bi = 0; bi < activeBuyerCount; bi++)
-            {
-                var bid = activeBuyers[bi];
-                var buyer = dense[bid];
-                work.NativeBuyerIds[bi] = (uint)bid < (uint)distSlots.Length ? distSlots[bid] : -1;
-                work.NativeBuyerMapIdx[bi] = buyer is not null ? (ushort)buyer.MapIndex : (ushort)0;
-                work.NativeBuyerReach[bi] = (uint)bid < (uint)reachById.Length && reachById[bid] >= 0f ? reachById[bid] : 0.5f;
-            }
-            for (var si = 0; si < stride; si++)
-            {
-                var sid = uniqueSellers[si];
-                var seller = dense[sid];
-                work.NativeSellerIds[si] = (uint)sid < (uint)distSlots.Length ? distSlots[sid] : -1;
-                work.NativeSellerMapIdx[si] = seller is not null ? (ushort)seller.MapIndex : (ushort)0;
-                work.NativeSellerReach[si] = (uint)sid < (uint)reachById.Length && reachById[sid] >= 0f ? reachById[sid] : 0.5f;
-            }
-
-            var cuOverflow = work.CustomsUnionOverflow;
-            var cuMaskById = work.CustomsUnionMaskById;
+            work.PrepareNativePartners(activeBuyerCount, stride);
+            var unionMasks = work.UnionMasks;
             var packBatch = Campaign.IsUnboundedStep || DeterministicParallel.Enabled(campaign)
                 ? activeBuyerCount
                 : Math.Max(8, 16_384 / stride);
@@ -714,69 +854,12 @@ public static partial class TradeNetwork
                         for (var s = 0; s < stride; s++) work.NativePairFlags[row + s] = 32;
                         continue;
                     }
-                    var bMap = buyer.MapIndex;
-                    ulong bCuMask = 0UL;
-                    var bHasCu = false;
-                    List<int> bUnions = null;
-                    if (!cuOverflow)
-                    {
-                        bCuMask = (uint)bid < (uint)cuMaskById.Length ? cuMaskById[bid] : 0UL;
-                        bHasCu = bCuMask != 0UL;
-                    }
-                    else
-                    {
-                        bUnions = work.CustomsUnions.GetValueOrDefault(bid);
-                        bHasCu = bUnions is { Count: > 0 };
-                    }
+                    var pair = new AffinityRow(campaign, work, bid, buyer.MapIndex);
+                    var unions = new BuyerUnions(work, unionMasks, bid);
                     for (var s = 0; s < stride; s++)
                     {
                         var sid = uniqueSellers[s];
-                        var seller = dense[sid];
-                        if (seller is null || sid == bid)
-                        {
-                            work.NativePairFlags[row + s] = 32;
-                            work.NativePairStance[row + s] = 0;
-                            work.NativePairOpinion[row + s] = 0f;
-                            continue;
-                        }
-                        byte flags = 0;
-                        byte stance = 0;
-                        float opinion = 0f;
-                        var relation = CampaignDiplomacy.Peek(campaign, bid, sid);
-                        if (relation is not null)
-                        {
-                            flags |= 1;
-                            if (relation.Stance == DiplomaticStance.AtWar || relation.EmbargoByA || relation.EmbargoByB)
-                            {
-                                work.NativePairFlags[row + s] = 2;
-                                work.NativePairStance[row + s] = 0;
-                                work.NativePairOpinion[row + s] = 0f;
-                                continue;
-                            }
-                            opinion = relation.Opinion;
-                            if (relation.Stance == DiplomaticStance.Allied) stance = 1;
-                            else if (relation.Stance == DiplomaticStance.Rival) stance = 2;
-                        }
-                        if (bHasCu)
-                        {
-                            flags |= 8;
-                            if (!cuOverflow)
-                            {
-                                var sMask = (uint)sid < (uint)cuMaskById.Length ? cuMaskById[sid] : 0UL;
-                                if ((bCuMask & sMask) != 0UL) flags |= 4;
-                            }
-                            else
-                            {
-                                var sUnions = work.CustomsUnions.GetValueOrDefault(sid);
-                                if (sUnions is { Count: > 0 })
-                                    foreach (var u in bUnions!)
-                                        if (sUnions.Contains(u)) { flags |= 4; break; }
-                            }
-                        }
-                        if (CampaignDiplomacy.SharesLandBorder(campaign, bMap, seller.MapIndex)) flags |= 16;
-                        work.NativePairFlags[row + s] = flags;
-                        work.NativePairStance[row + s] = stance;
-                        work.NativePairOpinion[row + s] = opinion;
+                        pair.Pack(row + s, sid, dense[sid], unions);
                     }
                 }
             }
@@ -797,8 +880,7 @@ public static partial class TradeNetwork
         void FillRows(int from, int to)
         {
             if (work.Partners.TryFill(campaign, work, from..to, slice)) return;
-            var cuOverflow = work.CustomsUnionOverflow;
-            var cuMaskById = work.CustomsUnionMaskById;
+            var unionMasks = work.UnionMasks;
             var cuInside = campaign.Defines.CustomsUnionInsideTrade;
             var cuOutside = campaign.Defines.CustomsUnionOutsideTrade;
             var distSlots = work.DistanceSlots;
@@ -816,19 +898,7 @@ public static partial class TradeNetwork
                 var bReach = (uint)bid < (uint)reachArr.Length && reachArr[bid] >= 0f ? reachArr[bid] : 0.5f;
                 var bSlot = distTable is not null && (uint)bid < (uint)distSlots.Length ? distSlots[bid] : -1;
                 var bSlotValid = (uint)bSlot < (uint)distSlotCount;
-                ulong bCuMask = 0UL;
-                List<int> bUnions = null;
-                var bHasCu = false;
-                if (!cuOverflow)
-                {
-                    bCuMask = (uint)bid < (uint)cuMaskById.Length ? cuMaskById[bid] : 0UL;
-                    bHasCu = bCuMask != 0UL;
-                }
-                else
-                {
-                    bUnions = work.CustomsUnions.GetValueOrDefault(bid);
-                    bHasCu = bUnions is { Count: > 0 };
-                }
+                var unions = new BuyerUnions(work, unionMasks, bid);
 
                 for (var s = 0; s < stride; s++)
                 {
@@ -839,39 +909,13 @@ public static partial class TradeNetwork
                         affinityValues[row + s] = 0f;
                         continue;
                     }
-                    var relation = CampaignDiplomacy.Peek(campaign, bid, sid);
-                    if (relation is not null)
+                    var score = DiplomaticAffinity(CampaignDiplomacy.Peek(campaign, bid, sid));
+                    if (score < 0f)
                     {
-                        if (relation.Stance == DiplomaticStance.AtWar || relation.EmbargoByA || relation.EmbargoByB)
-                        {
-                            affinityValues[row + s] = -1f;
-                            continue;
-                        }
+                        affinityValues[row + s] = -1f;
+                        continue;
                     }
-                    var score = 1f;
-                    if (relation is not null)
-                    {
-                        score *= M.Clamp(1f + relation.Opinion / 160f, 0.35f, 1.65f);
-                        if (relation.Stance == DiplomaticStance.Allied) score *= 1.30f;
-                        else if (relation.Stance == DiplomaticStance.Rival) score *= 0.68f;
-                    }
-                    if (bHasCu)
-                    {
-                        if (!cuOverflow)
-                        {
-                            var sMask = (uint)sid < (uint)cuMaskById.Length ? cuMaskById[sid] : 0UL;
-                            score *= (bCuMask & sMask) != 0UL ? cuInside : cuOutside;
-                        }
-                        else
-                        {
-                            var sUnions = work.CustomsUnions.GetValueOrDefault(sid);
-                            var shared = false;
-                            if (sUnions is { Count: > 0 })
-                                foreach (var union in bUnions!)
-                                    if (sUnions.Contains(union)) { shared = true; break; }
-                            score *= shared ? cuInside : cuOutside;
-                        }
-                    }
+                    if (unions.Active) score *= unions.SharesWith(work, sid) ? cuInside : cuOutside;
                     if (!HasBorder(campaign, neighbours, bMap, seller.MapIndex))
                     {
                         float km;
@@ -1276,52 +1320,13 @@ public static partial class TradeNetwork
 
     private static float PartnerAffinityOrBlocked(Campaign campaign, Nation buyer, Nation seller, TradeWorkspace work)
     {
-
-        // A war stops trade, and so does either side forbidding it. These are the whole
-        // point of the exercise: they are what an embargo and a blockade now mean.
-        var relation = CampaignDiplomacy.Peek(campaign, buyer.Id, seller.Id);
-        if (relation is not null)
-        {
-            if (relation.Stance == DiplomaticStance.AtWar) return -1f;
-            if (relation.EmbargoByA || relation.EmbargoByB) return -1f;
-        }
-
-        var score = 1f;
-        if (relation is not null)
-        {
-            score *= M.Clamp(1f + relation.Opinion / 160f, 0.35f, 1.65f);
-            // A trade agreement is no longer one multiplier on the pair: it is K per good
-            // (AgreementFactor), because the cut it gives is a cut on some goods and not others.
-            if (relation.Stance == DiplomaticStance.Allied) score *= 1.30f;
-            else if (relation.Stance == DiplomaticStance.Rival) score *= 0.68f;
-        }
-        // A customs union: members buy from each other first and from outside it less - the
-        // common external tariff - which is what makes joining one, and leaving it, matter.
-        if (!work.CustomsUnionOverflow)
-        {
-            var masks = work.CustomsUnionMaskById;
-            var buyerMask = (uint)buyer.Id < (uint)masks.Length ? masks[buyer.Id] : 0UL;
-            if (buyerMask != 0UL)
-            {
-                var sellerMask = (uint)seller.Id < (uint)masks.Length ? masks[seller.Id] : 0UL;
-                score *= (buyerMask & sellerMask) != 0UL
-                    ? campaign.Defines.CustomsUnionInsideTrade
-                    : campaign.Defines.CustomsUnionOutsideTrade;
-            }
-        }
-        else
-        {
-            var buyerUnions = work.CustomsUnions.GetValueOrDefault(buyer.Id);
-            if (buyerUnions is { Count: > 0 })
-            {
-                var sellerUnions = work.CustomsUnions.GetValueOrDefault(seller.Id);
-                var shared = false;
-                if (sellerUnions is { Count: > 0 })
-                    foreach (var union in buyerUnions)
-                        if (sellerUnions.Contains(union)) { shared = true; break; }
-                score *= shared ? campaign.Defines.CustomsUnionInsideTrade : campaign.Defines.CustomsUnionOutsideTrade;
-            }
-        }
+        var score = DiplomaticAffinity(CampaignDiplomacy.Peek(campaign, buyer.Id, seller.Id));
+        if (score < 0f) return -1f;
+        var unions = new BuyerUnions(work, work.UnionMasks, buyer.Id);
+        if (unions.Active)
+            score *= unions.SharesWith(work, seller.Id)
+                ? campaign.Defines.CustomsUnionInsideTrade
+                : campaign.Defines.CustomsUnionOutsideTrade;
 
         // Neighbours trade over a border; everyone else trades over a distance, and needs
         // the ports and railways to do it.

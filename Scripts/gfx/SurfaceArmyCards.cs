@@ -62,7 +62,7 @@ public sealed partial class GlobePresentation
     private (float Pixel, float World) _surfaceSupportLimits;
     private (float Pixel, float World) _surfaceBattleLimits;
 
-    private (float Pixel, float World) SurfaceLimitsForPrefix(string prefix)
+    private (float Pixel, float World, float Factor) SurfaceLimitsForPrefix(string prefix)
     {
         var nowMs = Time.GetTicksMsec();
         if (!_surfaceMetricsCached || nowMs - _surfaceMetricCacheMsec >= 250UL)
@@ -81,10 +81,10 @@ public sealed partial class GlobePresentation
         }
         return prefix switch
         {
-            "fleet" => _surfaceFleetLimits,
-            "support" => _surfaceSupportLimits,
-            "battle" => _surfaceBattleLimits,
-            _ => _surfaceMapLimits
+            "fleet" => (_surfaceFleetLimits.Pixel, _surfaceFleetLimits.World, _counterSizes.Fleet),
+            "support" => (_surfaceSupportLimits.Pixel, _surfaceSupportLimits.World, _counterSizes.Support),
+            "battle" => (_surfaceBattleLimits.Pixel, _surfaceBattleLimits.World, _counterSizes.Shared),
+            _ => (_surfaceMapLimits.Pixel, _surfaceMapLimits.World, _counterSizes.Army)
         };
     }
 
@@ -93,15 +93,17 @@ public sealed partial class GlobePresentation
     private float SurfaceCounterWidth(Node3D node, string prefix = "map")
         => SurfaceCounterWidthAt(node.IsInsideTree() ? node.GlobalPosition : node.Position, prefix);
 
-    private float SurfaceCounterWidthAt(Vector3 globalPos, string prefix = "map")
+    private void ReadSurfaceLens()
     {
-        if (!IsInstanceValid(_camera)) return .06f;
         var frame = Engine.GetProcessFrames();
         var viewportH = Math.Max(1f, Size.Y);
         var fov = _camera.Fov;
-        if (frame != _surfaceCamFrame || MathF.Abs(fov - _surfaceCamFov) > 0.001f || MathF.Abs(viewportH - _surfaceCamViewportH) > 0.5f)
+        var lensChanged = MathF.Abs(fov - _surfaceCamFov) > .001f ||
+                          MathF.Abs(viewportH - _surfaceCamViewportH) > .5f;
+        if (frame != _surfaceCamFrame || lensChanged)
         {
             var camTransform = _camera.GlobalTransform;
+            ReadCounterScreenScale();
             _surfaceCamFrame = frame;
             _surfaceCamFov = fov;
             _surfaceCamViewportH = viewportH;
@@ -109,13 +111,23 @@ public sealed partial class GlobePresentation
             _surfaceCamForward = camTransform.Basis.Z;
             _surfaceUnitsPerPixelScale = 2f * MathF.Tan(Mathf.DegToRad(fov * 0.5f)) / viewportH;
         }
+    }
+
+    private float SurfaceCounterWidthAt(Vector3 globalPos, string prefix = "map", bool unscaled = false)
+    {
+        if (!IsInstanceValid(_camera)) return .06f;
+        ReadSurfaceLens();
         var rel = globalPos - _surfaceCamOrigin;
         var depth = Math.Max(.001f, -rel.Dot(_surfaceCamForward));
         var unitsPerPixel = depth * _surfaceUnitsPerPixelScale;
-        var (pixelLimit, worldLimit) = SurfaceLimitsForPrefix(prefix);
+        var (pixelLimit, worldLimit, factor) = SurfaceLimitsForPrefix(prefix);
         // Close cards remain readable but never balloon with altitude to cover a
         // country. Foreshortening is intentional: the card lies on the ground.
-        return Math.Min(worldLimit, pixelLimit * unitsPerPixel) * _counterSizeFactor;
+        var width = Math.Min(worldLimit, pixelLimit * unitsPerPixel);
+        if (unscaled) return width; // touch detail hysteresis follows the camera only
+        if (_touchArmyProfile && factor < 1f)
+            factor = Simulation.CounterSizes.TouchFactor(factor, width / unitsPerPixel * _counterScreenScale);
+        return width * factor;
     }
 
     private bool TryHitSurfaceArmyCard(ArmyStackMarker marker, Vector2 pixel, out float distance)
@@ -126,12 +138,21 @@ public sealed partial class GlobePresentation
             card.Room.HasPoint(pixel);
     }
 
+    private static bool VisibleCounterPlate(Sprite3D plate) =>
+        IsInstanceValid(plate) && plate.IsVisibleInTree();
+
     private bool TryHitSurfaceCounter(Sprite3D plate, Vector2 pixel, out float distance)
     {
         distance = float.MaxValue;
-        if (!plate.IsVisibleInTree() || plate.Texture is null) return false;
-        var half = plate.Texture.GetSize() * plate.PixelSize * .5f;
-        return TryHitSurfaceQuad(plate.GlobalTransform, half, pixel, out distance);
+        if (!VisibleCounterPlate(plate) || plate.Texture is null) return false;
+        // Match TryCounterScreenRoom, including an offset sprite or one frame of an atlas.
+        var rect = plate.GetItemRect();
+        if (!rect.HasArea()) return false;
+        var transform = plate.GlobalTransform;
+        var scale = plate.PixelSize;
+        var centre = rect.GetCenter() * scale;
+        if (centre != Vector2.Zero) transform.Origin = transform * new Vector3(centre.X, centre.Y, 0f);
+        return TryHitSurfaceQuad(transform, rect.Size * scale * .5f, pixel, out distance);
     }
 
     private bool TryHitSurfaceQuad(Transform3D globalTransform, Vector2 half, Vector2 pixel, out float distance)

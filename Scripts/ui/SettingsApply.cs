@@ -320,7 +320,7 @@ public partial class DealOrForceGame
                 RebuildQualityProfile();
                 break;
 
-            case "map_counter_size":
+            case var setting when CounterSizes.IsSizeSetting(setting):
                 _globe?.ApplyCounterSize();
                 break;
 

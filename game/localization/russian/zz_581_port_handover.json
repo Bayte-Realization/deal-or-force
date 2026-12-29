@@ -1,0 +1,16 @@
+{
+  "succession.port.day": "{0} · {1} · Передача дел",
+  "succession.death.handover": "{2} · {0} → {1} · Смерть предшественника",
+  "succession.election.handover": "{2} · {0} → {1} · Итоги выборов",
+  "succession.appointment.handover": "{2} · {0} → {1} · Назначение",
+  "succession.change.handover": "{2} · {0} → {1} · Смена руководства",
+  "succession.port.arrears": "{0} · Спор о порте начался из-за пропуска арендного платежа.",
+  "succession.port.claim": "{0} · Спор возник из-за притязаний арендатора на порт.",
+  "succession.port.term": "По договору срок аренды истекал {0}.",
+  "succession.port.open": "Дата окончания аренды не была установлена.",
+  "succession.port.choice": "«{1}» · Решение прежнего правительства от {0} — «{2}».",
+  "succession.port.scheduled": "При передаче дел право ответа оставалось за арендатором ({0}). Изначально заседание назначили на {1}.",
+  "succession.port.delivered": "При передаче дел право ответа оставалось за арендатором ({0}). Срок ответа истекал {1}.",
+  "Great Qing": "Империя Цин",
+  "Southern Guangdong": "Южный Гуандун"
+}

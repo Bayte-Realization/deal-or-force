@@ -31,7 +31,7 @@ public partial class DealOrForceGame
     private readonly List<(Button Button, Func<Nation> Nation)> _countryRankBadges = new();
     private readonly List<(Button Button, Control Flag, Label[] Labels)> _countryRankingSlots = new();
 
-    private static CountryRankings.Weights RankingWeights => new(
+    internal static CountryRankings.Weights RankingWeights => new(
         Ui.Metric("rankings.weight.economy", 42), Ui.Metric("rankings.weight.population", 14),
         Ui.Metric("rankings.weight.field_power", 12), Ui.Metric("rankings.weight.technology", 17),
         Ui.Metric("rankings.weight.prestige", 15));

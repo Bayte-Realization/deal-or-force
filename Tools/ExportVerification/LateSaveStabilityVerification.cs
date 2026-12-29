@@ -15,51 +15,25 @@ public partial class ExportVerification
     private async Task VerifyLateSaveStability(DealOrForceGame game, string path, int days)
     {
         var fullPath = Path.GetFullPath(path);
-        var temporaryRoot = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
-        Check(fullPath.StartsWith(temporaryRoot, StringComparison.OrdinalIgnoreCase) && File.Exists(fullPath),
-            "late-save renderer probe only accepts an existing private temporary copy");
-        if (!fullPath.StartsWith(temporaryRoot, StringComparison.OrdinalIgnoreCase) || !File.Exists(fullPath)) return;
-        var clockOnly = OS.GetCmdlineUserArgs().Contains("--verify-late-save-idle-clock");
+        if (!PrivateLateCopy(fullPath)) return;
+        var args = OS.GetCmdlineUserArgs();
+        var clockOnly = args.Contains("--verify-late-save-idle-clock");
         if (clockOnly) await ConfigureVerificationWindow();
         await game.VerificationRestoreCopiedSave(fullPath);
         var world = game.VerificationWorld;
-        var start = world.ElapsedDays;
         Check(world.IsPaused && world.ProvinceMap is not null, "copied late campaign loads paused with the real province map");
         if (world.ProvinceMap is null) return;
-        if (clockOnly)
-        {
-            await VerifyLateClock(game, world);
-            return;
-        }
-        if (OS.GetCmdlineUserArgs().Contains("--verify-late-save-layers"))
-        {
-            var fp = CampaignFingerprint.ForNetwork(world);
-            await Wait(5);
-            var until = Time.GetTicksMsec() + 20000;
-            while (!game.VerificationCountryLabelReady && Time.GetTicksMsec() < until) await Wait(.1);
-            Check(game.VerificationCountryLabelReady, "restored country names settle before measuring the map");
-            var globe = game.VerificationGlobe;
-            var names = globe.VerificationCountrySignature();
-            var words = globe.VerificationCountryWords();
-            Check(words.Count > 0 && words.Valid, "restored names have complete glyph coverage and finite positions");
-            await Capture("late-layers-before");
-            await MapLayerProbe.Run(globe, game.VerificationBenchViewport(), 17);
-            await Wait(.4);
-            await Capture("late-layers-after");
-            Check(names == globe.VerificationCountrySignature(), "all country names and visibilities return exactly");
-            Check(world.IsPaused && fp == CampaignFingerprint.ForNetwork(world), "render diagnostics preserve the campaign");
-            return;
-        }
-        if (OS.GetCmdlineUserArgs().Contains("--verify-late-save-flags"))
-        {
-            await VerifyRestoredFlags(game, world);
-            return;
-        }
-        if (OS.GetCmdlineUserArgs().Contains("--verify-late-save-quicksave"))
-        {
-            await VerifyLateQuicksave(game, Path.GetDirectoryName(fullPath)!);
-            return;
-        }
+        if (clockOnly) await VerifyLateClock(game, world);
+        else if (args.Contains("--verify-late-save-layers")) await VerifyLateLayers(game, world);
+        else if (args.Contains("--verify-late-save-flags")) await VerifyRestoredFlags(game, world);
+        else if (args.Contains("--verify-late-save-quicksave")) await VerifyLateQuicksave(game, Path.GetDirectoryName(fullPath)!);
+        else await AdvanceLateFixture(game, fullPath, days);
+    }
+
+    private async Task AdvanceLateFixture(DealOrForceGame game, string fullPath, int days)
+    {
+        var world = game.VerificationWorld;
+        var start = world.ElapsedDays;
         if (world.NationByTag("RUS") is { } identity)
             GD.Print($"LATE_SAVE_IDENTITY tag={identity.Tag} name={identity.Name} display={identity.DisplayName} " +
                 $"formed={identity.FormedNationId} colour={identity.Color} people={identity.Population}");
@@ -67,26 +41,65 @@ public partial class ExportVerification
         GetTree().Root.Size = new(1920, 1080);
         await Wait(.5);
         if (OS.GetCmdlineUserArgs().Contains("--verify-late-save-realtime"))
+            await VerifyLateSpeed(game, fullPath, start, days);
+        else
+            await VerifyLateNativeDays(world, start, days);
+    }
+
+    private bool PrivateLateCopy(string fullPath)
+    {
+        var temporaryRoot = Path.GetFullPath(Path.GetTempPath()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var valid = fullPath.StartsWith(temporaryRoot, StringComparison.OrdinalIgnoreCase) && File.Exists(fullPath);
+        Check(valid, "late-save renderer probe only accepts an existing private temporary copy");
+        return valid;
+    }
+
+    private async Task VerifyLateLayers(DealOrForceGame game, Campaign world)
+    {
+        var fp = CampaignFingerprint.ForNetwork(world);
+        await Wait(5);
+        var until = Time.GetTicksMsec() + 20000;
+        while (!game.VerificationCountryLabelReady && Time.GetTicksMsec() < until) await Wait(.1);
+        Check(game.VerificationCountryLabelReady, "restored country names settle before measuring the map");
+        var globe = game.VerificationGlobe;
+        var names = globe.VerificationCountrySignature();
+        var words = globe.VerificationCountryWords();
+        Check(words.Count > 0 && words.Valid, "restored names have complete glyph coverage and finite positions");
+        await Capture("late-layers-before");
+        await MapLayerProbe.Run(globe, game.VerificationBenchViewport(), 17);
+        await Wait(.4);
+        await Capture("late-layers-after");
+        Check(names == globe.VerificationCountrySignature(), "all country names and visibilities return exactly");
+        Check(world.IsPaused && fp == CampaignFingerprint.ForNetwork(world), "render diagnostics preserve the campaign");
+    }
+
+    private async Task VerifyLateSpeed(DealOrForceGame game, string fullPath, int start, int days)
+    {
+        var world = game.VerificationWorld;
+        // Drive the actual _Process/StepFor loop, not synchronous TickDay calls.
+        // Keep diagnostic output alongside the private fixture as well.
+        DiagnosticLogs.Stop();
+        DiagnosticLogs.Start(Path.Combine(Path.GetDirectoryName(fullPath)!, "native-realtime-logs"));
+        game.VerificationStartMaximumSpeed();
+        var realtime = Stopwatch.StartNew();
+        while (world.ElapsedDays < start + days && world.SimulationFault.Length == 0)
         {
-            // Drive the actual _Process/StepFor loop, not synchronous TickDay calls.
-            // Keep diagnostic output alongside the private fixture as well.
-            DiagnosticLogs.Stop();
-            DiagnosticLogs.Start(Path.Combine(Path.GetDirectoryName(fullPath)!, "native-realtime-logs"));
-            game.VerificationStartMaximumSpeed();
-            var realtime = Stopwatch.StartNew();
-            while (world.ElapsedDays < start + days && world.SimulationFault.Length == 0 && realtime.Elapsed.TotalSeconds < 120)
-                await Wait(.2);
-            world.IsPaused = true;
-            world.FinishStep();
-            Check(world.ElapsedDays >= start + days && world.SimulationFault.Length == 0,
-                "late save advances through actual high-speed frames without a campaign fault");
-            using var process = Process.GetCurrentProcess(); process.Refresh();
-            GD.Print($"LATE_SAVE_REALTIME_RESULT start={start} end={world.ElapsedDays} seconds={realtime.Elapsed.TotalSeconds:0.###} " +
-                $"speed={world.Speed} private_bytes={process.PrivateMemorySize64} managed_bytes={GC.GetTotalMemory(false)} " +
-                $"logs={DiagnosticLogs.DirectoryPath} failures={_failures}");
-            await Capture("late-save-realtime");
-            return;
+            if (realtime.Elapsed.TotalSeconds >= 120) break;
+            await Wait(.2);
         }
+        world.IsPaused = true;
+        world.FinishStep();
+        Check(world.ElapsedDays >= start + days && world.SimulationFault.Length == 0,
+            "late save advances through actual high-speed frames without a campaign fault");
+        using var process = Process.GetCurrentProcess(); process.Refresh();
+        GD.Print($"LATE_SAVE_REALTIME_RESULT start={start} end={world.ElapsedDays} seconds={realtime.Elapsed.TotalSeconds:0.###} " +
+            $"speed={world.Speed} private_bytes={process.PrivateMemorySize64} managed_bytes={GC.GetTotalMemory(false)} " +
+            $"logs={DiagnosticLogs.DirectoryPath} failures={_failures}");
+        await Capture("late-save-realtime");
+    }
+
+    private async Task VerifyLateNativeDays(Campaign world, int start, int days)
+    {
         var repairsBefore = Warfare.RepairedBattleAssignments;
         for (var day = 0; day < days; day++)
         {
@@ -128,11 +141,29 @@ public partial class ExportVerification
         game.Call("ApplySetting", "ui_shell");
         game.Call("RefreshLocalisedText");
         await Wait(.25);
+        // A private Windows desktop may wait 80 ms for presentation even
+        // with no map geometry. Compare a separate run without that wait.
+        // Leave the selected FPS cap, save and persisted settings alone.
+        var saved = DisplayServer.WindowGetVsyncMode();
+        bool free = OS.GetCmdlineUserArgs().Contains("--verify-late-save-no-vsync");
+        try
+        {
+            if (free) DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+            await SampleLateClock(game, world, shell);
+        }
+        finally
+        {
+            if (free) DisplayServer.WindowSetVsyncMode(saved);
+        }
+    }
+
+    private async Task SampleLateClock(DealOrForceGame game, Campaign world, string shell)
+    {
         var from = world.ElapsedHours;
         var player = world.Player?.Id;
         var observer = world.ObserverMode;
         var globe = game.VerificationGlobe;
-        GD.Print($"LATE_CLOCK_BEGIN hours={from} shell={shell} locale={Loc.Language} viewport={GetTree().Root.Size} observer={observer}");
+        GD.Print($"LATE_CLOCK_BEGIN hours={from} shell={shell} locale={Loc.Language} viewport={GetTree().Root.Size} observer={observer} cap={Engine.MaxFps} vsync={DisplayServer.WindowGetVsyncMode()}");
         game.VerificationLateSpeed(1);
         var samples = new System.Collections.Generic.List<double>(600);
         var scene = GetTree();
@@ -188,13 +219,18 @@ public partial class ExportVerification
             DealOrForceGame.VerificationFlagThumbnails(Array.Empty<string>());
             if (pass == 0) await Capture("late-flags");
         }
+        CheckFormerFlags(world);
+        Check(CampaignFingerprint.ForNetwork(world) == fp, "preparing flags preserves the world");
+    }
+
+    private void CheckFormerFlags(Campaign world)
+    {
         foreach (var former in world.Nations.Where(n => n.RetiredDay >= 0 && !string.IsNullOrWhiteSpace(n.Tag)).Take(12))
         {
             var flag = DealOrForceGame.FlagTextureFor(former.Tag);
             Check(flag != null && flag.GetSize().X > 0 && flag.GetSize().Y > 0 &&
                 flag == DealOrForceGame.FlagTextureFor(former.Tag), "former seat flag can be read from history " + former.Tag);
         }
-        Check(CampaignFingerprint.ForNetwork(world) == fp, "preparing flags preserves the world");
     }
 
     private async Task VerifyLateQuicksave(DealOrForceGame game, string root)
@@ -208,21 +244,7 @@ public partial class ExportVerification
         var path = Path.Combine(root, SaveSystem.QuickSlot + SaveSystem.Extension);
         Check(!File.Exists(path), "quicksave verification starts with an empty private slot");
         if (File.Exists(path)) return;
-        var previous = game.VerificationPendingSave;
-        Task save;
-        double dispatchMs;
-        world.AccessGate.EnterWrite();
-        try
-        {
-            using var key = new InputEventKey { Pressed = true, Keycode = Key.F5 };
-            var dispatch = Stopwatch.GetTimestamp();
-            game._Input(key);
-            dispatchMs = Stopwatch.GetElapsedTime(dispatch).TotalMilliseconds;
-            save = game.VerificationPendingSave;
-            Check(!ReferenceEquals(save, previous) && !save.IsCompleted && !File.Exists(path),
-                "F5 queues the save while the current game frame still owns the campaign");
-        }
-        finally { world.AccessGate.ExitWrite(); }
+        var (save, dispatchMs) = DispatchQuickSave(game, world, path);
         await save.WaitAsync(TimeSpan.FromSeconds(45));
 
         var loaded = await Task.Run(() => SaveSystem.Load(root, SaveSystem.QuickSlot, "", world.ProvinceMap.ProvinceCount));
@@ -230,6 +252,24 @@ public partial class ExportVerification
               loaded.Metadata.NationTag == world.Player.Tag && world.IsPaused,
             "the production quicksave restores the paused late campaign at its captured date");
         GD.Print(FormattableString.Invariant($"LATE_QUICKSAVE dispatch_ms={dispatchMs:F3} bytes={new FileInfo(path).Length}"));
+    }
+
+    private (Task Pending, double Milliseconds) DispatchQuickSave(DealOrForceGame game, Campaign world, string path)
+    {
+        var previous = game.VerificationPendingSave;
+        world.AccessGate.EnterWrite();
+        try
+        {
+            using var key = new InputEventKey { Pressed = true, Keycode = Key.F5 };
+            var dispatch = Stopwatch.GetTimestamp();
+            game._Input(key);
+            var dispatchMs = Stopwatch.GetElapsedTime(dispatch).TotalMilliseconds;
+            var save = game.VerificationPendingSave;
+            Check(!ReferenceEquals(save, previous) && !save.IsCompleted && !File.Exists(path),
+                "F5 queues the save while the current game frame still owns the campaign");
+            return (save, dispatchMs);
+        }
+        finally { world.AccessGate.ExitWrite(); }
     }
 }
 

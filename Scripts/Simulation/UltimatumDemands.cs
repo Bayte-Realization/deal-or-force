@@ -424,9 +424,9 @@ public static partial class Ultimatum
             if (demand.BreakAlliances)
                 foreach (var bond in c.Relations.Values.Where(bond => bond.Stance == DiplomaticStance.Allied &&
                              (bond.A == target.Id || bond.B == target.Id)).ToArray())
-                    AllianceSystem.Break(c, target, c.NationById(bond.Other(target.Id)), out _);
+                    AllianceSystem.Break(c, target, c.NationById(bond.Other(target.Id)), out _, peaceful: false);
             if (demand.BreakNamed)
-                AllianceSystem.Break(c, target, c.NationById(demand.BreakWithId), out _);
+                AllianceSystem.Break(c, target, c.NationById(demand.BreakWithId), out _, peaceful: false);
             if (demand.ReleaseNamed)
                 SubjectSystem.Release(c, c.NationById(demand.ReleaseSubjectId));
             if (demand.ReleaseSubjects)

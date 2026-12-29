@@ -39,26 +39,23 @@ public static class Loc
 
     private sealed record LocalizationSource(bool IsFlatFile, string FilePath, bool Overlay);
 
-    // Keep provenance only for overrides that can supersede an existing crown.
+    // Keep provenance only for country titles supplied by an overlay.
     // Lazy languages can read base files and several mods in the same parser batch.
-    private static volatile ConcurrentDictionary<(string Language, string Key), byte> _crownOverrides;
+    private static volatile ConcurrentDictionary<(string Language, string Key), byte> _countryNameOverrides;
 
-    private static void RememberCrownOverride(string language, string key, string value, bool overlay)
+    private static void RememberCountryNameOverride(string language, string key, string value, bool overlay)
     {
-        if (!key.StartsWith("country.", StringComparison.Ordinal) || !key.EndsWith(".name", StringComparison.Ordinal) ||
-            !(key.EndsWith(".style.constitutional_monarchy.name", StringComparison.Ordinal) ||
-              key.EndsWith(".style.kingdom.name", StringComparison.Ordinal) ||
-              key.Contains(".government.absolute_monarchy.", StringComparison.Ordinal) ||
-              key.Contains(".government.constitutional_monarchy.", StringComparison.Ordinal))) return;
+        if (!key.StartsWith("country.", StringComparison.Ordinal) ||
+            !(key.EndsWith(".name", StringComparison.Ordinal) || key.Contains(".name.", StringComparison.Ordinal))) return;
         var id = (language.ToLowerInvariant(), key);
-        if (!overlay || value.Length == 0) _crownOverrides?.TryRemove(id, out _);
-        else (_crownOverrides ??= new()).TryAdd(id, 0);
+        if (!overlay || value.Length == 0) _countryNameOverrides?.TryRemove(id, out _);
+        else (_countryNameOverrides ??= new()).TryAdd(id, 0);
     }
 
-    internal static bool TryCrownOverride(string key, out string text)
+    internal static bool TryCountryNameOverride(string key, out string text)
     {
         text = "";
-        if (_crownOverrides is not { } keys) return false;
+        if (_countryNameOverrides is not { } keys) return false;
         // The source must belong to the translation TryGet would actually use.
         var language = Language;
         if (!Tables.TryGetValue(language, out var table) || !table.TryGetValue(key, out var own) || own.Length == 0)
@@ -214,12 +211,12 @@ public static class Loc
                 var entries = parsedEntries[i];
                 if (entries is null) continue;
                 var overlay = sources[idx + i].Overlay;
-                var track = overlay || _crownOverrides is not null;
+                var track = overlay || _countryNameOverrides is not null;
                 for (var ei = 0; ei < entries.Count; ei++)
                 {
                     var kv = entries[ei];
                     table[kv.Key] = kv.Value;
-                    if (track) RememberCrownOverride(language, kv.Key, kv.Value, overlay);
+                    if (track) RememberCountryNameOverride(language, kv.Key, kv.Value, overlay);
                 }
             }
             Revision++;
@@ -485,6 +482,10 @@ public static class Loc
         return Tables.TryGetValue(_language, out var table) && table.TryGetValue(key, out var text) && text.Length > 0;
     }
 
+    // A search may consult languages the player has already opened. Do not iterate
+    // Languages and call TextIn for each one: that would parse every lazy catalogue.
+    internal static IReadOnlyDictionary<string, string>[] LoadedNameTables() => Tables.Values.ToArray();
+
     /// <summary>One language's own text for a key, or null - no fallback, for a report or a validator.</summary>
     public static string TextIn(string language, string key)
     {
@@ -631,7 +632,7 @@ public static class Loc
             DiscoveredLanguages.Clear();
             LoadedLanguages.Clear();
             PendingSourcesByLanguage.Clear();
-            _crownOverrides = null;
+            _countryNameOverrides = null;
             LazyDisplayNameHints.Clear();
             Descriptors.Clear();
             Revision++;
@@ -777,7 +778,7 @@ public static class Loc
             }
             var text = entry.Value.GetString() ?? "";
             table[entry.Name] = text;
-            if (overlay || _crownOverrides is not null) RememberCrownOverride(language, entry.Name, text, overlay);
+            if (overlay || _countryNameOverrides is not null) RememberCountryNameOverride(language, entry.Name, text, overlay);
         }
         return true;
     }

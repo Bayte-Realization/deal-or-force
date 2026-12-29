@@ -1239,7 +1239,7 @@ public static class SecessionEvents
         return false;
     }
 
-    private static string IdeologyPrefix(string ideology) => (ideology ?? "").ToLowerInvariant() switch
+    internal static string IdeologyPrefix(string ideology) => (ideology ?? "").ToLowerInvariant() switch
     {
         "communism" => "People's",
         "socialism" => "Socialist",

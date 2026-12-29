@@ -75,19 +75,15 @@ public partial class DealOrForceGame
         }
         var matches = _campaign.Nations.Where(n =>
             DiplomacyListController.ShouldShowNation(_campaign, player, n, _diplomacyFilter, neighbours));
-        if (query.Length > 0) matches = matches.Where(n => MatchesDiplomaticSearch(n, query));
+        if (query.Length > 0)
+        {
+            var search = new Simulation.CountryNameSearch(query, _campaign);
+            matches = matches.Where(n => search.InList(_campaign, n));
+        }
         if (_diplomacyFilter == DiplomacyFilter.Influence)
             return matches.OrderByDescending(n => DiplomacyDossierHelpers.InfluenceSortScore(_campaign, player, n))
                 .ThenByDescending(n => n.Gdp).ToArray();
         return matches.OrderByDescending(n => n.Gdp).ToArray();
-    }
-
-    private bool MatchesDiplomaticSearch(Nation nation, string query)
-    {
-        bool Contains(string value) => value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;
-        return Contains(nation.Name) || Contains(nation.DisplayName) || Contains(nation.Tag) ||
-               Contains(Simulation.StateIdentity.Caption(_campaign, nation, true)) ||
-               Contains(Simulation.StateIdentity.Caption(_campaign, nation, false));
     }
 
     // Names may still have zero width during the first layout pass.

@@ -38,20 +38,19 @@ public static class HarborShore
         left = (left % map.Width + map.Width) % map.Width;
         int right = left + 1 == map.Width ? 0 : left + 1;
         int bottom = Math.Min(map.Height - 1, top + 1);
+        if (!smooth)
+        {
+            int row = fy < .5f ? top : bottom;
+            int column = fx < .5f ? left : right;
+            return map.CellToProvince[row * map.Width + column] == 0 ? 0 : 1;
+        }
         int west = left == 0 ? map.Width - 1 : left - 1;
         int east = right + 1 == map.Width ? 0 : right + 1;
-        if (!smooth) return map.CellToProvince[(fy < .5f ? top : bottom) * map.Width + (fx < .5f ? left : right)] == 0 ? 0 : 1;
-        (int A, int B, int C, int D) Row(int row)
-        {
-            var cells = map.CellToProvince;
-            int k = row * map.Width;
-            return (cells[k + west] == 0 ? 0 : 1, cells[k + left] == 0 ? 0 : 1,
-                cells[k + right] == 0 ? 0 : 1, cells[k + east] == 0 ? 0 : 1);
-        }
-        var a = Row(Math.Max(0, top - 1));
-        var b = Row(top);
-        var c = Row(bottom);
-        var d = Row(Math.Min(bottom + 1, map.Height - 1));
+        var columns = new Columns(west, left, right, east);
+        var a = ReadRow(map, Math.Max(0, top - 1), columns);
+        var b = ReadRow(map, top, columns);
+        var c = ReadRow(map, bottom, columns);
+        var d = ReadRow(map, Math.Min(bottom + 1, map.Height - 1), columns);
         static float Vote(int sum, int own)
         {
             float mean = sum * .0625f;
@@ -68,106 +67,170 @@ public static class HarborShore
         return (1f-fy) * (nw + fx*(ne-nw)) + fy * (sw + fx*(se-sw));
     }
 
+    private readonly record struct Columns(int West, int Left, int Right, int East);
+
+    private static (int A, int B, int C, int D) ReadRow(ProvinceTopology map, int row, Columns x)
+    {
+        var cells = map.CellToProvince;
+        int k = row * map.Width;
+        return (cells[k + x.West] == 0 ? 0 : 1, cells[k + x.Left] == 0 ? 0 : 1,
+            cells[k + x.Right] == 0 ? 0 : 1, cells[k + x.East] == 0 ? 0 : 1);
+    }
+
+    private static bool Degenerate(ProvinceTopology map, Site site) =>
+        site.LongitudeScale <= 0f || map.Width == 0 || map.Height == 0;
+
     public static Berth Fit(ProvinceTopology map, Site site, HashSet<int> destroyed, out Berth old, bool smooth = true)
     {
-        if (site.LongitudeScale <= 0f || map.Width == 0 || map.Height == 0)
-            return old = new Berth(site.Latitude,site.Longitude,site.BearingRad,0,0);
-        float span = site.FootprintDeg * FootprintScale * ModelScale;
-        float lonScale = site.LongitudeScale;
-        int pid = CityCatalog.ProvinceUnder(map, site.Latitude, site.Longitude);
-        var original = new Ray(MathF.Sin(site.BearingRad), -MathF.Cos(site.BearingRad));
-        var distance = .17f * FootprintScale * site.FootprintDeg;
-        old = Evaluate(original, distance * original.East, distance * original.North, out float score);
-        var best = old;
-        if (pid <= 0 || destroyed?.Contains(pid) == true || span <= 0) return old;
-        // The legacy fixed offset could point across a channel. It may win only
-        // if its centre still belongs to this town and all warehouse pads are dry.
-        if (CityCatalog.ProvinceUnder(map, best.Latitude, best.Longitude) != pid || best.DryPads != 5)
-            best = Evaluate(original, 0, 0, out score);
-        if (best.WetEnds == 4 && best.DryPads == 5) return best;
+        if (Degenerate(map, site)) return old = new Berth(site.Latitude, site.Longitude, site.BearingRad, 0, 0);
+        return new Survey(map, site, smooth).Best(destroyed, out old);
+    }
 
-        // Only consider the first shoreline from this town. Never leap across a
-        // channel or move a town into a neighbouring province to obtain a better quay.
-        foreach (var dir in Directions)
+    // A narrower quay must still reach the sea and keep its warehouses on land.
+    // Neither its centre nor its heading moves.
+    internal static float MinimumDetailScale(ProvinceTopology map, Site site, Berth berth, bool smooth) =>
+        Degenerate(map, site) ? 1f : new Survey(map, site, smooth).Minimum(berth);
+
+    private readonly record struct Centre(float Latitude, float Longitude);
+    private readonly record struct Candidate(Berth Site, float Score);
+    private readonly record struct Contact(int Wet, int Dry, float Score);
+
+    private readonly struct Survey
+    {
+        private readonly ProvinceTopology _map;
+        private readonly Site _site;
+        private readonly bool _smooth;
+        private readonly float _span;
+
+        internal Survey(ProvinceTopology map, Site site, bool smooth)
         {
-            float lo = 0f, hi = 0f;
+            _map = map;
+            _site = site;
+            _smooth = smooth;
+            _span = site.FootprintDeg * FootprintScale * ModelScale;
+        }
+
+        internal Berth Best(HashSet<int> destroyed, out Berth old)
+        {
+            int pid = CityCatalog.ProvinceUnder(_map, _site.Latitude, _site.Longitude);
+            var original = new Ray(MathF.Sin(_site.BearingRad), -MathF.Cos(_site.BearingRad));
+            float distance = .17f * FootprintScale * _site.FootprintDeg;
+            var best = Evaluate(original, new(distance * original.East, distance * original.North));
+            old = best.Site;
+            if (pid <= 0 || destroyed?.Contains(pid) == true) return old;
+            if (_span <= 0) return old;
+
+            // The original fixed offset could point across a channel.
+            if (CityCatalog.ProvinceUnder(_map, old.Latitude, old.Longitude) != pid || old.DryPads != 5)
+                best = Evaluate(original, default);
+            if (Complete(best.Site)) return best.Site;
+            foreach (var direction in Directions)
+            {
+                float water = FirstWater(direction, pid);
+                if (water != 0f) TryBerths(direction, pid, water, ref best);
+            }
+            return best.Site;
+        }
+
+        // Search only the first shoreline from this town. A neighbouring
+        // province blocks the search even if the coast beyond it is better.
+        private float FirstWater(Ray dir, int pid)
+        {
+            float lo = 0f;
             for (int step = 1; step <= 16; ++step)
             {
                 float t = .025f * step;
-                float lat = site.Latitude + t * dir.North;
-                float lon = site.Longitude + t * dir.East / lonScale;
-                if (Land(map, lat, lon, smooth) < .5f) { hi = t; break; }
-                int at = CityCatalog.ProvinceUnder(map, lat, lon);
+                float lat = _site.Latitude + t * dir.North;
+                float lon = _site.Longitude + t * dir.East / _site.LongitudeScale;
+                if (Land(_map, lat, lon, _smooth) < .5f) return Refine(dir, lo, t);
+                int at = CityCatalog.ProvinceUnder(_map, lat, lon);
                 if (at != 0 && at != pid) break;
                 lo = t;
             }
-            if (hi == 0f) continue;
+            return 0f;
+        }
+
+        private float Refine(Ray dir, float lo, float hi)
+        {
             for (int j = 0; j < 5; j++)
             {
                 float t = (lo + hi) * .5f;
-                if (Land(map,site.Latitude + dir.North * t,site.Longitude + dir.East * t / lonScale, smooth) < .5f)
-                    hi = t;
+                float lat = _site.Latitude + dir.North * t;
+                float lon = _site.Longitude + dir.East * t / _site.LongitudeScale;
+                if (Land(_map, lat, lon, _smooth) < .5f) hi = t;
                 else lo = t;
             }
-            // Place the edge of the apron at the water, leaving the pier over it.
-            // Tangential alternatives help on an inlet, headland or estuary.
+            return hi;
+        }
+
+        private static bool Complete(Berth berth) => berth.WetEnds == 4 && berth.DryPads == 5;
+
+        // Always compare the first three offsets on each ray, even when a
+        // different heading has already placed every pad correctly.
+        private void TryBerths(Ray dir, int pid, float water, ref Candidate best)
+        {
             for (int attempt = 0; attempt < 9; ++attempt)
             {
-                if (attempt >= 3 && best.WetEnds == 4 && best.DryPads == 5) break;
-                float outwards = hi - span * (attempt < 3 ? .32f : attempt < 6 ? .24f : .45f);
-                float along = (attempt % 3 - 1) * span * (attempt < 3 ? .30f : .50f);
-                float east = dir.East * outwards - dir.North * along;
-                float north = dir.North * outwards + dir.East * along;
-                if (CityCatalog.ProvinceUnder(map, site.Latitude + north, site.Longitude + east / lonScale) != pid) continue;
-                var trial = Evaluate(dir, east, north, out float merit);
-                if (trial.DryPads != 5 || merit <= score) continue;
+                if (attempt >= 3 && Complete(best.Site)) break;
+                Ray shift = Offset(dir, attempt, water);
+                if (CityCatalog.ProvinceUnder(_map, _site.Latitude + shift.North,
+                    _site.Longitude + shift.East / _site.LongitudeScale) != pid) continue;
+                var trial = Evaluate(dir, shift);
+                if (trial.Site.DryPads != 5 || trial.Score <= best.Score) continue;
                 best = trial;
-                score = merit;
             }
         }
-        return best;
 
-        Berth Evaluate(Ray dir, float east, float north, out float merit)
+        private Ray Offset(Ray dir, int attempt, float water)
         {
-            float lat = site.Latitude + north, lon = site.Longitude + east / lonScale;
-            var (wet, dry) = Contacts(map, smooth, dir, lat, lon, span, lonScale, east * east + north * north, out merit);
-            return new(lat, ((lon + 540f) % 360f) - 180f, MathF.Atan2(dir.North, dir.East) + MathF.PI * .5f, wet, dry);
+            float outwards = water - _span * (attempt < 3 ? .32f : attempt < 6 ? .24f : .45f);
+            float along = (attempt % 3 - 1) * _span * (attempt < 3 ? .30f : .50f);
+            return new(dir.East * outwards - dir.North * along, dir.North * outwards + dir.East * along);
         }
-    }
 
-    // Reuse the berth tests on the worker. A narrower quay must still reach the sea
-    // and keep its warehouses on land. Neither its centre nor its heading moves.
-    internal static float MinimumDetailScale(ProvinceTopology map, Site site, Berth berth, bool smooth)
-    {
-        if (site.LongitudeScale <= 0f || map.Width == 0 || map.Height == 0) return 1f;
-        var dir = new Ray(MathF.Sin(berth.Bearing), -MathF.Cos(berth.Bearing));
-        float span = site.FootprintDeg * FootprintScale * ModelScale;
-        float minimum = 1f;
-        // A raw coast is a cheap cell lookup but may change twice over a short
-        // diagonal near a corner. Sample every 1% there and every 5% on smooth shores.
-        int steps = smooth ? 9 : 45;
-        for (int step = 1; step <= steps; ++step)
+        private Candidate Evaluate(Ray dir, Ray shift)
         {
-            float scale = 1f - .45f * step / steps;
-            var (wet, dry) = Contacts(map, smooth, dir, berth.Latitude, berth.Longitude, span * scale,
-                site.LongitudeScale, 0, out _);
-            if (wet < berth.WetEnds || dry < berth.DryPads) break;
-            minimum = scale;
+            float lat = _site.Latitude + shift.North, lon = _site.Longitude + shift.East / _site.LongitudeScale;
+            float offset = shift.East * shift.East + shift.North * shift.North;
+            var contact = Contacts(dir, new(lat, lon), _span, offset);
+            var berth = new Berth(lat, ((lon + 540f) % 360f) - 180f,
+                MathF.Atan2(dir.North, dir.East) + MathF.PI * .5f, contact.Wet, contact.Dry);
+            return new(berth, contact.Score);
         }
-        return minimum;
-    }
 
-    private static (int Wet, int Dry) Contacts(ProvinceTopology map, bool smooth, Ray dir, float lat, float lon,
-        float span, float lonScale, float offsetSquared, out float merit)
-    {
-        float At(float x, float sea) => Land(map, lat + span * (sea * dir.North + x * dir.East),
-            lon + span * (sea * dir.East - x * dir.North) / lonScale, smooth);
-        float a = At(-.39f, .67f), b = At(-.33f, .76f), c = At(.315f,.64f), d = At(.29f,.65f);
-        int wet = (a < .5f ? 1 : 0) + (b < .5f ? 1 : 0) + (c < .5f ? 1 : 0) + (d < .5f ? 1 : 0);
-        int dry = (At(-.48f,-.2f) >= .5f ? 1 : 0) + (At(.48f,-.2f) >= .5f ? 1 : 0)
-            + (At(-.48f,.16f) >= .5f ? 1 : 0) + (At(.48f,.16f) >= .5f ? 1 : 0) + (At(0,0) >= .5f ? 1 : 0);
-        merit = 40 * dry + 8 * wet - a - b - c - d - 2f * MathF.Sqrt(offsetSquared)
-            - MathF.Abs(At(0,.32f) - .5f);
-        return (wet, dry);
+        internal float Minimum(Berth berth)
+        {
+            var dir = new Ray(MathF.Sin(berth.Bearing), -MathF.Cos(berth.Bearing));
+            var centre = new Centre(berth.Latitude, berth.Longitude);
+            float minimum = 1f;
+            // A raw coast may change twice over a short diagonal near a corner.
+            int steps = _smooth ? 9 : 45;
+            for (int step = 1; step <= steps; ++step)
+            {
+                float scale = 1f - .45f * step / steps;
+                var contact = Contacts(dir, centre, _span * scale, 0);
+                if (contact.Wet < berth.WetEnds || contact.Dry < berth.DryPads) break;
+                minimum = scale;
+            }
+            return minimum;
+        }
+
+        private Contact Contacts(Ray dir, Centre centre, float span, float offsetSquared)
+        {
+            var map = _map;
+            bool smooth = _smooth;
+            float lonScale = _site.LongitudeScale;
+            float At(float x, float sea) => Land(map, centre.Latitude + span * (sea * dir.North + x * dir.East),
+                centre.Longitude + span * (sea * dir.East - x * dir.North) / lonScale, smooth);
+            static int Wet(float land) => land < .5f ? 1 : 0;
+            static int Dry(float land) => land >= .5f ? 1 : 0;
+            float a = At(-.39f, .67f), b = At(-.33f, .76f), c = At(.315f, .64f), d = At(.29f, .65f);
+            int wet = Wet(a) + Wet(b) + Wet(c) + Wet(d);
+            int dry = Dry(At(-.48f, -.2f)) + Dry(At(.48f, -.2f))
+                + Dry(At(-.48f, .16f)) + Dry(At(.48f, .16f)) + Dry(At(0, 0));
+            float merit = 40 * dry + 8 * wet - a - b - c - d - 2f * MathF.Sqrt(offsetSquared)
+                - MathF.Abs(At(0, .32f) - .5f);
+            return new(wet, dry, merit);
+        }
     }
 }

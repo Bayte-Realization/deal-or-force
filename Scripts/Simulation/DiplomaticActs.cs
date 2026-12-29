@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ActRefusal = DealOrForce.Rules.DiplomaticActRefusal;
 
 namespace DealOrForce.Simulation;
 
@@ -147,14 +148,25 @@ public static class DiplomaticActs
         return count;
     }
 
-    public static string Refusal(Campaign campaign, Nation asking, Nation asked, DiplomaticAct act)
+    private readonly record struct Request(Nation Asking, Nation Asked, DiplomaticAct Act)
     {
-        var validActors = campaign is not null && asking is not null && asked is not null && asking != asked &&
-            asking.Population > 0 && asked.Population > 0 && asking.Movement is null && asked.Movement is null;
-        if (!validActors) return Loc.Get("Invalid target.");
+        internal bool Valid => Asking != Asked && Asking is { Population: > 0, Movement: null } &&
+            Asked is { Population: > 0, Movement: null };
+    }
+
+    public static string Refusal(Campaign campaign, Nation asking, Nation asked, DiplomaticAct act) =>
+        Refusal(campaign, new(asking, asked, act), null);
+
+    internal static string ResearchRenewalRefusal(Campaign c, Nation asking, Nation asked, BureauCase paper) =>
+        Refusal(c, new(asking, asked, DiplomaticAct.ResearchCooperation), paper.CivilCost);
+
+    private static string Refusal(Campaign campaign, Request request, float? quote)
+    {
+        if (campaign is null || !request.Valid) return Loc.Get("Invalid target.");
+        var (asking, asked, act) = request;
         var relation = CampaignDiplomacy.Peek(campaign, asking.Id, asked.Id);
         var key = CooldownKey(act, asked.Id);
-        var price = Price(campaign, asking, act);
+        var price = quote ?? Price(campaign, asking, act);
         var code = DealOrForce.Rules.DiplomaticActRules.EvaluateRefusal(
             true,
             relation?.Stance == DiplomaticStance.AtWar,
@@ -167,19 +179,20 @@ public static class DiplomaticActs
             relation?.Opinion ?? 0f,
             asking.Treasury,
             price);
-        return code switch
-        {
-            DealOrForce.Rules.DiplomaticActRefusal.InvalidTarget => Loc.Get("Invalid target."),
-            DealOrForce.Rules.DiplomaticActRefusal.AtWar => Loc.Get("Already at war."),
-            DealOrForce.Rules.DiplomaticActRefusal.PendingOffer => Loc.Get("They have not answered the last offer yet."),
-            DealOrForce.Rules.DiplomaticActRefusal.Cooldown => Loc.Get("Wait before asking again."),
-            DealOrForce.Rules.DiplomaticActRefusal.NotEmbargoing => Loc.Get("They are not embargoing you."),
-            DealOrForce.Rules.DiplomaticActRefusal.TalksAlreadyActive => Loc.Get("Talks are already under way."),
-            DealOrForce.Rules.DiplomaticActRefusal.OpinionTooLow => Loc.Get("They will not receive it: their opinion of us is too low."),
-            DealOrForce.Rules.DiplomaticActRefusal.InsufficientTreasury => Loc.Get("The treasury cannot afford it."),
-            _ => ""
-        };
+        return RefusalText.TryGetValue(code, out var reason) ? Loc.Get(reason) : "";
     }
+
+    private static readonly Dictionary<ActRefusal, string> RefusalText = new()
+    {
+        [ActRefusal.InvalidTarget] = "Invalid target.",
+        [ActRefusal.AtWar] = "Already at war.",
+        [ActRefusal.PendingOffer] = "They have not answered the last offer yet.",
+        [ActRefusal.Cooldown] = "Wait before asking again.",
+        [ActRefusal.NotEmbargoing] = "They are not embargoing you.",
+        [ActRefusal.TalksAlreadyActive] = "Talks are already under way.",
+        [ActRefusal.OpinionTooLow] = "They will not receive it: their opinion of us is too low.",
+        [ActRefusal.InsufficientTreasury] = "The treasury cannot afford it."
+    };
 
     public static float Willingness(Campaign campaign, Nation asking, Nation asked, DiplomaticAct act)
     {
@@ -331,6 +344,9 @@ public static class DiplomaticActs
         return cache;
     }
 
+    internal static int AvailableDay(Nation asking, DiplomaticAct act, int targetId) =>
+        asking.DecisionAvailableDay.GetValueOrDefault(CooldownKey(act, targetId));
+
     private static string CooldownKey(DiplomaticAct act, int targetId)
     {
         var ai = (int)act;
@@ -342,103 +358,106 @@ public static class DiplomaticActs
         return "diplomatic_act/" + act + "/" + targetId;
     }
 
-    internal static bool Accept(Campaign campaign, DiplomaticRelation relation, Nation asking, Nation asked, DiplomaticAct act)
+    internal static bool Accept(Campaign campaign, DiplomaticRelation relation, Nation asking, Nation asked, DiplomaticAct act) =>
+        Sign(campaign, relation, new(asking, asked, act), Price(campaign, asking, act));
+
+    internal static bool RenewResearch(Campaign c, Nation buyer, Nation partner, BureauCase paper) =>
+        paper.Step == BureauRule.Civil && paper.Customer == buyer.Id && paper.Partner == partner.Id &&
+        Sign(c, CampaignDiplomacy.Get(c, buyer.Id, partner.Id),
+            new(buyer, partner, DiplomaticAct.ResearchCooperation), paper.CivilCost);
+
+    // In these agreements both ministers receive the same modifier and its id
+    // also names the reason in the bilateral opinion history.
+    private static readonly Dictionary<DiplomaticAct, string> SharedModifiers = new()
     {
-        var price = Price(campaign, asking, act);
-        if (asking.Treasury + 0.001f < price) return false;
-        { var ledgerBefore = asking.Treasury; asking.Treasury -= price; MoneyLedger.Book(asking, MoneyFlow.Diplomacy, asking.Treasury - ledgerBefore); }
+        [DiplomaticAct.CulturalCooperation] = "cultural_cooperation",
+        [DiplomaticAct.ResearchCooperation] = "research_cooperation",
+        [DiplomaticAct.MilitaryAttache] = "military_attache",
+        [DiplomaticAct.ConsularConvention] = "consular_convention",
+        [DiplomaticAct.StudentExchange] = "student_exchange",
+        [DiplomaticAct.IntelligenceSharing] = "intelligence_sharing",
+        [DiplomaticAct.BorderCommission] = "border_commission",
+        [DiplomaticAct.AirspaceCooperation] = "airspace_cooperation"
+    };
+
+    private static void Book(Nation country, float amount)
+    {
+        float before = country.Treasury;
+        country.Treasury += amount;
+        MoneyLedger.Book(country, MoneyFlow.Diplomacy, country.Treasury - before);
+    }
+
+    private static string ApplyTerms(Campaign campaign, DiplomaticRelation relation, Request request, float price)
+    {
+        var (asking, asked, act) = request;
+        if (SharedModifiers.TryGetValue(act, out string spirit))
+        {
+            ModifierSystem.Grant(campaign, asking, spirit, campaign.Defines.DiplomaticActDays);
+            ModifierSystem.Grant(campaign, asked, spirit, campaign.Defines.DiplomaticActDays);
+            return spirit;
+        }
         switch (act)
         {
-            case DiplomaticAct.CulturalCooperation:
-                ModifierSystem.Grant(campaign, asking, "cultural_cooperation", campaign.Defines.DiplomaticActDays);
-                ModifierSystem.Grant(campaign, asked, "cultural_cooperation", campaign.Defines.DiplomaticActDays);
-                OpinionSystem.Remember(campaign, relation, "cultural_cooperation");
-                break;
-            case DiplomaticAct.ResearchCooperation:
-                ModifierSystem.Grant(campaign, asking, "research_cooperation", campaign.Defines.DiplomaticActDays);
-                ModifierSystem.Grant(campaign, asked, "research_cooperation", campaign.Defines.DiplomaticActDays);
-                OpinionSystem.Remember(campaign, relation, "research_cooperation");
-                break;
-            case DiplomaticAct.MilitaryAttache:
-                ModifierSystem.Grant(campaign, asking, "military_attache", campaign.Defines.DiplomaticActDays);
-                ModifierSystem.Grant(campaign, asked, "military_attache", campaign.Defines.DiplomaticActDays);
-                OpinionSystem.Remember(campaign, relation, "military_attache");
-                break;
-            case DiplomaticAct.JointExercise:
-                asking.ArmyExperience += campaign.Defines.DiplomaticActExerciseExperience;
-                asked.ArmyExperience += campaign.Defines.DiplomaticActExerciseExperience;
-                OpinionSystem.Remember(campaign, relation, "joint_exercise");
-                break;
             case DiplomaticAct.LiftEmbargo:
                 if (asked.Id == relation.A) relation.EmbargoByA = false;
                 else relation.EmbargoByB = false;
-                OpinionSystem.Remember(campaign, relation, "embargo_lifted");
-                break;
+                return "embargo_lifted";
             case DiplomaticAct.Subsidy:
-                { var ledgerBefore = asked.Treasury; asked.Treasury += price; MoneyLedger.Book(asked, MoneyFlow.Diplomacy, asked.Treasury - ledgerBefore); }
-                OpinionSystem.Remember(campaign, relation, "subsidy_paid");
-                break;
+                Book(asked, price);
+                return "subsidy_paid";
+            case DiplomaticAct.DisasterRelief:
+                Book(asked, price);
+                asked.Stability = Math.Clamp(asked.Stability + 0.01f, 0f, 1f);
+                return "disaster_relief";
+            case DiplomaticAct.TechnologyLicence:
+                // The licence fee goes to the owner of the drawings.
+                Book(asked, price);
+                ModifierSystem.Grant(campaign, asking, "technology_licence", campaign.Defines.DiplomaticActDays);
+                return "technology_licence";
+            default:
+                return ApplyJointAction(campaign, relation, request);
+        }
+    }
+
+    private static string ApplyJointAction(Campaign c, DiplomaticRelation relation, Request request)
+    {
+        var (asking, asked, act) = request;
+        var rules = c.Defines;
+        switch (act)
+        {
             case DiplomaticAct.StaffTalks:
-                relation.TalksUntilDay = campaign.ElapsedDays + Math.Max(14, campaign.Defines.TalksDays);
-                OpinionSystem.Remember(campaign, relation, "staff_talks");
-                break;
-            case DiplomaticAct.ConsularConvention:
-                ModifierSystem.Grant(campaign, asking, "consular_convention", campaign.Defines.DiplomaticActDays);
-                ModifierSystem.Grant(campaign, asked, "consular_convention", campaign.Defines.DiplomaticActDays);
-                OpinionSystem.Remember(campaign, relation, "consular_convention");
-                break;
+                relation.TalksUntilDay = c.ElapsedDays + Math.Max(14, rules.TalksDays);
+                return "staff_talks";
+            case DiplomaticAct.JointExercise:
+                asking.ArmyExperience += rules.DiplomaticActExerciseExperience;
+                asked.ArmyExperience += rules.DiplomaticActExerciseExperience;
+                return "joint_exercise";
             case DiplomaticAct.StateVisit:
-                // The one act whose whole point is the photograph: a standing reason on both
-                // sides, and the government's own standing a little firmer at home for it.
                 asking.Stability = Math.Clamp(asking.Stability + 0.004f, 0f, 1f);
                 asked.Stability = Math.Clamp(asked.Stability + 0.002f, 0f, 1f);
-                OpinionSystem.Remember(campaign, relation, "state_visit");
-                break;
+                return "state_visit";
             case DiplomaticAct.PortVisit:
-                asking.NavalExperience += campaign.Defines.DiplomaticActExerciseExperience * 0.5f;
-                asked.NavalExperience += campaign.Defines.DiplomaticActExerciseExperience * 0.5f;
-                OpinionSystem.Remember(campaign, relation, "port_visit");
-                break;
-            case DiplomaticAct.StudentExchange:
-                ModifierSystem.Grant(campaign, asking, "student_exchange", campaign.Defines.DiplomaticActDays);
-                ModifierSystem.Grant(campaign, asked, "student_exchange", campaign.Defines.DiplomaticActDays);
-                OpinionSystem.Remember(campaign, relation, "student_exchange");
-                break;
-            case DiplomaticAct.IntelligenceSharing:
-                ModifierSystem.Grant(campaign, asking, "intelligence_sharing", campaign.Defines.DiplomaticActDays);
-                ModifierSystem.Grant(campaign, asked, "intelligence_sharing", campaign.Defines.DiplomaticActDays);
-                OpinionSystem.Remember(campaign, relation, "intelligence_sharing");
-                break;
-            case DiplomaticAct.BorderCommission:
-                ModifierSystem.Grant(campaign, asking, "border_commission", campaign.Defines.DiplomaticActDays);
-                ModifierSystem.Grant(campaign, asked, "border_commission", campaign.Defines.DiplomaticActDays);
-                OpinionSystem.Remember(campaign, relation, "border_commission");
-                break;
-            case DiplomaticAct.DisasterRelief:
-                // Money that leaves the sender and arrives: the asking side pays the price as
-                // for every other act, and the asked side receives it, which is the whole point.
-                { var ledgerBefore = asked.Treasury; asked.Treasury += price; MoneyLedger.Book(asked, MoneyFlow.Diplomacy, asked.Treasury - ledgerBefore); }
-                asked.Stability = Math.Clamp(asked.Stability + 0.01f, 0f, 1f);
-                OpinionSystem.Remember(campaign, relation, "disaster_relief");
-                break;
-            case DiplomaticAct.TechnologyLicence:
-                // The fee is the act's own price, and it is paid to the country that owns the
-                // drawings: nothing is created, and nothing is charged twice.
-                { var ledgerBefore = asked.Treasury; asked.Treasury += price; MoneyLedger.Book(asked, MoneyFlow.Diplomacy, asked.Treasury - ledgerBefore); }
-                ModifierSystem.Grant(campaign, asking, "technology_licence", campaign.Defines.DiplomaticActDays);
-                OpinionSystem.Remember(campaign, relation, "technology_licence");
-                break;
-            case DiplomaticAct.AirspaceCooperation:
-                ModifierSystem.Grant(campaign, asking, "airspace_cooperation", campaign.Defines.DiplomaticActDays);
-                ModifierSystem.Grant(campaign, asked, "airspace_cooperation", campaign.Defines.DiplomaticActDays);
-                OpinionSystem.Remember(campaign, relation, "airspace_cooperation");
-                break;
+                asking.NavalExperience += rules.DiplomaticActExerciseExperience * 0.5f;
+                asked.NavalExperience += rules.DiplomaticActExerciseExperience * 0.5f;
+                return "port_visit";
             case DiplomaticAct.JointNavalPatrol:
-                asking.NavalExperience += campaign.Defines.DiplomaticActExerciseExperience;
-                asked.NavalExperience += campaign.Defines.DiplomaticActExerciseExperience;
-                OpinionSystem.Remember(campaign, relation, "joint_naval_patrol");
-                break;
+                asking.NavalExperience += rules.DiplomaticActExerciseExperience;
+                asked.NavalExperience += rules.DiplomaticActExerciseExperience;
+                return "joint_naval_patrol";
+            default:
+                return null;
         }
+    }
+
+    private static bool Sign(Campaign campaign, DiplomaticRelation relation, Request request, float price)
+    {
+        var (asking, asked, act) = request;
+        if (asking.Treasury + 0.001f < price) return false;
+        Book(asking, -price);
+        string reason = ApplyTerms(campaign, relation, request, price);
+        if (reason != null) OpinionSystem.Remember(campaign, relation, reason);
+        if (act == DiplomaticAct.ResearchCooperation)
+            ResearchBureaus.Accepted(campaign, relation, new(asking, asked));
         asking.DecisionAvailableDay[CooldownKey(act, asked.Id)] =
             campaign.ElapsedDays + Math.Max(1, campaign.Defines.DiplomaticActCooldownDays);
         relation.LastActionDay = campaign.ElapsedDays;

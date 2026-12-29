@@ -60,6 +60,7 @@ public partial class DealOrForceGame
         AddChild(_authorCanvas);
         var cover = FullLayer("WorkshopSurface");
         _authorCanvas.AddChild(cover);
+        TouchSafeFrame.Protect(cover);
         var panel = TexturedPanel(cover);
         if (countryDock) PlaceCountryDock(panel, cover);
         else Ui.Place(panel, "workshop.panel");
@@ -218,7 +219,8 @@ public partial class DealOrForceGame
         BoxContainer stack = phone ? new HBoxContainer() : new VBoxContainer();
         stack.MouseFilter = MouseFilterEnum.Ignore;
         card.AddChild(stack);
-        stack.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, phone ? 5 : 10);
+        var inset = phone ? 2 : 10;
+        stack.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, inset);
         stack.AddThemeConstantOverride("separation", phone ? 10 : 6);
         var thumb = new TextureRect
         {
@@ -227,20 +229,27 @@ public partial class DealOrForceGame
             SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(phone ? 72 : 0, 0)
         };
         stack.AddChild(thumb);
-        var name = Title(entry.Name, compact || phone ? 16 : 19, Ui.Colour("text.bright"));
+        var shortCard = compact || phone;
+        var name = Title(entry.Name, shortCard ? 16 : 19, Ui.Colour("text.bright"));
         name.Name = "ScenarioCardTitle";
         name.AutowrapMode = phone ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
-        name.CustomMinimumSize = new Vector2(0, compact || phone ? 26 : 31);
+        name.CustomMinimumSize = new Vector2(0, shortCard ? 26 : 31);
         name.MouseFilter = MouseFilterEnum.Ignore;
-        name.ClipText = true;
+        name.ClipText = !phone;
+        stack.AddChild(name);
         if (phone)
         {
             name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            name.SizeFlagsVertical = SizeFlags.Fill;
             name.VerticalAlignment = VerticalAlignment.Center;
+            name.AddThemeConstantOverride("line_spacing", 0);
             name.MaxLinesVisible = 2;
             name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            // A Button does not inherit the minimum height of its children. At
+            // large text sizes even one line can exceed the old 26 px label.
+            var height = name.MaxLinesVisible * name.GetLineHeight() + 2 * inset;
+            card.CustomMinimumSize = new Vector2(0, Math.Max(card.CustomMinimumSize.Y, height));
         }
-        stack.AddChild(name);
         return thumb;
     }
 

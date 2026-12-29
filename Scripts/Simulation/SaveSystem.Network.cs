@@ -18,6 +18,7 @@ public static partial class SaveSystem
             campaign.ProvinceOccupation is null) return Array.Empty<byte>();
         var payload = CampaignSave.Capture(campaign, modFingerprint ?? "");
         payload.DeferredDecisions = null;
+        WorldChronicle.OmitPrivatePorts(payload.ChronicleHandovers);
         if (campaign.Batches.Serial > 0) payload.NetworkBatches = campaign.Batches;
         SaveStringTable.Use(payload.StringTable);
 

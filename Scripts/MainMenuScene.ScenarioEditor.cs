@@ -136,6 +136,7 @@ public partial class MainMenuScene
         AddChild(plate);
         plate.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         plate.AddChild(editor);
+        TouchSafeFrame.Protect(plate);
         _menuMapEditor = editor;
         if (previous is not null)
         {

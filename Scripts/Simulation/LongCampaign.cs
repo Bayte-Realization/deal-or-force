@@ -233,7 +233,7 @@ public static partial class LongCampaign
     {
         "Market", "TradePartners", "ImportValue", "ExportValue", "Stockpiles", "StockpilesSeeded",
         "TacticalDoctrine", "StrategicDoctrine", "NationalCourse",
-        "TechnologyFamiliarity", "ResearchProgress", "CurrentResearch",
+        "TechnologyFamiliarity", "ResearchProgress", "CurrentResearch", "ResearchBureau",
         "Budget", "StabilityDrivers", "WarSupportDrivers", "InflationDrivers",
         "LedgerWeek", "LedgerLastWeek", "LedgerBudgetWeek", "LedgerBudgetLastWeek",
         "LedgerPenaltyWeek", "LedgerPenaltyLastWeek", "LedgerTreasuryAtOpen", "LedgerOpen",

@@ -19,7 +19,7 @@ public sealed partial class ScenarioMapDraft
     private readonly Dictionary<int, Cell> _stroke = new();
     private readonly List<Edit> _undo = new(), _redo = new();
     private long _revision, _savedRevision, _nextRevision;
-    private record Cell(int Owner, int State, int Controller, float Occupation);
+    public readonly record struct Cell(int Owner, int State, int Controller, float Occupation);
     private record Edit(Dictionary<int, Cell> Before, Dictionary<int, Cell> After, long BeforeRevision, long AfterRevision,
         string Collection = "", int Index = -1, JsonNode MetadataBefore = null, JsonNode MetadataAfter = null, string Key = null);
     public Country[] Countries { get; private set; }
@@ -46,8 +46,15 @@ public sealed partial class ScenarioMapDraft
         MapCatalog.TryGet(MapId, out var entry) && entry.IsPlayable && entry.CompiledProvinceCount == ProvinceCount;
     // The world a carried draft came from, as text, with whether it had unsaved edits and what was saved of it.
     // Kept while nothing is changed on the new map; a phone pays one world's text for it, not a second draft.
-    private sealed record Origin(string MapId, string Text, string SavedWorld, bool Dirty);
+    private sealed record Origin(string MapId, string Text, string SavedWorld, bool Dirty, MapReference Reference = null);
     private Origin _origin;
+    internal bool UnchangedPreview => CarryReport is not null && !CanUndo && _origin is not null;
+    private static string NamedVersion(JsonObject manifest, string mapId) =>
+        manifest["worlds"] is JsonObject worlds && worlds[mapId] is JsonValue value &&
+        value.TryGetValue<string>(out var named) && !string.IsNullOrWhiteSpace(named) ? named : null;
+    private string VersionFile(string mapId) => NamedVersion(_manifest, mapId) ?? (mapId == HomeMapId ? "world.json" : null);
+    private string SaveFile => HasSavedVersion ? VersionFile(MapId) ?? $"world.{MapId}.json" : "world.json";
+    public string WorldFileName => Path.IsPathRooted(SaveFile) ? Path.GetFileName(SaveFile) : SaveFile;
     /// <summary>The other maps this saved scenario has a world of its own for (the manifest's "worlds").</summary>
     public IReadOnlyCollection<string> SavedWorldMaps =>
         HasSavedVersion && _manifest["worlds"] is JsonObject worlds ? worlds.Select(pair => pair.Key).ToArray() : Array.Empty<string>();
@@ -68,26 +75,35 @@ public sealed partial class ScenarioMapDraft
         _controllers = ReadArray<int>("ProvinceController"); _occupation = ReadArray<float>("ProvinceOccupation");
         MapId = HomeMapId = ScenarioMapConversion.ReadMap(json).MapId;
         RefreshCatalogs();
+        _reference = CaptureReference();
     }
+    private static (string Text, JsonObject Metadata, string MapId) ReadSelectedManifest(ScenarioEntry entry)
+    {
+        if (string.IsNullOrEmpty(entry.ManifestFile) || string.IsNullOrEmpty(entry.WorldFile))
+            throw new InvalidDataException("This scenario is generated at startup. Create a copy of the current world instead.");
+        ContentWorkbench.RejectLinks(entry.ManifestFile);
+        var text = File.ReadAllText(entry.ManifestFile);
+        var manifest = ScenarioJsonFields.Object(text);
+        var world = ScenarioLibrary.SafePath(Path.GetDirectoryName(entry.ManifestFile), manifest["world"]?.GetValue<string>());
+        if (manifest["id"]?.GetValue<string>() != entry.Id || !SamePath(world, entry.WorldFile))
+            throw new InvalidDataException("Scenario files changed. Reopen the scenario library before editing.");
+        var mapId = MapCatalog.ActiveMapId;
+        if (entry.Manifest is not null && entry.Manifest.Worlds?.GetValueOrDefault(mapId) != NamedVersion(manifest, mapId))
+            throw new InvalidDataException("Scenario files changed. Reopen the scenario library before editing.");
+        return (text, manifest, mapId);
+    }
+
     /// <summary>
     /// Reopen a workspace document, or detach a base/mod document into a new copy. It opens on the running
     /// map: the scenario's own version for it when there is one, otherwise its world carried over.
     /// </summary>
     public static ScenarioMapDraft OpenForEditing(ScenarioEntry entry, int expectedProvinceCount, string modRoot, string copyId)
     {
-        if (string.IsNullOrEmpty(entry.ManifestFile) || string.IsNullOrEmpty(entry.WorldFile))
-            throw new InvalidDataException("This scenario is generated at startup. Create a copy of the current world instead.");
-        ContentWorkbench.RejectLinks(entry.ManifestFile);
-        var manifestText = File.ReadAllText(entry.ManifestFile);
-        var manifest = ScenarioJsonFields.Object(manifestText);
-        var manifestWorld = ScenarioLibrary.SafePath(Path.GetDirectoryName(entry.ManifestFile), manifest["world"]?.GetValue<string>());
-        if (manifest["id"]?.GetValue<string>() != entry.Id || !SamePath(manifestWorld, entry.WorldFile))
-            throw new InvalidDataException("Scenario files changed. Reopen the scenario library before editing.");
+        var (manifestText, manifest, mapId) = ReadSelectedManifest(entry);
         // Only the canonical document pair in our own workspace may be updated in place.
         // Other layouts and every base/mod scenario are copied, even when their IDs collide.
         var local = SamePath(entry.ManifestFile, ScenarioLibrary.SafePath(modRoot, $"scenarios/{entry.Id}/scenario.json")) &&
             SamePath(entry.WorldFile, ScenarioLibrary.SafePath(modRoot, $"scenarios/{entry.Id}/world.json"));
-        var mapId = MapCatalog.ActiveMapId;
         var versionFile = ScenarioLibrary.WorldFileFor(entry, mapId);
         ContentWorkbench.RejectLinks(entry.WorldFile);
         ContentWorkbench.RejectLinks(versionFile);
@@ -96,16 +112,18 @@ public sealed partial class ScenarioMapDraft
         var versionMap = ScenarioMapConversion.ReadMap(worldText).MapId;
         // Carried when another installed map cut it; a world of its own size opens as it is (ScenarioMapConversion.ForMap).
         var openedText = ScenarioMapConversion.ForMap(worldText, mapId, null, out var carried);
-        if (carried is not null) worldText = null;
         var draft = new ScenarioMapDraft(openedText, carried?.ToCount ?? expectedProvinceCount, local ? entry.Id : copyId);
         draft.HomeMapId = homeMap;
-        if (carried is not null) { draft.CarriedFrom = versionMap; draft.CarryReport = carried; }
-        var name = manifest["name"]?.GetValue<string>();
-        var description = manifest["description"]?.GetValue<string>() ?? "";
-        draft.UpdateSettings(draft.Settings with { Name = name, Description = description });
-        draft._undo.Clear(); draft._redo.Clear(); draft._revision = draft._savedRevision = draft._nextRevision = 0;
-        // A world carried to this map is not saved on it yet.
-        if (carried is not null) draft._revision = draft._nextRevision = 1;
+        if (carried is not null)
+        {
+            // Opening an independent copy on a coarser map is a preview too. A small island
+            // with no counterpart there must still be present on returning to its own map.
+            draft.CarriedFrom = versionMap;
+            draft.CarryReport = carried;
+            draft._origin = new Origin(versionMap, worldText, local ? worldText : null, false);
+            worldText = null;
+        }
+        draft.LoadPresentation(manifest);
         var history = ScenarioStartingHistory.Read(manifest, entry.ManifestFile);
         draft._manifest = manifest;
         draft._savedHistory = history;
@@ -118,6 +136,18 @@ public sealed partial class ScenarioMapDraft
             draft._savedWorld = worldText; draft._savedManifest = manifestText;
         }
         return draft;
+    }
+
+    private void LoadPresentation(JsonObject manifest)
+    {
+        var name = manifest["name"]?.GetValue<string>();
+        var description = manifest["description"]?.GetValue<string>() ?? "";
+        UpdateSettings(Settings with { Name = name, Description = description });
+        _undo.Clear();
+        _redo.Clear();
+        // A world carried to this map is not saved on it yet.
+        _savedRevision = 0;
+        _revision = _nextRevision = CarryReport is null ? 0 : 1;
     }
     private static bool SamePath(string a, string b) => string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), ScenarioHistorySource.FileComparison);
     private void RefreshCatalogs()
@@ -286,51 +316,81 @@ public sealed partial class ScenarioMapDraft
         EndStroke();
         if (string.Equals(targetMapId, MapId, StringComparison.Ordinal)) return this;
         // Looked at and not changed: back on the map it came from it is that world again, not one carried twice.
-        var untouched = CarryReport is not null && !CanUndo && _origin is not null;
-        if (untouched && string.Equals(_origin.MapId, targetMapId, StringComparison.Ordinal))
+        var untouched = UnchangedPreview;
+        if (untouched && _origin.MapId == targetMapId) return RestoreOrigin(_origin);
+        var saved = ReadLayer(targetMapId);
+        if (saved is not null) return OpenLayer(new LayerDocument(saved, saved));
+
+        // An untouched preview is always carried directly from its source.
+        var origin = untouched ? _origin : new Origin(MapId, exported ?? Export(), _savedWorld, Dirty, _reference);
+        var walk = ProvinceCrosswalk.Between(origin.MapId, targetMapId, origin.MapId == MapId ? known : null);
+        var text = ScenarioMapConversion.Convert(origin.Text, walk, out var report);
+        var next = OpenLayer(new LayerDocument(text, null));
+        next.CarriedFrom = origin.MapId;
+        next.CarryReport = report;
+        next._origin = origin;
+        next._revision = next._nextRevision = 1;
+        return next;
+    }
+
+    private string ReadLayer(string mapId)
+    {
+        if (!HasSavedVersion || _saveRoot is null) return null;
+        var relative = VersionFile(mapId);
+        if (relative is null) return null;
+        var path = ScenarioLibrary.SafePath(Path.Combine(_saveRoot, "scenarios", Id), relative);
+        if (!File.Exists(path)) return null;
+        ContentWorkbench.RejectLinks(path);
+        return File.ReadAllText(path);
+    }
+
+    private ScenarioMapDraft RestoreOrigin(Origin source)
+    {
+        var restored = LayerDraft(new LayerDocument(source.Text, source.SavedWorld));
+        restored.Settings = restored.Settings with { Name = Settings.Name, Description = Settings.Description };
+        if (source.Reference is not null) restored._reference = source.Reference;
+        if (source.Dirty) restored._revision = restored._nextRevision = 1;
+        return restored;
+    }
+
+    // Keep what is drawn and what was read from disk together across layer switches.
+    private readonly record struct LayerDocument(string Text, string SavedText);
+
+    private ScenarioMapDraft LayerDraft(LayerDocument layer) =>
+        new(layer.Text, ScenarioMapConversion.ReadMap(layer.Text).ProvinceCount, Id)
         {
-            var back = new ScenarioMapDraft(_origin.Text, ScenarioMapConversion.ReadMap(_origin.Text).ProvinceCount, Id)
-            {
-                HomeMapId = HomeMapId, HasSavedVersion = HasSavedVersion, _saveRoot = _saveRoot, _savedManifest = _savedManifest,
-                _savedWorld = _origin.SavedWorld, _manifest = _manifest.DeepClone().AsObject(), _savedHistory = _savedHistory
-            };
-            if (_origin.Dirty) back._revision = back._nextRevision = 1;
-            return back;
-        }
-        string text = null, savedText = null;
-        if (HasSavedVersion && _saveRoot is not null)
-        {
-            var relative = string.Equals(targetMapId, HomeMapId, StringComparison.Ordinal) ? "world.json"
-                : _manifest["worlds"] is JsonObject worlds && worlds[targetMapId] is JsonValue v && v.TryGetValue<string>(out var named) ? named : null;
-            var path = relative is null ? null : ScenarioLibrary.SafePath(_saveRoot, $"scenarios/{Id}/{relative}");
-            if (path is not null && File.Exists(path))
-            {
-                ContentWorkbench.RejectLinks(path);
-                text = savedText = File.ReadAllText(path);
-            }
-        }
-        ScenarioMapConversion.Report report = null;
-        Origin origin = null;
-        if (text is null)
-        {
-            // An untouched carry is carried on from the world it came from: one conversion, not a chain of them.
-            origin = untouched ? _origin : new Origin(MapId, exported ?? Export(), _savedWorld, Dirty);
-            var walk = string.Equals(origin.MapId, MapId, StringComparison.Ordinal)
-                ? ProvinceCrosswalk.Between(MapId, targetMapId, known)
-                : ProvinceCrosswalk.Between(origin.MapId, targetMapId);
-            text = ScenarioMapConversion.Convert(origin.Text, walk, out report);
-        }
-        var next = new ScenarioMapDraft(text, ScenarioMapConversion.ReadMap(text).ProvinceCount, Id)
-        {
-            HomeMapId = HomeMapId, HasSavedVersion = HasSavedVersion, _saveRoot = _saveRoot, _savedManifest = _savedManifest,
-            _savedWorld = savedText, _manifest = _manifest.DeepClone().AsObject(), _savedHistory = _savedHistory,
-            CarriedFrom = report is null ? "" : origin.MapId, CarryReport = report, _origin = origin
+            HomeMapId = HomeMapId,
+            HasSavedVersion = HasSavedVersion,
+            _saveRoot = _saveRoot,
+            _savedManifest = _savedManifest,
+            _savedWorld = layer.SavedText,
+            _manifest = _manifest.DeepClone().AsObject(),
+            _savedHistory = _savedHistory
         };
+
+    private ScenarioMapDraft OpenLayer(LayerDocument layer)
+    {
+        var next = LayerDraft(layer);
         // The scenario's name, description, date and seed are the scenario's, not one map's. Name and
         // description live in the manifest; only a date or seed the saved world disagrees on is a change.
         var differs = next.Settings with { Name = Settings.Name, Description = Settings.Description } != Settings;
-        next.RestoreSettings(SettingsSnapshot());
-        if (report is not null || differs) next._revision = next._nextRevision = 1;
+        // A saved layer has its own random stream and may have extra fields in its date.
+        // Only a different seed should replace the stream.
+        if (next.Settings.Seed != Settings.Seed)
+        {
+            next._world["Seed"] = Settings.Seed;
+            next._world["RandomState"] = _world["RandomState"].DeepClone();
+        }
+        if (differs)
+        {
+            var date = next._world["Date"];
+            date["Year"] = Settings.Year;
+            date["Month"] = Settings.Month;
+            date["Day"] = Settings.Day;
+            date["Hour"] = Settings.Hour;
+            next._revision = next._nextRevision = 1;
+        }
+        next.Settings = Settings;
         return next;
     }
 
@@ -411,6 +471,7 @@ public sealed partial class ScenarioMapDraft
         switch (edit.Collection)
         {
             case "$blank": ApplyAddition(edit.MetadataAfter.AsObject(), forward); break;
+            case "$split": ApplySplit(edit.MetadataAfter.AsObject(), forward); break;
             case "$scenario": RestoreSettings(data.AsObject()); break;
             case "$manifest": _manifest = data.DeepClone().AsObject(); break;
             case "Relations": PutRelation(edit.Key, data); break;
@@ -448,27 +509,75 @@ public sealed partial class ScenarioMapDraft
         _world["ScenarioTerritories"] = territories;
         return _world;
     }
-    public string Save(string modRoot, string name = null)
+    private void ValidateSave(string modRoot, string name)
     {
         if (IsBlankWorld && HasUnpaintedRegions())
             throw new InvalidDataException(Loc.Get("editor.blank.paint"));
         if (name is not null) UpdateSettings(Settings with { Name = name });
         if (HasSavedVersion && !SamePath(modRoot, _saveRoot))
             throw new InvalidDataException("The save destination changed. Reopen this scenario from its workspace.");
-        // Validate both documents before publishing the discoverable manifest last.
-        var world = Export();
+    }
+
+    private IEnumerable<string> ReservedFiles(JsonObject metadata)
+    {
+        var reserved = new List<string> { "scenario.json" };
+        if (HasSavedVersion && MapId != HomeMapId) reserved.Add("world.json");
+        if (metadata["worlds"] is not JsonObject layers) return reserved;
+        foreach (var (mapId, _) in layers)
+        {
+            if (mapId == MapId) continue;
+            if (NamedVersion(metadata, mapId) is { } path) reserved.Add(path);
+        }
+        return reserved;
+    }
+
+    private JsonObject SaveMetadata(string modRoot, string fileName)
+    {
         var metadata = _manifest.DeepClone().AsObject();
         // A scenario's first save is on the map it is drawn on: that becomes world.json. A copy of another
         // scenario keeps none of its versions for other maps - their files stayed with the original.
-        if (!HasSavedVersion) { HomeMapId = MapId; metadata.Remove("worlds"); }
-        var fileName = string.Equals(MapId, HomeMapId, StringComparison.Ordinal) ? "world.json" : $"world.{MapId}.json";
-        metadata["id"] = Id; metadata["name"] = Settings.Name;
-        metadata["description"] = Settings.Description; metadata["world"] = "world.json";
+        if (!HasSavedVersion) metadata.Remove("worlds");
+        var directory = Path.Combine(modRoot, "scenarios", Id);
+        var target = ScenarioLibrary.SafePath(directory, fileName);
+        if (Path.IsPathRooted(fileName) || ReservedFiles(metadata).Any(path =>
+            SamePath(target, ScenarioLibrary.SafePath(directory, path))))
+            throw new InvalidDataException(Loc.Get("editor.map.layer_conflict"));
+        metadata["id"] = Id;
+        metadata["name"] = Settings.Name;
+        metadata["description"] = Settings.Description;
+        metadata["world"] = "world.json";
         if (fileName != "world.json")
         {
             if (metadata["worlds"] is not JsonObject worlds) metadata["worlds"] = worlds = new JsonObject();
             worlds[MapId] = fileName;
         }
+        return metadata;
+    }
+
+    private string ManifestText(JsonObject disk)
+    {
+        if (_savedManifest is null) return disk.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        var before = ScenarioJsonFields.Object(_savedManifest);
+        if (!disk.ContainsKey("neutral_start") && before.ContainsKey("neutral_start")) disk["neutral_start"] = false;
+        if (!HasSavedVersion && before.ContainsKey("worlds")) disk["worlds"] = new JsonObject();
+        if (!UsesHistoryFiles) ClearRemovedLists(before, disk);
+        return ScenarioJsonFields.Set(_savedManifest, disk);
+    }
+
+    private static void ClearRemovedLists(JsonObject before, JsonObject disk)
+    {
+        // The raw editor can remove a whole inline list. The lexical patch needs
+        // an explicit empty array so it does not restore the old list.
+        foreach (var key in RelationKinds.Select(ListOf))
+            if (before.ContainsKey(key) && !disk.ContainsKey(key)) disk[key] = new JsonArray();
+    }
+
+    public string Save(string modRoot, string name = null)
+    {
+        ValidateSave(modRoot, name);
+        var world = Export();
+        var fileName = SaveFile;
+        var metadata = SaveMetadata(modRoot, fileName);
         var worldPath = $"scenarios/{Id}/{fileName}";
         var manifestPath = $"scenarios/{Id}/scenario.json";
         var writes = new Dictionary<string, string> { [worldPath] = world };
@@ -478,28 +587,23 @@ public sealed partial class ScenarioMapDraft
         var disk = metadata.DeepClone().AsObject();
         var nextHistory = UsesHistoryFiles
             ? ScenarioStartingHistory.Stage(Id, disk, _savedHistory, writes, expected, detached: !HasSavedVersion) : null;
-        if (_savedManifest is not null)
-        {
-            var before = ScenarioJsonFields.Object(_savedManifest);
-            if (!disk.ContainsKey("neutral_start") && before.ContainsKey("neutral_start"))
-                disk["neutral_start"] = false;
-            if (!HasSavedVersion && before.ContainsKey("worlds")) disk["worlds"] = new JsonObject();
-            // The raw editor can remove a whole inline list. The lexical patch
-            // needs an explicit empty array so it does not restore the old list.
-            if (!UsesHistoryFiles)
-                foreach (var key in RelationKinds.Select(ListOf))
-                    if (before.ContainsKey(key) && !disk.ContainsKey(key)) disk[key] = new JsonArray();
-        }
-        var manifest = _savedManifest is null ? disk.ToJsonString(new JsonSerializerOptions { WriteIndented = true })
-            : ScenarioJsonFields.Set(_savedManifest, disk);
-        ContentWorkbench.Validate($"scenarios/{Id}/scenario.json", manifest);
-        ContentWorkbench.EnsureMod(modRoot);
+        var manifest = ManifestText(disk);
+        ContentWorkbench.Validate(manifestPath, manifest);
+        var savedMap = CaptureReference();
         writes[manifestPath] = manifest;
-        ContentWorkbench.WriteBatch(modRoot, writes, expected);
+        ContentWorkbench.WriteScenarioBatch(modRoot, writes, expected);
+        _reference = savedMap;
+        if (!HasSavedVersion) HomeMapId = MapId;
         _savedHistory = nextHistory;
-        _savedWorld = world; _savedManifest = manifest; _saveRoot = Path.GetFullPath(modRoot);
-        _manifest = metadata; CarriedFrom = ""; CarryReport = null; _origin = null;
-        HasSavedVersion = true; _savedRevision = _revision;
+        _savedWorld = world;
+        _savedManifest = manifest;
+        _saveRoot = Path.GetFullPath(modRoot);
+        _manifest = metadata;
+        CarriedFrom = "";
+        CarryReport = null;
+        _origin = null;
+        HasSavedVersion = true;
+        _savedRevision = _revision;
         return ScenarioLibrary.SafePath(modRoot, manifestPath);
     }
 }

@@ -1,0 +1,29 @@
+{
+  "map_army_counter_size": {
+    "category": "map",
+    "order": 237,
+    "kind": "choice",
+    "name": "Army counter size",
+    "values": ["inherit", "0.85", "1.0", "1.25", "1.5"],
+    "labels": ["counter.sizes.inherit", "85%", "100%", "125%", "150%"],
+    "default": "inherit"
+  },
+  "map_support_counter_size": {
+    "category": "map",
+    "order": 238,
+    "kind": "choice",
+    "name": "Long-range counter size",
+    "values": ["inherit", "0.85", "1.0", "1.25", "1.5"],
+    "labels": ["counter.sizes.inherit", "85%", "100%", "125%", "150%"],
+    "default": "inherit"
+  },
+  "map_fleet_counter_size": {
+    "category": "map",
+    "order": 239,
+    "kind": "choice",
+    "name": "Fleet counter size",
+    "values": ["inherit", "0.85", "1.0", "1.25", "1.5"],
+    "labels": ["counter.sizes.inherit", "85%", "100%", "125%", "150%"],
+    "default": "inherit"
+  }
+}

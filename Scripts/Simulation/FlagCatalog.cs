@@ -430,11 +430,14 @@ public static partial class FlagCatalog
     /// Ordering by distance rather than by enumeration order is what stops an alias beating
     /// the real thing.
     /// </summary>
-    public static List<string> Candidates(Campaign campaign, Nation nation)
+    public static List<string> Candidates(Campaign campaign, Nation nation) =>
+        RankedCandidates(campaign, nation, resolving: false);
+
+    private static List<string> RankedCandidates(Campaign campaign, Nation nation, bool resolving)
     {
         var names = UsesAllocatedFlagTag(nation)
-            ? AllocatedFlagCandidates(campaign, nation)
-            : AutomaticCountryVariants(campaign, nation, CollectCandidates(campaign, nation));
+            ? AllocatedFlagCandidates(campaign, nation, resolving)
+            : AutomaticCountryVariants(campaign, nation, CollectCandidates(campaign, nation, resolving));
         if (KeepsNationalIdentity(nation) && !string.IsNullOrEmpty(nation.Tag) &&
             OpeningBanners.PeriodFor(campaign, nation).Length == 0)
             AdvanceFlags(campaign, nation, names);
@@ -471,200 +474,95 @@ public static partial class FlagCatalog
         return opening.Length > 0 && SpriteKey(opening) == SpriteKey(custom) ? "" : custom;
     }
 
-    private static List<string> CollectCandidates(Campaign campaign, Nation nation, bool allocated = false)
+    private static List<string> CollectCandidates(Campaign campaign, Nation nation, bool resolving, bool allocated = false)
     {
         var names = new List<string>();
-        if (nation is null) return names;
-
-        var tag = Slug(nation.Tag);
+        var tag = Slug(nation?.Tag);
         if (tag.Length == 0) return names;
-
+        var stem = "flag_" + tag;
         var custom = Slug(CustomFlagForCurrentIdentity(campaign, nation));
         if (custom.Length > 0)
             names.Add(custom.StartsWith("flag_", StringComparison.Ordinal) ? custom : "flag_" + custom);
 
         if (!allocated) AddRegimeFlags(campaign, nation, names);
         var sources = new CandidateSources { SelectedCount = names.Count };
+        AddFoundingFlags(nation, tag, names);
 
-        // A cabinet change does not erase a country's visual identity. Keep authored
-        // national/formable/restored artwork before regime variants by default. Mods may
-        // opt into the older qualifier-first policy without changing files or save fields.
-        if (PreferCountryBase && KeepsNationalIdentity(nation))
-        {
-            if (FormableRestorations.RestoredTag(nation.FormedNationId) is { } identity)
-                names.Add("flag_" + Slug(identity));
-            else if (!string.IsNullOrEmpty(nation.FormedNationId))
-            {
-                names.Add($"flag_{tag}_{Slug(nation.FormedNationId)}");
-                names.Add("flag_formable_" + Slug(nation.FormedNationId));
-            }
-            else if (nation.FoundNameKind is "tag" or "free_tag" && !string.IsNullOrWhiteSpace(nation.FoundNameId))
-                names.Add("flag_" + Slug(nation.FoundNameId));
-            // Ordinary national artwork comes after exact authored regime variants below,
-            // but before borrowed aliases or generic ideology art. A nation is not frozen.
-        }
-
-        // An organisation keeps its banner when it gains ground, too. Exiled governments
-        // instead continue the national resolution they used before losing their territory.
-        // A custom flag or a newly proclaimed formable can still replace either identity.
-        if (PreferMovementBase && nation.Movement is { Exile: false } &&
-            string.IsNullOrEmpty(nation.FormedNationId))
-        {
-            names.Add($"flag_{tag}");
-        }
-
-        // A country brought back flies its own flag again, in the form its politics give it,
-        // ahead of anything the country that restored it ever flew.
-        if (FormableRestorations.RestoredTag(nation.FormedNationId) is { } restored)
-        {
-            var old = Slug(restored);
-            names.Add($"flag_{old}_{Slug(nation.Government)}");
-            names.Add($"flag_{old}_{Slug(nation.Ideology)}");
-            names.Add($"flag_{old}");
-        }
-        else if (nation.FoundNameKind is "tag" or "free_tag" && !string.IsNullOrWhiteSpace(nation.FoundNameId))
-        {
-            var old = Slug(nation.FoundNameId);
-            if (old.Length > 0 && old != tag)
-            {
-                names.Add($"flag_{old}_{Slug(nation.Government)}");
-                names.Add($"flag_{old}_{Slug(nation.Ideology)}");
-                names.Add($"flag_{old}");
-            }
-        }
-
-        // The qualifiers that have something to say about this country today, each as the
-        // chain of values it will answer to: what it actually is, then whatever that value
-        // has been declared to stand in for.
-        var live = new List<(FlagQualifier Qualifier, List<string> Chain)>();
-        foreach (var qualifier in Qualifiers)
-        {
-            var value = ValueOf(qualifier.Source, campaign, nation);
-            if (value.Length == 0 || qualifier.Silent.Contains(value)) continue;
-            live.Add((qualifier, Chain(qualifier.Source, value)));
-        }
-
-        // Combinations of the first few, most parts first: a flag that answers to both the
-        // ideology and the form of government beats one that answers to either alone.
-        //
-        // Exact first, every one of them, and only then anything borrowed. That order is the
-        // whole rule and it was wrong once: a flag reached one alias away used to beat the
-        // country's own, so Russia - which is nationalist in 2024 and has a tricolour - flew
-        // the Imperial black-yellow-white the moment a traditionalist flag existed to borrow.
-        // A country's own flag beats a borrowed one. Always.
-        var combined = Math.Min(live.Count, MaxCombined);
-
-        // Which of the live qualifiers say the country has become something else. A name
-        // that mentions one of them describes what it is now; a name that does not describes
-        // what it used to be, and the second must not beat the first - which is exactly how
-        // Greece proclaiming Byzantium went on flying flag_grc_parliamentary_republic.
-        var identityMask = 0;
-        for (var index = 0; index < combined; index++)
-            if (Identities.Contains(live[index].Qualifier.Source, StringComparer.OrdinalIgnoreCase))
-                identityMask |= 1 << index;
-
-        // This country, as the thing it has proclaimed itself: the most specific answer there
-        // is, so it goes above everything - above a generic flag for that proclaimed state,
-        // and above every flag of the country that proclaimed it.
-        if (identityMask != 0)
-            for (var size = combined; size >= 1; size--)
-                for (var mask = 0; mask < 1 << combined; mask++)
-                {
-                    if (System.Numerics.BitOperations.PopCount((uint)mask) != size) continue;
-                    if ((mask & identityMask) == 0) continue;
-                    Spread(names, "flag_" + tag, live, combined, mask, 0, 0);
-                }
-
-        // Then the proclaimed state's own flag, whoever proclaimed it.
-        foreach (var source in Identities) Family(names, source, campaign, nation, live, combined);
-
-        // And only then what the country was: every remaining combination of its qualifiers.
-        for (var size = combined; size >= 1; size--)
-            for (var mask = 0; mask < 1 << combined; mask++)
-            {
-                if (System.Numerics.BitOperations.PopCount((uint)mask) != size) continue;
-                if ((mask & identityMask) != 0) continue;      // already named above
-                Spread(names, "flag_" + tag, live, combined, mask, 0, 0);
-            }
-        for (var index = MaxCombined; index < live.Count; index++)
-            names.Add($"flag_{tag}_{live[index].Chain[0]}");
-
-        // The country's own flag, unless that flag is for something the country has stopped
-        // being - in which case it goes to the very bottom, after everything else has had a
-        // chance, because a communist banner over a conservative republic is worse than no
-        // flag at all.
+        // A proclamation outranks an old regime, and the country's own artwork
+        // outranks a borrowed alias. Preserve even a mismatched flag as last resort.
+        var combinations = new FlagCombinations(campaign, nation, names, resolving);
+        combinations.National(stem);
         var ownFlagStillFits = PreferCountryBase && KeepsNationalIdentity(nation) || Fits(campaign, nation, tag);
-        if (ownFlagStillFits) names.Add($"flag_{tag}");
+        if (ownFlagStillFits) names.Add(stem);
         else if (!allocated && Otherwise.TryGetValue(tag, out var instead) && instead.Length > 0)
             names.Add(instead);
+        combinations.Borrowed(stem);
 
-        // And now what may be borrowed: the same combinations again, one or more steps out
-        // along the alias chains. A socialist country with no socialist flag reaches the
-        // communist one here, and a country that HAS its own flag has already taken it.
-        for (var size = combined; size >= 1; size--)
-            for (var mask = 0; mask < 1 << combined; mask++)
-            {
-                if (System.Numerics.BitOperations.PopCount((uint)mask) != size) continue;
-                Spread(names, "flag_" + tag, live, combined, mask, 1, int.MaxValue);
-            }
-        for (var index = MaxCombined; index < live.Count; index++)
-            for (var step = 1; step < live[index].Chain.Count; step++)
-                names.Add($"flag_{tag}_{live[index].Chain[step]}");
-
-        // And what a country with no flag of its own flies. This is the whole reason a
-        // country founded mid-campaign does not show up as a grey rectangle.
-        //
-        // A fallback family takes the qualifiers too, and for the same reason the country
-        // does: a Kurdish state that has gone communist is not flying the same thing as a
-        // Kurdish monarchy, and a mechanic that produces new countries constantly is
-        // exactly where that variety is worth having. `flag_culture_kurdish_communism`
-        // beats `flag_culture_kurdish`, which beats nothing.
-        // A nationwide opposition challenges its parent government, not the national
-        // identity of whichever occupied/minority region happened to seed the rising.
-        // Explicit artwork for the new tag still wins. Existing saves carry the parent
-        // in their language-independent rising name, so this repairs their flags too.
-        var civilParent = CivilWarParentTag(campaign, nation);
-        if (civilParent.Length > 0)
-        {
-            AddFormedRebelFlags(campaign, nation, civilParent, names, out sources.ProclaimedRules);
-            for (var size = combined; size >= 1; size--)
-                for (var mask = 1; mask < 1 << combined; mask++)
-                    if (System.Numerics.BitOperations.PopCount((uint)mask) == size)
-                        Spread(names, "flag_" + civilParent + "_civil_war", live, combined, mask, 0, 0);
-            names.Add($"flag_{civilParent}_civil_war_{Slug(nation.Ideology)}");
-            names.Add($"flag_{civilParent}_civil_war");
-            // Nationwide civil-war rebels fly their parent country's ideological flag variant matching the rebel ideology!
-            sources.ParentStart = names.Count;
-            AddRegimeFlagsForTag(campaign, nation, civilParent, names);
-            sources.ParentEnd = names.Count;
-            var rebelIdeo = Slug(nation.Ideology);
-            var rebelGov = Slug(nation.Government);
-            if (rebelIdeo.Length > 0 && rebelGov.Length > 0) names.Add($"flag_{civilParent}_{rebelIdeo}_{rebelGov}");
-            if (rebelIdeo.Length > 0) names.Add($"flag_{civilParent}_{rebelIdeo}");
-            if (rebelGov.Length > 0) names.Add($"flag_{civilParent}_{rebelGov}");
-            for (var size = combined; size >= 1; size--)
-                for (var mask = 1; mask < 1 << combined; mask++)
-                    if (System.Numerics.BitOperations.PopCount((uint)mask) == size)
-                        Spread(names, "flag_" + civilParent, live, combined, mask, 0, 0);
-            if (rebelIdeo.Length > 0)
-                foreach (var alias in Chain("ideology", rebelIdeo))
-                    if (!string.Equals(alias, rebelIdeo, StringComparison.OrdinalIgnoreCase))
-                        names.Add($"flag_{civilParent}_{alias}");
-            if (rebelGov.Length > 0)
-                foreach (var alias in Chain("government", rebelGov))
-                    if (!string.Equals(alias, rebelGov, StringComparison.OrdinalIgnoreCase))
-                        names.Add($"flag_{civilParent}_{alias}");
-            if (Fits(campaign, nation, civilParent)) names.Add("flag_" + civilParent);
-            else if (Otherwise.TryGetValue(civilParent, out var alternative)) names.Add(alternative);
-        }
+        var parent = CivilWarParentTag(campaign, nation);
+        if (parent.Length > 0) AddCivilFlags(campaign, nation, parent, names, combinations, ref sources);
         foreach (var source in Fallbacks)
-            if (civilParent.Length == 0 || source != "culture") Family(names, source, campaign, nation, live, combined);
-
-        // Last of all, for a country whose own flag no longer fits and which nothing else
-        // answered for: better the wrong flag than a grey rectangle, and a player can see
-        // that nothing has been drawn for this yet.
-        if (!ownFlagStillFits) names.Add($"flag_{tag}");
+            if (parent.Length == 0 || source != "culture") combinations.Family(source);
+        if (!ownFlagStillFits) names.Add(stem);
         return ApplyContextRules(campaign, nation, names, tag, sources);
+    }
+
+    private static void AddFoundingFlags(Nation nation, string tag, List<string> names)
+    {
+        var restored = FormableRestorations.RestoredTag(nation.FormedNationId);
+        var namedTag = nation.FoundNameKind is "tag" or "free_tag" && !string.IsNullOrWhiteSpace(nation.FoundNameId);
+        if (PreferCountryBase && KeepsNationalIdentity(nation))
+        {
+            if (restored is not null) names.Add("flag_" + Slug(restored));
+            else if (!string.IsNullOrEmpty(nation.FormedNationId))
+            {
+                var formation = Slug(nation.FormedNationId);
+                names.Add($"flag_{tag}_{formation}");
+                names.Add("flag_formable_" + formation);
+            }
+            else if (namedTag) names.Add("flag_" + Slug(nation.FoundNameId));
+        }
+        if (PreferMovementBase && nation.Movement is { Exile: false } && string.IsNullOrEmpty(nation.FormedNationId))
+            names.Add("flag_" + tag);
+
+        // Restorations may use their own tag. A reclaimed name only needs
+        // the extra set when it differs from the tag already being searched.
+        var old = Slug(restored ?? (namedTag ? nation.FoundNameId : ""));
+        if (restored is null && (old.Length == 0 || old == tag)) return;
+        names.Add($"flag_{old}_{Slug(nation.Government)}");
+        names.Add($"flag_{old}_{Slug(nation.Ideology)}");
+        names.Add("flag_" + old);
+    }
+
+    // A nationwide rising inherits its parent's political artwork, even
+    // when the first occupied region has a different majority culture.
+    private static void AddCivilFlags(Campaign campaign, Nation nation, string parent, List<string> names,
+        in FlagCombinations combinations, ref CandidateSources sources)
+    {
+        AddFormedRebelFlags(campaign, nation, parent, names, out sources.ProclaimedRules);
+        var stem = "flag_" + parent;
+        var ideology = Slug(nation.Ideology);
+        var government = Slug(nation.Government);
+        combinations.Rebel(stem + "_civil_war");
+        names.Add($"{stem}_civil_war_{ideology}");
+        names.Add(stem + "_civil_war");
+        sources.ParentStart = names.Count;
+        AddRegimeFlagsForTag(campaign, nation, parent, names);
+        sources.ParentEnd = names.Count;
+        if (ideology.Length > 0 && government.Length > 0) names.Add($"{stem}_{ideology}_{government}");
+        if (ideology.Length > 0) names.Add($"{stem}_{ideology}");
+        if (government.Length > 0) names.Add($"{stem}_{government}");
+        combinations.Rebel(stem);
+        AddAliases("ideology", ideology);
+        AddAliases("government", government);
+        if (Fits(campaign, nation, parent)) names.Add(stem);
+        else if (Otherwise.TryGetValue(parent, out var alternative)) names.Add(alternative);
+
+        void AddAliases(string source, string value)
+        {
+            if (value.Length == 0) return;
+            foreach (var alias in Chain(source, value))
+                if (!string.Equals(alias, value, StringComparison.OrdinalIgnoreCase)) names.Add($"{stem}_{alias}");
+        }
     }
 
     public static string CivilWarParentTag(Nation nation)
@@ -746,74 +644,6 @@ public static partial class FlagCatalog
     }
 
     /// <summary>
-    /// The names one family answers to: `flag_&lt;source&gt;_&lt;value&gt;`, and that stem
-    /// carrying the country's live qualifiers as well.
-    ///
-    /// A family takes the qualifiers for the same reason a country does: a Kurdish state
-    /// that has gone communist is not flying what a Kurdish monarchy flies, and a mechanic
-    /// that produces new countries constantly is exactly where that variety is worth having.
-    /// `flag_culture_kurdish_communism` beats `flag_culture_kurdish`, which beats nothing.
-    ///
-    /// Used for both rungs - the identities above a country's own flag and the fallbacks
-    /// below it - so the two cannot drift apart.
-    /// </summary>
-    private static void Family(List<string> names, string source, Campaign campaign, Nation nation,
-        List<(FlagQualifier Qualifier, List<string> Chain)> live, int combined)
-    {
-        var family = ValueOf(source, campaign, nation);
-        if (family.Length == 0) return;
-        var stem = $"flag_{Slug(source)}_{family}";
-
-        // Not the qualifier this family already is: `flag_ideology_communism` should not
-        // spawn a search for `flag_ideology_communism_communism`.
-        var skip = 0;
-        for (var index = 0; index < combined; index++)
-            if (string.Equals(live[index].Qualifier.Source, source, StringComparison.OrdinalIgnoreCase))
-                skip |= 1 << index;
-
-        for (var size = combined; size >= 1; size--)
-            for (var mask = 0; mask < 1 << combined; mask++)
-            {
-                if ((mask & skip) != 0) continue;
-                if (System.Numerics.BitOperations.PopCount((uint)mask) != size) continue;
-                Spread(names, stem, live, combined, mask, 0, int.MaxValue);
-            }
-        names.Add(stem);
-    }
-
-    private static void Spread(List<string> into, string stem,
-        List<(FlagQualifier Qualifier, List<string> Chain)> live, int combined, int mask,
-        int nearest, int furthest)
-    {
-        var chosen = new List<int>();
-        for (var index = 0; index < combined; index++)
-            if ((mask & (1 << index)) != 0) chosen.Add(index);
-        if (chosen.Count == 0) return;
-
-        var longest = 0;
-        foreach (var index in chosen) longest = Math.Max(longest, live[index].Chain.Count);
-
-        var limit = Math.Min(furthest, (longest - 1) * chosen.Count);
-        for (var distance = nearest; distance <= limit; distance++)
-            Walk(into, stem, live, chosen, 0, distance, "");
-    }
-
-    /// <summary>One mixture, built left to right, spending exactly `budget` steps.</summary>
-    private static void Walk(List<string> into, string stem,
-        List<(FlagQualifier Qualifier, List<string> Chain)> live, List<int> chosen,
-        int at, int budget, string name)
-    {
-        if (at == chosen.Count)
-        {
-            if (budget == 0) into.Add(stem + name);
-            return;
-        }
-        var chain = live[chosen[at]].Chain;
-        for (var step = 0; step < chain.Count && step <= budget; step++)
-            Walk(into, stem, live, chosen, at + 1, budget - step, name + "_" + chain[step]);
-    }
-
-    /// <summary>
     /// The first candidate the art actually has, or an empty string.
     ///
     /// Here rather than in the interface so that the bench can ask the same question the
@@ -822,7 +652,7 @@ public static partial class FlagCatalog
     public static string Resolve(Campaign campaign, Nation nation)
     {
         if (OpeningBanners.TryResolve(campaign, nation, out var banner)) return banner;
-        foreach (var name in Candidates(campaign, nation))
+        foreach (var name in RankedCandidates(campaign, nation, resolving: true))
             if (SpriteCatalog.Has(name)) return name;
         return "";
     }

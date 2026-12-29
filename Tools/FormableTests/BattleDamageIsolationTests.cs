@@ -142,13 +142,13 @@ static class BattleDamageIsolationTests
         var war = new StrategicWar { Id = 1, AttackerId = attackerNation, DefenderId = defenderNation };
         campaign.Wars.Add(war);
         campaign.Battles.Add(Battle(battleId, province: 1, attackerNation, defenderNation));
-        campaign.Armies.Add(Formation(battleId * 10 + 1, attackerNation, province: 1, strength, direct: false));
-        campaign.Armies.Add(Formation(battleId * 10 + 2, defenderNation, province: 1, strength, direct: false));
+        campaign.Armies.Add(Formation(battleId * 10 + 1, attackerNation, province: 1, strength, direct: false, battleId: battleId));
+        campaign.Armies.Add(Formation(battleId * 10 + 2, defenderNation, province: 1, strength, direct: false, battleId: battleId));
         if (otherBattle >= 0)
         {
             campaign.Battles.Add(Battle(otherBattle, province: 2, defenderNation, attackerNation));
-            campaign.Armies.Add(Formation(otherBattle * 10 + 1, defenderNation, province: 2, 0.25f, direct: false));
-            campaign.Armies.Add(Formation(otherBattle * 10 + 2, attackerNation, province: 2, 0.25f, direct: false));
+            campaign.Armies.Add(Formation(otherBattle * 10 + 1, defenderNation, province: 2, 0.25f, direct: false, battleId: otherBattle));
+            campaign.Armies.Add(Formation(otherBattle * 10 + 2, attackerNation, province: 2, 0.25f, direct: false, battleId: otherBattle));
         }
         if (withDirect)
             campaign.Armies.Add(Formation(9, attackerNation, province: 1, strength, direct: true));
@@ -170,7 +170,7 @@ static class BattleDamageIsolationTests
         return battle;
     }
 
-    static Army Formation(int id, int nation, int province, float strength, bool direct) =>
+    static Army Formation(int id, int nation, int province, float strength, bool direct, int battleId = -1) =>
         new()
         {
             Id = id,
@@ -178,11 +178,11 @@ static class BattleDamageIsolationTests
             ProvinceId = province,
             OrderProvinceId = province,
             AssignedWarId = 1,
-            BattleId = direct ? -1 : 1,
+            BattleId = battleId,
             OrderKind = ArmyOrder.AdvanceFront,
             DirectOrder = direct,
             Divisions = 1f,
-            Personnel = 1000,
+            Personnel = 15_000,
             Strength = strength
         };
 }

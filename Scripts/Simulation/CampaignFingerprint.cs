@@ -75,6 +75,7 @@ public static partial class CampaignFingerprint
         foreach (var nation in Ordered(campaign.Nations, nation => nation.Id))
         {
             MixNation(nation, longCampaignClock, ref hash);
+            if (nation.ResearchBureau is { } seat) MixBureau(seat, nation, ref hash);
             if (parties) MixNationParties(nation, ref hash);
             MixNationSway(nation, ref hash);
         }
@@ -96,6 +97,7 @@ public static partial class CampaignFingerprint
         MixArmiesAndBattleWithdrawals(campaign, ref hash);
         MixArmyPockets(campaign, ref hash);
         MixPartisansAndSecessionEvents(campaign, ref hash);
+        MixBureauEvents(campaign, ref hash);
         MixWars(campaign, ref hash);
         MixTradeAttribution(campaign, ref hash);
         MixOutletStocks(campaign, ref hash);

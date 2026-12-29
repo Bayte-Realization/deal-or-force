@@ -22,50 +22,72 @@ public static partial class CampaignFingerprint
     private static void MixEconomyAiRules(Campaign campaign, ref ulong hash)
     {
         var d = campaign.Defines;
-        if (HistoricalMarkets.UsesHistoricalUnits(campaign) &&
-            (!d.HistoricalSiteMaterialsEnabled || !d.AdaptiveBuildingScaleEnabled ||
-             d.EraBaselineProductivity1619 != Defines.DefaultEraProductivity1619 ||
-             d.EraBaselineProductivity1854 != Defines.DefaultEraProductivity1854 ||
-             d.EraBaselineProductivity1986 != Defines.DefaultEraProductivity1986 ||
-             d.EraBaselineProductivity2024 != Defines.DefaultEraProductivity2024))
+        if (HistoricalMarkets.UsesHistoricalUnits(campaign)) MixHistoricalSiteScale(d, ref hash);
+        if (HouseholdEconomy.FamilyWorkActive(campaign)) MixFamilyWork(d, ref hash);
+        MixFiscalRules(d, ref hash);
+        MixSupplyHedges(d, ref hash);
+    }
+
+    // Default rules emit no bytes, preserving fingerprints from earlier saves.
+    private static void MixHistoricalSiteScale(Defines d, ref ulong hash)
+    {
+        if (d is
         {
-            MixText(ref hash, "historical_site_scale");
-            Mix(ref hash, d.AdaptiveBuildingScaleEnabled ? 1 : 0);
-            Mix(ref hash, d.HistoricalSiteMaterialsEnabled ? 1 : 0);
-            MixFloat(ref hash, d.EraBaselineProductivity1619);
-            MixFloat(ref hash, d.EraBaselineProductivity1854);
-            MixFloat(ref hash, d.EraBaselineProductivity1986);
-            MixFloat(ref hash, d.EraBaselineProductivity2024);
-        }
-        if (HouseholdEconomy.FamilyWorkActive(campaign))
-        {
-            MixText(ref hash, "family_work");
-            MixFloat(ref hash, d.FamilyWorkRecoveryAnnual);
-            MixFloat(ref hash, d.FamilyWorkRecessionShare);
-            foreach (var id in d.FamilyWorkFarmers ?? Array.Empty<string>()) MixText(ref hash, id ?? "");
-            MixText(ref hash, "family_stalls");
-            foreach (var id in d.FamilyWorkShopkeepers ?? Array.Empty<string>()) MixText(ref hash, id ?? "");
-        }
-        if (campaign.Defines.AiFiscalReserveWeeks != 8)
+            HistoricalSiteMaterialsEnabled: true,
+            AdaptiveBuildingScaleEnabled: true,
+            EraBaselineProductivity1619: Defines.DefaultEraProductivity1619,
+            EraBaselineProductivity1854: Defines.DefaultEraProductivity1854,
+            EraBaselineProductivity1986: Defines.DefaultEraProductivity1986,
+            EraBaselineProductivity2024: Defines.DefaultEraProductivity2024
+        }) return;
+        MixText(ref hash, "historical_site_scale");
+        Mix(ref hash, d.AdaptiveBuildingScaleEnabled ? 1 : 0);
+        Mix(ref hash, d.HistoricalSiteMaterialsEnabled ? 1 : 0);
+        MixFloat(ref hash, d.EraBaselineProductivity1619);
+        MixFloat(ref hash, d.EraBaselineProductivity1854);
+        MixFloat(ref hash, d.EraBaselineProductivity1986);
+        MixFloat(ref hash, d.EraBaselineProductivity2024);
+    }
+
+    private static void MixFamilyWork(Defines d, ref ulong hash)
+    {
+        MixText(ref hash, "family_work");
+        MixFloat(ref hash, d.FamilyWorkRecoveryAnnual);
+        MixFloat(ref hash, d.FamilyWorkRecessionShare);
+        foreach (var id in d.FamilyWorkFarmers ?? Array.Empty<string>()) MixText(ref hash, id ?? "");
+        MixText(ref hash, "family_stalls");
+        foreach (var id in d.FamilyWorkShopkeepers ?? Array.Empty<string>()) MixText(ref hash, id ?? "");
+    }
+
+    private static void MixFiscalRules(Defines d, ref ulong hash)
+    {
+        if (d.AiFiscalReserveWeeks != 8)
         {
             MixText(ref hash, "ai_fiscal_runway");
-            Mix(ref hash, campaign.Defines.AiFiscalReserveWeeks);
+            Mix(ref hash, d.AiFiscalReserveWeeks);
         }
-        if (!campaign.Defines.AiCrisisGrants || campaign.Defines.AiCrisisGrantRetryDays != 360)
+        if (!d.AiCrisisGrants || d.AiCrisisGrantRetryDays != 360)
         {
             MixText(ref hash, "crisis_grant_rule");
-            Mix(ref hash, campaign.Defines.AiCrisisGrants ? 1 : 0);
-            Mix(ref hash, campaign.Defines.AiCrisisGrantRetryDays);
+            Mix(ref hash, d.AiCrisisGrants ? 1 : 0);
+            Mix(ref hash, d.AiCrisisGrantRetryDays);
         }
-        if (!campaign.Defines.AiSupplyHedges || campaign.Defines.AiSupplyHedgeShare != 0.75f ||
-            campaign.Defines.AiSupplyHedgeSatisfaction != 0.875f || campaign.Defines.AiSupplyHedgeRetryDays != 180)
+    }
+
+    private static void MixSupplyHedges(Defines d, ref ulong hash)
+    {
+        if (d is
         {
-            MixText(ref hash, "supply_hedge_rule");
-            Mix(ref hash, campaign.Defines.AiSupplyHedges ? 1 : 0);
-            MixFloat(ref hash, campaign.Defines.AiSupplyHedgeShare);
-            MixFloat(ref hash, campaign.Defines.AiSupplyHedgeSatisfaction);
-            Mix(ref hash, campaign.Defines.AiSupplyHedgeRetryDays);
-        }
+            AiSupplyHedges: true,
+            AiSupplyHedgeShare: 0.75f,
+            AiSupplyHedgeSatisfaction: 0.875f,
+            AiSupplyHedgeRetryDays: 180
+        }) return;
+        MixText(ref hash, "supply_hedge_rule");
+        Mix(ref hash, d.AiSupplyHedges ? 1 : 0);
+        MixFloat(ref hash, d.AiSupplyHedgeShare);
+        MixFloat(ref hash, d.AiSupplyHedgeSatisfaction);
+        Mix(ref hash, d.AiSupplyHedgeRetryDays);
     }
 
     private static void MixWorldCreditCycle(Campaign campaign, ref ulong hash)
@@ -85,29 +107,41 @@ public static partial class CampaignFingerprint
 
     private static void MixLandArrangementsAndLeases(Campaign campaign, ref ulong hash)
     {
-        foreach (var item in campaign.PendingEvents)
-            if (item.Court != null || item.Muster != null)
-            {
-                if (item.Court is { } court) MixCourt(ref hash, court);
-                if (item.Muster is { } muster)
-                {
-                    MixMuster(ref hash, muster);
-                    if (muster.Choice < 0)
-                        foreach (var answer in item.Options)
-                        {
-                            MixText(ref hash, answer.Next); Mix(ref hash, answer.NextDays);
-                            foreach (var e in answer.Effect.Entries)
-                                if (ScriptedEffects.IsIncomeShareKey(e.Key)) MixFloat(ref hash, e.Value);
-                        }
-                }
-                Mix(ref hash, item.Id); Mix(ref hash, item.NationId); MixText(ref hash, item.EraEventId);
-                Mix(ref hash, item.CreatedDay); Mix(ref hash, item.ExpiresDay);
-            }
+        foreach (var item in campaign.PendingEvents) MixPendingLandEvent(item, ref hash);
         foreach (var appointment in campaign.ScheduledEvents)
         {
             if (appointment.Court is { } hearing) MixCourt(ref hash, hearing);
             if (appointment.Muster is { } muster) MixMuster(ref hash, muster);
         }
+        MixLandArrangements(campaign, ref hash);
+        MixLeaseOffers(campaign, ref hash);
+    }
+
+    private static void MixPendingLandEvent(PendingCampaignEvent item, ref ulong hash)
+    {
+        if (item.Court is null && item.Muster is null) return;
+        if (item.Court is { } court) MixCourt(ref hash, court);
+        if (item.Muster is { } muster)
+        {
+            MixMuster(ref hash, muster);
+            if (muster.Choice < 0) MixMusterOptions(item, ref hash);
+        }
+        Mix(ref hash, item.Id); Mix(ref hash, item.NationId); MixText(ref hash, item.EraEventId);
+        Mix(ref hash, item.CreatedDay); Mix(ref hash, item.ExpiresDay);
+    }
+
+    private static void MixMusterOptions(PendingCampaignEvent item, ref ulong hash)
+    {
+        foreach (var answer in item.Options)
+        {
+            MixText(ref hash, answer.Next); Mix(ref hash, answer.NextDays);
+            foreach (var e in answer.Effect.Entries)
+                if (ScriptedEffects.IsIncomeShareKey(e.Key)) MixFloat(ref hash, e.Value);
+        }
+    }
+
+    private static void MixLandArrangements(Campaign campaign, ref ulong hash)
+    {
         // Leases and troops in without a war, and the offers of leases on a player's desk.
         if (campaign.LandArrangements.Count > 0 || campaign.NextLandArrangementId != 1)
         {
@@ -122,6 +156,10 @@ public static partial class CampaignFingerprint
                 Mix(ref hash, -105);
             }
         }
+    }
+
+    private static void MixLeaseOffers(Campaign campaign, ref ulong hash)
+    {
         if (campaign.LeaseOffers.Count > 0 || campaign.NextLeaseOfferId != 1)
         {
             MixText(ref hash, "lease_offers"); Mix(ref hash, campaign.NextLeaseOfferId); Mix(ref hash, campaign.LeaseOffers.Count);
@@ -363,7 +401,7 @@ public static partial class CampaignFingerprint
         Mix(ref hash, state.Population); MixFloat(ref hash, state.StandardOfLiving); MixFloat(ref hash, state.Radicalism); MixFloat(ref hash, state.WarDamage);
         if (state.SowingAbsences != 0)
         { MixText(ref hash, "sowing_absences"); Mix(ref hash, state.SowingAbsences); }
-        if (state.CivilianLevelSize != 0f || state.CivilianWorkshopUnits != 0f || state.CivilianWorkshopPaid != 0f)
+        if (state is not { CivilianLevelSize: 0f, CivilianWorkshopUnits: 0f, CivilianWorkshopPaid: 0f })
         {
             MixText(ref hash, "civilian_level_size");
             MixFloat(ref hash, state.CivilianLevelSize);

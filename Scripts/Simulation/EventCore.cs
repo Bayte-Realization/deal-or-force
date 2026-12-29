@@ -82,6 +82,7 @@ public sealed class CampaignEventOption
 
 public sealed class CampaignEventDefinition
 {
+    internal BureauRule Bureau { get; set; }
     internal MusterRule Muster { get; set; }
     internal PortCourtRule PortCourt { get; set; }
     public string Id { get; init; } = "";
@@ -504,226 +505,320 @@ public static class EventCatalog
             CommentHandling = JsonCommentHandling.Skip
         });
 
+        // Apply each row before reading the next one, including removals and repeated ids.
         foreach (var entry in document.RootElement.EnumerateObject())
         {
-            var value = entry.Value;
-            if (GameDataLoader.IsRemoved(value, $"events:{entry.Name}"))
+            var id = entry.Name;
+            if (GameDataLoader.IsRemoved(entry.Value, $"events:{id}"))
             {
-                yield return (entry.Name, null, true);
-                continue;
-            }
-            if (!value.TryGetProperty("title", out var title) || !value.TryGetProperty("description", out var description))
-            {
-                errors?.Add($"Event '{entry.Name}' requires title and description.");
-                continue;
-            }
-            var hasOptions = value.TryGetProperty("options", out var optionsElement) &&
-                             optionsElement.ValueKind == JsonValueKind.Array;
-            var hasEffects = value.TryGetProperty("effects", out var rootEffects);
-            if (!hasOptions && !hasEffects)
-            {
-                errors?.Add($"Event '{entry.Name}' needs options or a root effects block.");
+                yield return (id, null, true);
                 continue;
             }
 
-            HistoricalDate? historicalDate = null;
-            var dateText = value.TryGetProperty("date", out var dateElement) && dateElement.ValueKind == JsonValueKind.String
-                ? dateElement.GetString()
-                : null;
-            if (!string.IsNullOrWhiteSpace(dateText))
-            {
-                if (HistoricalDate.TryParse(dateText, out var parsedDate))
-                    historicalDate = parsedDate;
-                else
-                    errors?.Add($"Event '{entry.Name}': date must be YYYY-MM-DD, or -YYYY-MM-DD for BCE, not '{dateText}'.");
-            }
-            else if (value.TryGetProperty("year", out var yearElement) && yearElement.TryGetInt32(out var year))
-            {
-                var month = value.TryGetProperty("month", out var monthElement) && monthElement.TryGetInt32(out var parsedMonth)
-                    ? Math.Clamp(parsedMonth, 1, 12) : 1;
-                var day = value.TryGetProperty("day", out var dayElement) && dayElement.TryGetInt32(out var parsedDay)
-                    ? Math.Clamp(parsedDay, 1, 31) : 1;
-                if (HistoricalDate.TryCreate(year, month, day, out var created)) historicalDate = created;
-                else errors?.Add($"Event '{entry.Name}': year/month/day is not a civil date.");
-            }
+            var card = new EventReader(id, entry.Value, errors).Read();
+            if (card is not null) yield return (id, card, false);
+        }
+    }
 
-            var options = new List<CampaignEventOption>();
-            if (hasOptions)
-            foreach (var option in optionsElement.EnumerateArray())
-            {
-                var context = $"Event '{entry.Name}'";
-                ScriptedEffects.Effect effect = null;
+    private readonly struct EventReader
+    {
+        private readonly string _id;
+        private readonly string _context;
+        private readonly JsonElement _value;
+        private readonly List<string> _errors;
 
-                if (option.TryGetProperty("effects", out var effects))
-                {
-                    effect = ScriptedEffects.Parse(effects, context, errors);
-                }
-                else if (option.TryGetProperty("effect", out var legacy))
-                {
-                    if (legacy.ValueKind == JsonValueKind.Object)
-                    {
-                        effect = ScriptedEffects.Parse(legacy, context, errors);
-                    }
-                    else if (legacy.ValueKind == JsonValueKind.String)
-                    {
-                        effect = LegacyPreset(legacy.GetString());
-                        if (effect is null)
-                            errors?.Add($"{context}: unknown legacy effect '{legacy.GetString()}'. Prefer an \"effects\" object.");
-                    }
-                }
+        public EventReader(string id, JsonElement value, List<string> errors)
+        {
+            _id = id;
+            _context = $"Event '{id}'";
+            _value = value;
+            _errors = errors;
+        }
 
-                effect ??= new ScriptedEffects.Effect();
+        public CampaignEventDefinition Read()
+        {
+            if (!ReadHeader(out var title, out var description)) return null;
+            var options = ReadBody(out var date, out var effects);
+            if (options is null) return null;
+            if (!ReadAvailability(out var available)) return null;
+            if (!ReadEra(options.Length, out var era)) return null;
+            if (!ReadAiWhen(era, out var aiWhen)) return null;
+            if (!ReadAlternatives(era, options.Length, out var alternatives)) return null;
 
-                options.Add(new CampaignEventOption
-                {
-                    Title = option.TryGetProperty("title", out var optionTitle) ? optionTitle.GetString() ?? "Option" : "Option",
-                    Consequence = option.TryGetProperty("consequence", out var consequence) ? consequence.GetString() ?? "" : "",
-                    Effect = effect,
-                    Modifiers = ParseModifiers(option, context, errors),
-                    DeclareWarOnTag = option.TryGetProperty("declare_war_on", out var warOn) ? warOn.GetString() ?? "" : "",
-                    WarGoalRegion = option.TryGetProperty("war_goal", out var goal) ? goal.GetString() ?? "" : "",
-                    RenouncesClaimRegion = option.TryGetProperty("renounce_claim", out var renounce) ? renounce.GetString() ?? "" : "",
-                    Next = option.TryGetProperty("next", out var next) && next.ValueKind == JsonValueKind.String ? (next.GetString() ?? "").Trim() : "",
-                    NextDays = option.TryGetProperty("next_days", out var nextDays) && nextDays.TryGetInt32(out var waited)
-                        ? Math.Clamp(waited, 0, 3650) : 0
-                });
-            }
-
-            if (options.Count == 0 && !hasEffects)
-            {
-                errors?.Add($"Event '{entry.Name}' has no usable options or effects.");
-                continue;
-            }
-
-            AvailabilityRule available = null;
-            if (value.TryGetProperty("available", out var gate))
-            {
-                available = new AvailabilityRule();
-                var problems = new List<string>();
-                available.Apply(gate, $"Event '{entry.Name}' availability", problems);
-                if (problems.Count > 0) { errors?.AddRange(problems); continue; }
-            }
-            string era = "";
-            ScriptedTrigger aiWhen = null;
-            if (value.TryGetProperty("era", out var stage))
-            {
-                era = stage.ValueKind == JsonValueKind.String ? stage.GetString()?.Trim() : null;
-                if (string.IsNullOrEmpty(era) || value.TryGetProperty("date", out _) ||
-                    value.TryGetProperty("year", out _) || options.Count == 0)
-                {
-                    errors?.Add($"Event '{entry.Name}' needs a nonempty era id, options and no date.");
-                    continue;
-                }
-                if (value.TryGetProperty("ai_option", out var choice) &&
-                    (choice.ValueKind != JsonValueKind.Number || !choice.TryGetInt32(out int index) ||
-                     index < 0 || index >= options.Count))
-                {
-                    errors?.Add($"Event '{entry.Name}' has an invalid era ai_option index.");
-                    continue;
-                }
-            }
-            if (value.TryGetProperty("ai_when", out var when))
-            {
-                if (era.Length == 0 || when.ValueKind != JsonValueKind.Object)
-                {
-                    errors?.Add($"Event '{entry.Name}' needs an era and a trigger object for ai_when.");
-                    continue;
-                }
-                var issues = new List<string>();
-                aiWhen = ScriptedTrigger.Parse(when, $"Event '{entry.Name}' ai_when", issues);
-                if (aiWhen.IsEmpty) issues.Add($"Event '{entry.Name}' has an empty ai_when condition.");
-                if (issues.Count > 0) { errors?.AddRange(issues); continue; }
-            }
-
-            var alternatives = Array.Empty<(int, ScriptedTrigger)>();
-            if (value.TryGetProperty("ai_alternatives", out var rules))
-            {
-                if (era.Length == 0 || rules.ValueKind != JsonValueKind.Array)
-                {
-                    errors?.Add($"Event '{entry.Name}' needs an era and a list of ai_alternatives.");
-                    continue;
-                }
-                var issues = new List<string>();
-                var parsed = new List<(int, ScriptedTrigger)>();
-                foreach (var rule in rules.EnumerateArray())
-                {
-                    if (rule.ValueKind != JsonValueKind.Object ||
-                        !rule.TryGetProperty("option", out var number) || number.ValueKind != JsonValueKind.Number ||
-                        !number.TryGetInt32(out var target) || target < 0 || target >= options.Count ||
-                        !rule.TryGetProperty("when", out var condition) || condition.ValueKind != JsonValueKind.Object)
-                    {
-                        issues.Add($"Event '{entry.Name}' needs a valid option index and when in each AI alternative.");
-                        break;
-                    }
-                    var match = ScriptedTrigger.Parse(condition, $"Event '{entry.Name}' ai_alternatives", issues);
-                    if (match.IsEmpty) issues.Add($"Event '{entry.Name}' has an empty AI alternative condition.");
-                    parsed.Add((target, match));
-                }
-                if (issues.Count > 0) { errors?.AddRange(issues); continue; }
-                alternatives = parsed.ToArray();
-            }
-
-            var pictureFocusY = .5f;
-            if (value.TryGetProperty("picture_focus_y", out var focus))
-            {
-                if (focus.ValueKind == JsonValueKind.Number && focus.TryGetSingle(out var y) && y is >= 0f and <= 1f)
-                    pictureFocusY = y;
-                else errors?.Add($"Event '{entry.Name}': picture_focus_y must be a number from 0 to 1.");
-            }
-            var definition = new CampaignEventDefinition
+            var card = new CampaignEventDefinition
             {
                 AiAlternatives = alternatives,
-                PictureFocusY = pictureFocusY,
+                PictureFocusY = ReadFocus(),
                 Era = era,
                 Available = available,
                 AiWhen = aiWhen,
-                Id = entry.Name,
-                Title = title.GetString() ?? entry.Name,
-                Description = description.GetString() ?? "",
-                Options = options.ToArray(),
-                Trigger = value.TryGetProperty("trigger", out var trigger)
-                    ? ScriptedTrigger.Parse(trigger, $"Event '{entry.Name}'", errors)
-                    : new ScriptedTrigger(),
-                Weight = value.TryGetProperty("weight", out var weight) && weight.TryGetSingle(out var parsedWeight)
-                    ? MathF.Max(0f, parsedWeight)
-                    : 1f,
-                Picture = value.TryGetProperty("picture", out var picture) && picture.ValueKind == JsonValueKind.String
-                    ? (picture.GetString() ?? "").Trim() : "",
-                For = value.TryGetProperty("for", out var audience) && audience.ValueKind == JsonValueKind.String
-                    ? (audience.GetString() ?? "countries").Trim().ToLowerInvariant()
-                    : "countries",
-                HistoricalDate = historicalDate,
-                WindowDays = value.TryGetProperty("window_days", out var windowElement) && windowElement.TryGetInt32(out var window)
-                    ? Math.Max(0, window) : 30,
-                RepeatDays = value.TryGetProperty("repeat_days", out var repeatElement) && repeatElement.TryGetInt32(out var repeat)
-                    ? Math.Max(0, repeat) : 0,
-                Chance = value.TryGetProperty("chance", out var chanceElement) && chanceElement.TryGetSingle(out var chance)
-                    ? Math.Clamp(chance, 0f, 1f) : 1f,
-                Effects = hasEffects ? ScriptedEffects.Parse(rootEffects, $"Event '{entry.Name}'", errors) : new ScriptedEffects.Effect(),
-                Record = !value.TryGetProperty("record", out var recordElement) || recordElement.ValueKind != JsonValueKind.False,
-                ChronicleKind = value.TryGetProperty("chronicle", out var chronicleElement) && chronicleElement.ValueKind == JsonValueKind.String
-                    ? chronicleElement.GetString() ?? "historical_event" : "historical_event",
-                AiOption = value.TryGetProperty("ai_option", out var aiElement) && aiElement.TryGetInt32(out var aiOption)
-                    ? Math.Max(0, aiOption) : 0,
-                DecisionDays = value.TryGetProperty("decision_days", out var decisionElement) && decisionElement.TryGetInt32(out var decision)
-                    ? Math.Max(1, decision) : 0
+                Id = _id,
+                Title = TextValue(title, _id),
+                Description = TextValue(description, ""),
+                Options = options,
+                Trigger = ReadTrigger(),
+                Weight = MathF.Max(0f, Number("weight", 1f)),
+                Picture = OptionalText(_value, "picture").Trim(),
+                For = OptionalText(_value, "for", "countries").Trim().ToLowerInvariant(),
+                HistoricalDate = date,
+                WindowDays = Integer(_value, "window_days", 30),
+                RepeatDays = Integer(_value, "repeat_days"),
+                Chance = Math.Clamp(Number("chance", 1f), 0f, 1f),
+                Effects = ReadEffects(effects),
+                Record = Property(_value, "record").ValueKind != JsonValueKind.False,
+                ChronicleKind = OptionalText(_value, "chronicle", "historical_event"),
+                AiOption = Integer(_value, "ai_option"),
+                DecisionDays = Integer(_value, "decision_days", minimum: 1)
             };
-            if (definition.For is not ("countries" or "movements" or "all"))
-                errors?.Add($"Event '{entry.Name}': \"for\" is \"countries\", \"movements\" or \"all\", not \"{definition.For}\".");
-            if (!definition.Historical && definition.Options.Length == 0)
+            return Validate(card);
+        }
+
+        private bool ReadHeader(out JsonElement title, out JsonElement description)
+        {
+            description = default;
+            if (_value.TryGetProperty("title", out title) && _value.TryGetProperty("description", out description))
+                return true;
+            return Reject("requires title and description.");
+        }
+
+        private CampaignEventOption[] ReadBody(out HistoricalDate? date, out JsonElement effects)
+        {
+            date = null;
+            var optionsElement = Property(_value, "options");
+            effects = Property(_value, "effects");
+            bool hasEffects = effects.ValueKind != JsonValueKind.Undefined;
+            if (optionsElement.ValueKind != JsonValueKind.Array && !hasEffects)
             {
-                errors?.Add($"Event '{entry.Name}': an ambient event needs options; only a dated event may be effects-only.");
-                continue;
-            }
-            if (definition.Historical && definition.Options.Length == 0 && definition.Effects.IsEmpty)
-            {
-                errors?.Add($"Event '{entry.Name}': a dated event needs options or a root effects block.");
-                continue;
+                _errors?.Add($"{_context} needs options or a root effects block.");
+                return null;
             }
 
-            if (!PortCourtRule.Read(definition, value, errors) || !MusterRule.Read(definition, value, errors)) continue;
-            yield return (entry.Name, definition, false);
+            date = ReadDate();
+            var options = ReadOptions(optionsElement);
+            if (options.Length == 0 && !hasEffects)
+            {
+                _errors?.Add($"{_context} has no usable options or effects.");
+                return null;
+            }
+            return options;
         }
+
+        private HistoricalDate? ReadDate()
+        {
+            var text = OptionalText(_value, "date");
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                if (HistoricalDate.TryParse(text, out var date)) return date;
+                _errors?.Add($"{_context}: date must be YYYY-MM-DD, or -YYYY-MM-DD for BCE, not '{text}'.");
+                return null;
+            }
+
+            if (!_value.TryGetProperty("year", out var element) || !element.TryGetInt32(out var year)) return null;
+            int month = Math.Min(12, Integer(_value, "month", 1, 1));
+            int day = Math.Min(31, Integer(_value, "day", 1, 1));
+            if (HistoricalDate.TryCreate(year, month, day, out var created)) return created;
+            _errors?.Add($"{_context}: year/month/day is not a civil date.");
+            return null;
+        }
+
+        private CampaignEventOption[] ReadOptions(JsonElement options)
+        {
+            int count = options.ValueKind == JsonValueKind.Array ? options.GetArrayLength() : 0;
+            if (count == 0) return Array.Empty<CampaignEventOption>();
+            var result = new CampaignEventOption[count];
+            int index = 0;
+            foreach (var option in options.EnumerateArray())
+            {
+                var effect = ReadOptionEffect(option) ?? new ScriptedEffects.Effect();
+                result[index++] = new CampaignEventOption
+                {
+                    Title = Text(option, "title", "Option"),
+                    Consequence = Text(option, "consequence"),
+                    Effect = effect,
+                    Modifiers = ParseModifiers(option, _context, _errors),
+                    DeclareWarOnTag = Text(option, "declare_war_on"),
+                    WarGoalRegion = Text(option, "war_goal"),
+                    RenouncesClaimRegion = Text(option, "renounce_claim"),
+                    Next = OptionalText(option, "next").Trim(),
+                    NextDays = Math.Min(3650, Integer(option, "next_days"))
+                };
+            }
+            return result;
+        }
+
+        private ScriptedEffects.Effect ReadOptionEffect(JsonElement option)
+        {
+            if (option.TryGetProperty("effects", out var effects))
+                return ScriptedEffects.Parse(effects, _context, _errors);
+            var legacy = Property(option, "effect");
+            if (legacy.ValueKind == JsonValueKind.Object)
+                return ScriptedEffects.Parse(legacy, _context, _errors);
+            if (legacy.ValueKind != JsonValueKind.String) return null;
+            string name = legacy.GetString();
+            var preset = LegacyPreset(name);
+            if (preset is null)
+                _errors?.Add($"{_context}: unknown legacy effect '{name}'. Prefer an \"effects\" object.");
+            return preset;
+        }
+
+        private bool ReadAvailability(out AvailabilityRule available)
+        {
+            available = null;
+            if (!_value.TryGetProperty("available", out var gate)) return true;
+            available = new AvailabilityRule();
+            var issues = new List<string>();
+            available.Apply(gate, $"{_context} availability", issues);
+            return Accept(issues);
+        }
+
+        private bool ReadEra(int count, out string era)
+        {
+            era = "";
+            if (!_value.TryGetProperty("era", out var stage)) return true;
+            era = stage.ValueKind == JsonValueKind.String ? stage.GetString()?.Trim() : null;
+            if (string.IsNullOrEmpty(era) || !CanUseEra(count))
+                return Reject("needs a nonempty era id, options and no date.");
+            if (_value.TryGetProperty("ai_option", out var choice) && !TryIndex(choice, count, out _))
+                return Reject("has an invalid era ai_option index.");
+            return true;
+        }
+
+        private bool CanUseEra(int count)
+        {
+            if (_value.TryGetProperty("date", out _) || _value.TryGetProperty("year", out _)) return false;
+            return count > 0;
+        }
+
+        private bool ReadAiWhen(string era, out ScriptedTrigger trigger)
+        {
+            trigger = null;
+            if (!_value.TryGetProperty("ai_when", out var when)) return true;
+            if (era.Length == 0 || when.ValueKind != JsonValueKind.Object)
+                return Reject("needs an era and a trigger object for ai_when.");
+
+            var issues = new List<string>();
+            trigger = ScriptedTrigger.Parse(when, $"{_context} ai_when", issues);
+            if (trigger.IsEmpty) issues.Add($"{_context} has an empty ai_when condition.");
+            return Accept(issues);
+        }
+
+        private bool ReadAlternatives(string era, int count, out (int, ScriptedTrigger)[] alternatives)
+        {
+            alternatives = Array.Empty<(int, ScriptedTrigger)>();
+            if (!_value.TryGetProperty("ai_alternatives", out var rules)) return true;
+            if (era.Length == 0 || rules.ValueKind != JsonValueKind.Array)
+                return Reject("needs an era and a list of ai_alternatives.");
+
+            var issues = new List<string>();
+            var parsed = new List<(int, ScriptedTrigger)>();
+            foreach (var rule in rules.EnumerateArray())
+            {
+                if (!TryAlternative(rule, count, out var target, out var condition))
+                {
+                    issues.Add($"{_context} needs a valid option index and when in each AI alternative.");
+                    break;
+                }
+
+                var match = ScriptedTrigger.Parse(condition, $"{_context} ai_alternatives", issues);
+                if (match.IsEmpty) issues.Add($"{_context} has an empty AI alternative condition.");
+                parsed.Add((target, match));
+            }
+            if (!Accept(issues)) return false;
+            alternatives = parsed.ToArray();
+            return true;
+        }
+
+        private static bool TryAlternative(JsonElement rule, int count, out int index, out JsonElement condition)
+        {
+            index = -1;
+            condition = default;
+            if (rule.ValueKind != JsonValueKind.Object) return false;
+            if (!TryIndex(Property(rule, "option"), count, out index)) return false;
+            condition = Property(rule, "when");
+            return condition.ValueKind == JsonValueKind.Object;
+        }
+
+        private static bool TryIndex(JsonElement value, int count, out int index)
+        {
+            index = -1;
+            if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out index)) return false;
+            return index >= 0 && index < count;
+        }
+
+        private bool Reject(string reason)
+        {
+            _errors?.Add($"{_context} {reason}");
+            return false;
+        }
+
+        // Invalid gates exclude the card even when the caller ignores diagnostics.
+        private bool Accept(List<string> issues)
+        {
+            if (issues.Count == 0) return true;
+            _errors?.AddRange(issues);
+            return false;
+        }
+
+        private float ReadFocus()
+        {
+            if (!_value.TryGetProperty("picture_focus_y", out var focus)) return .5f;
+            if (focus.ValueKind == JsonValueKind.Number && focus.TryGetSingle(out var y))
+            {
+                if (y is >= 0f and <= 1f) return y;
+            }
+            _errors?.Add($"{_context}: picture_focus_y must be a number from 0 to 1.");
+            return .5f;
+        }
+
+        private ScriptedTrigger ReadTrigger() => _value.TryGetProperty("trigger", out var trigger)
+            ? ScriptedTrigger.Parse(trigger, _context, _errors)
+            : new ScriptedTrigger();
+
+        private ScriptedEffects.Effect ReadEffects(JsonElement effects) => effects.ValueKind == JsonValueKind.Undefined
+            ? new ScriptedEffects.Effect()
+            : ScriptedEffects.Parse(effects, _context, _errors);
+
+        private CampaignEventDefinition Validate(CampaignEventDefinition card)
+        {
+            if (card.For is not ("countries" or "movements" or "all"))
+                _errors?.Add($"{_context}: \"for\" is \"countries\", \"movements\" or \"all\", not \"{card.For}\".");
+            if (!HasOutcome(card)) return null;
+            if (!PortCourtRule.Read(card, _value, _errors)) return null;
+            if (!MusterRule.Read(card, _value, _errors)) return null;
+            return BureauRule.Read(card, _value, _errors) ? card : null;
+        }
+
+        private bool HasOutcome(CampaignEventDefinition card)
+        {
+            if (card.Options.Length > 0) return true;
+            if (card.Historical && !card.Effects.IsEmpty) return true;
+            _errors?.Add(card.Historical
+                ? $"{_context}: a dated event needs options or a root effects block."
+                : $"{_context}: an ambient event needs options; only a dated event may be effects-only.");
+            return false;
+        }
+
+        private static JsonElement Property(JsonElement source, string key) =>
+            source.TryGetProperty(key, out var field) ? field : default;
+
+        // Some fields reject a wrong JSON type. Others accept only text and otherwise use their default.
+        private static string TextValue(JsonElement field, string fallback) => field.GetString() ?? fallback;
+
+        private static string Text(JsonElement source, string key, string fallback = "") =>
+            source.TryGetProperty(key, out var field) ? TextValue(field, fallback) : fallback;
+
+        private static string OptionalText(JsonElement source, string key, string fallback = "")
+        {
+            var field = Property(source, key);
+            return field.ValueKind == JsonValueKind.String ? TextValue(field, fallback) : fallback;
+        }
+
+        private static int Integer(JsonElement source, string key, int fallback = 0, int minimum = 0) =>
+            source.TryGetProperty(key, out var field) && field.TryGetInt32(out var value)
+                ? Math.Max(minimum, value) : fallback;
+
+        private float Number(string key, float fallback) =>
+            _value.TryGetProperty(key, out var field) && field.TryGetSingle(out var value) ? value : fallback;
     }
 }
 
@@ -733,6 +828,8 @@ public sealed class PendingCampaignEvent
     public PortCourtCase Court;
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public MusterCase Muster;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public BureauCase Bureau;
     internal int JournalOwner => Court?.OwnerId ?? NationId;
     public int Id;
     public int NationId;
@@ -764,105 +861,109 @@ public static class EventSystem
 
     /// <summary>The same daily pass, yielded between its three phases so a table full of
     /// questions does not resolve in one frame.</summary>
-    public static System.Collections.Generic.IEnumerable<int> TickStages(Campaign campaign)
+    public static IEnumerable<int> TickStages(Campaign campaign)
     {
         if (!MechanicFeatures.SystemEnabled(campaign, nameof(EventSystem)))
         {
             LevyHarvest.CancelDisabled(campaign);
+            ResearchBureaus.CancelDisabled(campaign);
             yield break;
         }
-        // Chapters of a chain that have come due go first, so the day's ordinary draw sees the desk as it is.
+        // Due chapters reserve the desk before any ordinary draw.
         if (campaign.ScheduledEvents.Count > 0) EventChains.RaiseDue(campaign);
 
-        // A fixed-date bookmark without a clock keeps its original deck. Never
-        // infer the age from the year, including in a free-progression game.
+        // A fixed-date bookmark keeps its deck. Only the historical clock opens eras.
         if (campaign.ElapsedDays > 0 && campaign.HistoricalEra is { } era && campaign.FeatureEnabled("events"))
         {
             for (int i = 0; i < campaign.Nations.Count; i++)
             {
-                var n = campaign.Nations[i];
-                int interval = n.Landless && campaign.Defines.MovementEventIntervalDays >= 0
-                    ? campaign.Defines.MovementEventIntervalDays : campaign.Defines.EventIntervalDays;
-                if (interval <= 0) continue;
-                // Stagger countries so the first month does not deal hundreds of cards at once.
-                var slot = unchecked((uint)campaign.Seed + (uint)n.Id * 37u) % (uint)interval;
-                if ((uint)(campaign.ElapsedDays - 1) % (uint)interval != slot) continue;
-                DealEraEvent(campaign, n, era.Id);
+                var country = campaign.Nations[i];
+                if (!EraSlotToday(campaign, country)) continue;
+                DealEraEvent(campaign, country, era.Id);
                 yield return 0;
             }
         }
-        // Nobody is asked anything in observer mode. It is the whole of what the mode is
-        // for: a timelapse is a campaign at speed five with nobody at the wheel, and one
-        // modal window waiting for an answer ends it.
         if (!campaign.ObserverMode && campaign.ElapsedDays > 0)
         {
-            var humanSeats = campaign.HumanSeats;
-            for (var i = 0; i < humanSeats.Count; i++)
+            var seats = campaign.HumanSeats;
+            for (var i = 0; i < seats.Count; i++)
             {
-                var nationId = humanSeats[i];
+                var id = seats[i];
                 yield return 0;
-                var nation = campaign.NationById(nationId);
-                if (nation is null) continue;
-                var interval = nation.Landless && campaign.Defines.MovementEventIntervalDays >= 0
-                    ? campaign.Defines.MovementEventIntervalDays : campaign.Defines.EventIntervalDays;
-                if (interval <= 0 || campaign.ElapsedDays % interval != 0) continue;
-                if (HasPendingForNation(campaign.PendingEvents, nationId)) continue;
-                var created = Create(campaign, nationId);
-                if (created is null) continue;
-                campaign.PendingEvents.Add(created);
-                // A cabinet that has been handed over answers the day's business itself. Anything
-                // that is war, peace, a union, a claim or a region leaving stays on the player's desk.
-                if (Delegation.Holds(nation, Delegation.Cabinet) && IsCabinetBusiness(created))
-                    Resolve(campaign, created, ObserverAnswer(campaign, created));
+                DealToSeat(campaign, id);
             }
         }
 
         yield return 0;
+        var pending = campaign.PendingEvents;
+        if (pending.Count == 0) yield break;
 
-        // And anything already on the table is decided rather than left waiting, so turning
-        // the mode on in the middle of a campaign does not leave a window behind it.
-        // A union or a merger is the one question the first answer must not settle: it is
-        // "yes". Those are answered the way a government nobody plays would answer them.
+        // Resolving a chain can replace its entry. Take a new snapshot for expiry
+        // so today's follow-ups get the same deadline checks as existing offers.
         var snapshot = _pendingScratch.GetOrCreateValue(campaign);
-        if (campaign.PendingEvents.Count > 0)
+        var watching = campaign.NobodyPlays;
+        snapshot.Clear();
+        snapshot.AddRange(pending);
+        for (var i = 0; i < snapshot.Count; i++)
         {
-            bool watching = campaign.NobodyPlays;
-            snapshot.Clear();
-            snapshot.AddRange(campaign.PendingEvents);
-            for (var i = 0; i < snapshot.Count; i++)
-            {
-                var item = snapshot[i];
-                if (item.Muster is not null && LevyHarvest.CloseIfInvalid(campaign, item)) continue;
-                if (item.Court is not null && PortCourt.CloseIfInvalid(campaign, item)) continue;
-                var country = campaign.NationById(item.NationId);
-                if (!watching && (country is null || (country.IsHuman &&
-                    !(Delegation.Holds(country, Delegation.Cabinet) && IsCabinetBusiness(item))))) continue;
-                var eraChoice = PendingEraChoice(country, item);
-                if (!watching && eraChoice is null) continue;
-                yield return 0;
-                Resolve(campaign, item, eraChoice?.AutomaticChoice(campaign, country) ?? ObserverAnswer(campaign, item));
-            }
-            snapshot.Clear();
+            var item = snapshot[i];
+            if (CloseInvalidCase(campaign, item)) continue;
+            var country = campaign.NationById(item.NationId);
+            if (!watching && NeedsPlayer(country, item)) continue;
+            var choice = PendingEraChoice(country, item);
+            if (!watching && choice is null) continue;
+            yield return 0;
+            Resolve(campaign, item, choice?.AutomaticChoice(campaign, country) ?? ObserverAnswer(campaign, item));
         }
-
-        if (campaign.PendingEvents.Count > 0)
+        snapshot.Clear();
+        for (var i = 0; i < pending.Count; i++)
+            if (pending[i].ExpiresDay <= campaign.ElapsedDays) snapshot.Add(pending[i]);
+        for (var i = 0; i < snapshot.Count; i++)
         {
-            snapshot.Clear();
-            var pending = campaign.PendingEvents;
-            for (var i = 0; i < pending.Count; i++)
-            {
-                var item = pending[i];
-                if (item.ExpiresDay <= campaign.ElapsedDays) snapshot.Add(item);
-            }
-            for (var i = 0; i < snapshot.Count; i++)
-            {
-                var item = snapshot[i];
-                yield return 0;
-                ResolveChoice(campaign, item, 1, expired: true);
-            }
-            snapshot.Clear();
+            var item = snapshot[i];
+            yield return 0;
+            ResolveChoice(campaign, item, 1, expired: true);
         }
+        snapshot.Clear();
     }
+
+    private static int DrawInterval(Campaign campaign, Nation country) =>
+        country.Landless && campaign.Defines.MovementEventIntervalDays >= 0
+            ? campaign.Defines.MovementEventIntervalDays : campaign.Defines.EventIntervalDays;
+
+    private static bool EraSlotToday(Campaign campaign, Nation country)
+    {
+        int interval = DrawInterval(campaign, country);
+        if (interval <= 0) return false;
+        // Spread draws across the month without consuming campaign randomness.
+        uint slot = unchecked((uint)campaign.Seed + (uint)country.Id * 37u) % (uint)interval;
+        return (uint)(campaign.ElapsedDays - 1) % (uint)interval == slot;
+    }
+
+    private static void DealToSeat(Campaign campaign, int nationId)
+    {
+        var nation = campaign.NationById(nationId);
+        if (nation is null) return;
+        int interval = DrawInterval(campaign, nation);
+        if (interval <= 0 || campaign.ElapsedDays % interval != 0) return;
+        if (HasPendingForNation(campaign.PendingEvents, nationId)) return;
+        var created = Create(campaign, nationId);
+        if (created is null) return;
+        campaign.PendingEvents.Add(created);
+        if (CabinetMayAnswer(nation, created))
+            Resolve(campaign, created, ObserverAnswer(campaign, created));
+    }
+
+    private static bool CloseInvalidCase(Campaign campaign, PendingCampaignEvent item) =>
+        (item.Muster is not null && LevyHarvest.CloseIfInvalid(campaign, item)) ||
+        (item.Bureau is not null && ResearchBureaus.CloseIfInvalid(campaign, item)) ||
+        (item.Court is not null && PortCourt.CloseIfInvalid(campaign, item));
+
+    private static bool CabinetMayAnswer(Nation country, PendingCampaignEvent item) =>
+        Delegation.Holds(country, Delegation.Cabinet) && IsCabinetBusiness(item);
+
+    private static bool NeedsPlayer(Nation country, PendingCampaignEvent item) =>
+        country is null || country.IsHuman && !CabinetMayAnswer(country, item);
 
     // A country's event memory already survives saves. Pick at most one unseen
     // card, using a local stream so adding content does not consume world RNG.
@@ -870,24 +971,17 @@ public static class EventSystem
     {
         if (string.IsNullOrEmpty(era) || campaign.IsRetired(nation) ||
             HasPendingForNation(campaign.PendingEvents, nation.Id)) return false;
+        var deck = EventCatalog.ForEra(era);
+        // Only spontaneous stories share the spacing rule. Due chapters have their own deadlines.
+        foreach (var card in deck)
+            if (RecentDraw(campaign, nation, card)) return false;
+
         CampaignEventDefinition choice = null;
         float total = 0;
         SimRandom draw = null;
-        var deck = EventCatalog.ForEra(era);
-        // Only spontaneous stories use the spacing rule. Follow-ups have their
-        // own deadlines, and a change of era opens a fresh deck immediately.
         foreach (var card in deck)
         {
-            if (card.Weight > 0 && !LevyHarvest.Local(campaign, card) && nation.EventMemory.TryGetValue(card.Id, out int priorDay) &&
-                campaign.ElapsedDays - priorDay < campaign.Defines.EraEventSpacingDays) return false;
-        }
-        foreach (var card in deck)
-        {
-            if (card.Weight <= 0 || LevyHarvest.Local(campaign, card) || nation.EventMemory.ContainsKey(card.Id) || !card.Eligible(campaign, nation)) continue;
-            // Eligibility is not a guarantee. Independent rolls let an eligible
-            // country go through an interval without exhausting the era's stories.
-            if (card.Chance < 1f && HistoricalTimeline.StableRoll(card.Id, nation.Id,
-                    unchecked(campaign.ElapsedDays + 31 * campaign.Seed)) >= card.Chance) continue;
+            if (!InTodaysDraw(campaign, nation, card)) continue;
             total += card.Weight;
             draw ??= new SimRandom(unchecked(campaign.Seed + nation.Id * 7919 + campaign.ElapsedDays));
             if (draw.NextFloat() * total < card.Weight) choice = card;
@@ -895,22 +989,68 @@ public static class EventSystem
         return choice is not null && RaiseEraChoice(campaign, nation, choice) is not null;
     }
 
-    // Both the regular draw and due chapters use the country's own decision
-    // rules. The caller has checked eligibility and the active era.
-    internal static PendingCampaignEvent RaiseEraChoice(Campaign campaign, Nation nation, CampaignEventDefinition choice,
-        ScheduledCampaignEvent booking = null, PortCourtCase court = null)
+    private static bool RecentDraw(Campaign campaign, Nation nation, CampaignEventDefinition card)
     {
-        court ??= booking?.Court;
-        if (campaign.IsRetired(nation) || court is not { Hearing: true } && nation.EventMemory.ContainsKey(choice.Id)) return null;
-        var pending = RaiseDefinition(campaign, nation.Id, choice, court, booking?.Muster);
-        if (pending is null) return null;
-        if (choice.DecisionDays > 0) pending.ExpiresDay = campaign.ElapsedDays + choice.DecisionDays;
-        if (booking is not null) campaign.DeferredDecisions.Due(campaign, booking, nation, choice, pending);
-        if (campaign.ObserverMode || !nation.IsHuman ||
-            Delegation.Holds(nation, Delegation.Cabinet) && IsCabinetBusiness(pending))
+        if (card.Weight <= 0 || LevyHarvest.Local(campaign, card)) return false;
+        return nation.EventMemory.TryGetValue(card.Id, out int priorDay) &&
+            campaign.ElapsedDays - priorDay < campaign.Defines.EraEventSpacingDays;
+    }
+
+    private static bool InTodaysDraw(Campaign campaign, Nation nation, CampaignEventDefinition card)
+    {
+        if (card.Weight <= 0 || LevyHarvest.Local(campaign, card)) return false;
+        if (nation.EventMemory.ContainsKey(card.Id) || !card.Eligible(campaign, nation)) return false;
+        // A separate roll for each card can leave the desk empty for this interval.
+        return card.Chance >= 1f || HistoricalTimeline.StableRoll(card.Id, nation.Id,
+            unchecked(campaign.ElapsedDays + 31 * campaign.Seed)) < card.Chance;
+    }
+
+    // A scheduled question carries the identity of its real-world case.
+    // Generic console and mod previews must not invent another country's consent.
+    private readonly record struct EventCases(ScheduledCampaignEvent Booking, PortCourtCase Hearing)
+    {
+        public PortCourtCase Court => Hearing ?? Booking?.Court;
+        public MusterCase Muster => Booking?.Muster;
+        public BureauCase Bureau => Booking?.Bureau;
+
+        public bool Accepts(Campaign campaign, CampaignEventDefinition card)
         {
-            Resolve(campaign, pending, choice.AutomaticChoice(campaign, nation));
+            if ((card.PortCourt is null) != (Court is null)) return false;
+            if ((card.Bureau is null) != (Bureau is null)) return false;
+            return LevyHarvest.Local(campaign, card) == (Muster is { Choice: < 0 });
         }
+
+        public bool CanRepeat => Bureau is not null || Court is { Hearing: true };
+
+        public int OrderId(int id)
+        {
+            if (Court is not null) id = Court.OrderId(id);
+            if (Bureau is not null) id = Bureau.OrderId(id);
+            // Keep the levy separate from same-day answers and negative hearing IDs.
+            return Muster is null ? id : unchecked(0x40000000 | ((id * 397 + Muster.ArmyId) & 0x3fffffff));
+        }
+    }
+
+    // Both the regular draw and due chapters use the country's own decision rules.
+    internal static PendingCampaignEvent RaiseEraChoice(Campaign campaign, Nation nation, CampaignEventDefinition choice,
+        ScheduledCampaignEvent booking = null) =>
+        OfferEraChoice(campaign, nation, choice, new EventCases(booking, null));
+
+    internal static PendingCampaignEvent RaiseEraChoice(Campaign campaign, Nation nation, CampaignEventDefinition choice,
+        PortCourtCase court) => OfferEraChoice(campaign, nation, choice, new EventCases(null, court));
+
+    private static PendingCampaignEvent OfferEraChoice(Campaign campaign, Nation nation, CampaignEventDefinition choice,
+        EventCases cases)
+    {
+        if (campaign.IsRetired(nation)) return null;
+        if (!cases.CanRepeat && nation.EventMemory.ContainsKey(choice.Id)) return null;
+        var pending = RaiseDefinition(campaign, nation.Id, choice, cases);
+        if (pending is null) return null;
+        if (pending.Bureau != null) pending.ExpiresDay = pending.Bureau.Deadline;
+        else if (choice.DecisionDays > 0) pending.ExpiresDay = campaign.ElapsedDays + choice.DecisionDays;
+        if (cases.Booking is { } booking) campaign.DeferredDecisions.Due(campaign, booking, nation, choice, pending);
+        if (campaign.ObserverMode || !NeedsPlayer(nation, pending))
+            Resolve(campaign, pending, choice.AutomaticChoice(campaign, nation));
         return pending;
     }
 
@@ -918,13 +1058,18 @@ public static class EventSystem
     {
         if (item is null || item.Options.Length == 0) return false;
         foreach (var option in item.Options)
-            if (option.DeclareWarOn != 0 || !string.IsNullOrEmpty(option.DeclareWarOnTag) ||
-                option.RenouncesClaimOn >= 0 || !string.IsNullOrEmpty(option.RenouncesClaimRegion) ||
-                !string.IsNullOrEmpty(option.UnionFormableId) || option.ShardConsolidateFounderId >= 0 ||
-                option.CultureUnionFounderId >= 0 || option.SubjectionRequesterId >= 0 || option.IntegrationOverlordId >= 0 ||
-                option.SeparatePeaceWarId >= 0 || option.SecessionTargetId >= 0) return false;
+            if (ChangesBorders(option) || ChangesGovernment(option)) return false;
         return true;
     }
+
+    private static bool ChangesBorders(CampaignEventOption option) =>
+        option.DeclareWarOn != 0 || !string.IsNullOrEmpty(option.DeclareWarOnTag) ||
+        option.RenouncesClaimOn >= 0 || !string.IsNullOrEmpty(option.RenouncesClaimRegion) ||
+        option.SeparatePeaceWarId >= 0 || option.SecessionTargetId >= 0;
+
+    private static bool ChangesGovernment(CampaignEventOption option) =>
+        !string.IsNullOrEmpty(option.UnionFormableId) || option.ShardConsolidateFounderId >= 0 ||
+        option.CultureUnionFounderId >= 0 || option.SubjectionRequesterId >= 0 || option.IntegrationOverlordId >= 0;
 
     internal static CampaignEventDefinition PendingEraChoice(Nation nation, PendingCampaignEvent item)
     {
@@ -996,88 +1141,125 @@ public static class EventSystem
     private static void ResolveChoice(Campaign campaign, PendingCampaignEvent item, int optionIndex, bool expired)
     {
         if (!campaign.PendingEvents.Contains(item) || item.Options.Length == 0) return;
+        if (item.Bureau is not null)
+        {
+            ResearchBureaus.Decide(campaign, item, optionIndex, expired);
+            return;
+        }
         if (item.Muster is not null && !LevyHarvest.Authorize(campaign, item, ref optionIndex, expired)) return;
         if (item.Court is not null && !PortCourt.Authorize(campaign, item, optionIndex)) return;
-        optionIndex = M.Clamp(optionIndex, 0, item.Options.Length - 1);
-        var option = item.Options[optionIndex];
+        var option = item.Options[M.Clamp(optionIndex, 0, item.Options.Length - 1)];
         var nation = campaign.NationById(item.NationId);
-        if (option.SecessionTargetId >= 0)
-        {
-            var rebel = campaign.NationById(option.SecessionTargetId);
-            if (rebel is null || !campaign.HasOwnedLand(rebel) || !Reintegration.IsBreakawayOf(rebel, nation))
-            { campaign.PendingEvents.Remove(item); campaign.MarkStrategicChange(); return; }
-            if (!SecessionResponse.Resolve(campaign, nation, option)) return;
-        }
-        if (!string.IsNullOrEmpty(option.UnionFormableId) && item.ExpiresDay > campaign.ElapsedDays)
-            PeacefulFormation.Accept(campaign, campaign.NationById(option.UnionFounderId), nation,
-                FormableNations.Find(option.UnionFormableId));
-        // A merger or a union answered "yes" is concluded only if it still could be: the proposal may have
-        // waited a month, and a war or a border lost since then ends it as surely as a "no".
-        if (option.ShardConsolidateFounderId >= 0 && item.ExpiresDay > campaign.ElapsedDays && nation is not null &&
-            campaign.NationById(option.ShardConsolidateFounderId) is { } shardFounder &&
-            Consolidation.ShardRefusal(campaign, shardFounder, nation, ignoreOfferCooldown: true).Length == 0)
-            Consolidation.ExecuteShardConsolidation(campaign, shardFounder, nation);
-        if (option.CultureUnionFounderId >= 0 && item.ExpiresDay > campaign.ElapsedDays && nation is not null &&
-            campaign.NationById(option.CultureUnionFounderId) is { } kin &&
-            CultureUnion.Refusal(campaign, kin, nation).Length == 0)
-            CultureUnion.Unite(campaign, kin, nation);
-        if (option.SubjectionRequesterId >= 0 && item.ExpiresDay > campaign.ElapsedDays && nation is not null &&
-            campaign.NationById(option.SubjectionRequesterId) is { } requester)
-            SubmissionSystem.Grant(campaign, nation, requester, (SubmissionRoute)option.SubjectionRoute, out _);
-        if (option.IntegrationOverlordId >= 0 && item.ExpiresDay > campaign.ElapsedDays && nation is not null &&
-            campaign.NationById(option.IntegrationOverlordId) is { } master)
-            SubjectInteractions.ConsentToIntegration(campaign, master, nation);
-        // Only from the chair it was put to: the country leaving, or the leader of the side it leaves now.
-        if (option.SeparatePeaceWarId >= 0 && item.ExpiresDay > campaign.ElapsedDays &&
-            Warfare.WarById(campaign, option.SeparatePeaceWarId) is { Ended: false } separateWar &&
-            (item.NationId == option.SeparatePeaceMemberId || item.NationId == separateWar.EnemyLeaderOf(option.SeparatePeaceMemberId)))
-            SeparatePeace.Sign(campaign, separateWar, option.SeparatePeaceMemberId, (SeparatePeaceTerms)option.SeparatePeaceTermsId);
+        if (!ResolveSecession(campaign, item, nation, option)) return;
+        if (item.ExpiresDay > campaign.ElapsedDays)
+            AcceptLiveOffers(campaign, item, nation, option);
+
         option.Effect.Apply(campaign, nation);
         foreach (var (id, days) in option.Modifiers) ModifierSystem.Grant(campaign, nation, id, days);
-        // By the country itself rather than by an id that means "nobody" at zero: nation 0 is
-        // Indonesia, and an event file naming IDN has to be able to mean it.
-        var declareWarOn = option.DeclareWarOn != 0 ? campaign.NationById(option.DeclareWarOn) : null;
-        if (declareWarOn is null && !string.IsNullOrWhiteSpace(option.DeclareWarOnTag))
-            declareWarOn = campaign.NationByTag(option.DeclareWarOnTag);
-        var warGoal = option.WarGoalStateMapIndex;
-        if (warGoal < 0 && !string.IsNullOrWhiteSpace(option.WarGoalRegion))
-            warGoal = Movements.StateById(campaign, option.WarGoalRegion)?.MapIndex ?? -1;
-        if (declareWarOn is not null && nation is not null)
-        {
-            // Refused, and unable to do anything about it - a truce, no shared border, no way
-            // to reach them - is an acceptance whatever the cabinet decided. Nothing is said
-            // here because the war itself is the message.
-            var target = declareWarOn;
-            if (target.Id != nation.Id)
-                CampaignDiplomacy.DeclareWar(campaign, nation.Id, target.Id, warGoal,
-                    campaign.States.Find(s => s.MapIndex == warGoal) is { } home &&
-                    TerritorialClaims.TitleOf(campaign, nation, home) == TerritorialTitle.Homeland ? "reconquest"
-                    // The secession question's own war, as it always was; an event file's war
-                    // is justified - or not - the way any declaration is.
-                    : option.DeclareWarOn != 0 && warGoal < 0 ? "secession" : null);
-        }
-        if (option.RenouncesClaimOn >= 0 && nation is not null) LostLands.Renounce(campaign, nation, option.RenouncesClaimOn);
-        if (!string.IsNullOrWhiteSpace(option.RenouncesClaimRegion) && nation is not null &&
-            Movements.StateById(campaign, option.RenouncesClaimRegion) is { } given)
-            LostLands.Renounce(campaign, nation, given.MapIndex);
+        ApplyWarDecision(campaign, nation, option);
+        RenounceClaims(campaign, nation, option);
         campaign.PendingEvents.Remove(item);
         campaign.DeferredDecisions.Answered(campaign, item, option, expired);
-        // An era story may opt in to a domestic record of the answer. Preserve the
-        // text the player actually saw, with no names or hints from the next chapter.
-        ChronicleEntry answer = null;
-        if (item.Court is { Hearing: true } hearing)
-            PortCourt.Record(campaign, hearing, option.Title);
-        else if (!string.IsNullOrEmpty(item.EraEventId) &&
-            PendingEraChoice(nation, item) is { Record: true, ChronicleKind: "era_choice" })
-        {
-            campaign.Chronicle.Record(campaign, "era_choice", nation.Id, subject: item.Title,
-                place: option.Title, isPublic: false);
-            answer = campaign.Chronicle.Entries[^1];
-        }
-        // The answer's next chapter, for the same country, once this one has left its desk (EventChains).
+        var answer = RecordAnswer(campaign, item, nation, option);
         if (!string.IsNullOrEmpty(option.Next) && nation is not null)
             EventChains.ContinueAfter(campaign, nation, option.Next, option.NextDays, item, answer);
         campaign.MarkStrategicChange();
+    }
+
+    private static bool ResolveSecession(Campaign campaign, PendingCampaignEvent item, Nation nation, CampaignEventOption option)
+    {
+        if (option.SecessionTargetId < 0) return true;
+        var rebel = campaign.NationById(option.SecessionTargetId);
+        if (rebel is not null && campaign.HasOwnedLand(rebel) && Reintegration.IsBreakawayOf(rebel, nation))
+            return SecessionResponse.Resolve(campaign, nation, option);
+        campaign.PendingEvents.Remove(item);
+        campaign.MarkStrategicChange();
+        return false;
+    }
+
+    private static void AcceptLiveOffers(Campaign campaign, PendingCampaignEvent item, Nation nation, CampaignEventOption option)
+    {
+        if (!string.IsNullOrEmpty(option.UnionFormableId))
+            PeacefulFormation.Accept(campaign, campaign.NationById(option.UnionFounderId), nation,
+                FormableNations.Find(option.UnionFormableId));
+        if (nation is not null)
+        {
+            // An offer can outlive a border, a government or a period of peace.
+            ResolveUnions(campaign, nation, option);
+            ResolveSubmission(campaign, nation, option);
+        }
+        if (option.SeparatePeaceWarId < 0) return;
+        var war = Warfare.WarById(campaign, option.SeparatePeaceWarId);
+        if (war is not { Ended: false }) return;
+        var member = option.SeparatePeaceMemberId;
+        if (item.NationId == member || item.NationId == war.EnemyLeaderOf(member))
+            SeparatePeace.Sign(campaign, war, member, (SeparatePeaceTerms)option.SeparatePeaceTermsId);
+    }
+
+    private static void ResolveUnions(Campaign campaign, Nation nation, CampaignEventOption option)
+    {
+        if (option.ShardConsolidateFounderId >= 0 &&
+            campaign.NationById(option.ShardConsolidateFounderId) is { } founder &&
+            Consolidation.ShardRefusal(campaign, founder, nation, ignoreOfferCooldown: true).Length == 0)
+            Consolidation.ExecuteShardConsolidation(campaign, founder, nation);
+        if (option.CultureUnionFounderId >= 0 &&
+            campaign.NationById(option.CultureUnionFounderId) is { } kin &&
+            CultureUnion.Refusal(campaign, kin, nation).Length == 0)
+            CultureUnion.Unite(campaign, kin, nation);
+    }
+
+    private static void ResolveSubmission(Campaign campaign, Nation nation, CampaignEventOption option)
+    {
+        if (option.SubjectionRequesterId >= 0 && campaign.NationById(option.SubjectionRequesterId) is { } requester)
+            SubmissionSystem.Grant(campaign, nation, requester, (SubmissionRoute)option.SubjectionRoute, out _);
+        if (option.IntegrationOverlordId >= 0 && campaign.NationById(option.IntegrationOverlordId) is { } master)
+            SubjectInteractions.ConsentToIntegration(campaign, master, nation);
+    }
+
+    private static void ApplyWarDecision(Campaign campaign, Nation nation, CampaignEventOption option)
+    {
+        // Zero is the unset numeric field. A tag still resolves to country zero.
+        var target = option.DeclareWarOn != 0 ? campaign.NationById(option.DeclareWarOn) : null;
+        if (target is null && !string.IsNullOrWhiteSpace(option.DeclareWarOnTag))
+            target = campaign.NationByTag(option.DeclareWarOnTag);
+        if (target is null || nation is null || target.Id == nation.Id) return;
+        var goal = option.WarGoalStateMapIndex;
+        if (goal < 0 && !string.IsNullOrWhiteSpace(option.WarGoalRegion))
+            goal = Movements.StateById(campaign, option.WarGoalRegion)?.MapIndex ?? -1;
+        CampaignDiplomacy.DeclareWar(campaign, nation.Id, target.Id, goal,
+            WarReason(campaign, nation, goal, option.DeclareWarOn));
+    }
+
+    private static string WarReason(Campaign campaign, Nation nation, int goal, int declaration)
+    {
+        if (campaign.States.Find(state => state.MapIndex == goal) is { } home &&
+            TerritorialClaims.TitleOf(campaign, nation, home) == TerritorialTitle.Homeland)
+            return "reconquest";
+        return declaration != 0 && goal < 0 ? "secession" : null;
+    }
+
+    private static void RenounceClaims(Campaign campaign, Nation nation, CampaignEventOption option)
+    {
+        if (nation is null) return;
+        if (option.RenouncesClaimOn >= 0) LostLands.Renounce(campaign, nation, option.RenouncesClaimOn);
+        if (!string.IsNullOrWhiteSpace(option.RenouncesClaimRegion) &&
+            Movements.StateById(campaign, option.RenouncesClaimRegion) is { } given)
+            LostLands.Renounce(campaign, nation, given.MapIndex);
+    }
+
+    private static ChronicleEntry RecordAnswer(Campaign campaign, PendingCampaignEvent item, Nation nation, CampaignEventOption option)
+    {
+        if (item.Court is { Hearing: true } hearing)
+        {
+            PortCourt.Record(campaign, hearing, option.Title);
+            return null;
+        }
+        if (string.IsNullOrEmpty(item.EraEventId) ||
+            PendingEraChoice(nation, item) is not { Record: true, ChronicleKind: "era_choice" }) return null;
+        // The domestic record keeps the exact question and answer the player saw.
+        campaign.Chronicle.Record(campaign, "era_choice", nation.Id, subject: item.Title,
+            place: option.Title, isPublic: false);
+        return campaign.Chronicle.Entries[^1];
     }
 
     // Keep the stride odd. Advancing by 2^20 alone revisits the first
@@ -1089,27 +1271,22 @@ public static class EventSystem
     /// editor's "try it now". Not added when the country already has one waiting; null then.
     /// </summary>
     public static PendingCampaignEvent RaiseDefinition(Campaign campaign, int nationId, CampaignEventDefinition definition) =>
-        RaiseDefinition(campaign, nationId, definition, null);
+        RaiseDefinition(campaign, nationId, definition, default);
 
     private static PendingCampaignEvent RaiseDefinition(Campaign campaign, int nationId, CampaignEventDefinition definition,
-        PortCourtCase court, MusterCase muster = null)
+        EventCases cases)
     {
         if (campaign is null || definition is null || definition.Options.Length == 0) return null;
-        // A console, unrelated chain or event preview cannot invent a lease or the other country's consent.
-        if ((definition.PortCourt is null) != (court is null)) return null;
-        if (LevyHarvest.Local(campaign, definition) != (muster is { Choice: < 0 })) return null;
+        if (!cases.Accepts(campaign, definition)) return null;
         var nation = campaign.NationById(nationId);
         if (nation is null || HasPendingForNation(campaign.PendingEvents, nationId)) return null;
         nation.EventMemory[definition.Id] = campaign.ElapsedDays;
-        var id = campaign.ElapsedDays * 1000 + nationId;
-        if (court is not null) id = court.OrderId(id);
-        // Separate from ordinary same-day answers and the negative IDs reserved for port hearings.
-        if (muster != null) id = unchecked(0x40000000 | ((id * 397 + muster.ArmyId) & 0x3fffffff));
+        var id = cases.OrderId(campaign.ElapsedDays * 1000 + nationId);
         while (campaign.PendingEvents.Exists(item => item.Id == id)) id = AdvanceEventId(id);
         var created = new PendingCampaignEvent
         {
             Id = id,
-            Court = court, Muster = muster,
+            Court = cases.Court, Muster = cases.Muster, Bureau = cases.Bureau,
             NationId = nationId,
             EraEventId = definition.Era.Length > 0 ? definition.Id : null,
             Title = definition.Title,

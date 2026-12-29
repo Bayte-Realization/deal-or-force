@@ -165,7 +165,7 @@ public partial class DealOrForceGame
         RaiseOverlayAboveNewShell(panel);
         var isTouch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         var vp = _hudLayer?.Size is { X: >= 320f, Y: >= 240f } sz ? sz : GetViewportRect().Size;
-        var sa = isTouch ? (Platform.PlatformProfile.Current?.SafeArea ?? default) : default;
+        var sa = isTouch ? TouchSafeFrame.Read(vp) : default;
         var panelW = isTouch ? MathF.Min(560f, MathF.Max(320f, vp.X - sa.Left - sa.Right - 48f)) : 620f;
         var panelH = isTouch ? MathF.Min(464f, MathF.Max(260f, vp.Y - sa.Top - sa.Bottom - 120f)) : 420f;
         var pos = new Vector2(isTouch ? MathF.Max(16f, sa.Left + 24f) : 120f, isTouch ? MathF.Max(110f, sa.Top + 104f) : 148f);

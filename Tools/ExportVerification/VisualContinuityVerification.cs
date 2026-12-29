@@ -222,7 +222,7 @@ public sealed partial class GlobePresentation
                 var east = Vector3.Up.Cross(normal).Normalized();
                 var north = normal.Cross(east);
                 var basis = marker.Node.Basis;
-                var width = _flatMap ? _counterWorldPixel * _counterFlatFar : SurfaceCounterWidth(marker.Node);
+                var width = _flatMap ? _counterWorldPixel * _flatArmyScale : SurfaceCounterWidth(marker.Node);
                 return marker.Node.Position.IsEqualApprox(expected) && marker.DisplayPosition.IsEqualApprox(expected) &&
                     marker.TargetPosition.IsEqualApprox(expected) && width > 0f &&
                     basis.X.IsEqualApprox(east * width) && basis.Y.IsEqualApprox(north * width) &&
@@ -310,7 +310,7 @@ public sealed partial class GlobePresentation
         var key = ArmyPresentationBucket(_campaign, army);
         if (!_armyStacks.TryGetValue(key, out var marker)) return default;
         UpdateCounterScale(force: true);
-        var width = _flatMap ? _counterWorldPixel * _counterFlatFar : SurfaceCounterWidth(marker.Node);
+        var width = _flatMap ? _counterWorldPixel * _flatArmyScale : SurfaceCounterWidth(marker.Node);
         var maxDrift = MathF.Abs(marker.Node.Scale.X - width);
         for (var attempt = 0; attempt < 6; attempt++)
         {

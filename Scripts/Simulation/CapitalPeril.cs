@@ -22,54 +22,118 @@ public static class CapitalPeril
     }
 
     public static Reading Of(Campaign c, Nation n, int rings = DefaultRings) =>
-        At(c, n, n?.CapitalProvinceId ?? 0, rings, includeForeign: false);
+        new Search(c, n, new Site(n?.CapitalProvinceId ?? 0, rings, false)).Inspect();
 
-    internal static Reading At(Campaign c, Nation n, int capital, int rings, bool includeForeign)
+    // A foreign border also matters when choosing a new capital. In either
+    // case only domestic ground can extend the search to another ring.
+    internal static Reading AtCandidate(Campaign c, Nation n, int province, int rings) =>
+        new Search(c, n, new Site(province, rings, true)).Inspect();
+
+    private readonly record struct Site(int Province, int Rings, bool IncludeForeign);
+
+    private struct Search
     {
-        if (c?.ProvinceMap is not { } map || c.ProvinceController is not { } control || n is null) return default;
-        if (capital <= 0 || capital > map.ProvinceCount || capital >= control.Length) return default;
-        // The legal capital may have been ceded since: then its loss is not a fall.
-        if (map.ProvinceToNation[capital] != n.MapIndex) return default;
+        private readonly Campaign _world;
+        private readonly Nation _owner;
+        private readonly Site _site;
+        private readonly ProvinceTopology _map;
+        private readonly ushort[] _control;
+        private HashSet<int> _enemies, _seen;
+        private List<int> _edge, _next;
 
-        HashSet<int> enemies = null;
-        var open = Warfare.OpenWars(c);
-        for (var i = 0; i < open.Count; i++)
+        internal Search(Campaign world, Nation owner, Site site)
         {
-            var war = open[i];
-            if (war.Ended || !war.Involves(n.Id)) continue;
-            foreach (var enemyId in war.EnemiesOf(n.Id))
-                if (c.NationById(enemyId) is { MapIndex: > 0 } enemy) (enemies ??= new()).Add(enemy.MapIndex);
+            _world = world;
+            _owner = owner;
+            _site = site;
+            _map = world?.ProvinceMap;
+            _control = world?.ProvinceController;
         }
-        if (enemies is null) return default;
-        if (enemies.Contains(control[capital])) return new(1f, 0, IdOf(c, control[capital]), true);
-        if (control[capital] != n.MapIndex) return default;
 
-        rings = Math.Clamp(rings, 1, 8);
-        var seen = new HashSet<int> { capital };
-        var edge = new List<int> { capital };
-        var next = new List<int>();
-        for (var ring = 1; ring <= rings; ring++)
+        internal Reading Inspect()
         {
-            next.Clear();
-            for (var i = 0; i < edge.Count; i++)
+            if (_map is null || _control is null) return default;
+            if (_owner is null || !OwnedCapital()) return default;
+            FindEnemies();
+            if (_enemies is null) return default;
+            int holder = _control[_site.Province];
+            if (_enemies.Contains(holder)) return new(1f, 0, IdOf(holder), true);
+            return holder == _owner.MapIndex ? Nearest() : default;
+        }
+
+        // A ceded legal capital no longer counts as fallen.
+        private bool OwnedCapital()
+        {
+            int p = _site.Province;
+            return p > 0 && p <= _map.ProvinceCount && p < _control.Length &&
+                _map.ProvinceToNation[p] == _owner.MapIndex;
+        }
+
+        private void FindEnemies()
+        {
+            var open = Warfare.OpenWars(_world);
+            for (int i = 0; i < open.Count; i++)
             {
-                var row = map.Neighbors[edge[i]];
-                if (row is null) continue;
-                for (var j = 0; j < row.Length; j++)
-                {
-                    var province = row[j];
-                    if (province <= 0 || province >= control.Length || !seen.Add(province)) continue;
-                    bool domestic = map.ProvinceToNation[province] == n.MapIndex;
-                    if ((domestic || includeForeign) && enemies.Contains(control[province]))
-                        return new(1f - (ring - 1f) / rings, ring, IdOf(c, control[province]), false);
-                    if (domestic) next.Add(province);
-                }
+                var war = open[i];
+                if (!war.Ended && war.Involves(_owner.Id)) AddOpponents(war);
             }
-            if (next.Count == 0) break;
-            (edge, next) = (next, edge);
         }
-        return default;
-    }
 
-    private static int IdOf(Campaign c, int mapIndex) => c.NationByMapIndex(mapIndex)?.Id ?? -1;
+        private void AddOpponents(StrategicWar war)
+        {
+            foreach (var id in war.EnemiesOf(_owner.Id))
+                if (_world.NationById(id) is { MapIndex: > 0 } enemy) (_enemies ??= new()).Add(enemy.MapIndex);
+        }
+
+        private Reading Nearest()
+        {
+            int rings = Math.Clamp(_site.Rings, 1, 8);
+            _seen = new HashSet<int> { _site.Province };
+            _edge = new List<int> { _site.Province };
+            _next = new List<int>();
+            for (int ring = 1; ring <= rings; ring++)
+            {
+                int enemy = ScanRing();
+                if (enemy > 0) return new(1f - (ring - 1f) / rings, ring, IdOf(enemy), false);
+                if (_next.Count == 0) break;
+                (_edge, _next) = (_next, _edge);
+            }
+            return default;
+        }
+
+        private int ScanRing()
+        {
+            _next.Clear();
+            for (int i = 0; i < _edge.Count; i++)
+            {
+                int enemy = ScanNeighbours(_map.Neighbors[_edge[i]]);
+                if (enemy > 0) return enemy;
+            }
+            return 0;
+        }
+
+        // An absent neighbour list is an empty span.
+        private int ScanNeighbours(ReadOnlySpan<int> row)
+        {
+            foreach (int province in row)
+            {
+                int enemy = Visit(province);
+                if (enemy > 0) return enemy;
+            }
+            return 0;
+        }
+
+        private int Visit(int province)
+        {
+            if (province <= 0 || province >= _control.Length) return 0;
+            if (!_seen.Add(province)) return 0;
+            bool domestic = _map.ProvinceToNation[province] == _owner.MapIndex;
+            if (!domestic && !_site.IncludeForeign) return 0;
+            if (_enemies.Contains(_control[province])) return _control[province];
+            if (domestic) _next.Add(province);
+            return 0;
+        }
+
+        private int IdOf(int mapIndex) => _world.NationByMapIndex(mapIndex)?.Id ?? -1;
+    }
 }

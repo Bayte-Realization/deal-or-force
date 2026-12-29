@@ -698,7 +698,7 @@ public partial class DealOrForceGame
                 if (id is "detached_land" or "enclave_swap" or "border_pore")
                 { OpenSituationRoom(); _situationSelected = id; RefreshSituationList(); break; }
                 _situationSelected = id; FollowSituation(); break;
-            case CampaignAlertRoute.Event: RefreshEventInterface(); break;
+            case CampaignAlertRoute.Event: OpenWaitingEvent(); break;
             case CampaignAlertRoute.Elections:
             case CampaignAlertRoute.Personnel: if (MechanicFeatures.ScreenEnabled(_campaign, "State Affairs")) OpenPoliticalAppointments(); break;
             case CampaignAlertRoute.Research: if (_campaign.FeatureEnabled("research")) OpenResearchScreen(); break;

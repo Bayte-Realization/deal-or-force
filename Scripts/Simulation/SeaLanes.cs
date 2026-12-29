@@ -150,7 +150,7 @@ public static class SeaPassageCatalog
 /// passage the raster is too narrow to show - a strait, a canal - is read from
 /// `common/sea_lanes` and cut into the water before any of it is worked out.
 /// </summary>
-public static class SeaLanes
+public static partial class SeaLanes
 {
     private const int MappedPassages = 250;
     public const int Columns = 360;
@@ -681,41 +681,6 @@ public static class SeaLanes
             var node = NodeNear(_harbourPixel[province], closed, out _);
             if (node < 0) return -1;
             return closed is null ? _nodeBasin[node] : Components(closed)[node];
-        }
-    }
-
-    // The table is immutable for one sea graph and one set of closures.
-    // The holder and all war sides are rechecked every time it is requested.
-    private static readonly ConditionalWeakTable<int[], int[]> PortComponents = new();
-    private static bool[] _convoyClosures; // Guarded by Gate, never retained by route tables.
-
-    internal static void PrepareSupplyHarbours(Campaign campaign)
-    {
-        lock (Gate) Prepare(campaign.ProvinceMap, campaign);
-    }
-
-    internal static int[] RestrictedHarbours(Campaign campaign, int nationId)
-    {
-        lock (Gate)
-        {
-            Prepare(campaign.ProvinceMap, campaign);
-            var closed = ClosedPassages(campaign, nationId, _convoyClosures);
-            if (closed is null) return null;
-            _convoyClosures = closed;
-            var parts = Components(closed);
-            if (PortComponents.TryGetValue(parts, out var known)) return known;
-
-            var water = new int[_harbourNode.Length];
-            Array.Fill(water, -1);
-            foreach (int port in _coastal)
-            {
-                // Use the very same landing rule as a ship, including a harbour
-                // whose normal water pixel lies in a closed passage.
-                int node = NodeNear(_harbourPixel[port], closed, out _);
-                if (node >= 0) water[port] = parts[node];
-            }
-            PortComponents.Add(parts, water);
-            return water;
         }
     }
 
@@ -1569,100 +1534,6 @@ public static class SeaLanes
         var x = pixel % rasterWidth;
         var y = pixel / rasterWidth;
         return (90f - (y + 0.5f) * 180f / rasterHeight, -180f + (x + 0.5f) * 360f / rasterWidth);
-    }
-
-    private static Dictionary<(ulong, ulong, ulong, ulong), int[]> ComponentsByMask = new();
-
-    /// <summary>
-    /// Which body of water each piece belongs to with these passages shut, worked out once
-    /// for each set of shut passages the world actually produces - a handful - and kept.
-    /// </summary>
-    private static int[] Components(bool[] closed)
-    {
-        // The saved course mask has 62 bits. A live fleet or convoy can meet
-        // every passage on the raster, including ones added by a mod.
-        Span<ulong> bits = stackalloc ulong[4];
-        bits.Clear();
-        for (var index = 0; index < closed.Length && index < MappedPassages; index++)
-            if (closed[index]) bits[index >> 6] |= 1UL << (index & 63);
-        var mask = (bits[0], bits[1], bits[2], bits[3]);
-        if ((bits[0] | bits[1] | bits[2] | bits[3]) == 0) return _nodeBasin;
-        if (ComponentsByMask.TryGetValue(mask, out var known)) return known;
-
-        var parts = new int[_nodes];
-        Array.Fill(parts, -1);
-        var label = 0;
-        var queue = new Queue<int>();
-        for (var seed = 0; seed < _nodes; seed++)
-        {
-            if (parts[seed] >= 0) continue;
-            parts[seed] = label;
-            if (!NodeOpen(seed, closed)) { label++; continue; }
-            queue.Enqueue(seed);
-            while (queue.Count > 0)
-            {
-                var node = queue.Dequeue();
-                for (var index = _linkStart[node]; index < _linkStart[node + 1]; index++)
-                {
-                    var next = _links[index];
-                    if (parts[next] >= 0 || !NodeOpen(next, closed)) continue;
-                    parts[next] = label;
-                    queue.Enqueue(next);
-                }
-            }
-            label++;
-        }
-        ComponentsByMask[mask] = parts;
-        return parts;
-    }
-
-    private static bool[] ClosedPassages(Campaign campaign, int nationId, bool[] scratch = null)
-    {
-        var passages = SeaPassageCatalog.All;
-        if (campaign is null || passages.Count == 0 || nationId < 0) return null;
-        bool[] closed = null;
-        var belligerent = -1;
-        for (var index = 0; index < passages.Count && index < _holders.Length; index++)
-        {
-            var passage = passages[index];
-            if (!passage.ClosesToEnemies && !passage.ClosesToBelligerents) continue;
-            var holder = NavalOperations.HolderOf(campaign, _holders[index]);
-            if (holder is null || holder.Id == nationId) continue;
-            var shut = passage.ClosesToEnemies && CampaignDiplomacy.AtWar(campaign, holder.Id, nationId);
-            if (!shut && passage.ClosesToBelligerents)
-            {
-                // At war with anybody, and the holder not fighting beside it.
-                if (belligerent < 0) belligerent = AtWarWithAnybody(campaign, nationId) ? 1 : 0;
-                shut = belligerent == 1 && !FightsBeside(campaign, holder.Id, nationId);
-            }
-            if (!shut) continue;
-            if (closed is null)
-            {
-                if (scratch?.Length == passages.Count)
-                {
-                    Array.Clear(scratch);
-                    closed = scratch;
-                }
-                else closed = new bool[passages.Count];
-            }
-            closed[index] = true;
-        }
-        return closed;
-    }
-
-    private static bool AtWarWithAnybody(Campaign campaign, int nationId)
-    {
-        foreach (var war in Warfare.OpenWars(campaign))
-            if (!war.Ended && war.Involves(nationId)) return true;
-        return false;
-    }
-
-    private static bool FightsBeside(Campaign campaign, int holderId, int nationId)
-    {
-        foreach (var war in Warfare.OpenWars(campaign))
-            if (!war.Ended && war.Involves(holderId) && war.Involves(nationId) && !war.Opposes(holderId, nationId))
-                return true;
-        return false;
     }
 
     private static bool Passable(int pixel, bool[] closed) => PassableClass(Class(pixel), closed);

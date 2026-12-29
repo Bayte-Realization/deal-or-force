@@ -200,7 +200,7 @@ static class BattleOccupancyHoldTests
             OrderKind = ArmyOrder.AdvanceFront,
             DirectOrder = direct,
             Divisions = 1f,
-            Personnel = 1000,
+            Personnel = 15_000,
             Strength = direct ? 1f : 0.5f,
             Organisation = 1f,
             SupplyLevel = 1f

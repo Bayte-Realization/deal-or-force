@@ -680,6 +680,9 @@ public static class FlagDesignCatalog
 
     public static IReadOnlyCollection<FlagDesign> All => Designs.Values;
 
+    internal static bool HasName(ReadOnlySpan<char> name) =>
+        Designs.GetAlternateLookup<ReadOnlySpan<char>>().ContainsKey(name);
+
     public static bool Has(string id) => !string.IsNullOrEmpty(id) && Designs.ContainsKey(id);
 
     public static FlagDesign Find(string id) =>

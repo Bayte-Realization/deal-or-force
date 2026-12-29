@@ -199,7 +199,7 @@ public partial class DealOrForceGame
     private void ShowLegacyMenuPanel()
     {
         if (_pauseMenuLayer is not null) _pauseMenuLayer.Visible = false;
-        if (_eventLayer is not null) _eventLayer.Visible = false;
+        ClearEventWindow();
         if (_campaign is not null) _campaign.IsPaused = true;
         if (_pause is not null) _pause.Text = Tr("▶");
         _hudLayer.Visible = false;

@@ -55,27 +55,33 @@ public static class Waterfront
         if (map is null || stateMapIndex <= 0) return WaterAccess.None;
         var byProvince = ProvinceAccess(map, campaign);
 
-        var stamp = campaign.States?.Count ?? 0;
-        var ownershipRev = campaign.OwnershipRevision;
+        var count = campaign.States?.Count ?? 0;
+        var ownership = campaign.OwnershipRevision;
         var cache = campaign.Caches.WaterfrontRegions;
         lock (cache.Gate)
         {
-            if (!ReferenceEquals(cache.Access, byProvince) || stamp != cache.StateCount || cache.MapRevision != ownershipRev)
+            bool changed = count != cache.StateCount || cache.MapRevision != ownership;
+            if (changed || !ReferenceEquals(cache.Access, byProvince))
             {
                 cache.Access = byProvince;
-                cache.StateCount = stamp;
-                cache.MapRevision = ownershipRev;
-                cache.ByRegion.Clear();
-                for (var province = 1; province <= map.ProvinceCount; province++)
-                {
-                    var region = map.ProvinceToState[province];
-                    if (region == 0) continue;
-                    var here = byProvince[province];
-                    if (here == WaterAccess.None) { cache.ByRegion.TryAdd(region, WaterAccess.None); continue; }
-                    if (!cache.ByRegion.TryGetValue(region, out var best) || here > best) cache.ByRegion[region] = here;
-                }
+                cache.StateCount = count;
+                cache.MapRevision = ownership;
+                IndexRegions(map, byProvince, cache.ByRegion);
             }
             return cache.ByRegion.GetValueOrDefault(stateMapIndex);
+        }
+    }
+
+    private static void IndexRegions(ProvinceTopology map, WaterAccess[] provinces, Dictionary<int, WaterAccess> regions)
+    {
+        regions.Clear();
+        for (var province = 1; province <= map.ProvinceCount; province++)
+        {
+            var region = map.ProvinceToState[province];
+            if (region == 0) continue;
+            var here = provinces[province];
+            if (here == WaterAccess.None) regions.TryAdd(region, WaterAccess.None);
+            else if (!regions.TryGetValue(region, out var best) || here > best) regions[region] = here;
         }
     }
 
@@ -119,8 +125,8 @@ public static class Waterfront
 
     private static Rules ForMap(ProvinceTopology map, Campaign campaign)
     {
-        if (map.Width != WorldMapSource.Width || map.Height != WorldMapSource.Height ||
-            (campaign?.MapId ?? MapCatalog.ActiveMapId) is not
+        if (map.Width != WorldMapSource.Width || map.Height != WorldMapSource.Height) return default;
+        if ((campaign?.MapId ?? MapCatalog.ActiveMapId) is not
                 (MapCatalog.StandardId or MapCatalog.CompactId or MapCatalog.TacticalId)) return default;
         return new Rules(true, SeaPassageCatalog.Revision, campaign?.Defines?.SeaLaneIceLatitude ?? 80f,
             Math.Clamp(campaign?.Defines?.SeaLanePassageWidth ?? 2, 0, 8));
@@ -129,24 +135,33 @@ public static class Waterfront
     private static WaterAccess[] ProvinceAccess(ProvinceTopology map, Campaign campaign = null)
     {
         var settings = ForMap(map, campaign);
-        if (_lastProvinceCache is { } hit && ReferenceEquals(hit.Identity, map.CacheIdentity) &&
-            hit.Settings == settings) return hit.Access;
+        var hit = _lastProvinceCache;
+        if (hit != null && Matches(hit, map, settings)) return hit.Access;
         var cache = Known.GetValue(map, static _ => new Cache());
         lock (cache)
         {
             if (cache.Current is not { } entry || entry.Settings != settings)
             {
-                var physical = settings.Earth && MapCatalog.TryGet(
-                    MapCatalog.MapIdForProvinceCount(null, map.ProvinceCount), out var pack) &&
-                    pack is { IsBuiltIn: true, IsMod: false } && pack.CompiledProvinceCount == map.ProvinceCount;
-                var access = physical
-                    ? WithInland(map, new WaterfrontBasins(map, settings.Width).Classify(settings.Ice))
-                    : LegacyClassification(map);
+                var access = ClassifyProvinces(map, settings);
                 cache.Current = entry = new ProvinceCacheEntry(map.CacheIdentity, settings, access);
             }
             _lastProvinceCache = entry;
             return entry.Access;
         }
+    }
+
+    private static bool Matches(ProvinceCacheEntry entry, ProvinceTopology map, Rules settings) =>
+        ReferenceEquals(entry.Identity, map.CacheIdentity) && entry.Settings == settings;
+
+    private static WaterAccess[] ClassifyProvinces(ProvinceTopology map, Rules settings)
+    {
+        if (!settings.Earth) return LegacyClassification(map);
+        var id = MapCatalog.MapIdForProvinceCount(null, map.ProvinceCount);
+        if (!MapCatalog.TryGet(id, out var pack) || pack is not { IsBuiltIn: true, IsMod: false })
+            return LegacyClassification(map);
+        if (pack.CompiledProvinceCount != map.ProvinceCount) return LegacyClassification(map);
+        var coasts = new WaterfrontBasins(map, settings.Width).Classify(settings.Ice);
+        return WithInland(map, coasts);
     }
 
     internal static WaterAccess[] LegacyClassification(ProvinceTopology map)
@@ -156,33 +171,33 @@ public static class Waterfront
         var width = map.Width;
         var height = map.Height;
 
-        // The sea, from the one place it is visible: a cell with no province on it. Only
-        // the four edge-sharing neighbours count - a diagonal touch is a corner, and on a
-        // raster this coarse every second inland cell has one.
-        // Walk rows rather than recovering x/y for each cell. Geography does not need
-        // division, two modulo operations and four bounds-checked Open calls per land
-        // pixel; on the shipped raster those made the first mapped market a long stage.
-        // Horizontal neighbours still wrap at the date line, and vertical edges do not.
+        // A diagonal touch is a corner. Walk rows to avoid dividing every pixel
+        // by the raster width. Only horizontal neighbours wrap at the date line.
         var water = map.WaterByProvince;
         for (var y = 0; y < height; y++)
         {
-            var row = y * width;
-            var end = row + width;
-            for (var cell = row; cell < end; cell++)
+            int row = y * width;
+            for (int cell = row; cell < row + width; cell++)
             {
-                var province = cells[cell];
-                if (province <= 0 || province >= access.Length ||
-                    access[province] == WaterAccess.Sea || water[province]) continue;
-
-                if (cells[cell + 1 == end ? row : cell + 1] == 0 ||
-                    cells[cell == row ? end - 1 : cell - 1] == 0 ||
-                    (y > 0 && cells[cell - width] == 0) ||
-                    (y + 1 < height && cells[cell + width] == 0))
-                    access[province] = WaterAccess.Sea;
+                int province = cells[cell];
+                if (!UnclassifiedLand(province, access, water)) continue;
+                if (FacesWater(map, cell, row, y)) access[province] = WaterAccess.Sea;
             }
         }
-
         return WithInland(map, access);
+    }
+
+    private static bool UnclassifiedLand(int p, WaterAccess[] access, bool[] water) =>
+        p > 0 && p < access.Length && access[p] != WaterAccess.Sea && !water[p];
+
+    private static bool FacesWater(ProvinceTopology map, int cell, int row, int y)
+    {
+        int end = row + map.Width;
+        var cells = map.CellToProvince;
+        if (cells[cell + 1 == end ? row : cell + 1] == 0) return true;
+        if (cells[cell == row ? end - 1 : cell - 1] == 0) return true;
+        if (y > 0 && cells[cell - map.Width] == 0) return true;
+        return y + 1 < map.Height && cells[cell + map.Width] == 0;
     }
 
     private static WaterAccess[] WithInland(ProvinceTopology map, WaterAccess[] access)
@@ -281,25 +296,39 @@ internal sealed class WaterfrontBasins
         int prior = 0;
         for (int y = top; y < bottom; y++)
         {
-            var row = Row(y);
             int first = _runs.Count;
-            for (int cursor = 0; cursor < row.Length;)
-            {
-                int offset = row[cursor..].IndexOf((ushort)0);
-                if (offset < 0) break;
-                int start = cursor + offset;
-                int width = row[start..].IndexOfAnyExcept((ushort)0);
-                cursor = width < 0 ? row.Length : start + width;
-                int id = _runs.Count;
-                _runs.Add(new Run { Y = y, From = start, End = cursor, Root = id, Area = cursor - start });
-                // Overlaps alone cross a row. A diagonal contact has no navigable width.
-                while (prior < first && _runs[prior].End <= start) prior++;
-                for (int i = prior; i < first && _runs[i].From < cursor; i++) Join(i, id);
-            }
-            if (_runs.Count > first + 1 && _runs[first].From == 0 && _runs[^1].End == row.Length)
-                Join(first, _runs.Count - 1);
+            AppendRow(y, prior, first);
+            if (CrossesDateLine(first)) Join(first, _runs.Count - 1);
             prior = first;
         }
+    }
+
+    private bool CrossesDateLine(int first) =>
+        _runs.Count > first + 1 && _runs[first].From == 0 && _runs[^1].End == _map.Width;
+
+    private void AppendRow(int y, int prior, int first)
+    {
+        var row = Row(y);
+        for (int cursor = 0; cursor < row.Length;)
+        {
+            int offset = row[cursor..].IndexOf((ushort)0);
+            if (offset < 0) break;
+            int start = cursor + offset;
+            int width = row[start..].IndexOfAnyExcept((ushort)0);
+            cursor = width < 0 ? row.Length : start + width;
+            int id = _runs.Count;
+            _runs.Add(new Run { Y = y, From = start, End = cursor, Root = id, Area = cursor - start });
+            prior = JoinAbove(prior, first, id);
+        }
+    }
+
+    // Only overlapping runs cross a row. A diagonal contact has no navigable width.
+    private int JoinAbove(int prior, int first, int id)
+    {
+        var run = _runs[id];
+        while (prior < first && _runs[prior].End <= run.From) prior++;
+        for (int i = prior; i < first && _runs[i].From < run.End; i++) Join(i, id);
+        return prior;
     }
 
     // Large enclosed seas (such as the Caspian) support internal shipping.
@@ -323,17 +352,21 @@ internal sealed class WaterfrontBasins
             if (area < SeaLanes.OpenSeaPieces) continue;
             // A piece cannot cover more than one shipping square. Only count actual
             // pieces where the area alone does not guarantee a navigable basin.
-            if (area > limit) kind[root] = root == ocean ? WaterAccess.Sea : WaterAccess.Inland;
-            else
-            {
-                if (!small.TryGetValue(root, out var sea)) small[root] = sea = new HashSet<int>(area);
-                for (int x = run.From; x < run.End; x++) sea.Add(run.Y * _map.Width + x);
-            }
+            if (area > limit) kind[root] = AccessFor(root, ocean);
+            else AddPiece(small, root, run, area);
         }
         foreach (var (root, sea) in small)
-            if (Navigable(sea, tileWidth, tileHeight))
-                kind[root] = root == ocean ? WaterAccess.Sea : WaterAccess.Inland;
+            if (Navigable(sea, tileWidth, tileHeight)) kind[root] = AccessFor(root, ocean);
         return kind;
+    }
+
+    private static WaterAccess AccessFor(int root, int ocean) =>
+        root == ocean ? WaterAccess.Sea : WaterAccess.Inland;
+
+    private void AddPiece(Dictionary<int, HashSet<int>> small, int root, Run run, int area)
+    {
+        if (!small.TryGetValue(root, out var sea)) small[root] = sea = new HashSet<int>(area);
+        for (int x = run.From; x < run.End; x++) sea.Add(run.Y * _map.Width + x);
     }
 
     // Same pieces as BuildManagedGraph: a four-connected patch of one water class
@@ -341,85 +374,121 @@ internal sealed class WaterfrontBasins
     private bool Navigable(HashSet<int> sea, int w, int h)
     {
         var stack = new Stack<int>();
-        int stride = _map.Width, pieces = 0;
+        int pieces = 0;
         while (sea.Count != 0)
         {
             if (++pieces >= SeaLanes.OpenSeaPieces) return true;
-            var cursor = sea.GetEnumerator();
-            cursor.MoveNext();
-            int start = cursor.Current;
-            byte water = _passages.GetValueOrDefault(start, (byte)1);
-            void Add(int pixel)
-            {
-                if (_passages.GetValueOrDefault(pixel, (byte)1) == water && sea.Remove(pixel))
-                    stack.Push(pixel);
-            }
-            Add(start);
-            while (stack.TryPop(out int pixel))
-            {
-                int x = pixel % stride % w, y = pixel / stride % h;
-                if (x != 0) Add(pixel - 1);
-                if (x + 1 < w) Add(pixel + 1);
-                if (y != 0) Add(pixel - stride);
-                if (y + 1 < h) Add(pixel + stride);
-            }
+            RemovePiece(sea, stack, w, h);
         }
         return false;
+    }
+
+    private void RemovePiece(HashSet<int> sea, Stack<int> stack, int w, int h)
+    {
+        int stride = _map.Width;
+        var cursor = sea.GetEnumerator();
+        cursor.MoveNext();
+        int start = cursor.Current;
+        byte water = _passages.GetValueOrDefault(start, (byte)1);
+        void Add(int pixel)
+        {
+            if (_passages.GetValueOrDefault(pixel, (byte)1) == water && sea.Remove(pixel))
+                stack.Push(pixel);
+        }
+        Add(start);
+        while (stack.TryPop(out int pixel))
+        {
+            int x = pixel % stride % w, y = pixel / stride % h;
+            if (x != 0) Add(pixel - 1);
+            if (x + 1 < w) Add(pixel + 1);
+            if (y != 0) Add(pixel - stride);
+            if (y + 1 < h) Add(pixel + stride);
+        }
+    }
+
+    private int LargestBasin()
+    {
+        int ocean = -1;
+        for (int i = 0; i < _runs.Count; i++)
+        {
+            if (_runs[i].Root != i) continue;
+            if (ocean < 0 || _runs[i].Area > _runs[ocean].Area) ocean = i;
+        }
+        return ocean;
     }
 
     internal WaterAccess[] Classify(float ice)
     {
         ConnectRows(ice);
-        int ocean = -1;
-        for (int i = 0; i < _runs.Count; i++)
-            if (_runs[i].Root == i && (ocean < 0 || _runs[i].Area > _runs[ocean].Area)) ocean = i;
         var wet = new bool[SeaLanes.Rows * SeaLanes.Columns];
-        var bodies = Bodies(ocean, wet);
-        var access = new WaterAccess[_map.ProvinceCount + 1];
-        var water = _map.WaterByProvince;
-        var best = new (long Distance, int Cell, int Pixel, int Side)[access.Length];
-
-        void Mark(int p, int x, int y, int side, WaterAccess kind)
+        var bodies = Bodies(LargestBasin(), wet);
+        var shores = new Shores(_map, wet);
+        for (int i = 0; i < _runs.Count; i++)
         {
-            if (p <= 0 || p >= access.Length || water[p]) return;
+            var kind = bodies[Root(i)];
+            if (kind != WaterAccess.None) TraceBanks(_runs[i], kind, shores);
+        }
+        return shores.Access;
+    }
+
+    private void TraceBanks(Run run, WaterAccess kind, in Shores shores)
+    {
+        var row = Row(run.Y);
+        int left = run.From == 0 ? row.Length - 1 : run.From - 1;
+        int right = run.End == row.Length ? 0 : run.End;
+        shores.Mark(row[left], left, new(run.Y, 0, kind));
+        shores.Mark(row[right], right, new(run.Y, 1, kind));
+        if (run.Y > 0) shores.Across(Row(run.Y - 1)[run.From..run.End], run.From, new(run.Y - 1, 3, kind));
+        if (run.Y + 1 < _map.Height)
+            shores.Across(Row(run.Y + 1)[run.From..run.End], run.From, new(run.Y + 1, 2, kind));
+    }
+
+    private readonly record struct Bank(int Y, int Side, WaterAccess Kind);
+
+    private readonly struct Shores
+    {
+        private readonly ProvinceTopology _map;
+        private readonly bool[] _wet, _water;
+        private readonly (long Distance, int Cell, int Pixel, int Side)[] _best;
+        internal readonly WaterAccess[] Access;
+
+        internal Shores(ProvinceTopology map, bool[] wet)
+        {
+            _map = map;
+            _wet = wet;
+            Access = new WaterAccess[map.ProvinceCount + 1];
+            _water = map.WaterByProvince;
+            _best = new (long, int, int, int)[Access.Length];
+        }
+
+        internal void Mark(int p, int x, Bank bank)
+        {
+            if (p <= 0 || p >= Access.Length) return;
+            if (_water[p]) return;
+            int y = bank.Y;
             int cell = y * SeaLanes.Rows / _map.Height * SeaLanes.Columns + x * SeaLanes.Columns / _map.Width;
-            if (!wet[cell]) return;
-            // A province may face two basins. Follow FindHarbours' nearest coast and
-            // break ties in its cell, pixel and side order (east, west, north, south).
+            if (!_wet[cell]) return;
+            // Keep FindHarbours' nearest coast and break ties in cell, pixel,
+            // then side order (east, west, north, south).
             int centre = _map.ProvinceCenterCell[p];
             long distance = SeaLanes.HarbourDistance(_map.Width, x, y, centre % _map.Width, centre / _map.Width);
-            var candidate = (distance, cell, y * _map.Width + x, side);
-            if (access[p] != WaterAccess.None && candidate.CompareTo(best[p]) >= 0) return;
-            best[p] = candidate;
-            access[p] = kind;
+            var candidate = (distance, cell, y * _map.Width + x, bank.Side);
+            if (Access[p] != WaterAccess.None && candidate.CompareTo(_best[p]) >= 0) return;
+            _best[p] = candidate;
+            Access[p] = bank.Kind;
         }
-        void Across(ReadOnlySpan<ushort> land, int x, int y, int side, WaterAccess kind)
+
+        internal void Across(ReadOnlySpan<ushort> land, int x, Bank bank)
         {
             // Skip long stretches of open water in the adjacent row.
             while (!land.IsEmpty)
             {
                 int at = land.IndexOfAnyExcept((ushort)0);
                 if (at < 0) break;
-                Mark(land[at], x + at, y, side, kind);
+                Mark(land[at], x + at, bank);
                 x += at + 1;
                 land = land[(at + 1)..];
             }
         }
-
-        for (int i = 0; i < _runs.Count; i++)
-        {
-            var kind = bodies[Root(i)];
-            if (kind == WaterAccess.None) continue;
-            var run = _runs[i];
-            var row = Row(run.Y);
-            int left = run.From == 0 ? row.Length - 1 : run.From - 1;
-            int right = run.End == row.Length ? 0 : run.End;
-            Mark(row[left], left, run.Y, 0, kind);
-            Mark(row[right], right, run.Y, 1, kind);
-            if (run.Y > 0) Across(Row(run.Y - 1)[run.From..run.End], run.From, run.Y - 1, 3, kind);
-            if (run.Y + 1 < _map.Height)
-                Across(Row(run.Y + 1)[run.From..run.End], run.From, run.Y + 1, 2, kind);
-        }
-        return access;
     }
 }

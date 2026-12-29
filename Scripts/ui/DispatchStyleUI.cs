@@ -156,7 +156,7 @@ internal sealed class DispatchPrintView
         var local = _paper.GetGlobalTransform().AffineInverse();
         var handle = local * _grip.GetGlobalRect();
         // Keep the width of the handle, but centre type and rules over the full header row.
-        // On touch the illustration button is taller than the text beside it.
+        // On touch the minimize button is taller than the text beside it.
         var row = local * _grip.GetParent<Control>().GetGlobalRect();
         var header = new Rect2(handle.Position.X, row.Position.Y, handle.Size.X, row.Size.Y);
         if (_article.IsVisibleInTree() && _answers.IsVisibleInTree())
@@ -184,7 +184,7 @@ internal sealed class DispatchPrintView
 
     private void DrawMasthead(Rect2 header, float centre)
     {
-        // The name is optional. The drag hint, deadline and art control own their full space.
+        // The drag hint, deadline and minimize control take priority over the masthead.
         string title = Loc.TextIn(Loc.Language, $"dispatch.{Print.Id}.{_mastheadToken}");
         if (string.IsNullOrWhiteSpace(title) || title.Contains('\n') || title.Contains('\r') ||
             _grip.GetLineCount() != 1 || _grip.HorizontalAlignment != HorizontalAlignment.Left || _grip.IsLayoutRtl()) return;

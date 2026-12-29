@@ -402,6 +402,7 @@ public sealed partial class GlobePresentation
 
     private void RebuildCityAndSeatNames()
     {
+        using var sample = FrameSeams.Hud("city capitals");
         RebuildStarNamesCore();
         RefreshMapChronology();
         _seatLabelSources.Clear();
@@ -615,38 +616,102 @@ public sealed partial class GlobePresentation
 
     private void UpdateCityLabels(double delta, CampaignRenderSnapshot snap = null, bool allowCampaignRead = true)
     {
-        if (!IsInsideTree() || !IsInstanceValid(_cityRoot) || !_cityRoot.IsInsideTree() ||
-            !IsInstanceValid(_camera) || !_camera.IsInsideTree()) return;
+        if (!CityViewReady()) return;
         var frame = Engine.GetProcessFrames();
-        if (allowCampaignRead) RefreshMapChronology();
-        if (allowCampaignRead && ((_campaign?.ScenarioId == "1619" && NeedsStarNamesRefresh()) || SeatLabelsChanged()))
+        if (!BeginCityFrame(frame, allowCampaignRead) || !ShowCityLayer(allowCampaignRead)) return;
+        StepCityClock(frame, delta);
+        var viewport = ViewportSize();
+        SyncFlatCityPinScale(viewport);
+        var cameraTransform = _camera.GlobalTransform;
+        var moved = _citySeenFlat != _flatMap || _citySeenViewport != viewport ||
+                    !cameraTransform.IsEqualApprox(_citySeenCamera) ||
+                    Mathf.Abs(_camera.Size - _citySeenSize) > 0.0001f;
+        bool projectionSwitched = RefreshCityView();
+        // Army density and fleet/support offsets can settle after cities on a camera jump.
+        // Refit once after the sweep, never on every frame of a moving campaign.
+        var refitCards = _cityCardsPending && _cityClock >= 0.20;
+        if (refitCards) _cityDirty = true;
+        var motion = CityMotionSinceLayout(viewport, cameraTransform);
+        if (!ShouldPlaceCities(motion, moved, refitCards, snap))
         {
-            _starNamesBuilt = (-1, -1, 0, -1, "");
-            _cityDirty = true;
-        }
-        if (_cityLastProcessFrame == frame && !(allowCampaignRead && (_cityDirty || _cityAnchorMap is null || NeedsStarNamesRefresh())))
+            if (moved && !_flatMap) HideCitiesPastHorizon();
             return;
+        }
+        var cameraJump = projectionSwitched || viewport != _citySeenViewport || motion.Jump;
+        _cityClock = 0;
+        _cityDirty = false;
+        _citySeenCamera = cameraTransform;
+        _citySeenSize = _camera.Size;
+        _citySeenDistance = _distance;
+        _citySeenViewport = viewport;
+        _citySeenFlat = _flatMap;
+        SyncCityDestroyedCache(snap, allowCampaignRead);
+        var allowFadeSnapshots = !projectionSwitched && motion.Angle <= 0.06f && (_flatMap || !GlobeViewInMotion);
+        using (SimProfiler.Measure("f:cities")) PlaceCities(viewport, allowFadeSnapshots, snap, allowCampaignRead);
+        _cityCardsPending = _mapLookAtlas && (cameraJump || _cityCardsPending && !refitCards);
+        _lastCityFlatZoom = _flatZoom;
+        _lastCityFlatViewportY = viewport.Y;
+        _lastCityFlatPixelScale = _camera.Size / Math.Max(1, viewport.Y);
+        _lastCityCamPos = _camera.GlobalPosition;
+        _lastCityDistance = _distance;
+        _lastCityCamBasis = cameraTransform.Basis;
+    }
+
+    private bool CityViewReady() => IsInsideTree() && IsInstanceValid(_cityRoot) && _cityRoot.IsInsideTree() &&
+        IsInstanceValid(_camera) && _camera.IsInsideTree();
+
+    private bool BeginCityFrame(ulong frame, bool allowCampaignRead)
+    {
+        if (allowCampaignRead)
+        {
+            using (FrameSeams.Hud("map chronology")) RefreshMapChronology();
+            if ((_campaign?.ScenarioId == "1619" && NeedsStarNamesRefresh()) || SeatLabelsChanged())
+            {
+                _starNamesBuilt = (-1, -1, 0, -1, "");
+                _cityDirty = true;
+            }
+        }
+        if (_cityLastProcessFrame == frame)
+            return allowCampaignRead && (_cityDirty || _cityAnchorMap is null || NeedsStarNamesRefresh());
         _cityLastProcessFrame = frame;
-        if (!Simulation.WorldLayers.On("city_labels")) { if (_cityRoot.Visible) _cityRoot.Visible = false; return; }
-        AdoptCities();
-        EnsureCityAnchorsForMap(allowCampaignRead);
+        return true;
+    }
+
+    private bool ShowCityLayer(bool allowCampaignRead)
+    {
+        if (!Simulation.WorldLayers.On("city_labels"))
+        {
+            if (_cityRoot.Visible) _cityRoot.Visible = false;
+            return false;
+        }
+        using (FrameSeams.Hud("city anchors"))
+        {
+            AdoptCities();
+            EnsureCityAnchorsForMap(allowCampaignRead);
+        }
         var wanted = QualityCityLabels && CityLabelsEnabled && _mapApplied && _cities.Count > 0 &&
                      ViewDistance <= CityTierDistance(0);
         if (_cityRoot.Visible != wanted) _cityRoot.Visible = wanted;
-        if (!wanted)
+        if (!wanted) ReleaseCityRooms();
+        return wanted;
+    }
+
+    private void ReleaseCityRooms()
+    {
+        _cityCardsPending = false;
+        // Hidden capitals must not reserve old screen rectangles after zooming out.
+        if (_capitalNameBoxes.Count > 0 || _cityTaken.Count > 0 || _placedCityNames.Count > 0 || _pinAlphas.Count > 0)
         {
-            _cityCardsPending = false;
-            // Hidden capitals must not reserve old screen rectangles after zooming out.
-            if (_capitalNameBoxes.Count > 0 || _cityTaken.Count > 0 || _placedCityNames.Count > 0 || _pinAlphas.Count > 0)
-            {
-                _capitalNameBoxes.Clear();
-                _cityTaken.Clear();
-                _placedCityNames.Clear();
-                _pinAlphas.Clear();
-                _cityHasActiveFades = false;
-            }
-            return;
+            _capitalNameBoxes.Clear();
+            _cityTaken.Clear();
+            _placedCityNames.Clear();
+            _pinAlphas.Clear();
+            _cityHasActiveFades = false;
         }
+    }
+
+    private void StepCityClock(ulong frame, double delta)
+    {
         if (_mapLookAtlas && _cityHasActiveFades && _cityLastFadeFrame != frame)
         {
             _cityLastFadeFrame = frame;
@@ -658,91 +723,73 @@ public sealed partial class GlobePresentation
             _cityLastClockFrame = frame;
             _cityClock += delta;
         }
-        var viewport = ViewportSize();
-        SyncFlatCityPinScale(viewport);
-        var cameraTransform = _camera.GlobalTransform;
-        var moved = _citySeenFlat != _flatMap || _citySeenViewport != viewport ||
-                    !cameraTransform.IsEqualApprox(_citySeenCamera) ||
-                    Mathf.Abs(_camera.Size - _citySeenSize) > 0.0001f;
+    }
+
+    private bool RefreshCityView()
+    {
         var language = Loc.Language;
-        if (language != _citySeenLanguage) { _citySeenLanguage = language; InvalidateCities(); }
-        var projectionSwitched = _citySeenFlat != _flatMap;
-        if (projectionSwitched)
+        bool switched = _citySeenFlat != _flatMap;
+        if (language != _citySeenLanguage || switched)
         {
+            _citySeenLanguage = language;
             InvalidateCities();
-            _pinAlphas.Clear();
-            _fadingPinSnapshots.Clear();
-            _cityHasActiveFades = false;
         }
-        // Army density and fleet/support offsets can settle after cities on a camera jump.
-        // Refit once after the sweep, never on every frame of a moving campaign.
-        var refitCards = _cityCardsPending && _cityClock >= 0.20;
-        if (refitCards) _cityDirty = true;
-        var angleRad = 0f;
-        var zoomRatio = 0f;
-        var effectiveAngleRad = 0f;
-        if (_citySeenFlat == _flatMap && _citySeenViewport == viewport)
+        if (!switched) return false;
+        _pinAlphas.Clear();
+        _fadingPinSnapshots.Clear();
+        _cityHasActiveFades = false;
+        return true;
+    }
+
+    private readonly record struct CityMotion(float Angle, float Sweep, float ZoomRatio, bool Negligible)
+    {
+        public bool Jump => Sweep >= MapOverlaySyncRules.RapidSweepAngleRad ||
+            ZoomRatio >= MapOverlaySyncRules.RapidZoomRatioDelta;
+    }
+
+    private CityMotion CityMotionSinceLayout(Vector2I viewport, Transform3D cameraTransform)
+    {
+        if (_citySeenFlat != _flatMap || _citySeenViewport != viewport) return default;
+        if (_flatMap)
         {
-            if (_flatMap && _citySeenSize > 0f)
-            {
-                var shift = new Vector2(cameraTransform.Origin.X - _citySeenCamera.Origin.X,
-                    cameraTransform.Origin.Y - _citySeenCamera.Origin.Y).Length();
-                zoomRatio = MathF.Abs(_camera.Size - _citySeenSize) / _citySeenSize;
-                if (!_cityDirty && shift < _camera.Size * 0.02f && zoomRatio <= 0.02f) return;
-                if (shift >= _camera.Size * 0.15f) effectiveAngleRad = MapOverlaySyncRules.RapidSweepAngleRad;
-            }
-            else if (!_flatMap && _citySeenDistance > 0f)
-            {
-                var prevDir = _citySeenCamera.Origin.Normalized();
-                var curDir = cameraTransform.Origin.Normalized();
-                var originAngle = prevDir.LengthSquared() > 0.5f && curDir.LengthSquared() > 0.5f
-                    ? MathF.Acos(Math.Clamp(prevDir.Dot(curDir), -1f, 1f))
-                    : float.MaxValue;
-                var lookDot = Math.Clamp(_citySeenCamera.Basis.Z.Dot(cameraTransform.Basis.Z), -1f, 1f);
-                angleRad = MathF.Max(originAngle, MathF.Acos(lookDot));
-                effectiveAngleRad = angleRad;
-                zoomRatio = MathF.Abs(_distance - _citySeenDistance) / _citySeenDistance;
-                if (!_cityDirty && angleRad <= 0.02f && zoomRatio <= 0.02f)
-                {
-                    if (moved) HideCitiesPastHorizon();
-                    return;
-                }
-            }
+            if (_citySeenSize <= 0f) return default;
+            var size = _camera.Size;
+            var shift = new Vector2(cameraTransform.Origin.X - _citySeenCamera.Origin.X,
+                cameraTransform.Origin.Y - _citySeenCamera.Origin.Y).Length();
+            var zoom = MathF.Abs(size - _citySeenSize) / _citySeenSize;
+            var sweep = shift >= size * 0.15f ? MapOverlaySyncRules.RapidSweepAngleRad : 0f;
+            return new(0f, sweep, zoom, shift < size * 0.02f && zoom <= 0.02f);
         }
+        if (_citySeenDistance <= 0f) return default;
+        var prevDir = _citySeenCamera.Origin.Normalized();
+        var curDir = cameraTransform.Origin.Normalized();
+        var originAngle = prevDir.LengthSquared() > 0.5f && curDir.LengthSquared() > 0.5f
+            ? MathF.Acos(Math.Clamp(prevDir.Dot(curDir), -1f, 1f))
+            : float.MaxValue;
+        var lookDot = Math.Clamp(_citySeenCamera.Basis.Z.Dot(cameraTransform.Basis.Z), -1f, 1f);
+        var angle = MathF.Max(originAngle, MathF.Acos(lookDot));
+        var ratio = MathF.Abs(_distance - _citySeenDistance) / _citySeenDistance;
+        return new(angle, angle, ratio, angle <= 0.02f && ratio <= 0.02f);
+    }
+
+    private bool ShouldPlaceCities(CityMotion motion, bool moved, bool refitCards, CampaignRenderSnapshot snap)
+    {
+        if (!_cityDirty && motion.Negligible) return false;
         var cityTier = CurrentShaderQualityTier();
-        var movedInterval = cityTier >= 1.5f ? 0.080 : cityTier >= 0.5f ? 0.055 : 0.033;
-        var idleInterval = cityTier >= 1.5f ? 1.00 : cityTier >= 0.5f ? 0.80 : 0.50;
-        // At the top speeds the counters move every frame and the names would be set out around them without end:
-        // on a phone that is ten milliseconds a time for a camera that has not moved.
-        if (snap is { IsPaused: false, Speed: >= 7 } && Platform.PlatformProfile.Current?.IsMobile == true) idleInterval = 2.0;
-        if (!moved)
+        if (moved)
         {
-            if (!_cityDirty || !refitCards && _cityClock < idleInterval) return;
+            var movedInterval = cityTier >= 1.5f ? 0.080 : cityTier >= 0.5f ? 0.055 : 0.033;
+            return MapOverlaySyncRules.ShouldRelayoutCitiesNow(motion.Sweep, motion.ZoomRatio,
+                _cityClock, movedInterval, _cityDirty || _citySeenFlat != _flatMap);
         }
-        else if (!MapOverlaySyncRules.ShouldRelayoutCitiesNow(effectiveAngleRad, zoomRatio, _cityClock, movedInterval, _cityDirty || projectionSwitched))
-        {
-            if (!_flatMap) HideCitiesPastHorizon();
-            return;
-        }
-        var cameraJump = projectionSwitched || viewport != _citySeenViewport ||
-            effectiveAngleRad >= MapOverlaySyncRules.RapidSweepAngleRad || zoomRatio >= MapOverlaySyncRules.RapidZoomRatioDelta;
-        _cityClock = 0;
-        _cityDirty = false;
-        _citySeenCamera = cameraTransform;
-        _citySeenSize = _camera.Size;
-        _citySeenDistance = _distance;
-        _citySeenViewport = viewport;
-        _citySeenFlat = _flatMap;
-        SyncCityDestroyedCache(snap, allowCampaignRead);
-        var allowFadeSnapshots = !projectionSwitched && angleRad <= 0.06f && (_flatMap || !GlobeViewInMotion);
-        using (SimProfiler.Measure("f:cities")) PlaceCities(viewport, allowFadeSnapshots, snap, allowCampaignRead);
-        _cityCardsPending = _mapLookAtlas && (cameraJump || _cityCardsPending && !refitCards);
-        _lastCityFlatZoom = _flatZoom;
-        _lastCityFlatViewportY = viewport.Y;
-        _lastCityFlatPixelScale = _camera.Size / Math.Max(1, viewport.Y);
-        _lastCityCamPos = _camera.GlobalPosition;
-        _lastCityDistance = _distance;
-        _lastCityCamBasis = cameraTransform.Basis;
+        // At high speed, keep the map still while counters march under a resting camera.
+        return _cityDirty && (refitCards || _cityClock >= IdleCityInterval(cityTier, snap));
+    }
+
+    private static double IdleCityInterval(float tier, CampaignRenderSnapshot snap)
+    {
+        if (snap is { IsPaused: false, Speed: >= 7 } && Platform.PlatformProfile.Current?.IsMobile == true) return 2.0;
+        return tier >= 1.5f ? 1.00 : tier >= 0.5f ? 0.80 : 0.50;
     }
 
     private struct CityPassContext
@@ -789,26 +836,31 @@ public sealed partial class GlobePresentation
 
     private void PlaceCities(Vector2I viewport, bool allowFadeSnapshots, CampaignRenderSnapshot snap = null, bool allowCampaignRead = true)
     {
-        if (!IsInsideTree() || !IsInstanceValid(_cityRoot) || !_cityRoot.IsInsideTree() ||
-            !IsInstanceValid(_camera) || !_camera.IsInsideTree()) return;
-        EnsureCityPositionCache();
+        if (!CityViewReady()) return;
+        using (FrameSeams.Hud("city positions")) EnsureCityPositionCache();
         var pass = MakeCityPass(viewport, allowFadeSnapshots);
-        ReserveSurfaceCards();
-        ReserveCapitalMarks(pass, allowCampaignRead);
-        RememberFadingCities(allowFadeSnapshots);
+        using (FrameSeams.Hud("city occupancy"))
+        {
+            ReserveSurfaceCards();
+            ReserveCapitalMarks(pass, allowCampaignRead);
+            RememberFadingCities(allowFadeSnapshots);
+        }
         // Headquarters names have fixed anchors and never hide on collision. Reserve their
         // room first, then place capitals before lesser cities without a cyclic dependency
         // between last frame's city rectangles and this frame's headquarters visibility.
         _movementLayer?.AddNames(_cityTaken);
         _countryLetterBoxes.Clear();
-        ReserveCountryInk(pass.Viewport, pass.FlatPixel, pass.FixedPixel);
+        using (FrameSeams.Hud("country bounds")) ReserveCountryInk(pass.Viewport, pass.FlatPixel, pass.FixedPixel);
         _capitalNameBoxes.Clear();
         _cityDone.Clear();
 
-        var view = VisibleCities(pass);
-        var leading = Math.Min(pass.Candidates, CityBandCount(0));
-        if (_mapLookAtlas) PlaceOrderedAtlasCities(ref pass, leading, view, snap, allowCampaignRead);
-        else PlaceClassicCities(ref pass, leading, view);
+        using (FrameSeams.Hud("city type"))
+        {
+            var view = VisibleCities(pass);
+            var leading = Math.Min(pass.Candidates, CityBandCount(0));
+            if (_mapLookAtlas) PlaceOrderedAtlasCities(ref pass, leading, view, snap, allowCampaignRead);
+            else PlaceClassicCities(ref pass, leading, view);
+        }
 
         for (var index = pass.Used; index < _cityPins.Count; index++)
         {

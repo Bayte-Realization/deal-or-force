@@ -595,7 +595,7 @@ public partial class DealOrForceGame
         if (_saveLoadLayer is not null) _saveLoadLayer.Visible = false;
         if (_ledgerLayer is not null) _ledgerLayer.Visible = false;
         if (_researchLayer is not null) _researchLayer.Visible = false;
-        if (_eventLayer is not null) _eventLayer.Visible = false;
+        ClearEventWindow();
         _hudLayer.Visible = true;
         _sidePanel.Visible = false;
         SetArmyPanelVisible(false);

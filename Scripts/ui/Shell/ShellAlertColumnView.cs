@@ -629,7 +629,7 @@ internal sealed partial class ShellAlertColumnView
         // Cap visible scroll viewport height so open Outliner never collides with the bottom-right Minimap or MapBar!
         var prof = _profile ?? _ctx.ResolveViewportProfile(atWar: false);
         var inboxH = BriefingHeight(compact);
-        var availBelowAlerts = Math.Max(diplomacy > 0 ? 86f : 72f, ColumnHeight(prof) - inboxH - MattersHeight(snap) - 46f);
+        var availBelowAlerts = Math.Max(diplomacy > 0 ? 86f : 72f, ColumnHeight(prof) - inboxH - MattersHeight(snap) - FixedColumnHeight);
         var maxVisibleH = Math.Min(prof.TouchMode ? 136f : (compact ? 148f : 196f), availBelowAlerts);
         var estH = Math.Min(maxVisibleH, rowHeight + snap.OutlinerGroups.Count * 22f + 10f);
         _outlinerScroll.CustomMinimumSize = new Vector2(0, estH);

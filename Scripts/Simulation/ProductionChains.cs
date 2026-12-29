@@ -610,6 +610,7 @@ public static partial class ProductionChains
         internal Nation Nation;
         internal int Recipes;
         internal bool Secondary;
+        internal bool Matches(Nation nation, int count) => ReferenceEquals(Nation, nation) && Recipes == count;
         internal MarketQuote[] Quote = Array.Empty<MarketQuote>();
         /// <summary>Recipe i multiplies its output by Factor[First[i]] .. Factor[First[i + 1] - 1], in that order.</summary>
         internal int[] First = Array.Empty<int>();
@@ -667,7 +668,8 @@ public static partial class ProductionChains
         var regions = Regions(prepared?.Secondary ?? true);
         if (regions.Count == 0) return;
         var slots = SlotsBuffer();
-        FillRegion(slots, nation, state, outputFactor, null);
+        var site = new ProductionSite(nation, state, outputFactor);
+        FillRegion(slots, site, null);
 
         // ---- the government's hand on the economy -----------------------------------------
         //
@@ -684,14 +686,13 @@ public static partial class ProductionChains
         ApplyConversion(slots, allocation);
 
         bool standalone = prepared is null;
-        if (prepared is not null && (!ReferenceEquals(prepared.Nation, nation) || prepared.Recipes != regions.Count))
-            prepared = null;
+        if (prepared is not null && !prepared.Matches(nation, regions.Count)) prepared = null;
         var gross = Run(regions, nation, slots, out var intermediateBurn, allocation, prepared, defines);
-        if (nation is not null && nation.ActiveProductionMethods is { Count: > 0 })
+        if (nation?.ActiveProductionMethods is { Count: > 0 })
             gross += ProductionMethods.ApplyRegionMethodDeltas(nation, state, outputFactor, defines);
         state.RegionalOutputValue = gross;
         state.RegionalIntermediateBurn = intermediateBurn;
-        if (standalone) ChargeOrders(nation, state, outputFactor, slots, true);
+        if (standalone) site.ChargeOrders(slots, true);
     }
 
     private static void ApplyConversion(float[] slots, ProductionAllocation allocation)
@@ -773,6 +774,17 @@ public static partial class ProductionChains
             return amount;
         }
 
+        public float ChargeTo(Nation nation)
+        {
+            var order = this;
+            if (Energy < 0f && nation.Market.TryGetValue(Commodity.Energy, out var energy))
+            {
+                if (-Energy > energy.Demand) order = this with { Energy = -MathF.Max(0f, energy.Demand) };
+                energy.Demand = MathF.Max(0f, energy.Demand + order.Energy);
+            }
+            return order.Price(nation);
+        }
+
         public float Price(Nation nation, List<(Commodity Good, float Amount)> uses = null)
         {
             if (Method is null) return 0f;
@@ -789,60 +801,165 @@ public static partial class ProductionChains
         }
     }
 
-    private static MethodOrder OrderFor(Nation nation, ProductionMethodDefinition method,
-        float staffed, float[] slots, bool secondary)
+    // The same regional staffing and quotes drive the weekly pass and its previews.
+    private readonly struct ProductionSite
     {
-        float energy = staffed * ProductionMethods.BaseEnergyLoad(method.Building) * (method.EnergyMultiplier - 1f);
-        if (energy >= 0f) return new(method, staffed, energy);
+        public readonly Nation Nation;
+        public readonly ScenarioState State;
+        public readonly float Factor;
 
-        // A mod's efficiency saving cannot cancel household power or
-        // another industry's bill. Match its own inputs after fuel scales.
-        float own = 0f;
-        var index = Volatile.Read(ref _inputRows);
-        if (index.TryGetValue((method.Building, Commodity.Energy), out var rows))
+        public ProductionSite(Nation nation, ScenarioState state, float factor)
+        {
+            Nation = nation;
+            State = state;
+            Factor = factor;
+        }
+
+        public MethodOrder OrderFor(ProductionMethodDefinition method, float staffed, float[] slots, bool secondary)
+        {
+            float energy = staffed * ProductionMethods.BaseEnergyLoad(method.Building) * (method.EnergyMultiplier - 1f);
+            if (energy >= 0f) return new(method, staffed, energy);
+
+            // An efficiency saving cannot cancel household power or another plant's bill.
+            float own = PurchasedEnergy(method.Building, slots, secondary);
+            return new(method, staffed, MathF.Max(-own, energy));
+        }
+
+        private float PurchasedEnergy(BuildingKind building, float[] slots, bool secondary)
+        {
+            var index = Volatile.Read(ref _inputRows);
+            if (!index.TryGetValue((building, Commodity.Energy), out var rows)) return 0f;
+            float own = 0f;
             foreach (var row in rows)
             {
                 if (row.SecondaryIndustry && !secondary) continue;
-                foreach (var term in row.Demand)
-                    if (term.IsIntermediateInput && DirectInput(term, out var kind) && kind == method.Building)
-                        own += MathF.Max(0f, AdjustedInput(nation, row.Good, term, term.Of(slots)));
+                own = AddIntermediateInputs(row, slots, own, building);
             }
-        return new(method, staffed, MathF.Max(-own, energy));
-    }
-
-    private static MethodOrder NextOrder(Campaign preview, Nation nation, ScenarioState state,
-        BuildingKind kind, float[] before, float[] after, bool secondary)
-    {
-        if (Regions(secondary).Count == 0 || nation.ActiveProductionMethods is not { Count: > 0 } ||
-            ProductionMethods.ActiveFor(nation, kind) is not { IsDefault: false } method) return default;
-        float factor = after[SlotOutputFactor];
-        float extra = CivilianSites.OrderSize(preview, nation, state, kind) * factor;
-        if (method.EnergyMultiplier >= 1f) return OrderFor(nation, method, extra, after, secondary);
-        float existing = state.Buildings.GetValueOrDefault(kind) * CivilianSites.LevelSize(state, kind) * factor;
-        var current = OrderFor(nation, method, existing, before, secondary);
-        var next = OrderFor(nation, method, existing + extra, after, secondary);
-        return new(method, extra, next.Energy - current.Energy);
-    }
-
-    private static void ChargeOrders(Nation nation, ScenarioState state, float factor, float[] slots, bool secondary)
-    {
-        if (factor <= 0f || nation?.ActiveProductionMethods is not { Count: > 0 } active || Regions(secondary).Count == 0) return;
-        float bill = state.RegionalIntermediateBurn;
-        foreach (var id in active.Values)
-        {
-            if (ProductionMethods.Find(id) is not { IsDefault: false } method) continue;
-            int count = state.Buildings.GetValueOrDefault(method.Building);
-            if (count <= 0) continue;
-            float staffed = count * CivilianSites.LevelSize(state, method.Building) * factor;
-            var order = OrderFor(nation, method, staffed, slots, secondary);
-            if (order.Energy < 0f && nation.Market.TryGetValue(Commodity.Energy, out var energy))
-            {
-                if (-order.Energy > energy.Demand) order = order with { Energy = -MathF.Max(0f, energy.Demand) };
-                energy.Demand = MathF.Max(0f, energy.Demand + order.Energy);
-            }
-            bill += order.Price(nation);
+            return own;
         }
-        state.RegionalIntermediateBurn = MathF.Max(0f, bill);
+
+        // Carry the running sum across energy recipes to preserve the original order of additions.
+        public float AddIntermediateInputs(Recipe row, float[] slots, float quantity, BuildingKind? owner = null)
+        {
+            foreach (var term in row.Demand)
+            {
+                if (!term.IsIntermediateInput) continue;
+                if (owner.HasValue && !BelongsTo(term, owner.Value)) continue;
+                quantity += MathF.Max(0f, AdjustedInput(Nation, row.Good, term, term.Of(slots)));
+            }
+            return quantity;
+        }
+
+        private static bool BelongsTo(Term term, BuildingKind building) =>
+            DirectInput(term, out var owner) && owner == building;
+
+        public void ChargeOrders(float[] slots, bool secondary)
+        {
+            if (Factor <= 0f || Nation?.ActiveProductionMethods is not { Count: > 0 } active) return;
+            if (Regions(secondary).Count == 0) return;
+            float bill = State.RegionalIntermediateBurn;
+            foreach (var id in active.Values)
+                if (TryOrder(id, slots, secondary, out var order)) bill += order.ChargeTo(Nation);
+            State.RegionalIntermediateBurn = MathF.Max(0f, bill);
+        }
+
+        private bool TryOrder(string id, float[] slots, bool secondary, out MethodOrder order)
+        {
+            order = default;
+            if (ProductionMethods.Find(id) is not { IsDefault: false } method) return false;
+            int count = State.Buildings.GetValueOrDefault(method.Building);
+            if (count <= 0) return false;
+            float staffed = count * CivilianSites.LevelSize(State, method.Building) * Factor;
+            order = OrderFor(method, staffed, slots, secondary);
+            return true;
+        }
+
+        public void AdjustDemand(Recipe row, float[] slots)
+        {
+            if (!Nation.Market.TryGetValue(row.Good, out var quote)) return;
+            float before = 0f, after = 0f, useDelta = 0f;
+            foreach (var term in row.Demand)
+            {
+                float amount = term.Of(slots);
+                float adjusted = AdjustedInput(Nation, row.Good, term, amount);
+                before += amount;
+                after += adjusted;
+                if (term.IsIntermediateInput) useDelta += adjusted - amount;
+            }
+            float delta = MathF.Max(0f, after) - MathF.Max(0f, before);
+            if (delta != 0f) quote.Demand = MathF.Max(0f, quote.Demand + delta);
+            if (useDelta != 0f)
+                State.RegionalIntermediateBurn = MathF.Max(0f, State.RegionalIntermediateBurn + useDelta * MathF.Max(0f, quote.Price));
+        }
+
+        public double Balance(Campaign campaign, Commodity good, MarketQuote quote, float[] slots)
+        {
+            double balance = 0;
+            foreach (var recipe in Regions(Secondary(campaign)))
+            {
+                if (recipe.Good != good) continue;
+                if (recipe.Output.Length != 0)
+                    balance += OutputOf(recipe, Nation, quote, slots, campaign.Defines);
+                if (recipe.Demand.Length != 0)
+                    balance -= DemandOf(recipe, Nation, slots);
+            }
+            return balance;
+        }
+    }
+
+    // Previews own both tables so a market calculation on another thread cannot overwrite them.
+    private readonly struct BuildingPreview
+    {
+        public readonly float[] Before, After;
+        private readonly Campaign _campaign;
+        private readonly ProductionSite _site;
+        private readonly BuildingKind _kind;
+
+        public BuildingPreview(Campaign campaign, ProductionSite site, BuildingKind kind)
+        {
+            _campaign = campaign;
+            _site = site;
+            _kind = kind;
+            Before = new float[SlotCount];
+            After = new float[SlotCount];
+            FillRegion(Before, site, null, campaign);
+            FillRegion(After, site, kind, campaign);
+        }
+
+        public void AddNeeds(Recipe recipe, float made, List<Commodity> needs)
+        {
+            // A farm still depends on fertiliser in a week when all its delivery arrived.
+            if (!(MathF.Abs(made) > 1e-5f || Mentions(recipe.Output, StaffedSlot(_kind), RawSlot(_kind), -1))) return;
+            IncludeGoods(recipe.Needs, needs);
+            IncludeGoods(recipe.Shortfall, needs);
+        }
+
+        private static void IncludeGoods((Commodity Good, float Floor)[] inputs, List<Commodity> goods)
+        {
+            foreach (var input in inputs)
+                if (!goods.Contains(input.Good)) goods.Add(input.Good);
+        }
+
+        public void AddDemand(Recipe recipe, List<(Commodity Good, float Amount)> uses)
+        {
+            if (recipe.Demand.Length == 0) return;
+            var used = DemandOf(recipe, _site.Nation, After) - DemandOf(recipe, _site.Nation, Before);
+            if (MathF.Abs(used) > 1e-5f) Accumulate(uses, recipe.Good, used);
+        }
+
+        public MethodOrder NextOrder(bool secondary)
+        {
+            if (Regions(secondary).Count == 0 || _site.Nation.ActiveProductionMethods is not { Count: > 0 }) return default;
+            if (ProductionMethods.ActiveFor(_site.Nation, _kind) is not { IsDefault: false } method) return default;
+            float factor = After[SlotOutputFactor];
+            float extra = CivilianSites.OrderSize(_campaign, _site.Nation, _site.State, _kind) * factor;
+            if (method.EnergyMultiplier >= 1f) return _site.OrderFor(method, extra, After, secondary);
+
+            float existing = _site.State.Buildings.GetValueOrDefault(_kind) * CivilianSites.LevelSize(_site.State, _kind) * factor;
+            var current = _site.OrderFor(method, existing, Before, secondary);
+            var next = _site.OrderFor(method, existing + extra, After, secondary);
+            return new(method, extra, next.Energy - current.Energy);
+        }
     }
 
     [ThreadStatic] private static List<Recipe> _changedInputs;
@@ -864,77 +981,101 @@ public static partial class ProductionChains
     static partial void TraceProduction(Campaign campaign, Nation nation,
         ReadOnlySpan<ScenarioState> states, float outputFactor);
 
+    // The lists belong to this thread and are reused. Keep first-match order for
+    // both methods and recipes so the floating-point additions stay deterministic.
+    private readonly struct MethodChanges
+    {
+        public readonly List<Recipe> Rows;
+        private readonly List<BuildingKind> _buildings;
+        public readonly bool Bills;
+        private readonly bool _savings;
+        public bool HasWork => Rows.Count != 0 || Bills;
+        public bool NeedsSlots => _savings || Rows.Count > 0;
+
+        public MethodChanges(Campaign campaign, Nation nation)
+        {
+            var active = nation.ActiveProductionMethods;
+            var index = Volatile.Read(ref _inputRows);
+            Rows = _changedInputs ??= new();
+            _buildings = _changedKinds ??= new();
+            Rows.Clear();
+            _buildings.Clear();
+            Bills = false;
+            _savings = false;
+            foreach (var (_, id) in active)
+            {
+                if (ProductionMethods.Find(id) is not { IsDefault: false } method) continue;
+                if (method.EnergyMultiplier != 1f || method.ExtraInputs.Length > 0)
+                {
+                    Bills = true;
+                    _savings |= method.EnergyMultiplier < 1f;
+                    Include(method.Building);
+                }
+                IncludeScales(campaign, method, index);
+            }
+        }
+
+        private void IncludeScales(Campaign campaign, ProductionMethodDefinition method,
+            Dictionary<(BuildingKind, Commodity), List<Recipe>> index)
+        {
+            foreach (var (item, _) in method.DemandScales)
+                if (index.TryGetValue((method.Building, item), out var rows))
+                    IncludeRows(campaign, method.Building, rows);
+        }
+
+        private void Include(BuildingKind building)
+        {
+            if (!_buildings.Contains(building)) _buildings.Add(building);
+        }
+
+        private void IncludeRows(Campaign campaign, BuildingKind building, List<Recipe> rows)
+        {
+            Include(building);
+            foreach (var row in rows)
+            {
+                if (row.SecondaryIndustry && !Secondary(campaign)) continue;
+                if (!Rows.Contains(row)) Rows.Add(row);
+            }
+        }
+
+        public bool Affects(ScenarioState state, ProductionAllocation allocation)
+        {
+            if (state.Buildings.Count == 0) return false;
+            foreach (var kind in _buildings)
+            {
+                if (state.Buildings.ContainsKey(kind)) return true;
+                if (kind != BuildingKind.ArmsIndustry) continue;
+                if (allocation.Converted > 0 && state.Buildings.ContainsKey(BuildingKind.CivilianIndustry)) return true;
+            }
+            return false;
+        }
+    }
+
     private static void ScaleMethodInputs(Campaign campaign, Nation nation,
         ReadOnlySpan<ScenarioState> states, float outputFactor, ProductionAllocation allocation)
     {
-        var active = nation.ActiveProductionMethods;
-        var index = Volatile.Read(ref _inputRows);
-        var changed = _changedInputs ??= new();
-        var kinds = _changedKinds ??= new();
-        changed.Clear();
-        kinds.Clear();
-        bool bills = false, savings = false;
-        foreach (var (_, id) in active)
-        {
-            var method = ProductionMethods.Find(id);
-            if (method is null || method.IsDefault) continue;
-            if (method.EnergyMultiplier != 1f || method.ExtraInputs.Length > 0)
-            {
-                bills = true;
-                savings |= method.EnergyMultiplier < 1f;
-                if (!kinds.Contains(method.Building)) kinds.Add(method.Building);
-            }
-            foreach (var (item, _) in method.DemandScales)
-            {
-                if (!index.TryGetValue((method.Building, item), out var rows)) continue;
-                if (!kinds.Contains(method.Building)) kinds.Add(method.Building);
-                foreach (var row in rows)
-                    if ((!row.SecondaryIndustry || Secondary(campaign)) && !changed.Contains(row)) changed.Add(row);
-            }
-        }
-        if (changed.Count == 0 && !bills) return;
+        var changes = new MethodChanges(campaign, nation);
+        if (!changes.HasWork) return;
         var slots = SlotsBuffer();
         foreach (var state in states)
         {
-            if (state.Buildings.Count == 0) continue;
-            bool affected = false;
-            foreach (var kind in kinds)
-                if (state.Buildings.ContainsKey(kind) || (kind == BuildingKind.ArmsIndustry &&
-                    allocation.Converted > 0 && state.Buildings.ContainsKey(BuildingKind.CivilianIndustry)))
-                {
-                    affected = true;
-                    break;
-                }
-            if (!affected) continue;
+            if (!changes.Affects(state, allocation)) continue;
             var factor = outputFactor * WarDamage.OutputFactor(campaign, nation, state) *
                 HeldRegions.WorkedAt(campaign, nation, state);
-            if (savings || changed.Count > 0)
+            var site = new ProductionSite(nation, state, factor);
+            if (changes.NeedsSlots)
             {
-                FillRegion(slots, nation, state, factor, null);
+                FillRegion(slots, site, null);
                 ApplyConversion(slots, allocation);
             }
-            foreach (var row in changed)
-            {
-                if (!nation.Market.TryGetValue(row.Good, out var quote)) continue;
-                float before = 0f, after = 0f, useDelta = 0f;
-                foreach (var term in row.Demand)
-                {
-                    float amount = term.Of(slots);
-                    float adjusted = AdjustedInput(nation, row.Good, term, amount);
-                    before += amount;
-                    after += adjusted;
-                    if (term.IsIntermediateInput) useDelta += adjusted - amount;
-                }
-                float delta = MathF.Max(0f, after) - MathF.Max(0f, before);
-                if (delta != 0f) quote.Demand = MathF.Max(0f, quote.Demand + delta);
-                if (useDelta != 0f) state.RegionalIntermediateBurn =
-                    MathF.Max(0f, state.RegionalIntermediateBurn + useDelta * MathF.Max(0f, quote.Price));
-            }
-            if (bills) ChargeOrders(nation, state, factor, slots, Secondary(campaign));
+            foreach (var row in changes.Rows) site.AdjustDemand(row, slots);
+            if (changes.Bills) site.ChargeOrders(slots, Secondary(campaign));
         }
-        changed.Clear();
+        changes.Rows.Clear();
     }
 
+    private static float IncomeFactor(Nation nation) =>
+        nation is not null && float.IsFinite(nation.IncomeFactor) && nation.IncomeFactor > 0f ? nation.IncomeFactor : 1f;
 
     /// <summary>
     /// The region's half of the slot table: its people, its buildings - with
@@ -942,8 +1083,11 @@ public static partial class ProductionChains
     /// do" - its deposits, and the two compound factors built out of them. Everything but the
     /// government's hand, which RunRegion applies on top.
     /// </summary>
-    private static void FillRegion(float[] slots, Nation nation, ScenarioState state, float outputFactor, BuildingKind? plusOne, Campaign preview = null)
+    private static void FillRegion(float[] slots, ProductionSite site, BuildingKind? plusOne, Campaign preview = null)
     {
+        var nation = site.Nation;
+        var state = site.State;
+        float outputFactor = site.Factor;
         // National inputs in the shared buffer must not carry into regional recipes.
         // Every building and deposit a live recipe reads is written below, including zeros.
         // Conversion and production lines can also use these two unlisted building inputs.
@@ -957,9 +1101,9 @@ public static partial class ProductionChains
         slots[SlotUrbanization] = state.Urbanization;
         slots[SlotStandardOfLiving] = state.StandardOfLiving;
         slots[SlotOutputFactor] = outputFactor;
-        slots[SlotIncome] = nation is not null && float.IsFinite(nation.IncomeFactor) && nation.IncomeFactor > 0f ? nation.IncomeFactor : 1f;
+        slots[SlotIncome] = IncomeFactor(nation);
 
-        var hasMethods = nation is not null && nation.ActiveProductionMethods is { Count: > 0 };
+        var hasMethods = nation?.ActiveProductionMethods is { Count: > 0 };
         var scale = new EconomyValueAdded.BuildingScale(state, preview?.Defines ?? _defines, proposed: CivilianSites.OrderSize(preview, nation, state, plusOne));
         foreach (var kind in UsedBuildingsRaw)
             slots[FixedSlots + BuildingKinds + kind] = scale.EffectiveUnits((BuildingKind)kind, Count((BuildingKind)kind));
@@ -985,6 +1129,9 @@ public static partial class ProductionChains
             0.55f + agriculture * outputFactor * 0.06f +
             extraction * 0.20f;
     }
+
+    private static bool CanPreview(Nation nation, ScenarioState state, BuildingKind kind) =>
+        nation is not null && state is not null && (int)kind < BuildingKinds;
 
     /// <summary>
     /// What one more of a building would make and burn in this region each week, at this week's
@@ -1014,12 +1161,10 @@ public static partial class ProductionChains
         makes.Clear();
         uses.Clear();
         needs.Clear();
-        if (nation is null || state is null || (int)kind >= BuildingKinds) return 0f;
-        // Tables of their own: the market pass may be running on another thread with Slots.
-        var before = new float[SlotCount];
-        var after = new float[SlotCount];
-        FillRegion(before, nation, state, outputFactor, null, preview);
-        FillRegion(after, nation, state, outputFactor, kind, preview);
+        if (!CanPreview(nation, state, kind)) return 0f;
+        var addition = new BuildingPreview(preview, new ProductionSite(nation, state, outputFactor), kind);
+        var before = addition.Before;
+        var after = addition.After;
 
         var value = 0f;
         foreach (var recipe in Regions(secondary))
@@ -1033,21 +1178,11 @@ public static partial class ProductionChains
                     Accumulate(makes, recipe.Good, made);
                     value += made * MathF.Max(0f, quote.Price);
                 }
-                // Named whether or not it is short this week: a farm depends on fertiliser even
-                // in a year the fertiliser came.
-                if (MathF.Abs(made) > 1e-5f || Mentions(recipe.Output, StaffedSlot(kind), RawSlot(kind), -1))
-                {
-                    foreach (var need in recipe.Needs) if (!needs.Contains(need.Good)) needs.Add(need.Good);
-                    foreach (var lack in recipe.Shortfall) if (!needs.Contains(lack.Good)) needs.Add(lack.Good);
-                }
+                addition.AddNeeds(recipe, made, needs);
             }
-            if (recipe.Demand.Length > 0)
-            {
-                var used = DemandOf(recipe, nation, after) - DemandOf(recipe, nation, before);
-                if (MathF.Abs(used) > 1e-5f) Accumulate(uses, recipe.Good, used);
-            }
+            addition.AddDemand(recipe, uses);
         }
-        NextOrder(preview, nation, state, kind, before, after, secondary).Price(nation, uses);
+        addition.NextOrder(secondary).Price(nation, uses);
         // Era previews apply their own units and restrictions before formatting the rows.
         if (unfiltered) return value;
         makes.RemoveAll(entry => entry.Amount <= 0.005f);
@@ -1068,20 +1203,18 @@ public static partial class ProductionChains
 
     internal static float MarginalIntermediateBurn(Nation nation, ScenarioState state, BuildingKind kind, float outputFactor, bool secondary, Campaign preview)
     {
-        if (nation is null || state is null || (int)kind >= BuildingKinds) return 0f;
-        var before = new float[SlotCount];
-        var after = new float[SlotCount];
-        FillRegion(before, nation, state, outputFactor, null, preview);
-        FillRegion(after, nation, state, outputFactor, kind, preview);
-        var burnBefore = ComputeIntermediateBurn(Regions(secondary), nation, before);
-        var burnAfter = ComputeIntermediateBurn(Regions(secondary), nation, after);
-        var orders = NextOrder(preview, nation, state, kind, before, after, secondary);
+        if (!CanPreview(nation, state, kind)) return 0f;
+        var site = new ProductionSite(nation, state, outputFactor);
+        var addition = new BuildingPreview(preview, site, kind);
+        var burnBefore = ComputeIntermediateBurn(Regions(secondary), site, addition.Before);
+        var burnAfter = ComputeIntermediateBurn(Regions(secondary), site, addition.After);
+        var orders = addition.NextOrder(secondary);
         return MathF.Max(0f, burnAfter - burnBefore + orders.Price(nation));
     }
 
-    private static float ComputeIntermediateBurn(List<Recipe> recipes, Nation nation, float[] slots)
+    private static float ComputeIntermediateBurn(List<Recipe> recipes, ProductionSite site, float[] slots)
     {
-        if (nation is null || recipes.Count == 0) return 0f;
+        var nation = site.Nation;
         var burn = 0f;
         for (var i = 0; i < recipes.Count; i++)
         {
@@ -1090,13 +1223,7 @@ public static partial class ProductionChains
             if (!nation.Market.TryGetValue(recipe.Good, out var quote)) continue;
             var price = MathF.Max(0f, quote.Price);
             if (price <= 0f) continue;
-            var units = 0f;
-            for (var ti = 0; ti < recipe.Demand.Length; ti++)
-            {
-                var term = recipe.Demand[ti];
-                if (term.IsIntermediateInput)
-                    units += MathF.Max(0f, AdjustedInput(nation, recipe.Good, term, term.Of(slots)));
-            }
+            var units = site.AddIntermediateInputs(recipe, slots, 0f);
             burn += units * price;
         }
         return MathF.Max(0f, burn);
@@ -1110,25 +1237,18 @@ public static partial class ProductionChains
     {
         if (!nation.Market.TryGetValue(good, out var quote)) return 0;
         var factor = MarketSystem.RegionOutputFactor(campaign, nation, state);
+        var site = new ProductionSite(nation, state, factor);
         var slots = SlotsBuffer();
         double Balance(BuildingKind? extra)
         {
-            FillRegion(slots, nation, state, factor, extra, campaign);
-            double balance = 0;
-            foreach (var recipe in Regions(Secondary(campaign)))
-            {
-                if (recipe.Good != good) continue;
-                if (recipe.Output.Length != 0)
-                    balance += OutputOf(recipe, nation, quote, slots, campaign.Defines);
-                if (recipe.Demand.Length != 0)
-                    balance -= DemandOf(recipe, nation, slots);
-            }
+            FillRegion(slots, site, extra, campaign);
+            double balance = site.Balance(campaign, good, quote, slots);
             if (nation.ActiveProductionMethods is { Count: > 0 } &&
                 ProductionMethods.ActiveFor(nation, kind) is { IsDefault: false } method)
             {
                 float units = state.Buildings.GetValueOrDefault(kind) * CivilianSites.LevelSize(state, kind);
                 if (extra.HasValue) units += CivilianSites.OrderSize(campaign, nation, state, kind);
-                balance -= OrderFor(nation, method, units * factor, slots, Secondary(campaign)).Quantity(good);
+                balance -= site.OrderFor(method, units * factor, slots, Secondary(campaign)).Quantity(good);
             }
             return balance;
         }
@@ -1137,9 +1257,13 @@ public static partial class ProductionChains
 
     private static void Accumulate(List<(Commodity Good, float Amount)> list, Commodity good, float amount)
     {
-        var index = list.FindIndex(entry => entry.Good == good);
-        if (index < 0) list.Add((good, amount));
-        else list[index] = (good, list[index].Amount + amount);
+        for (var index = 0; index < list.Count; index++)
+        {
+            if (list[index].Good != good) continue;
+            list[index] = (good, list[index].Amount + amount);
+            return;
+        }
+        list.Add((good, amount));
     }
 
     // Use the physical scale of upkeep once. The historical market already
@@ -1153,11 +1277,16 @@ public static partial class ProductionChains
         var era = campaign.HistoricalEra;
         if (target >= 1f || HistoricalMarkets.FullyOpen(era)) return target;
 
+        return ProjectInputShare(era, target);
+    }
+
+    private static float ProjectInputShare(LateModernEra era, float target)
+    {
         double full = 0d, opened = 0d;
         foreach (var recipe in National)
             foreach (var term in recipe.Demand)
             {
-                if (term.Factors.Length != 1 || term.Factors[0] != SlotProjects || term.Weight <= 0f) continue;
+                if (term.Factors is not [SlotProjects] || term.Weight <= 0f) continue;
                 float price = CommodityCatalog.Get(recipe.Good).BasePrice;
                 full += (double)term.Weight * price;
                 opened += (double)term.Weight * HistoricalMarkets.OpeningBasePrice(era, recipe.Good, price);

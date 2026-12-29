@@ -6,71 +6,11 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Threading;
 using DealOrForce.Modding.Wasm;
 using DealOrForce.Simulation;
 
 namespace DealOrForce.Modding;
-
-/// <summary>
-/// <c>manifest.json</c> at the root of one package. Data mods usually set only id, name, and enabled.
-/// Code is optional and mutually independent: <c>gdscript_entry</c>, <c>engine_script_entry</c> (Luau),
-/// <c>corecode_assembly</c> or the older <c>csharp_assembly</c> (C# or F#), and <c>worker_executable</c>.
-/// A WebAssembly package uses <c>wasm</c> alone. Its code requires an explicit selection.
-/// Folders whose names start with <c>_</c> are templates and are never discovered.
-/// A data overlay does not need any of the code fields. Naming a code file does not make the package a sandbox.
-/// </summary>
-public sealed class ModManifest
-{
-    [JsonPropertyName("id")] public string Id { get; set; } = "";
-    [JsonPropertyName("name")] public string Name { get; set; } = "";
-    [JsonPropertyName("version")] public string Version { get; set; } = "1.0.0";
-    [JsonPropertyName("supported_game_version")] public string SupportedGameVersion { get; set; } = "*";
-    [JsonPropertyName("enabled")] public bool Enabled { get; set; } = true;
-    [JsonPropertyName("load_order")] public int LoadOrder { get; set; }
-    [JsonPropertyName("dependencies")] public List<string> Dependencies { get; set; } = new();
-    [JsonPropertyName("frontend_actions")] public List<ModFrontendActionDeclaration> FrontendActions { get; set; } = new();
-    [JsonPropertyName("panels")] public List<ModPanelDeclaration> Panels { get; set; } = new();
-    [JsonPropertyName("gdscript_entry")] public string GdscriptEntry { get; set; } = "";
-    [JsonPropertyName("engine_script_entry")] public string EngineScriptEntry { get; set; } = "";
-    [JsonPropertyName("csharp_assembly")] public string CsharpAssembly { get; set; } = "";
-    [JsonPropertyName("corecode_assembly")] public string CorecodeAssembly { get; set; } = "";
-    [JsonPropertyName("worker_executable")] public string WorkerExecutable { get; set; } = "";
-    [JsonPropertyName("worker_script")] public string WorkerScript { get; set; } = "";
-    [JsonPropertyName("worker_timeout_ms")] public int WorkerTimeoutMs { get; set; } = 500;
-    [JsonPropertyName("worker_interval_days")] public int WorkerIntervalDays { get; set; } = 7;
-    [JsonPropertyName("wasm")] public string Wasm { get; set; } = "";
-    [JsonPropertyName("wasm_entry")] public string WasmEntry { get; set; } = "";
-    [JsonPropertyName("wasm_fuel_limit")] public long WasmFuelLimit { get; set; } = WasmLimitsConfig.DefaultFuelPerCall;
-    [JsonPropertyName("wasm_memory_pages")] public int WasmMemoryPages { get; set; } = WasmLimitsConfig.DefaultMaxMemoryPages;
-    [JsonPropertyName("wasm_interval_days")] public int WasmIntervalDays { get; set; } = 1;
-    [JsonIgnore] public bool DeclaresWasm => !string.IsNullOrWhiteSpace(Wasm) || !string.IsNullOrWhiteSpace(WasmEntry);
-    [JsonPropertyName("total_conversion")] public bool TotalConversion { get; set; }
-    [JsonPropertyName("replace_paths")] public List<string> ReplacePaths { get; set; } = new();
-    [JsonPropertyName("exclude_paths")] public List<string> ExcludePaths { get; set; } = new();
-    [JsonPropertyName("scenario_id")] public string ScenarioId { get; set; } = "";
-    [JsonPropertyName("era_name")] public string EraName { get; set; } = "";
-    [JsonPropertyName("theme")] public string Theme { get; set; } = "";
-    [JsonPropertyName("music_playlist")] public string MusicPlaylist { get; set; } = "";
-    [JsonPropertyName("calendar")] public CalendarProfile Calendar { get; set; }
-    [JsonPropertyName("disabled_features")] public List<string> DisabledFeatures { get; set; } = new();
-    [JsonPropertyName("era_features")] public Dictionary<string, string> EraFeatures { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-}
-
-public sealed class ModPackage
-{
-    public ModManifest Manifest { get; init; }
-    public string PhysicalRoot { get; init; } = "";
-    public string VirtualRoot { get; init; } = "";
-
-    /// <summary>Whether this package came from `dlc/` rather than from a mod folder.</summary>
-    public bool IsContentPack { get; init; }
-
-    public List<string> Errors { get; } = new();
-    internal int DiscoveryErrors { get; set; }
-    internal ModLoadProblem? FirstProblem { get; set; }
-}
 
 // Do not forward exception text, profile paths or arbitrary values from mod
 // code to Settings. Keep the first useful location relative to this package.
@@ -78,17 +18,25 @@ internal readonly record struct ModLoadProblem(string File, string Field, bool M
 {
     internal static ModLoadProblem At(string file, string field = "", bool missingAssembly = false)
     {
-        if (file is not { Length: > 0 and <= 160 } || file.Any(char.IsControl) ||
-            file.Contains(':') || file.Contains('\\') || file.Split('/').Any(s => s is "" or "." or ".."))
-            return default;
-        if (field.Length > 80 || field.Any(c => !char.IsLetterOrDigit(c) && c is not ('_' or '-' or '.')))
-            field = "";
-        return new(file, field, missingAssembly);
+        var location = new ModLoadProblem(file, field, missingAssembly);
+        if (!location.IsPackageFile()) return default;
+        return location.HasSafeField() ? location : location with { Field = "" };
+    }
+
+    private bool IsPackageFile()
+    {
+        if (File is not { Length: > 0 and <= 160 }) return false;
+        if (File.Contains(':') || File.Contains('\\')) return false;
+        if (File.Any(char.IsControl)) return false;
+        return !File.Split('/').Any(part => part is "" or "." or "..");
+    }
+
+    private bool HasSafeField()
+    {
+        if (Field.Length > 80) return false;
+        return Field.All(c => char.IsLetterOrDigit(c) || c is '_' or '-' or '.');
     }
 }
-
-internal enum ManifestProblem { MissingId, MixedCode, InvalidJson, Unreadable }
-internal readonly record struct RejectedManifest(string Folder, ManifestProblem Problem, long Line);
 
 /// <summary>
 /// How a package lands on a campaign. Discovery reads manifests only. <see cref="ApplyCampaignData"/>
@@ -109,13 +57,6 @@ internal readonly record struct RejectedManifest(string Folder, ManifestProblem 
 /// </summary>
 public sealed partial class ModLoader
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        AllowTrailingCommas = true,
-        ReadCommentHandling = JsonCommentHandling.Skip
-    };
-
     private readonly List<ModPackage> _packages = new();
     private readonly ModFrontendActionCatalog _frontendActions = new();
     private readonly ModPanelCatalog _panels = new();
@@ -177,8 +118,11 @@ public sealed partial class ModLoader
         {
             var copy = new Dictionary<string, ModLoadProblem>(StringComparer.OrdinalIgnoreCase);
             foreach (var package in _packages)
-                if (!package.IsContentPack && !package.Manifest.DeclaresWasm && package.Errors.Count > package.DiscoveryErrors)
+            {
+                if (package.IsContentPack || package.Manifest.DeclaresWasm) continue;
+                if (package.Errors.Count > package.DiscoveryErrors)
                     copy[package.Manifest.Id] = package.FirstProblem ?? default;
+            }
             problems = copy;
             return true;
         }
@@ -207,110 +151,6 @@ public sealed partial class ModLoader
             return packs + mods +
                 (ErrorCount > 0 ? " · " + Simulation.Loc.Format("{0} warning(s)", ErrorCount) : "");
         }
-    }
-
-    /// <summary>
-    /// Find packages on disk and decide which are enabled. Does not read common/ and does not touch a campaign.
-    /// user://mods with the same id replaces the copy that shipped beside the game. <c>_</c> folders are skipped.
-    /// </summary>
-    public void Discover() => Discover(null, null, true);
-
-    // Settings show the proposed order without changing map roots, activating
-    // code, discovering account entitlements or printing host paths to the log.
-    internal static ModLoader Preview(ContentSelection selection, IEnumerable<string> roots = null)
-    {
-        var preview = new ModLoader { _preview = true };
-        preview.Discover(roots, selection, includeDlc: false);
-        return preview;
-    }
-
-    /// <summary>
-    /// Find packages under explicit root directories (when supplied) or the standard game/user mod folders.
-    /// Keeps manifest parsing, load-order sorting, dependency resolution and virtual roots identical
-    /// across the live game and headless test harnesses.
-    /// </summary>
-    public void Discover(IEnumerable<string> modRoots, ContentSelection selection = null, bool includeDlc = false)
-    {
-        _frontendActions.ResetDeclarations(Array.Empty<(string, IEnumerable<ModFrontendActionDeclaration>)>());
-        _panels.ResetDeclarations(Array.Empty<(string, IEnumerable<ModPanelDeclaration>)>());
-        _packages.Clear();
-        _availableMods.Clear();
-        _rejectedManifests.Clear();
-        _disabledWasm.Clear();
-        lock (_log) _log.Clear();
-
-        var candidates = new Dictionary<string, ModPackage>(StringComparer.OrdinalIgnoreCase);
-        if (modRoots is not null)
-        {
-            foreach (var root in modRoots)
-                DiscoverRoot(root, "res://mods", candidates);
-        }
-        else
-        {
-            foreach (var root in GameDataLoader.InstallFolders("mods"))
-                DiscoverRoot(root, "res://mods", candidates);
-            var userMods = ModPlatform.GlobalizePath("user://mods");
-            if (!string.IsNullOrWhiteSpace(userMods) && !userMods.StartsWith("user://", StringComparison.OrdinalIgnoreCase))
-                DiscoverRoot(userMods, "user://mods", candidates);
-            // The workshop writes to the public Documents folder, not a possibly unrelated
-            // Godot user-dir fallback. Prefer that same canonical location as the launcher.
-            var folderMods = ModPlatform.UserModsDirectory();
-            if (!string.IsNullOrWhiteSpace(folderMods) &&
-                (string.IsNullOrWhiteSpace(userMods) || userMods.StartsWith("user://", StringComparison.OrdinalIgnoreCase) ||
-                 !string.Equals(Path.GetFullPath(folderMods), Path.GetFullPath(userMods), StringComparison.OrdinalIgnoreCase)))
-                DiscoverRoot(folderMods, "user://mods", candidates);
-            // On a phone the folders above are sealed inside the app. This one is not, and a mod there
-            // is read from the disk by its own path, as any installed mod is.
-            var reachable = ModPlatform.ReachableModsDirectory();
-            if (!string.IsNullOrWhiteSpace(reachable))
-                DiscoverRoot(reachable, reachable.Replace('\\', '/').TrimEnd('/'), candidates);
-        }
-
-        selection ??= ModPlatform.ReadSelection();
-        var orderedMods = candidates.Values
-            .OrderBy(p => selection.Order(p.Manifest.Id, p.Manifest.LoadOrder))
-            .ThenBy(p => p.Manifest.Id, StringComparer.OrdinalIgnoreCase);
-        _availableMods.AddRange(orderedMods);
-        var enabledIds = ContentDependencies.Resolve(_availableMods.Select(p => new ContentRequirement(
-            p.Manifest.Id, selection.IsEnabled(p.Manifest.Id, false, p.Manifest.Enabled),
-            p.Manifest.Dependencies ?? new())), out var dependencyErrors);
-        foreach (var error in dependencyErrors) Write($"Mod {error.Key} skipped: {error.Value}");
-
-        if (includeDlc)
-        {
-            // Base game, then content packs, then mods. Later wins, so a mod may overrule a
-            // pack the player has paid for - which is the right way round: they own both.
-            Dlc.Discover();
-            foreach (var pack in Dlc.Active)
-                _packages.Add(new ModPackage
-                {
-                    Manifest = new ModManifest
-                    {
-                        Id = pack.Manifest.Id,
-                        Name = pack.Manifest.Name,
-                        Version = pack.Manifest.Version
-                    },
-                    PhysicalRoot = pack.PhysicalRoot,
-                    VirtualRoot = pack.VirtualRoot,
-                    IsContentPack = true
-                });
-            foreach (var pack in Dlc.Packages)
-                Write(pack.Active
-                    ? $"Content pack {pack.Manifest.Name} {pack.Manifest.Version} active."
-                    : $"Content pack {pack.Manifest.Name} present but not active" +
-                      (pack.Errors.Count > 0 ? $" ({pack.Errors[0]})" : " (not owned)") + ".");
-        }
-
-        _packages.AddRange(enabledIds.Select(id => candidates[id]));
-        if (!_preview) MapCatalog.SetModRoots(_packages.Select(p => p.PhysicalRoot));
-        _frontendActions.ResetDeclarations(_packages.Where(p => !p.IsContentPack)
-            .Select(p => (p.Manifest.Id, (IEnumerable<ModFrontendActionDeclaration>)p.Manifest.FrontendActions)),
-            (id, error) => _packages.FirstOrDefault(p => !p.IsContentPack && string.Equals(p.Manifest.Id, id, StringComparison.OrdinalIgnoreCase))?.Errors.Add(error));
-        _panels.ResetDeclarations(_packages.Where(p => !p.IsContentPack)
-            .Select(p => (p.Manifest.Id, (IEnumerable<ModPanelDeclaration>)p.Manifest.Panels)),
-            (id, error) => _packages.FirstOrDefault(p => !p.IsContentPack && string.Equals(p.Manifest.Id, id, StringComparison.OrdinalIgnoreCase))?.Errors.Add(error));
-        foreach (var package in _packages) package.DiscoveryErrors = package.Errors.Count;
-        Write($"Discovery complete: {ContentPackCount} content pack(s), {EnabledCount} enabled mod(s).");
     }
 
     /// <summary>
@@ -499,8 +339,8 @@ public sealed partial class ModLoader
                     continue;
                 }
                 string Text(string key) => value.TryGetProperty(key, out var e) && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
-                float? Number(string key) => NumberField(value, key, package, path, entry.Name);
-                int? Integer(string key) => WholeField(value, key, package, path, entry.Name);
+                float? Number(string key) => NumberField(entry, key, package, path);
+                int? Integer(string key) => WholeField(entry, key, package, path);
                 // Declare rather than override: a name this catalog has not seen is a new
                 // building, provided it says what it costs and how long it takes. Without
                 // those it is a typo, and refusing typos is most of what a catalog is for.
@@ -1051,61 +891,6 @@ public sealed partial class ModLoader
         _scriptRuntime?.OnDayAdvanced(Try);
     }
 
-    private void DiscoverRoot(string physicalRoot, string virtualRoot, Dictionary<string, ModPackage> candidates)
-    {
-        if (string.IsNullOrEmpty(physicalRoot) || !Directory.Exists(physicalRoot)) return;
-
-        foreach (var directory in Directory.GetDirectories(physicalRoot).OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
-        {
-            var folder = Path.GetFileName(directory);
-            if (folder.StartsWith("_", StringComparison.Ordinal) || folder.StartsWith(".", StringComparison.Ordinal)) continue;
-            var manifestPath = Path.Combine(directory, "manifest.json");
-            if (!File.Exists(manifestPath)) continue;
-            try
-            {
-                var manifest = JsonSerializer.Deserialize<ModManifest>(File.ReadAllText(manifestPath), JsonOptions);
-                if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id))
-                {
-                    Reject(ManifestProblem.MissingId);
-                    continue;
-                }
-
-                manifest.Name = string.IsNullOrWhiteSpace(manifest.Name) ? manifest.Id : manifest.Name;
-                if (manifest.DeclaresWasm)
-                {
-                    // A package cannot opt itself in. The existing profile is
-                    // the sole switch, and discovery never edits it or the file.
-                    manifest.Enabled = false;
-                    if (new[] { manifest.CorecodeAssembly, manifest.CsharpAssembly, manifest.WorkerExecutable,
-                        manifest.WorkerScript, manifest.GdscriptEntry, manifest.EngineScriptEntry }
-                        .Any(entry => !string.IsNullOrWhiteSpace(entry)))
-                    {
-                        Reject(ManifestProblem.MixedCode);
-                        continue;
-                    }
-                }
-                candidates[manifest.Id] = new ModPackage
-                {
-                    Manifest = manifest,
-                    PhysicalRoot = directory,
-                    VirtualRoot = $"{virtualRoot}/{folder}"
-                };
-                var scripts = Path.Combine(directory, "Scripts");
-                if (Directory.Exists(scripts) && Directory.EnumerateFiles(scripts, "*.cs", new EnumerationOptions
-                    { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, MaxRecursionDepth = 16 }).Any())
-                    Write($"[{manifest.Id}] Scripts/*.cs are source files, not host replacements. Compile an IGlobalityMod assembly under corecode/ and declare corecode_assembly. Use game data IDs or feature-system gates to replace existing behavior.");
-            }
-            catch (JsonException json) { Reject(ManifestProblem.InvalidJson, (json.LineNumber ?? -1) + 1); }
-            catch (Exception) { Reject(ManifestProblem.Unreadable); }
-
-            void Reject(ManifestProblem problem, long line = 0)
-            {
-                _rejectedManifests.Add(new RejectedManifest(folder, problem, line));
-                Write($"Skipped manifest.json ({problem}, line {line}).");
-            }
-        }
-    }
-
     private static IEnumerable<ModPackage> TopologicalOrder(IReadOnlyCollection<ModPackage> packages)
     {
         var result = new List<ModPackage>();
@@ -1136,31 +921,22 @@ public sealed partial class ModLoader
     /// why a balance mod lists three numbers and does not fork the folder.
     /// Later files in name order, and later packages, win.
     /// </summary>
-    internal void ApplyDefines(ModPackage package, Defines defines)
+    internal void ApplyDefines(ModPackage package, Defines defines) =>
+        ApplyProperties(package, "defines", defines, ApplyDefine);
+
+    // Keep the file boundary around the whole loop. A rejected field is reported
+    // in place, while a malformed document must not stop later files.
+    private static void ApplyProperties<T>(ModPackage package, string folder, T target,
+        Action<ModPackage, string, T, JsonProperty> apply)
     {
-        foreach (var path in DataFiles(package, "common", "defines"))
+        foreach (var path in DataFiles(package, "common", folder))
         {
             try
             {
-                using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/defines", path), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                var json = ReadPatchedModJson(package, "common/" + folder, path);
+                using var document = JsonDocument.Parse(json, GameDataLoader.ForgivingJson);
                 foreach (var entry in document.RootElement.EnumerateObject())
-                {
-                    var property = typeof(Defines).GetProperties(BindingFlags.Instance | BindingFlags.Public)
-                        .FirstOrDefault(candidate => Normalize(candidate.Name) == Normalize(entry.Name));
-                    if (property is null || !property.CanWrite || !TryConvert(entry.Value, property.PropertyType, out var value))
-                    {
-                        package.Errors.Add($"{Where(package, path, entry.Name)}: unknown or invalid define '{entry.Name}'" +
-                                           (property is { CanWrite: true } ? $" ({Shown(entry.Value)} is not a {property.PropertyType.Name})" : ""));
-                        continue;
-                    }
-                    if (value is Dictionary<string, bool> flags) MechanicFeatures.Merge(defines.Features, flags);
-                    else if (value is Dictionary<string, string> rules)
-                    {
-                        if (property.Name == nameof(Defines.FeatureUnlocks)) MechanicFeatures.Merge(defines.FeatureUnlocks, rules);
-                        else if (property.GetValue(defines) is Dictionary<string, string> bindings) MechanicFeatures.MergeBindings(bindings, rules);
-                    }
-                    else property.SetValue(defines, value);
-                }
+                    apply(package, path, target, entry);
             }
             catch (Exception exception)
             {
@@ -1169,39 +945,55 @@ public sealed partial class ModLoader
         }
     }
 
+    private static void ApplyDefine(ModPackage package, string path, Defines defines, JsonProperty entry)
+    {
+        var property = typeof(Defines).GetProperties(BindingFlags.Instance | BindingFlags.Public)
+            .FirstOrDefault(candidate => Normalize(candidate.Name) == Normalize(entry.Name));
+        if (property is not { CanWrite: true })
+        {
+            package.Errors.Add($"{Where(package, path, entry.Name)}: unknown or invalid define '{entry.Name}'");
+            return;
+        }
+        if (!TryConvert(entry.Value, property.PropertyType, out var value))
+        {
+            package.Errors.Add($"{Where(package, path, entry.Name)}: unknown or invalid define '{entry.Name}'" +
+                $" ({Shown(entry.Value)} is not a {property.PropertyType.Name})");
+            return;
+        }
+
+        if (value is Dictionary<string, bool> flags) MechanicFeatures.Merge(defines.Features, flags);
+        else if (value is Dictionary<string, string> rules)
+        {
+            if (property.Name == nameof(Defines.FeatureUnlocks)) MechanicFeatures.Merge(defines.FeatureUnlocks, rules);
+            else if (property.GetValue(defines) is Dictionary<string, string> bindings) MechanicFeatures.MergeBindings(bindings, rules);
+        }
+        else property.SetValue(defines, value);
+    }
+
     /// <summary>
-    /// Overlay <c>common/countries</c> by tag onto countries that already exist.
-    /// This does not found a nation: an unknown tag is an error. New countries come from history
-    /// and from the systems that already create them (secession, formables), not from a parallel list.
+    /// Overlay <c>common/countries</c> by tag.
+    /// A declaration for a new tag goes through <see cref="NewCountries"/>.
     /// The fields here are the same aggregates <see cref="ModScalarAccess"/> can write later.
     /// </summary>
-    private void ApplyCountries(ModPackage package, Campaign campaign)
+    private void ApplyCountries(ModPackage package, Campaign campaign) =>
+        ApplyProperties(package, "countries", campaign, ApplyCountry);
+
+    private static void ApplyCountry(ModPackage package, string path, Campaign campaign, JsonProperty country)
     {
-        foreach (var path in DataFiles(package, "common", "countries"))
+        if (country.Value.ValueKind != JsonValueKind.Object)
         {
-            try
-            {
-                using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/countries", path), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
-                foreach (var country in document.RootElement.EnumerateObject())
-                {
-                    if (country.Value.ValueKind != JsonValueKind.Object)
-                    {
-                        package.Errors.Add($"{Where(package, path)}: country '{country.Name}' is not an object");
-                        continue;
-                    }
-                    // A tag the world does not have is a country this mod adds (NewCountries).
-                    var nation = campaign.NationByTag(country.Name) ?? NewCountries.Declare(campaign, country.Name, country.Value, package.Errors);
-                    if (nation is null) continue;
-                    foreach (var entry in country.Value.EnumerateObject())
-                        if (!ApplyNationValue(nation, entry.Name, entry.Value))
-                            package.Errors.Add($"{Where(package, path, country.Name + "." + entry.Name)}: unknown or invalid country field " +
-                                               $"'{country.Name}.{entry.Name}' ({Shown(entry.Value)})");
-                }
-            }
-            catch (Exception exception)
-            {
-                package.Errors.Add($"{Where(package, path)}: {exception.Message}");
-            }
+            package.Errors.Add($"{Where(package, path)}: country '{country.Name}' is not an object");
+            return;
+        }
+
+        var nation = campaign.NationByTag(country.Name) ??
+            NewCountries.Declare(campaign, country.Name, country.Value, package.Errors);
+        if (nation is null) return;
+        foreach (var entry in country.Value.EnumerateObject())
+        {
+            if (ApplyNationValue(nation, entry.Name, entry.Value)) continue;
+            var field = country.Name + "." + entry.Name;
+            package.Errors.Add($"{Where(package, path, field)}: unknown or invalid country field '{field}' ({Shown(entry.Value)})");
         }
     }
 
@@ -1221,7 +1013,7 @@ public sealed partial class ModLoader
                     }
                     var value = good.Value;
                     string Text(string key) => value.TryGetProperty(key, out var element) && element.ValueKind == JsonValueKind.String ? element.GetString() : null;
-                    float? Number(string key) => NumberField(value, key, package, path, good.Name);
+                    float? Number(string key) => NumberField(good, key, package, path);
                     if (!CommodityCatalog.Override(good.Name, Text("name"), Text("icon"), Number("base_price"), Number("essential_weight"), Text("description")))
                         package.Errors.Add($"{Where(package, path)}: unknown good '{good.Name}'");
                     else { CommodityCatalog.ReadLeverage(good.Name, value); CommodityCatalog.ReadWorldPrice(good.Name, value); }
@@ -1337,6 +1129,28 @@ public sealed partial class ModLoader
     /// </summary>
     private void LoadCsharp(ModPackage package, Campaign campaign, bool fromSave)
     {
+        var path = ManagedAssemblyPath(package);
+        if (path is null) return;
+
+        Try(package.Manifest.Id, () =>
+        {
+            var loadContext = new ManagedModLoadContext(path);
+            _managedContexts.Add(loadContext);
+            var assembly = loadContext.LoadFromAssemblyPath(path);
+            var types = assembly.GetTypes().Where(IsManagedEntryPoint)
+                .OrderBy(type => type.FullName, StringComparer.Ordinal).ToArray();
+            if (types.Length == 0)
+                throw new InvalidDataException("Code assembly contains no concrete IGlobalityMod entry point. Copying or renaming a game class does not replace the host script.");
+            foreach (var type in types)
+            {
+                if (Activator.CreateInstance(type) is IGlobalityMod instance)
+                    StartManagedEntry(package, instance, campaign, fromSave);
+            }
+        });
+    }
+
+    private static string ManagedAssemblyPath(ModPackage package)
+    {
         string relative;
         try { relative = ModCodePaths.AssemblyPath(package.Manifest.CorecodeAssembly, package.Manifest.CsharpAssembly); }
         catch (InvalidDataException e)
@@ -1344,59 +1158,55 @@ public sealed partial class ModLoader
             package.FirstProblem ??= ModLoadProblem.At("manifest.json",
                 string.IsNullOrWhiteSpace(package.Manifest.CorecodeAssembly) ? "csharp_assembly" : "corecode_assembly");
             package.Errors.Add(e.Message);
-            return;
+            return null;
         }
-        if (relative.Length == 0) return;
+        if (relative.Length == 0) return null;
         var path = SafePath(package, relative);
         if (path is null || !File.Exists(path))
         {
             package.FirstProblem ??= ModLoadProblem.At(relative, missingAssembly: true);
             package.Errors.Add($"Code assembly not found: {relative}");
-            return;
+            return null;
         }
+        return path;
+    }
 
-        Try(package.Manifest.Id, () =>
+    private static bool IsManagedEntryPoint(Type type)
+    {
+        if (type.IsAbstract || type.IsInterface) return false;
+        return !type.ContainsGenericParameters && typeof(IGlobalityMod).IsAssignableFrom(type);
+    }
+
+    private void StartManagedEntry(ModPackage package, IGlobalityMod instance, Campaign campaign, bool fromSave)
+    {
+        var context = new ModContext(package.Manifest.Id, message => Write($"[{package.Manifest.Id}] {message}"))
         {
-            var loadContext = new ManagedModLoadContext(path);
-            _managedContexts.Add(loadContext);
-            var assembly = loadContext.LoadFromAssemblyPath(path);
-            var types = assembly.GetTypes().Where(type => !type.IsAbstract && !type.IsInterface && !type.ContainsGenericParameters &&
-                typeof(IGlobalityMod).IsAssignableFrom(type)).OrderBy(type => type.FullName, StringComparer.Ordinal).ToArray();
-            if (types.Length == 0)
-                throw new InvalidDataException("Code assembly contains no concrete IGlobalityMod entry point. Copying or renaming a game class does not replace the host script.");
-            foreach (var type in types)
+            Campaign = campaign,
+            FromSave = fromSave,
+            FrontendActions = _frontendActions.RegisterFor(package.Manifest.Id),
+            Panels = _panels.RegisterFor(package.Manifest.Id),
+            SetCrossoverPresentation = SetCrossoverPresentation
+        };
+        var retained = false;
+        try
+        {
+            instance.OnLoad(context);
+            if (fromSave) instance.OnCampaignLoaded(context);
+            else instance.OnCampaignCreated(context);
+            context.SealSimulationPasses();
+            _csharp.Add((instance, context));
+            retained = true;
+        }
+        finally
+        {
+            if (!retained)
             {
-                if (Activator.CreateInstance(type) is not IGlobalityMod instance) continue;
-                var context = new ModContext(package.Manifest.Id, message => Write($"[{package.Manifest.Id}] {message}"))
-                {
-                    Campaign = campaign,
-                    FromSave = fromSave,
-                    FrontendActions = _frontendActions.RegisterFor(package.Manifest.Id),
-                    Panels = _panels.RegisterFor(package.Manifest.Id),
-                    SetCrossoverPresentation = SetCrossoverPresentation
-                };
-                var retained = false;
-                try
-                {
-                    instance.OnLoad(context);
-                    if (fromSave) instance.OnCampaignLoaded(context);
-                    else instance.OnCampaignCreated(context);
-                    context.SealSimulationPasses();
-                    _csharp.Add((instance, context));
-                    retained = true;
-                }
-                finally
-                {
-                    if (!retained)
-                    {
-                        context.ReleaseSimulationPasses();
-                        context.FrontendActions.Dispose();
-                        context.Panels.Dispose();
-                        if (instance is IDisposable disposable) Try(package.Manifest.Id, disposable.Dispose);
-                    }
-                }
+                context.ReleaseSimulationPasses();
+                context.FrontendActions.Dispose();
+                context.Panels.Dispose();
+                if (instance is IDisposable disposable) Try(package.Manifest.Id, disposable.Dispose);
             }
-        });
+        }
     }
 
     /// <summary>
@@ -1471,20 +1281,20 @@ public sealed partial class ModLoader
     /// A numeric field of an entry: absent is null and says nothing, present but not a number is
     /// null and says which file, entry and field.
     /// </summary>
-    private static float? NumberField(JsonElement entry, string key, ModPackage package, string path, string what)
+    private static float? NumberField(JsonProperty entry, string key, ModPackage package, string path)
     {
-        if (!entry.TryGetProperty(key, out var value)) return null;
+        if (!entry.Value.TryGetProperty(key, out var value)) return null;
         if (TryNumber(value, out var number)) return number;
-        package.Errors.Add($"{Where(package, path)}: '{what}.{key}' must be a number, not {Shown(value)}");
+        package.Errors.Add($"{Where(package, path)}: '{entry.Name}.{key}' must be a number, not {Shown(value)}");
         return null;
     }
 
     /// <summary>The same for a count of something, such as days.</summary>
-    private static int? WholeField(JsonElement entry, string key, ModPackage package, string path, string what)
+    private static int? WholeField(JsonProperty entry, string key, ModPackage package, string path)
     {
-        if (!entry.TryGetProperty(key, out var value)) return null;
+        if (!entry.Value.TryGetProperty(key, out var value)) return null;
         if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var whole)) return whole;
-        package.Errors.Add($"{Where(package, path)}: '{what}.{key}' must be a whole number, not {Shown(value)}");
+        package.Errors.Add($"{Where(package, path)}: '{entry.Name}.{key}' must be a whole number, not {Shown(value)}");
         return null;
     }
 
@@ -1575,21 +1385,34 @@ public sealed partial class ModLoader
         value = null;
         try
         {
-            if (type == typeof(string)) value = element.GetString();
-            else if (type == typeof(bool)) value = element.GetBoolean();
-            else if (type == typeof(int)) value = element.GetInt32();
-            else if (type == typeof(long)) value = element.GetInt64();
-            else if (type == typeof(float)) value = element.GetSingle();
-            else if (type == typeof(double)) value = element.GetDouble();
-            else if (type == typeof(List<float>)) value = element.EnumerateArray().Select(item => item.GetSingle()).ToList();
-            else if (type == typeof(Dictionary<string, bool>) || type == typeof(Dictionary<string, string>)) value = element.Deserialize(type);
-            else return false;
+            if (type == typeof(List<float>))
+                value = element.EnumerateArray().Select(item => item.GetSingle()).ToList();
+            else if (type == typeof(Dictionary<string, bool>) || type == typeof(Dictionary<string, string>))
+                value = element.Deserialize(type);
+            else
+                return TryReadScalar(element, type, out value);
             return true;
         }
         catch (Exception)
         {
             return false;
         }
+    }
+
+    private static bool TryReadScalar(JsonElement element, Type type, out object value)
+    {
+        if (type == typeof(string)) value = element.GetString();
+        else if (type == typeof(bool)) value = element.GetBoolean();
+        else if (type == typeof(int)) value = element.GetInt32();
+        else if (type == typeof(long)) value = element.GetInt64();
+        else if (type == typeof(float)) value = element.GetSingle();
+        else if (type == typeof(double)) value = element.GetDouble();
+        else
+        {
+            value = null;
+            return false;
+        }
+        return true;
     }
 
     private void Try(string packageId, Action action)

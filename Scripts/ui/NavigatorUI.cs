@@ -232,11 +232,12 @@ public partial class DealOrForceGame
     {
         if (_campaign is null || needle.Length < 2) yield break;
         var countries = 0;
+        var search = new CountryNameSearch(needle, _campaign);
         foreach (var nation in _campaign.Nations
                      .Where(n => n.Population > 0 && _campaign.StatesOf(n).Length > 0)
-                     .Where(n => n.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
-                                 string.Equals(n.Tag, needle, StringComparison.OrdinalIgnoreCase))
-                     .OrderByDescending(n => n.DisplayName.StartsWith(needle, StringComparison.OrdinalIgnoreCase))
+                     .Where(n => search.Matches(n, exactTag: true))
+                     .OrderByDescending(n => string.Equals(n.Tag, needle, StringComparison.OrdinalIgnoreCase))
+                     .ThenByDescending(n => n.DisplayName.StartsWith(needle, StringComparison.OrdinalIgnoreCase))
                      .ThenBy(n => n.DisplayName, StringComparer.CurrentCulture))
         {
             if (++countries > 12) break;

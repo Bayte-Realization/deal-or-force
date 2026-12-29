@@ -12,6 +12,20 @@ internal static class ProductionStaffingTests
     {
         var c = Campaign.CreateBootstrap(1130310635);
         var usa = c.NationByTag("USA")!;
+        PreviewIndustrialShifts(c, usa);
+        StaffingSwitch(c);
+        OpeningStaffing(c);
+        HouseholdServices(c, usa);
+        MarketStaffing(c, usa);
+        StaffingSaves(c);
+        OpeningMethodChanges();
+        LegacyEmployment();
+        if (Environment.GetEnvironmentVariable("DOF_PRODUCTION_STAFFING_SAVE") is { Length: > 0 } path)
+            AuditStaffing(Path.GetFullPath(path));
+    }
+
+    private static void PreviewIndustrialShifts(Campaign c, Nation usa)
+    {
         var plant = BuildingKind.ElectronicsPlant;
         var district = new ScenarioState { Name = "Industrial district", Population = 650_000,
             NationMapIndex = usa.MapIndex, Urbanization = .72f, NonBuildingJobs = .19f };
@@ -28,13 +42,20 @@ internal static class ProductionStaffingTests
             MathF.Abs((revised - existingDemand) * 1_000_000f - nextCrew) < 1f &&
             Math.Abs(BuildingEraPresentation.InstalledJobs(c, usa, district, plant) - revised * 1_000_000f) <= 1f,
             "a saturated district previews only its additional shifts and reports the total after building");
+    }
+
+    private static void StaffingSwitch(Campaign c)
+    {
         Check(c.HouseholdStaffingEnabled, "new campaigns use the household model from the opening market");
         var openingStamp = CampaignFingerprint.Of(c);
         c.HouseholdStaffingEnabled = false;
         Check(CampaignFingerprint.Of(c) != openingStamp, "the two models have distinct fingerprints");
         c.HouseholdStaffingEnabled = true;
         Check(CampaignFingerprint.Of(c) == openingStamp, "switching back restores the original fingerprint");
+    }
 
+    private static void OpeningStaffing(Campaign c)
+    {
         // A tiny starting economy has only a few thousand shifts for catalogue levels
         // normally expressed in thousands. Calibrate prices with real staffing.
         var small = c.NationByTag("GIB")!;
@@ -48,6 +69,10 @@ internal static class ProductionStaffingTests
             home[i].NonBuildingJobs = startup[i].OutsideJobs;
         MarketSystem.Prime(c);
         Check(Near(opening, small.EmployedShare), "recording outside jobs leaves the opening staffing estimate intact");
+    }
+
+    private static void HouseholdServices(Campaign c, Nation usa)
+    {
         var state = new ScenarioState
         {
             Id = "staff", MapIndex = 9901, NationMapIndex = usa.MapIndex, Population = 10_000_000,
@@ -64,59 +89,89 @@ internal static class ProductionStaffingTests
         state.Buildings[BuildingKind.Agriculture] = 40;
         Check(Near(MarketSystem.StaffRegion(c, state).PlantCoverage, 1f),
             "forty regional farms fit the workforce after resizing the standard employer");
+        ExcessVacancies(c, usa, state, households);
+        PublicServices(c, usa, state);
+        WorkingAge(c, usa, state, households);
+        LegacyServices(c, usa, state);
+    }
+
+    private static float Services(Campaign c, Nation usa, ScenarioState state) =>
+        EconomyValueAdded.RegionServicesValueAdded(c, usa, state);
+
+    private static MarketSystem.RegionStaffing FarmDemand(Campaign c, ScenarioState state)
+    {
         state.Buildings[BuildingKind.Agriculture] = 400;
         var first = MarketSystem.StaffRegion(c, state);
         Check(Near(first.Labour, 6f) && Near(first.Employed, 4.8f) && Near(first.Employment, .8f),
             "working-age population and employment determine available workers");
         Check(first.PlantCoverage < 1f && first.ServiceCoverage > first.PlantCoverage,
             "excess farm vacancies cannot all claim employed workers");
-        float Services() => EconomyValueAdded.RegionServicesValueAdded(c, usa, state);
+        return first;
+    }
+
+    private static void ExcessVacancies(Campaign c, Nation usa, ScenarioState state, PopulationGroup households)
+    {
+        var first = FarmDemand(c, state);
         usa.EmployedShare = first.PlantCoverage;
-        var before = Services();
+        var before = Services(c, usa, state);
         var upkeep = EconomyValueAdded.RegionWeeklyBuildingUpkeep(c, usa, state);
         state.Buildings[BuildingKind.Agriculture] = 4_000;
         var excess = MarketSystem.StaffRegion(c, state);
         usa.EmployedShare = excess.PlantCoverage;
         Check(excess.PlantCoverage < first.PlantCoverage && excess.PlantCoverage < .25f &&
-            Near(excess.ServiceWorkers, first.ServiceWorkers) && Near(Services(), before),
+            Near(excess.ServiceWorkers, first.ServiceWorkers) && Near(Services(c, usa, state), before),
             "idle farms lower utilization without laying off teachers or erasing urban commerce");
         Check(EconomyValueAdded.RegionWeeklyBuildingUpkeep(c, usa, state) > upkeep,
             "installed but unstaffed buildings still cost upkeep");
         Check(Near(excess.PlantJobs * excess.PlantCoverage + excess.ServiceWorkers, excess.Employed) &&
             excess.Employed <= excess.Labour && households.Size == state.Population,
             "all staffed shifts and protected positions fit the same finite workforce");
+    }
 
+    private static void PublicServices(Campaign c, Nation usa, ScenarioState state)
+    {
         var added = EconomyValueAdded.RegionServicesValueAdded(c, usa, state, BuildingKind.University);
         Check(state.Buildings[BuildingKind.University] == 2, "staffing preview leaves installed levels untouched");
         state.Buildings[BuildingKind.University]++;
-        Check(Near(added, Services()), "preview and completed public service use identical staffing");
+        Check(Near(added, Services(c, usa, state)), "preview and completed public service use identical staffing");
         state.NonBuildingJobs = 1_000f;
         var crowded = MarketSystem.StaffRegion(c, state);
         Check(crowded.PlantWorkers > 0 && crowded.ServiceWorkers > 0 &&
             Near(crowded.PlantWorkers + crowded.ServiceWorkers, crowded.Employed),
             "excess outside positions leave a viable route back to production");
+    }
+
+    private static void WorkingAge(Campaign c, Nation usa, ScenarioState state, PopulationGroup households)
+    {
         households.Employment = 0f;
-        Check(MarketSystem.WorkersAvailable(state) == 0f && Services() == 0f,
+        Check(MarketSystem.WorkersAvailable(state) == 0f && Services(c, usa, state) == 0f,
             "no employment produces no labour-dependent services");
         households.Employment = .8f;
         state.OldShare = .35f;
         Check(Near(MarketSystem.WorkersAvailable(state), 3.2f), "older population supplies fewer working shifts");
         state.NonBuildingJobs = -1;
-        Check(MarketSystem.HasHouseholdJobs(c, state) && Services() > 0f && state.NonBuildingJobs == -1,
+        Check(MarketSystem.HasHouseholdJobs(c, state) && Services(c, usa, state) > 0f && state.NonBuildingJobs == -1,
             "the first price calculation reads the household estimate without writing it");
         state.Buildings.Clear();
         var estimate = MarketSystem.StaffRegion(c, state);
         Check(Near(estimate.OutsideJobs, estimate.Employed) && state.NonBuildingJobs == -1,
             "employed residents without building jobs supply the opening outside-work estimate");
+    }
+
+    private static void LegacyServices(Campaign c, Nation usa, ScenarioState state)
+    {
         state.NonBuildingJobs = 1f;
         c.HouseholdStaffingEnabled = false;
         usa.EmployedShare = 1f;
-        var legacyFull = Services();
+        var legacyFull = Services(c, usa, state);
         usa.EmployedShare = .25f;
         Check(!MarketSystem.HasHouseholdJobs(c, state) && Near(MarketSystem.LegacyWorkersAvailable(state), 4.96f) &&
-            Near(Services(), legacyFull * .25f), "older campaigns retain their working-age and service valuation rules");
+            Near(Services(c, usa, state), legacyFull * .25f), "older campaigns retain their working-age and service valuation rules");
         c.HouseholdStaffingEnabled = true;
+    }
 
+    private static void MarketStaffing(Campaign c, Nation usa)
+    {
         // Exercise the real market, including the native batch when present, on the same initial world.
         var regions = c.StatesOf(usa);
         foreach (var region in regions)
@@ -139,7 +194,10 @@ internal static class ProductionStaffingTests
         var again = EconomyValueAdded.ComputeNationWeeklyValueAdded(c, usa, out _, out _, out _, false);
         Check(urban > 0f && va == again && CampaignFingerprint.Of(c) == stamp,
             "value-added previews are deterministic and read-only");
+    }
 
+    private static void StaffingSaves(Campaign c)
+    {
         var modern = Reload(c);
         Check(modern.HouseholdStaffingEnabled, "new staffing survives BDF3");
         var old = Reload(c, omitMarker: true);
@@ -149,11 +207,6 @@ internal static class ProductionStaffingTests
         MarketSystem.Prime(legacy);
         Check(legacy.NationByTag("USA")!.EmployedShare == .25f,
             "the original market still applies its recorded vacancy convention to old campaigns");
-
-        OpeningMethodChanges();
-        LegacyEmployment();
-        if (Environment.GetEnvironmentVariable("DOF_PRODUCTION_STAFFING_SAVE") is { Length: > 0 } path)
-            AuditStaffing(Path.GetFullPath(path));
     }
 
     private static void OpeningMethodChanges()
@@ -200,11 +253,7 @@ internal static class ProductionStaffingTests
         else ProductionMethods.EvaluateAi(c, n);
         var after = MarketSystem.StaffRegion(c, full);
         var now = MarketSystem.StaffRegion(c, scarce);
-        Check(ProductionMethods.ActiveFor(n, kind)?.Id == "pm_civilian_mechanized" &&
-            before.OutsideJobs > 0f && full.NonBuildingJobs == before.OutsideJobs && after.PlantJobs < before.PlantJobs &&
-            after.Employed == before.Employed, "the method changes posts before residents change jobs");
-        Check(float.IsNaN(PoliticalMandates.MeasuredUnemployment(new[] { full })),
-            "the opening count is not a household survey, even in a one-region country");
+        CheckOpeningChange(n, full, before, after);
         Check(limited.PlantJobs > now.PlantJobs && now.PlantJobs > now.Employed && now.OutsideJobs == 0f &&
             now.PlantWorkers == limited.PlantWorkers, "losing vacancies alone does not dismiss workers");
         Check(empty.NonBuildingJobs < 0 && reviewed.NonBuildingJobs == .1f,
@@ -216,6 +265,17 @@ internal static class ProductionStaffingTests
         Select("pm_civilian_mechanized");
         Check(empty.NonBuildingJobs < 0, "legacy households keep their original staffing rules");
         return (after.OutsideJobs, after.PlantJobs, after.Employed);
+    }
+
+    private static void CheckOpeningChange(Nation n, ScenarioState full,
+        MarketSystem.RegionStaffing before, MarketSystem.RegionStaffing after)
+    {
+        const BuildingKind kind = BuildingKind.CivilianIndustry;
+        Check(ProductionMethods.ActiveFor(n, kind)?.Id == "pm_civilian_mechanized" &&
+            before.OutsideJobs > 0f && full.NonBuildingJobs == before.OutsideJobs && after.PlantJobs < before.PlantJobs &&
+            after.Employed == before.Employed, "the method changes posts before residents change jobs");
+        Check(float.IsNaN(PoliticalMandates.MeasuredUnemployment(new[] { full })),
+            "the opening count is not a household survey, even in a one-region country");
     }
 
     private static void LegacyEmployment()
@@ -268,26 +328,34 @@ internal static class ProductionStaffingTests
         var c = load.Campaign;
         var stamp = CampaignFingerprint.Of(c);
         foreach (var tag in new[] { "USA", "ITA", "FRA", "GBR", "DEU", "CHN", "IND", "JPN" })
-        {
-            var n = c.NationByTag(tag);
-            if (n is null || n.Population <= 0) continue;
-            var shifts = c.StatesOf(n).Where(s => s.NonBuildingJobs >= 0f || s.PopulationGroupCount > 0)
-                .Select(s => MarketSystem.StaffRegion(c, s)).ToArray();
-            if (shifts.Length == 0) continue;
-            var labour = shifts.Sum(s => s.Labour);
-            var employed = shifts.Sum(s => s.Employed);
-            var services = shifts.Sum(s => s.ServiceWorkers);
-            var jobs = shifts.Sum(s => s.PlantJobs);
-            var available = shifts.Sum(s => s.PlantWorkers);
-            var fill = jobs > 0 ? Math.Min(1, available / jobs) : 1;
-            var food = n.Market.GetValueOrDefault(Commodity.Food);
-            var energy = n.Market.GetValueOrDefault(Commodity.Energy);
-            Console.WriteLine(FormattableString.Invariant(
-                $"STAFFING_SAMPLE year={c.Date.Year} tag={tag} labour_m={labour:F2} employed_m={employed:F2} outside_and_public_m={services:F2} plant_m={available:F2} jobs_m={jobs:F2} old_fill={n.EmployedShare:F3} household_model={c.HouseholdStaffingEnabled} hypothetical_fill={fill:F3} saved_food={food?.Satisfaction:F3} saved_energy={energy?.Satisfaction:F3}"));
-            Check(shifts.All(s => s.ServiceWorkers + s.PlantWorkers <= s.Employed + .0001f &&
-                s.Employed <= s.Labour && s.PlantWorkers >= 0f), $"conserved workforce {tag}");
-        }
+            AuditCountry(c, tag);
         Check(stamp == CampaignFingerprint.Of(c), "reading the staffing sample leaves the save state unchanged");
+    }
+
+    private static void AuditCountry(Campaign c, string tag)
+    {
+        var n = c.NationByTag(tag);
+        if (n is null || n.Population <= 0) return;
+        var shifts = c.StatesOf(n).Where(s => s.NonBuildingJobs >= 0f || s.PopulationGroupCount > 0)
+            .Select(s => MarketSystem.StaffRegion(c, s)).ToArray();
+        if (shifts.Length == 0) return;
+        PrintStaffing(c, n, tag, shifts);
+        Check(shifts.All(s => s.ServiceWorkers + s.PlantWorkers <= s.Employed + .0001f &&
+            s.Employed <= s.Labour && s.PlantWorkers >= 0f), $"conserved workforce {tag}");
+    }
+
+    private static void PrintStaffing(Campaign c, Nation n, string tag, MarketSystem.RegionStaffing[] shifts)
+    {
+        var labour = shifts.Sum(s => s.Labour);
+        var employed = shifts.Sum(s => s.Employed);
+        var services = shifts.Sum(s => s.ServiceWorkers);
+        var jobs = shifts.Sum(s => s.PlantJobs);
+        var available = shifts.Sum(s => s.PlantWorkers);
+        var fill = jobs > 0 ? Math.Min(1, available / jobs) : 1;
+        var food = n.Market.GetValueOrDefault(Commodity.Food);
+        var energy = n.Market.GetValueOrDefault(Commodity.Energy);
+        Console.WriteLine(FormattableString.Invariant(
+            $"STAFFING_SAMPLE year={c.Date.Year} tag={tag} labour_m={labour:F2} employed_m={employed:F2} outside_and_public_m={services:F2} plant_m={available:F2} jobs_m={jobs:F2} old_fill={n.EmployedShare:F3} household_model={c.HouseholdStaffingEnabled} hypothetical_fill={fill:F3} saved_food={food?.Satisfaction:F3} saved_energy={energy?.Satisfaction:F3}"));
     }
 
     private static bool Near(float a, float b) => MathF.Abs(a - b) <= 1e-5f * MathF.Max(1f, MathF.Abs(b));

@@ -198,12 +198,15 @@ public static partial class Warfare
         var loss = organisationLoss * share / M.Max(0.2f, template.Organisation);
         var brokenExposure = M.Lerp(defines.BrokenCasualtyMultiplier, 1f,
             M.Clamp01(army.Organisation / M.Max(0.05f, defines.BattleBreakOrganisation * 4f)));
-        var personnel = army.Divisions * MilitaryBootstrap.DivisionSize * army.Strength;
+        // Combat strength is measured in standard divisions. A smaller formation can
+        // be at full strength with fewer soldiers exposed to fire.
+        var effective = army.Divisions * MilitaryBootstrap.DivisionSize * army.Strength;
+        var personnel = Math.Clamp(effective, 0f, Math.Max(0, army.Personnel));
         var casualties = personnel * loss * defines.CasualtiesPerOrganisationPoint *
                          brokenExposure * casualtyScale *
                          MilitaryDoctrine.CasualtyExposure(army.Stance) *
                          (army.CutOff ? (defines.EncircledCasualtyMultiplier * (army.DaysCutOff > 3 ? (army.DaysCutOff >= 10 ? 1.8f : 1.4f) : 1.0f)) : 1f);
-        return (personnel, casualties);
+        return (personnel, Math.Clamp(casualties, 0f, personnel));
     }
 
     /// <summary>A side's men, and the casualties a day of this battle would cost it.</summary>

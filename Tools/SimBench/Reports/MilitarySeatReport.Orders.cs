@@ -12,10 +12,7 @@ internal sealed partial class MilitarySeatReport
 
     private void Configure()
     {
-        if (Recruiting) Delegate(Delegation.Army, false);
-        if (Recruiting || _profile is Profile.Auto or Profile.Ally)
-            Delegate(Delegation.Command, _profile != Profile.Advance);
-        if (_profile is not (Profile.Reserve or Profile.Mobilise or Profile.Rally)) Delegate(Delegation.Navy, true);
+        ConfigureDelegation();
         if (Manual) new AdoptStrategicDoctrineCommand { IssuerId = _seat.Id, DoctrineId = "homeland_defence" }.Apply(_game);
         switch (_profile)
         {
@@ -31,6 +28,14 @@ internal sealed partial class MilitarySeatReport
                     MobilisationMode.Standard, 4, isQuarter: true);
                 break;
         }
+    }
+
+    private void ConfigureDelegation()
+    {
+        if (Recruiting) Delegate(Delegation.Army, false);
+        if (Recruiting || _profile is Profile.Auto or Profile.Ally)
+            Delegate(Delegation.Command, _profile != Profile.Advance);
+        if (_profile is not (Profile.Reserve or Profile.Mobilise or Profile.Rally)) Delegate(Delegation.Navy, true);
     }
 
     private void Delegate(string portfolio, bool value) =>
@@ -60,6 +65,12 @@ internal sealed partial class MilitarySeatReport
         var region = definition.Homeland.Select(id => Movements.StateById(_game, id))
             .FirstOrDefault(s => s is not null && MovementReach.CanClaimTerritory(_game, _seat, s));
         if (region is null) return false;
+        TryMovementAction(region);
+        return !_seat.Landless;
+    }
+
+    private void TryMovementAction(ScenarioState region)
+    {
         foreach (var action in new[] { "rise", "services", "campaign", "fundraise" })
         {
             int place = action == "fundraise" ? -1 : region.MapIndex;
@@ -68,29 +79,35 @@ internal sealed partial class MilitarySeatReport
             Console.WriteLine($"MOVEMENT day={_game.ElapsedDays} action={action} landed={!_seat.Landless}");
             break;
         }
-        return !_seat.Landless;
     }
+
+    private bool CanTakeFrontOrder(Army unit) =>
+        unit.NationId == _seat.Id && unit.TemplateId != "militia" && !unit.SupportOnly && !unit.InBattle;
+
+    private bool ReadyToAdvance(Army unit) =>
+        CanTakeFrontOrder(unit) && unit.Personnel > 0 && unit.ReadyDay <= _game.ElapsedDays && unit.Organisation > .4f;
 
     // Keep Recruit's opening and war goal. The player runs the advance through
     // normal line orders, using only the readiness of their own formations.
     private void AdvanceFront()
     {
         if (_war is not { Ended: false } || (_game.ElapsedDays - _war.StartedDay) % 7 != 0) return;
-        var ready = _game.Armies.Where(a => a.NationId == _seat.Id && !a.SupportOnly && a.Personnel > 0 &&
-            a.TemplateId != "militia" && !a.InBattle && a.ReadyDay <= _game.ElapsedDays && a.Organisation > .4f);
-        foreach (var unit in ready.OrderBy(a => a.Id))
+        foreach (var unit in _game.Armies.Where(ReadyToAdvance).OrderBy(a => a.Id))
+            AdvanceUnit(unit);
+    }
+
+    private void AdvanceUnit(Army unit)
+    {
+        if (_orders.Add(unit.Id) || unit.OrderKind != ArmyOrder.AdvanceFront)
         {
-            if (_orders.Add(unit.Id) || unit.OrderKind != ArmyOrder.AdvanceFront)
+            new SetArmyStanceCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Stance = ArmyStance.Aggressive }.Apply(_game);
+            new SetArmyOrderCommand
             {
-                new SetArmyStanceCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Stance = ArmyStance.Aggressive }.Apply(_game);
-                new SetArmyOrderCommand
-                {
-                    IssuerId = _seat.Id, ArmyId = unit.Id, WarId = _war.Id, Order = ArmyOrder.AdvanceFront
-                }.Apply(_game);
-            }
-            if (!unit.PlanActive)
-                new SetArmyPlanExecutionCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Active = true }.Apply(_game);
+                IssuerId = _seat.Id, ArmyId = unit.Id, WarId = _war.Id, Order = ArmyOrder.AdvanceFront
+            }.Apply(_game);
         }
+        if (!unit.PlanActive)
+            new SetArmyPlanExecutionCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Active = true }.Apply(_game);
     }
 
     private void Orders()
@@ -101,26 +118,46 @@ internal sealed partial class MilitarySeatReport
             return;
         }
         if (!Manual) return;
-        foreach (var unit in _game.Armies.Where(a => a.NationId == _seat.Id && _stance.Add(a.Id)))
+
+        PrepareDefence();
+        if (_war is not { Ended: false }) return;
+        if (_game.ElapsedDays % 7 == 0) WeeklyOrders();
+        if (_profile == Profile.Defend) DefendFront();
+    }
+
+    // Stance and plan execution are set once for each arrival, including before war.
+    private void PrepareDefence()
+    {
+        foreach (var unit in _game.Armies)
         {
+            if (unit.NationId != _seat.Id || !_stance.Add(unit.Id)) continue;
             new SetArmyStanceCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Stance = ArmyStance.LastStand }.Apply(_game);
             if (_profile != Profile.Rally)
                 new SetArmyReinforcementPriorityCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Priority = ReinforcementPriority.High }.Apply(_game);
             new SetArmyPlanExecutionCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Active = false }.Apply(_game);
         }
-        if (_war is not { Ended: false }) return;
+    }
+
+    private void WeeklyOrders()
+    {
         if (_profile == Profile.Rally)
         {
-            if (_game.ElapsedDays >= CounterDay && _game.ElapsedDays % 7 == 0) Rally();
+            if (_game.ElapsedDays >= CounterDay) Rally();
             return;
         }
-        if (_game.ElapsedDays % 7 == 0 && DecisionCatalog.Find("emergency_mobilisation") is { } decision &&
-            !DecisionCatalog.IsBlocked(_game, _seat, decision))
-            new TakeDecisionCommand { IssuerId = _seat.Id, DecisionId = "emergency_mobilisation" }.Apply(_game);
-        if (_profile != Profile.Defend) return;
-        foreach (var unit in _game.Armies.Where(a => a.NationId == _seat.Id && a.TemplateId != "militia" &&
-            !a.SupportOnly && !a.InBattle && _orders.Add(a.Id)))
+        const string mobilisation = "emergency_mobilisation";
+        if (DecisionCatalog.Find(mobilisation) is not { } decision) return;
+        if (DecisionCatalog.IsBlocked(_game, _seat, decision)) return;
+        new TakeDecisionCommand { IssuerId = _seat.Id, DecisionId = mobilisation }.Apply(_game);
+    }
+
+    private void DefendFront()
+    {
+        foreach (var unit in _game.Armies)
+        {
+            if (!CanTakeFrontOrder(unit) || !_orders.Add(unit.Id)) continue;
             new SetArmyOrderCommand { IssuerId = _seat.Id, ArmyId = unit.Id, Order = ArmyOrder.DefendFront }.Apply(_game);
+        }
     }
 
     private void Declare()

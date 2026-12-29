@@ -915,17 +915,23 @@ public sealed partial class GlobePresentation
                    ? TerrainDescription(_provinceTopology.TerrainAt(pick.ProvinceId)) : "");
     }
 
+    // A division covered by an allied counter in its own province still
+    // belongs to a marquee over that province, as long as the layer is on.
+    private bool ArmyInSelectionLayer(ArmyStackMarker marker)
+    {
+        var node = marker.Node;
+        if (!IsInstanceValid(node) || !marker.Plate.Visible) return false;
+        if (!node.IsVisibleInTree() && !_coveredCounters.Contains(node)) return false;
+        return !_camera.IsPositionBehind(node.GlobalPosition);
+    }
+
     private List<Simulation.Army> ArmiesInScreenRect(Rect2 rect)
     {
         var selected = new List<Simulation.Army>();
-        if (!IsInstanceValid(_camera) || (!_flatMap && _distance > 13.5f)) return selected;
+        if (!ArmyAndFleetPickingEnabled) return selected;
         foreach (var marker in _armyStacks.Values)
         {
-            var node = marker.Node;
-            // A counter standing behind another country's in the same province is hidden, not
-            // gone: a box drawn over the province takes its divisions too (CoverSharedProvinces).
-            if (!IsInstanceValid(node) || (!node.IsVisibleInTree() && !_coveredCounters.Contains(node)) ||
-                !marker.Plate.Visible || _camera.IsPositionBehind(node.GlobalPosition)) continue;
+            if (!ArmyInSelectionLayer(marker)) continue;
             if (rect.HasPoint(ArmyScreenCentre(marker)))
                 selected.AddRange((marker.DisplayStack.Count > 0 ? marker.DisplayStack : marker.Stack)
                     .Where(army => Simulation.ArmyInteraction.CanSelect(_campaign, army)));

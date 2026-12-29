@@ -1,6 +1,11 @@
 {
-  "event.read.art": "Full illustration",
-  "event.read.back": "Back to choices",
+  "event.read.drag": "EVENT  ·  drag to move",
+  "event.fold.hide": "Minimize",
+  "event.fold.open": "Reopen event",
+  "event.fold.due": "Reopen · {0} day left",
+  "event.fold.due|few": "Reopen · {0} days left",
+  "event.fold.due|many": "Reopen · {0} days left",
+  "event.fold.tip": "Your decision stays open. The deadline advances with the game clock.",
   "event.read.previous": "↑ Earlier choices",
   "event.read.next": "More choices ↓",
   "event.read.deadline": "Time left · {0} d"

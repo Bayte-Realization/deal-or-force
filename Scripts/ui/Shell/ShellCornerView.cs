@@ -747,13 +747,7 @@ internal sealed partial class ShellCornerView
             return (0, 0.0, false);
         }
 
-        var weights = new CountryRankings.Weights(
-            Ui.Metric("rankings.weight.economy", 42),
-            Ui.Metric("rankings.weight.population", 14),
-            Ui.Metric("rankings.weight.field_power", 12),
-            Ui.Metric("rankings.weight.technology", 17),
-            Ui.Metric("rankings.weight.prestige", 15));
-        var rows = CountryRankings.Read(world, weights);
+        var rows = CountryRankings.Read(world, DealOrForceGame.RankingWeights);
         int rank = 0; double score = 0.0;
         for (var i = 0; i < rows.Count; i++)
             if (rows[i].NationId == player.Id) { rank = rows[i].OverallRank; score = rows[i].Overall; break; }

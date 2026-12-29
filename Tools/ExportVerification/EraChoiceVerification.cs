@@ -29,6 +29,7 @@ public partial class ExportVerification
         var savedMode = window.Mode;
         var phone = Platform.GodotPlatformBridge.EmulatedPhone;
         var oldText = SettingsCatalog.Chosen(Ui.PhoneTextSetting);
+        var oldShell = SettingsCatalog.Chosen("ui_shell");
         var samples = new[]
         {
             ("1619", "era_confessional_ploughmen", "ploughmen"),
@@ -39,6 +40,7 @@ public partial class ExportVerification
         try
         {
             await ConfigureVerificationWindow();
+            await SelectEventShell(game);
             var sizes = phone ? new[] { Platform.GodotPlatformBridge.EmulatedCanvas } :
                 int.TryParse(System.Environment.GetEnvironmentVariable("DOF_ORDER_WIDTH"), out _)
                 ? new[] { window.Size } : new[] { new Vector2I(1920, 1080), new Vector2I(1280, 720) };
@@ -70,6 +72,7 @@ public partial class ExportVerification
                         await VerifyEraChoiceCard(game, country, card, pick, label);
                         if (_failures != 0) return;
                     }
+                    await CheckTeachersEvent(game, country, $"teachers-{language}-{size.X}");
                     if (phone)
                     {
                         SettingsCatalog.Store(Ui.PhoneTextSetting, "18");
@@ -81,10 +84,12 @@ public partial class ExportVerification
                     if (_failures != 0) return;
                 }
             }
+            await VerifyEventLifecycle(game, country);
         }
         finally
         {
             if (phone) SettingsCatalog.Store(Ui.PhoneTextSetting, oldText);
+            SettingsCatalog.Store("ui_shell", oldShell);
             Loc.Language = savedLanguage;
             window.Size = savedSize;
             window.Mode = savedMode;
@@ -134,22 +139,7 @@ public partial class ExportVerification
             label + " current decision deadline");
         var before = CampaignFingerprint.Of(world);
         await Capture(label);
-        var artButton = layer.FindChild("EventShowArt", true, false) as Button;
-        var full = layer.FindChild("EventFullArt", true, false) as TextureRect;
-        Check(artButton?.IsVisibleInTree() == true && full is not null, label + " art control");
-        if (artButton is null || full is null) return;
-        PressEventControl(game, artButton);
-        await Wait(.12);
-        Check(full.IsVisibleInTree() && !scroll.IsVisibleInTree() &&
-            full.StretchMode == TextureRect.StretchModeEnum.KeepAspectCentered &&
-            full.Texture?.ResourcePath == EventPictures.PathFor(card) && artButton.Text == Loc.Get("event.read.back"),
-            label + " full illustration and a visible way back");
-        CheckFits(full, label + " full illustration");
-        if (pick == 2) await Capture(label + "-art");
-        PressEventControl(game, artButton);
-        await Wait(.12);
-        Check(scroll.IsVisibleInTree() && !full.Visible && world.PendingEvents.Contains(pending),
-            label + " art preview did not consume an answer");
+        await VerifyEventFold(game, pending, label, pick == 2);
         var buttons = Enumerable.Range(0, card.Options.Length)
             .Select(i => layer.FindChild("EventChoice" + i, true, false) as Button).ToArray();
         for (int i = 0; i < buttons.Length; i++)
@@ -273,6 +263,7 @@ public partial class ExportVerification
             Check(scroll.ScrollVertical > 0 && scroll.GetGlobalRect().Grow(1).Encloses(last.GetGlobalRect()),
                 label + " keyboard focus reaches the last answer");
         }
+        await VerifyEventFold(game, pending, label, true);
         for (int i = 0; i < 12 && !up.Disabled; i++) { PressEventControl(game, up); await Wait(.08); }
         Check(scroll.ScrollVertical == 0 && up.Disabled, label + " return to the first answer");
         for (int i = 0; i < 12 && !down.Disabled; i++) { PressEventControl(game, down); await Wait(.08); }
@@ -284,5 +275,7 @@ public partial class ExportVerification
         Check(!world.PendingEvents.Contains(pending) && world.ScheduledEvents.Count(e =>
             e.NationId == nation.Id && e.EventId == source.Options.Last().Next) == 1,
             label + " last answer submitted exactly once");
+        Check(!DispatchShown(game, "EventReminder") && !DispatchShown(game, "CampaignEvent"),
+            label + " answered decision leaves neither a window nor a reminder");
     }
 }

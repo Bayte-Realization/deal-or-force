@@ -27,7 +27,7 @@ public static class Scenario2024GoldenTests
     }
 
     // Same generator without the map attachment. Retired 15 December reference: 527268715630846750.
-    internal const ulong UnmappedSeed42Day0 = 6841031333957646847UL;
+    internal const ulong UnmappedSeed42Day0 = 13452378460742872330UL;
 
     /// <summary>Seed, then the expected fingerprints on day 0, day 30 and day 365.</summary>
     internal static readonly (int Seed, ulong Day0, ulong Day30, ulong Day365)[] Expected =
@@ -73,8 +73,10 @@ public static class Scenario2024GoldenTests
         // See Tools/SimBench/reference/archive/2026-12-27-pre-account-closure.
         // 27 December. Early withdrawal now requires regrouping before a return to the same fighting.
         // Controls with and without native kernels: Tools/SimBench/reference/archive/2026-12-27-pre-regroup.
-        (1, 3683160313220425294UL, 11039325023172742210UL, 7190905877708466072UL),
-        (42, 15402156038162960183UL, 7864402040998049643UL, 5355244867121302606UL),
+        // 29 December 2026. Preview 6 opening support, map, factions and simulation changes.
+        // Previous series and paired controls in Tools/SimBench/reference/archive/2026-12-29-pre-support.
+        (1, 3248544473295697734UL, 9527641426992286648UL, 9569038104899987334UL),
+        (42, 5151960280540635315UL, 16939744824143938959UL, 3953636233658113051UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,

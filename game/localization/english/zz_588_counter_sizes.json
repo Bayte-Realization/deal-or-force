@@ -1,0 +1,9 @@
+{
+  "Army counter size": "Army counter size",
+  "Long-range counter size": "Long-range counter size",
+  "Fleet counter size": "Fleet counter size",
+  "counter.sizes.types": "By type",
+  "counter.sizes.inherit": "Use shared size",
+  "counter.sizes.reset": "Use shared for all",
+  "counter.sizes.note": "Set a size for each type. Battles use the shared size. Small counters keep their minimum size on touch screens."
+}

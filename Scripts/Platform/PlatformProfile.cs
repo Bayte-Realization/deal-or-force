@@ -41,12 +41,8 @@ public readonly record struct SafeAreaInsets(float Left, float Top, float Right,
         float safeHeight,
         float maxInsetFraction = 0.25f)
     {
-        if (!IsFinitePositive(screenWidth) || !IsFinitePositive(screenHeight) ||
-            !IsFinitePositive(safeWidth) || !IsFinitePositive(safeHeight) ||
-            !float.IsFinite(safeX) || !float.IsFinite(safeY))
-        {
-            return Zero;
-        }
+        if (!ValidSize((screenWidth, screenHeight)) || !ValidSize((safeWidth, safeHeight))) return Zero;
+        if (!float.IsFinite(safeX) || !float.IsFinite(safeY)) return Zero;
 
         var fraction = float.IsFinite(maxInsetFraction) ? Math.Clamp(maxInsetFraction, 0.01f, 0.45f) : 0.25f;
         var maxHorizontal = screenWidth * fraction;
@@ -90,10 +86,30 @@ public readonly record struct SafeAreaInsets(float Left, float Top, float Right,
             MathF.Max(0f, Bottom * factor));
     }
 
+    /// <summary>Physical display edges mapped to the current centred logical canvas.
+    /// Letterbox bars already cover part of an inset. Round the remainder away from the cutout.</summary>
+    public SafeAreaInsets OnCanvas(float displayW, float displayH, float canvasW, float canvasH)
+    {
+        if (!ValidSize((displayW, displayH)) || !ValidSize((canvasW, canvasH))) return Zero;
+        var scale = MathF.Min(displayW / canvasW, displayH / canvasH);
+        if (!IsFinitePositive(scale)) return Zero;
+        var barX = MathF.Max(0, (displayW - canvasW * scale) * .5f);
+        var barY = MathF.Max(0, (displayH - canvasH * scale) * .5f);
+        return new(LogicalInset((Left, barX), scale), LogicalInset((Top, barY), scale),
+            LogicalInset((Right, barX), scale), LogicalInset((Bottom, barY), scale));
+    }
+
+    private static bool ValidSize((float Width, float Height) size) =>
+        IsFinitePositive(size.Width) && IsFinitePositive(size.Height);
+
+    private static float LogicalInset((float Pixels, float Bar) edge, float scale) =>
+        edge.Pixels > edge.Bar && float.IsFinite(edge.Pixels)
+            ? MathF.Ceiling((edge.Pixels - edge.Bar) / scale) : 0f;
+
     /// <summary>Compute the unobstructed HUD rectangle inside a viewport of the given size.</summary>
     public (float X, float Y, float Width, float Height) ApplyToViewport(float viewportWidth, float viewportHeight)
     {
-        if (!IsFinitePositive(viewportWidth) || !IsFinitePositive(viewportHeight))
+        if (!ValidSize((viewportWidth, viewportHeight)))
             return (0f, 0f, 0f, 0f);
 
         var left = Math.Clamp(float.IsFinite(Left) ? Left : 0f, 0f, viewportWidth * 0.45f);

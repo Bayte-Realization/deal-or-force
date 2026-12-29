@@ -137,29 +137,36 @@ public static class ScenarioMapConversion
         var count = world["ProvinceCount"]?.GetValue<int>() ?? 0;
         if (count != walk.FromCount)
             throw new InvalidDataException(Loc.Format("This world has {0} provinces; the map it is carried from has {1}.", count, walk.FromCount));
-        var cleared = new SortedSet<string>(StringComparer.Ordinal);
-        var unknown = new SortedSet<string>(StringComparer.Ordinal);
-        var moved = 0;
+        CarryPoliticalLayer(world, walk);
+        RebuildTerritories(world);
+        var places = new PlaceConversion(walk);
+        places.Apply(world);
+        report = places.Result();
+        return world.ToJsonString();
+    }
 
+    private static void CarryPoliticalLayer(JsonObject world, ProvinceCrosswalk walk)
+    {
         foreach (var key in PoliticalLayer)
         {
-            if (world[key] is not JsonArray old || old.Count != count + 1)
+            if (world[key] is not JsonArray old || old.Count != walk.FromCount + 1)
                 throw new InvalidDataException("Scenario requires a complete political layer for the current map.");
             var fresh = new JsonArray();
-            fresh.Add(JsonValue.Create(key == "ProvinceOccupation" ? 0f : 0));
+            fresh.Add(0);
             for (var target = 1; target <= walk.ToCount; target++)
             {
                 var source = walk.FromSource(target);
                 var value = source > 0 && source < old.Count ? old[source] : null;
-                fresh.Add(value?.DeepClone() ?? JsonValue.Create(key == "ProvinceOccupation" ? 0f : 0));
+                fresh.Add(value?.DeepClone() ?? JsonValue.Create(0));
             }
             world[key] = fresh;
         }
         world["ProvinceCount"] = walk.ToCount;
         world["MapId"] = walk.ToMapId;
+    }
 
-        // The scenario's territories follow the new owners.
-        var owners = world["ProvinceOwner"]!.AsArray();
+    private static Dictionary<int, List<int>> GroupOwners(JsonArray owners)
+    {
         var byOwner = new Dictionary<int, List<int>>();
         for (var p = 1; p < owners.Count; p++)
         {
@@ -168,94 +175,178 @@ public static class ScenarioMapConversion
             if (!byOwner.TryGetValue(owner, out var list)) byOwner[owner] = list = new List<int>();
             list.Add(p);
         }
-        var territories = new JsonObject();
-        if (world["Nations"] is JsonArray nations)
-            foreach (var nation in nations.OfType<JsonObject>())
-            {
-                var tag = nation["Tag"]?.GetValue<string>() ?? "";
-                var index = nation["MapIndex"]?.GetValue<int>() ?? 0;
-                if (tag.Length > 0) territories[tag] = JsonSerializer.SerializeToNode(byOwner.GetValueOrDefault(index, new List<int>()).ToArray());
-            }
-        world["ScenarioTerritories"] = territories;
 
-        foreach (var (name, node) in world.ToArray())
-        {
-            if (NotAboutPlaces.Contains(name) || Array.IndexOf(PoliticalLayer, name) >= 0 || name is "ProvinceCount" or "MapId") continue;
-            Visit(world, name, node, walk, ref moved, cleared, unknown, "");
-        }
-
-        report = new Report(walk.FromMapId, walk.ToMapId, walk.FromCount, walk.ToCount, moved, cleared.ToArray(), unknown.ToArray());
-        return world.ToJsonString();
+        return byOwner;
     }
 
-    private static void Visit(JsonObject parent, string name, JsonNode? node, ProvinceCrosswalk walk, ref int moved,
-        SortedSet<string> cleared, SortedSet<string> unknown, string path)
+    private static void RebuildTerritories(JsonObject world)
     {
-        if (node is null) return;
-        var where = path.Length == 0 ? name : path + "." + name;
-        if (Counts.Contains(name) && node is JsonValue) return;
-        if (UnderWay.Contains(name) && node is JsonArray underWay)
+        var byOwner = GroupOwners(world["ProvinceOwner"]!.AsArray());
+        var territories = new JsonObject();
+        world["ScenarioTerritories"] = territories;
+        if (world["Nations"] is not JsonArray nations) return;
+        foreach (var nation in nations.OfType<JsonObject>())
         {
-            if (underWay.Count > 0) cleared.Add(name);
-            parent[name] = new JsonArray();
-            return;
+            var tag = nation["Tag"]?.GetValue<string>() ?? "";
+            var index = nation["MapIndex"]?.GetValue<int>() ?? 0;
+            if (tag.Length == 0) continue;
+            var provinces = byOwner.TryGetValue(index, out var list) ? list.ToArray() : Array.Empty<int>();
+            territories[tag] = JsonSerializer.SerializeToNode(provinces);
         }
-        if (Routes.Contains(name) && node is JsonArray route)
+    }
+
+    // Only the scenario model defines how to move a place. A mod's own Route, Battles
+    // or ProvinceId has no defined meaning here. Resolve each relevant path once per world.
+    private static bool DeclaredPath(string path)
+    {
+        Type? type = typeof(SaveSystem.CampaignSave);
+        foreach (var part in path.Split('.'))
         {
-            if (route.Count > 0) cleared.Add(name);
-            parent[name] = new JsonArray();
-            return;
+            var list = part.EndsWith("[]", StringComparison.Ordinal);
+            var field = list ? part[..^2] : part;
+            type = type.GetField(field)?.FieldType ?? type.GetProperty(field)?.PropertyType;
+            if (list && type is not null) type = ElementType(type);
+            if (type is null) return false;
         }
-        if (node is JsonValue value && IsProvinceScalar(name))
+        return true;
+    }
+
+    private static Type? ElementType(Type type)
+    {
+        if (type.IsArray) return type.GetElementType();
+        if (type.IsGenericType && type.GetGenericArguments() is [var item]) return item;
+        return null;
+    }
+
+    private sealed class PlaceConversion(ProvinceCrosswalk walk)
+    {
+        private readonly SortedSet<string> _cleared = new(StringComparer.Ordinal);
+        private readonly SortedSet<string> _unknown = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _known = new(StringComparer.Ordinal);
+        private int _moved;
+
+        public Report Result() => new(walk.FromMapId, walk.ToMapId, walk.FromCount, walk.ToCount,
+            _moved, _cleared.ToArray(), _unknown.ToArray());
+
+        public void Apply(JsonObject world)
         {
-            if (value.TryGetValue<int>(out var province) && province > 0)
+            foreach (var field in world.ToArray())
             {
-                parent[name] = walk.ToTarget(province);
-                moved++;
+                if (NotAboutPlaces.Contains(field.Key)) continue;
+                if (Array.IndexOf(PoliticalLayer, field.Key) >= 0) continue;
+                if (field.Key is "ProvinceCount" or "MapId") continue;
+                Visit(world, field, "");
             }
-            return;
         }
-        if (node is JsonArray list && IsProvinceList(name))
+
+        private readonly record struct Field(JsonObject Parent, string Name, string Path)
         {
+            public void Set(JsonNode? value) => Parent[Name] = value;
+        }
+
+        private bool Declared(Field field)
+        {
+            if (_known.Contains(field.Path)) return true;
+            if (_unknown.Contains(field.Path)) return false;
+            if (DeclaredPath(field.Path))
+            {
+                _known.Add(field.Path);
+                return true;
+            }
+            _unknown.Add(field.Path);
+            return false;
+        }
+
+        private void Visit(JsonObject parent, KeyValuePair<string, JsonNode?> entry, string path)
+        {
+            var (name, node) = entry;
+            if (node is null || name.AsSpan().IndexOfAny('.', '[', ']') >= 0) return;
+            var field = new Field(parent, name, path.Length == 0 ? name : path + "." + name);
+            switch (node)
+            {
+                case JsonValue value:
+                    VisitValue(field, value);
+                    break;
+                case JsonArray items:
+                    VisitArray(field, items);
+                    break;
+                case JsonObject child:
+                    if (ProvinceKeyed.Contains(name)) MoveTable(field, child);
+                    else VisitFields(child, field.Path);
+                    break;
+            }
+        }
+
+        private void VisitFields(JsonObject child, string path)
+        {
+            foreach (var property in child.ToArray()) Visit(child, property, path);
+        }
+
+        private void NoteUnknown(Field field)
+        {
+            if (field.Name.Contains("Province", StringComparison.Ordinal)) _unknown.Add(field.Path);
+        }
+
+        private void VisitValue(Field field, JsonValue value)
+        {
+            if (Counts.Contains(field.Name)) return;
+            if (!IsProvinceScalar(field.Name))
+            {
+                NoteUnknown(field);
+                return;
+            }
+            if (!Declared(field)) return;
+            if (!value.TryGetValue<int>(out var province) || province <= 0) return;
+            field.Set(walk.ToTarget(province));
+            _moved++;
+        }
+
+        private void VisitArray(Field field, JsonArray items)
+        {
+            if (UnderWay.Contains(field.Name) || Routes.Contains(field.Name))
+            {
+                if (!Declared(field)) return;
+                if (items.Count > 0) _cleared.Add(field.Name);
+                field.Set(new JsonArray());
+                return;
+            }
+            if (IsProvinceList(field.Name))
+            {
+                MoveList(field, items);
+                return;
+            }
+            NoteUnknown(field);
+            foreach (var element in items.OfType<JsonObject>()) VisitFields(element, field.Path + "[]");
+        }
+
+        private void MoveList(Field field, JsonArray list)
+        {
+            if (!Declared(field)) return;
             var seen = new HashSet<int>();
             var fresh = new JsonArray();
             foreach (var item in list)
             {
                 if (item is not JsonValue v || !v.TryGetValue<int>(out var province)) continue;
-                var target = province > 0 ? walk.ToTarget(province) : 0;
+                var target = walk.ToTarget(province);
                 if (target > 0 && seen.Add(target)) fresh.Add(target);
             }
-            moved += list.Count;
-            parent[name] = fresh;
-            return;
+            _moved += list.Count;
+            field.Set(fresh);
         }
-        if (node is JsonObject table && ProvinceKeyed.Contains(name))
+
+        private void MoveTable(Field field, JsonObject table)
         {
+            if (!Declared(field)) return;
             var fresh = new JsonObject();
             foreach (var (key, item) in table)
             {
                 if (!int.TryParse(key, NumberStyles.Integer, CultureInfo.InvariantCulture, out var province)) continue;
-                var target = province > 0 ? walk.ToTarget(province) : 0;
+                var target = walk.ToTarget(province);
                 var targetKey = target.ToString(CultureInfo.InvariantCulture);
                 if (target > 0 && !fresh.ContainsKey(targetKey)) fresh[targetKey] = item?.DeepClone();
             }
-            moved += table.Count;
-            parent[name] = fresh;
-            return;
-        }
-        if (name.Contains("Province", StringComparison.Ordinal) && node is JsonValue or JsonArray) unknown.Add(where);
-        switch (node)
-        {
-            case JsonObject child:
-                foreach (var (childName, childNode) in child.ToArray())
-                    Visit(child, childName, childNode, walk, ref moved, cleared, unknown, where);
-                break;
-            case JsonArray items:
-                foreach (var item in items)
-                    if (item is JsonObject element)
-                        foreach (var (childName, childNode) in element.ToArray())
-                            Visit(element, childName, childNode, walk, ref moved, cleared, unknown, where + "[]");
-                break;
+            _moved += table.Count;
+            field.Set(fresh);
         }
     }
 

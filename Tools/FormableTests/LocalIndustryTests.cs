@@ -24,6 +24,19 @@ internal static class LocalIndustryTests
         var country = world.NationByTag("PSE");
         world.ConfigureSinglePlayer(country.Id);
         var region = world.StatesOf(country).OrderByDescending(s => s.Population).First();
+        var price = CheckEligibility(world, country, region);
+        PreviewFirstContracts(world, country, region, price);
+        Staff(world, country);
+        Demolish(world, country, region, price);
+        TwoRegions(world, world.NationByTag("ALB"));
+        SmallPlant(world);
+        WorkforceCurve();
+        Ownership();
+        SettleWorkshopBills();
+    }
+
+    private static ConstructionCost.SitePrice CheckEligibility(Campaign world, Nation country, ScenarioState region)
+    {
         var price = ConstructionCost.Quote(world, country, region, Plant);
         Check(price.LocalContribution > 0 && price.Cost >= price.Standard * world.Defines.DemolitionRefund,
             "a small economy can share the first contract, without salvage arbitrage");
@@ -36,6 +49,11 @@ internal static class LocalIndustryTests
         world.Defines.FirstIndustryGdpShare = 0f;
         Check(ConstructionCost.Of(world, country, region, Plant) == price.Standard, "scenario can switch the contribution off");
         world.Defines.FirstIndustryGdpShare = share;
+        return price;
+    }
+
+    private static void PreviewFirstContracts(Campaign world, Nation country, ScenarioState region, ConstructionCost.SitePrice price)
+    {
         var priceBefore = CampaignFingerprint.Of(world);
         var preview = QuickAmountRules.PlanEverywhereConstruction(world, country, new[] { region }, Plant, 3);
         Check(priceBefore == CampaignFingerprint.Of(world) && preview.TotalBuildings == 3 &&
@@ -46,13 +64,6 @@ internal static class LocalIndustryTests
               Close(contracts.Sum(p => p.Cost), actual.TotalCost), "preview, committed batch and actual site bills agree");
         Check(BatchActionUndo.TryUndo(world, country.Id, out _) && ConstructionCost.Of(world, country, region, Plant) == price.Cost,
             "undo releases the contribution for the next order");
-        Staff(world, country);
-        Demolish(world, country, region, price);
-        TwoRegions(world, world.NationByTag("ALB"));
-        SmallPlant(world);
-        WorkforceCurve();
-        Ownership();
-        SettleWorkshopBills();
     }
 
     private static void Staff(Campaign world, Nation country)
@@ -107,21 +118,16 @@ internal static class LocalIndustryTests
             "a group order charges exactly the previewed total");
     }
 
+    private readonly record struct WorkshopSite(Campaign World, Nation Owner, ScenarioState Region);
+
     private static void SmallPlant(Campaign world)
     {
         var country = world.NationByTag("SMR");
         world.ConfigureSinglePlayer(country.Id);
         var region = world.StatesOf(country).MaxBy(s => s.Population);
+        var location = new WorkshopSite(world, country, region);
         long population = country.Population;
-        var before = CampaignFingerprint.Of(world);
-        var price = ConstructionCost.Quote(world, country, region, Plant);
-        var jobs = BuildingEraPresentation.Jobs(world, country, region, Plant);
-        Check(price.LevelSize is > 0f and < 1f && price.Cost <= country.Treasury && jobs > 0 && jobs <= HouseholdEconomy.Labour(region) * 200_000d + 1 &&
-              CampaignFingerprint.Of(world) == before, "a local workshop fits the opening treasury and labour pool");
-        world.Defines.AdaptiveBuildingScaleEnabled = false;
-        Check(ConstructionCost.Quote(world, country, region, Plant).LevelSize == 1f,
-            "a scenario can keep full-size projects");
-        world.Defines.AdaptiveBuildingScaleEnabled = true;
+        var (price, jobs) = OpeningQuote(location);
         var cash = country.Treasury;
         var capacity = country.ConstructionCapacity;
         var order = new QueueConstructionCommand { IssuerId = country.Id, StateMapIndex = region.MapIndex, Building = Plant };
@@ -130,15 +136,7 @@ internal static class LocalIndustryTests
         Check(site.Size == price.LevelSize && site.Cost == price.Cost && ConstructionCost.Of(world, country, region, Plant) == price.Standard,
             "a contract fixes its physical size and reserves local co-financing only once");
 
-        world.Defines.BuildingDepreciationPerYear = 0f;
-        country.Population = 1_000_000;
-        float old = region.OldShare;
-        region.OldShare += .15f;
-        Check(ConstructionCost.Quote(world, country, region, Plant).LevelSize < price.LevelSize &&
-              site.Size == price.LevelSize, "changes in the labour pool affect future orders alone");
-        for (int day = 0; day < 365 && world.Construction.Contains(site); day++) ConstructionSystem.Tick(world);
-        country.Population = population;
-        region.OldShare = old;
+        CompleteDuringWorkforceChange(location, price, population, site);
         float units = EconomyValueAdded.EffectiveBuildingUnits(region, Plant);
         Check(!world.Construction.Contains(site) && Close(units, price.LevelSize) && Close(cash - country.Treasury, price.Cost) &&
               BuildingEraPresentation.InstalledJobs(world, country, region, Plant) == jobs,
@@ -148,6 +146,43 @@ internal static class LocalIndustryTests
             "a small workshop adds only its own share of construction capacity");
 
         order.Apply(world);
+        CheckWorkshopSnapshot(location, price, units);
+        RemoveWorkshop(location, price, capacity);
+    }
+
+    private static (ConstructionCost.SitePrice Price, long Jobs) OpeningQuote(WorkshopSite location)
+    {
+        var (world, country, region) = location;
+        var before = CampaignFingerprint.Of(world);
+        var price = ConstructionCost.Quote(world, country, region, Plant);
+        var jobs = BuildingEraPresentation.Jobs(world, country, region, Plant);
+        Check(price.LevelSize is > 0f and < 1f && price.Cost <= country.Treasury && jobs > 0 && jobs <= HouseholdEconomy.Labour(region) * 200_000d + 1 &&
+              CampaignFingerprint.Of(world) == before, "a local workshop fits the opening treasury and labour pool");
+        world.Defines.AdaptiveBuildingScaleEnabled = false;
+        Check(ConstructionCost.Quote(world, country, region, Plant).LevelSize == 1f,
+            "a scenario can keep full-size projects");
+        world.Defines.AdaptiveBuildingScaleEnabled = true;
+        return (price, jobs);
+    }
+
+    private static void CompleteDuringWorkforceChange(WorkshopSite location, ConstructionCost.SitePrice price,
+        long population, ConstructionProject site)
+    {
+        var (world, country, region) = location;
+        world.Defines.BuildingDepreciationPerYear = 0f;
+        country.Population = 1_000_000;
+        float old = region.OldShare;
+        region.OldShare += .15f;
+        Check(ConstructionCost.Quote(world, country, region, Plant).LevelSize < price.LevelSize &&
+              site.Size == price.LevelSize, "changes in the labour pool affect future orders alone");
+        for (int day = 0; day < 365 && world.Construction.Contains(site); day++) ConstructionSystem.Tick(world);
+        country.Population = population;
+        region.OldShare = old;
+    }
+
+    private static void CheckWorkshopSnapshot(WorkshopSite location, ConstructionCost.SitePrice price, float units)
+    {
+        var (world, country, region) = location;
         var signed = CampaignFingerprint.ForNetwork(world);
         var second = world.Construction.Single(x => x.NationId == country.Id);
         second.CivilianLevelSize *= .5f;
@@ -163,6 +198,11 @@ internal static class LocalIndustryTests
         Check(built is not null && Close(EconomyValueAdded.EffectiveBuildingUnits(built, Plant), units) &&
               restored.Construction.Single(x => x.NationId == country.Id).Size == price.LevelSize,
             "installed and contracted sizes survive a save round-trip");
+    }
+
+    private static void RemoveWorkshop(WorkshopSite location, ConstructionCost.SitePrice price, float capacity)
+    {
+        var (world, country, region) = location;
         var refund = ConstructionCost.DemolitionProceeds(world, country, region, Plant);
         var beforeRefund = country.Treasury;
         new DemolishBuildingCommand { IssuerId = country.Id, StateMapIndex = region.MapIndex, Building = Plant }.Apply(world);
@@ -195,6 +235,11 @@ internal static class LocalIndustryTests
         world.InvalidateStateIndex();
         Check(ConstructionCost.Quote(world, buyer, island, Plant).LevelSize == 1f,
             "a tiny dependency cannot turn a large country's order into a free workshop");
+        MixedCapacityAfterDemolition(region);
+    }
+
+    private static void MixedCapacityAfterDemolition(ScenarioState region)
+    {
         region.Buildings[Plant] = 1;
         CivilianSites.Include(region, Plant, .125f);
         region.Buildings[Plant]++;
@@ -223,6 +268,33 @@ internal static class LocalIndustryTests
         var price = ConstructionCost.Quote(world, country, region, Plant);
         var cash = country.Treasury;
         var capacity = country.ConstructionCapacity;
+        var location = new WorkshopSite(world, country, region);
+        PreviewAndUndoBatch(location, price);
+
+        var build = new QueueConstructionCommand { IssuerId = country.Id, StateMapIndex = region.MapIndex, Building = Plant };
+        build.Apply(world);
+        build.Apply(world);
+        var (recipient, openingCapacity) = CaptureUnfinishedWorkshop(world);
+        var paid = cash - country.Treasury;
+        var stock = EconomyValueAdded.EffectiveBuildingUnits(region, Plant);
+        var gain = country.ConstructionCapacity - capacity;
+        Check(region.Buildings.GetValueOrDefault(Plant) == 2 && Close(stock, price.LevelSize * 2f) &&
+              Close(paid, price.Cost + price.Standard) && country.FirstWorkshopCompleted,
+            "two workshops actually finish on opening cash without two grants");
+        Transfer(world, region, recipient);
+        Check(Close(EconomyValueAdded.EffectiveBuildingUnits(region, Plant), stock) &&
+              Close(country.ConstructionCapacity, capacity) && Close(recipient.ConstructionCapacity - openingCapacity, gain),
+            "conquest transfers only the existing share of construction capacity");
+
+        var captured = new WorkshopSite(world, recipient, region);
+        var refund = DemolishCapturedWorkshops(captured, price, paid, openingCapacity);
+        CheckIndependentGrant(world);
+        return (price.Cost, paid, stock, gain, refund);
+    }
+
+    private static void PreviewAndUndoBatch(WorkshopSite location, ConstructionCost.SitePrice price)
+    {
+        var (world, country, region) = location;
         var trial = QuickAmountRules.PlanEverywhereConstruction(world, country, new[] { region }, Plant, 5);
         var actual = BatchActionUndo.ExecuteEverywhereConstruction(world, country, new[] { region }, Plant, 5);
         var batch = world.Construction.Where(x => x.NationId == country.Id).ToArray();
@@ -233,10 +305,10 @@ internal static class LocalIndustryTests
         Check(BatchActionUndo.TryUndo(world, country.Id, out _) &&
               ConstructionCost.Quote(world, country, region, Plant).Cost == price.Cost,
             "undoing an unstarted workshop batch releases the grant");
+    }
 
-        var build = new QueueConstructionCommand { IssuerId = country.Id, StateMapIndex = region.MapIndex, Building = Plant };
-        build.Apply(world);
-        build.Apply(world);
+    private static (Nation Recipient, float Capacity) CaptureUnfinishedWorkshop(Campaign world)
+    {
         var prior = world.NationByTag("AND");
         var waiting = world.StatesOf(prior).MaxBy(s => s.Population);
         new QueueConstructionCommand { IssuerId = prior.Id, StateMapIndex = waiting.MapIndex, Building = Plant }.Apply(world);
@@ -249,18 +321,13 @@ internal static class LocalIndustryTests
         Check(!world.Construction.Any(p => p.NationId == prior.Id) && prior.Treasury == spentSoFar &&
               waiting.Buildings.GetValueOrDefault(Plant) == 0 && !prior.FirstWorkshopCompleted,
             "a captured site stops taking cash and cannot finish under a former owner's discount");
+        return (recipient, openingCapacity);
+    }
 
-        var paid = cash - country.Treasury;
-        var stock = EconomyValueAdded.EffectiveBuildingUnits(region, Plant);
-        var gain = country.ConstructionCapacity - capacity;
-        Check(region.Buildings.GetValueOrDefault(Plant) == 2 && Close(stock, price.LevelSize * 2f) &&
-              Close(paid, price.Cost + price.Standard) && country.FirstWorkshopCompleted,
-            "two workshops actually finish on opening cash without two grants");
-        Transfer(world, region, recipient);
-        Check(Close(EconomyValueAdded.EffectiveBuildingUnits(region, Plant), stock) &&
-              Close(country.ConstructionCapacity, capacity) && Close(recipient.ConstructionCapacity - openingCapacity, gain),
-            "conquest transfers only the existing share of construction capacity");
-
+    private static float DemolishCapturedWorkshops(WorkshopSite captured, ConstructionCost.SitePrice price,
+        float paid, float openingCapacity)
+    {
+        var (world, recipient, region) = captured;
         var refund = ConstructionCost.DemolitionProceeds(world, recipient, region, Plant);
         float treasury = recipient.Treasury;
         var remove = new DemolishBuildingCommand { IssuerId = recipient.Id, StateMapIndex = region.MapIndex, Building = Plant };
@@ -272,8 +339,7 @@ internal static class LocalIndustryTests
               recipient.Treasury - treasury < paid && Close(recipient.ConstructionCapacity, openingCapacity) &&
               region.Buildings.GetValueOrDefault(Plant) == 0,
             "a richer conqueror cannot cash a workshop in above its actual founding bill");
-        CheckIndependentGrant(world);
-        return (price.Cost, paid, stock, gain, refund);
+        return refund;
     }
 
     private static void CheckIndependentGrant(Campaign world)
@@ -311,35 +377,45 @@ internal static class LocalIndustryTests
         world.Defines.BuildingDepreciationPerYear = 0f;
         world.Defines.ConstructionBudgetShare = 0f;
         var tags = new[] { "PCN", "VAT", "TUV", "SMR", "MCO", "AND", "MLT", "LUX" };
-        foreach (var tag in tags)
-        {
-            var country = world.NationByTag(tag);
-            var region = world.StatesOf(country).MaxBy(s => s.Population);
-            var price = ConstructionCost.Quote(world, country, region, Plant);
-            country.Treasury = price.Cost;
-            new QueueConstructionCommand { IssuerId = country.Id, StateMapIndex = region.MapIndex, Building = Plant }.Apply(world);
-        }
+        foreach (var tag in tags) QueueOnExactCash(world, tag);
         Check(world.Construction.Count >= tags.Length, "a treasury exactly equal to a quoted bill can start the workshop");
         for (int day = 0; day < 123; day++) ConstructionSystem.Tick(world);
-        var saved = SaveSystem.ExportNetworkSnapshot(world, "");
-        var restored = SaveSystem.ImportNetworkSnapshot(saved, "").Campaign;
-        Check(restored is not null && world.Construction.All(site => restored.Construction.Any(other =>
-                  other.Id == site.Id && other.Paid == site.Paid && other.WorkshopPaymentRemainder == site.WorkshopPaymentRemainder)),
-            "settlement and the remaining debit precision survive mid-construction saves");
+        var restored = ReloadBills(world);
         for (int day = 123; day < 365; day++)
         {
             ConstructionSystem.Tick(world);
             ConstructionSystem.Tick(restored);
         }
-        foreach (var tag in tags)
-        {
-            var country = world.NationByTag(tag);
-            var copy = restored.NationByTag(tag);
-            var region = world.StatesOf(country).MaxBy(s => s.Population);
-            Check(region.Buildings.GetValueOrDefault(Plant) == 1 && country.Treasury >= 0f &&
-                  country.Treasury < .0000001f && copy.Treasury == country.Treasury &&
-                  copy.FirstWorkshopCompleted == country.FirstWorkshopCompleted && !world.Construction.Any(p => p.NationId == country.Id),
-                tag + " settles the whole bill on either side of a save without stalling on rounding");
-        }
+        foreach (var tag in tags) CheckSettledBill(world, restored, tag);
+    }
+
+    private static void QueueOnExactCash(Campaign world, string tag)
+    {
+        var country = world.NationByTag(tag);
+        var region = world.StatesOf(country).MaxBy(s => s.Population);
+        var price = ConstructionCost.Quote(world, country, region, Plant);
+        country.Treasury = price.Cost;
+        new QueueConstructionCommand { IssuerId = country.Id, StateMapIndex = region.MapIndex, Building = Plant }.Apply(world);
+    }
+
+    private static Campaign ReloadBills(Campaign world)
+    {
+        var saved = SaveSystem.ExportNetworkSnapshot(world, "");
+        var restored = SaveSystem.ImportNetworkSnapshot(saved, "").Campaign;
+        Check(restored is not null && world.Construction.All(site => restored.Construction.Any(other =>
+                  other.Id == site.Id && other.Paid == site.Paid && other.WorkshopPaymentRemainder == site.WorkshopPaymentRemainder)),
+            "settlement and the remaining debit precision survive mid-construction saves");
+        return restored;
+    }
+
+    private static void CheckSettledBill(Campaign world, Campaign restored, string tag)
+    {
+        var country = world.NationByTag(tag);
+        var copy = restored.NationByTag(tag);
+        var region = world.StatesOf(country).MaxBy(s => s.Population);
+        Check(region.Buildings.GetValueOrDefault(Plant) == 1 && country.Treasury >= 0f &&
+              country.Treasury < .0000001f && copy.Treasury == country.Treasury &&
+              copy.FirstWorkshopCompleted == country.FirstWorkshopCompleted && !world.Construction.Any(p => p.NationId == country.Id),
+            tag + " settles the whole bill on either side of a save without stalling on rounding");
     }
 }

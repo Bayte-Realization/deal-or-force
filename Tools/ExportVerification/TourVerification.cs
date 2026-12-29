@@ -1078,9 +1078,7 @@ public partial class ExportVerification
     {
         var world = game.VerificationWorld;
         var shown = game.VerificationMapControl.VerificationCountryLabelNames;
-        var byMap = world.Nations.GroupBy(n => n.MapIndex).ToDictionary(g => g.Key, g => g.First());
-        var wrong = shown.Where(p => byMap.TryGetValue(p.Key, out var n) && n.MapName != p.Value)
-            .Select(p => $"{byMap[p.Key].Tag} '{p.Value}' not '{byMap[p.Key].MapName}'").ToArray();
+        var wrong = game.VerificationMapControl.VerificationCaptionErrors(world, checkRendered: false);
         GD.Print($"TOUR_MAPNAMES {label} language={Loc.Language} names={shown.Count} wrong={wrong.Length}" +
                  (wrong.Length == 0 ? "" : ": " + string.Join(" | ", wrong.Take(6))));
         Check(shown.Count > 0, $"the map has country names to read ({label})");

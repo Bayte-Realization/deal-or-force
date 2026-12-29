@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace DealOrForce.Simulation;
 
+// Shared by the cache and every still-visible immutable frame using this wording.
+internal sealed record CountryCaption(string Title, string Short);
+
 /// <summary>
 /// What a country is called: stable keys, specific politics before the neutral identity,
 /// and the player's own preference before either.
@@ -74,41 +77,44 @@ public static class CountryNames
             string Government, string Ideology, string StartGovernment, string StartIdeology,
             string Religion, string Culture, bool HasMovement, string ActiveMovementId, string MovementOrigin,
             string LocalHome, string Headquarters,
-            bool HasTakeoverRecipe, bool ExplicitName, string EvolutionRule);
+            bool HasTakeoverRecipe, bool ExplicitName, string EvolutionRule, bool AtlasEligible);
 
-        private readonly record struct Entry(NameInputs Inputs, string Name);
+        private readonly record struct Entry(NameInputs Inputs, string Name, CountryCaption Caption);
 
-        private Entry[] _entries = Array.Empty<Entry>();
-        private int _count;
+        private readonly NameCachePages<Entry> _entries = new();
         private int _localizationVersion = -1;
         private int _nameCatalogVersion = -1;
         private int _movementVersion = -1;
         private Func<string, string, string> _textAdapter;
+
+        internal int Capacity => _entries.Capacity;
 
         public void Prepare(int count)
         {
             var localizationVersion = Loc.Revision;
             var nameCatalogVersion = System.Threading.Volatile.Read(ref _catalogVersion);
             var textAdapter = Loc.TextAdapter;
-            if (localizationVersion != _localizationVersion || nameCatalogVersion != _nameCatalogVersion ||
-                _movementVersion != MovementCatalog.Version ||
-                !ReferenceEquals(textAdapter, _textAdapter))
-            {
-                Array.Clear(_entries, 0, _count);
-                _localizationVersion = localizationVersion;
-                _nameCatalogVersion = nameCatalogVersion;
-                _movementVersion = MovementCatalog.Version;
-                _textAdapter = textAdapter;
-            }
-            else if (count < _count)
-            {
-                Array.Clear(_entries, count, _count - count);
-            }
-            if (count > _entries.Length) Array.Resize(ref _entries, Math.Max(count, _entries.Length * 2));
-            _count = count;
+            bool invalidate = localizationVersion != _localizationVersion ||
+                nameCatalogVersion != _nameCatalogVersion || _movementVersion != MovementCatalog.Version ||
+                !ReferenceEquals(textAdapter, _textAdapter);
+            _entries.Prepare(count, invalidate);
+            if (!invalidate) return;
+            _localizationVersion = localizationVersion;
+            _nameCatalogVersion = nameCatalogVersion;
+            _movementVersion = MovementCatalog.Version;
+            _textAdapter = textAdapter;
         }
 
-        public string Get(Nation nation, int row)
+        public string Get(Nation nation, int row) => Get(nation, row, out _);
+
+        public string Get(Nation nation, int row, out string atlasLabel)
+        {
+            var name = ReadForSnapshot(nation, row, out var caption);
+            atlasLabel = caption?.Short;
+            return name;
+        }
+
+        internal string ReadForSnapshot(Nation nation, int row, out CountryCaption caption)
         {
             var local = nation.Movement is { Landless: true, Exile: false, Homeland.Count: 1 };
             var inputs = new NameInputs(nation.Tag, nation.Name, nation.CustomName, nation.FormedNationId,
@@ -116,12 +122,17 @@ public static class CountryNames
                 nation.Government, nation.Ideology, nation.StartGovernment, nation.StartIdeology,
                 nation.DeclaredReligion, nation.DeclaredCulture, nation.Movement is not null, LandlessMovementId(nation),
                 MovementOriginId(nation), local ? nation.Movement.Homeland[0] : null, local ? nation.CapitalName : null,
-                HasTakeoverRecipe(nation), nation.ExplicitCampaignName, StateEvolution.Key(nation));
+                HasTakeoverRecipe(nation), nation.ExplicitCampaignName, StateEvolution.Key(nation),
+                CountryAtlasNames.Eligible(nation));
             ref var entry = ref _entries[row];
-            if (entry.Name is not null && entry.Inputs.Equals(inputs)) return entry.Name;
-            var name = nation.DisplayName;
-            entry = new Entry(inputs, name);
-            return name;
+            if (entry.Name is null || !entry.Inputs.Equals(inputs))
+            {
+                var name = nation.DisplayName;
+                var label = CountryAtlasNames.Candidate(nation, name);
+                entry = new Entry(inputs, name, label is null ? null : new CountryCaption(name, label));
+            }
+            caption = entry.Caption;
+            return entry.Name;
         }
     }
 
@@ -266,9 +277,9 @@ public static class CountryNames
         var exact = $"country.{n.Tag}.style.{style}.name";
         var government = $"country.{n.Tag}.government.{n.Government}";
         if (Loc.RawText(exact + "." + folder) is { Length: > 0 } dated) return dated;
-        if (Loc.TryCrownOverride(exact, out var titled)) return titled;
-        if (Loc.TryCrownOverride(government + ".ideology." + n.Ideology + ".name", out var pair)) return pair;
-        return Loc.TryCrownOverride(government + ".name", out var name) ? name : "";
+        if (Loc.TryCountryNameOverride(exact, out var titled)) return titled;
+        if (Loc.TryCountryNameOverride(government + ".ideology." + n.Ideology + ".name", out var pair)) return pair;
+        return Loc.TryCountryNameOverride(government + ".name", out var name) ? name : "";
     }
 
     internal static string ForDisplay(Nation nation)
@@ -333,7 +344,7 @@ public static class CountryNames
     // Older civil wars saved the generated label in CustomName. Recognise only
     // a settled, automatic takeover with the source tag recipe. Never edit a save
     // or erase a player's name just to repair a map label.
-    private static bool HasTakeoverRecipe(Nation n) =>
+    internal static bool HasTakeoverRecipe(Nation n) =>
         n.NameProclaimed && n.FoundNameKind == "tag" && !string.IsNullOrEmpty(n.FoundNameId) &&
         string.IsNullOrEmpty(n.FoundNameBase) && n.NameSettledDay >= 0 &&
         (n.NameConvention is "" or "auto" or "historic") && (n.ReleasedFromId >= 0 || n.RevoltParentId >= 0);
@@ -405,11 +416,13 @@ public static class CountryNames
         // No name written for what it has become: the name it had, in the form its new
         // politics give a state - a France gone communist is a People's Republic. Not on the
         // map, where the short name is the label.
-        var plain = Plain(nation, map, identity + role, variant, useDatedName);
+        var historical = !useDatedName && !map && string.IsNullOrEmpty(variant)
+            ? HistoricalCountryTitles.ReformedIdentity(nation, identity) : null;
+        var plain = historical ?? Plain(nation, map, identity + role, variant, useDatedName);
         // A name that already says what kind of state it is does not need a second coat of
         // paint: "Republic of United Republic of Tanzania" is the same joke as "ATM machine".
         if (!map && Form(nation) is { Length: > 0 } form && !NationNaming.CarriesStateForm(plain) &&
-            !NationNaming.IsCompleteTitle(Loc.TextIn(Loc.DefaultLanguage, identity + ".name") ?? nation.Name))
+            !NationNaming.IsCompleteTitle(historical ?? Loc.TextIn(Loc.DefaultLanguage, identity + ".name") ?? nation.Name))
             return Loc.Format(form, plain);
         return plain;
     }

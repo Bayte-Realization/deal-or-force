@@ -65,11 +65,7 @@ public partial class DealOrForceGame
             if (!StillReading(item)) return;
             CloseDealComposer();
             if (peace) OpenPeaceOffer(item.Id);
-            else
-            {
-                RefreshEventInterface();
-                if (_eventLayer is { Visible: true }) _eventLayer.MoveToFront();
-            }
+            else OpenWaitingEvent();
         }, primary: true);
     }
 

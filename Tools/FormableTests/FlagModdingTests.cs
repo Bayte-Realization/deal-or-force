@@ -18,6 +18,16 @@ static class FlagModdingTests
         SpriteCatalog.Load();
         FlagCatalog.ResetCatalog();
         var campaign = Campaign.CreateBootstrap(20260928);
+        VerifyFlagLookup(campaign);
+        CheckNationalArtwork(campaign);
+        var china = campaign.NationByTag("CHN");
+        CheckRegionalPreviews(campaign, china);
+        CheckCivilWarFlags(campaign, china);
+        CheckDiasporaMods(campaign, china);
+    }
+
+    private static void CheckNationalArtwork(Campaign campaign)
+    {
         var saudi = campaign.NationByTag("SAU");
         var ttp = new Nation { Tag = "TTP", Government = "theocracy", Ideology = "theocratic_rule" };
         Check(!FlagCatalog.Candidates(campaign, ttp).Contains("flag_ideology_theocratic_rule"),
@@ -35,7 +45,10 @@ static class FlagModdingTests
             tested++;
         }
         Check(tested > 150, "real scenario coverage, not an empty catalogue");
-        var china = campaign.NationByTag("CHN");
+    }
+
+    private static void CheckRegionalPreviews(Campaign campaign, Nation china)
+    {
         Check(!FlagCatalog.Candidates(campaign, china.FlagPoliticsPreview("theocracy", "traditionalism"))
             .Contains("flag_ideology_traditionalism"), "Asian traditionalism does not borrow a Spanish historical cross");
         foreach (var culture in new[] { "han", "cantonese", "hakka", "hui", "javanese", "buginese",
@@ -52,6 +65,10 @@ static class FlagModdingTests
                   FlagCatalog.Resolve(campaign, china.FlagPoliticsPreview("", ideology.Id)),
                 "preview uses the actual resolver: " + ideology.Id);
         Check(fingerprint == CampaignFingerprint.Of(campaign), "previews never mutate campaign politics");
+    }
+
+    private static void CheckCivilWarFlags(Campaign campaign, Nation china)
+    {
         var index = 0;
         foreach (var parentTag in new[] { "RUS", "DEU", "CHN", "IND", "CAN" })
         {
@@ -84,6 +101,10 @@ static class FlagModdingTests
         opposition.SubjectType = "puppet"; opposition.OverlordId = china.Id;
         Check(!FlagCatalog.Candidates(campaign, opposition).Contains("flag_rus_civil_war_ukr_social_democracy"),
             "dependence on another patron does not select Ukraine's opposition variant");
+    }
+
+    private static void CheckDiasporaMods(Campaign campaign, Nation china)
+    {
         var diaspora = new Nation { Tag = "CWD", Name = "Independent region", Government = "provisional_government", Ideology = "nationalism" };
         DemographyCatalog.Declare(diaspora.Tag,new[]{"indian_diaspora"});
         Check(FlagCatalog.Resolve(campaign,diaspora) == "flag_culture_hindustani", "an independent diaspora government does not inherit the British-style diaspora banner");
@@ -123,5 +144,35 @@ static class FlagModdingTests
         }
         finally { FlagCatalog.ResetCatalog(); }
         Check(FlagCatalog.Chain("ideology", "socialism").Contains("communism"), "catalogue reset restores base data");
+    }
+
+    // The inspector lists all names, including missing images. The fast
+    // resolver must also consider those that can lead to art by redirection.
+    private static void VerifyFlagLookup(Campaign c)
+    {
+        var country = new Nation { Tag = "ZQV", Government = new string('я', 280), Ideology = "island_law" };
+        var all = FlagCatalog.Candidates(c, country);
+        string id = all.First(name => name.StartsWith("flag_zqv_", StringComparison.Ordinal) && name.Length > 256);
+        Check(!SpriteCatalog.Has(id), "workshop can inspect a missing long compound name");
+        try
+        {
+            const string fallback = "flag_harbour_sample_400";
+            FlagDesignCatalog.Put(new FlagDesign { Id = fallback });
+            FlagCatalog.Merge("{\"flag_context\":{\"" + id +
+                "\":{\"requires\":{\"overlord\":\"reserved\"},\"otherwise\":\"" + fallback + "\"}}}");
+            Check(FlagCatalog.Resolve(c, country) == fallback,
+                "even a missing compound name can point to an existing design");
+            FlagCatalog.Merge("{\"flag_context\":{\"" + id + "\":{\"requires\":{}}}}");
+            FlagDesignCatalog.Put(new FlagDesign { Id = id.ToUpperInvariant() });
+            Check(FlagCatalog.Resolve(c, country) == id,
+                "a newly drawn long design is available immediately and ignores case");
+            Check(FlagCatalog.Candidates(c, country).SequenceEqual(all),
+                "inspector keeps the full ordered search after the artwork is added");
+        }
+        finally
+        {
+            FlagDesignCatalog.ResetCatalog();
+            FlagCatalog.ResetCatalog();
+        }
     }
 }

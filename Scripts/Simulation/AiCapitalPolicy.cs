@@ -241,7 +241,7 @@ public static class AiCapitalPolicy
         int city = CapitalCore.FirstCity(c, n, state.MapIndex, controlledOnly: true);
         if (city < 0) return null;
         int p = cities[city];
-        if (p == n.CapitalProvinceId || atWar && CapitalPeril.At(c, n, p, 3, includeForeign: true).Danger > 0)
+        if (p == n.CapitalProvinceId || atWar && CapitalPeril.AtCandidate(c, n, p, 3).Danger > 0)
             return null;
         ushort own = (ushort)n.MapIndex;
         var path = map.FindOperationalRoute(n.CapitalProvinceId, p, own, own, c.ProvinceController);

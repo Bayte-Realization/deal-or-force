@@ -351,7 +351,7 @@ public static partial class NationNaming
             // goes after them: "Костанайская Республика", not "Республика Костанайская".
             "region" when LooksAdjectival(basis) => basis,
             "region" when string.Equals(Loc.Language, "russian", StringComparison.OrdinalIgnoreCase) =>
-                basis.Contains(' ') ? "" : MakeRussianRegionAdjective(basis),
+                basis.Contains(' ') ? "" : MakeRussianRegionAdjective(basis, nation.FoundNameId),
             _ => ""
         };
         if (adjectiveBase.Length > 0)

@@ -685,8 +685,7 @@ public partial class DealOrForceGame : Control
     private void ShowSessionHud()
     {
         _pauseMenuLayer?.Hide();
-        _eventLayer?.Hide();
-        _shownEvent = null;
+        ClearEventWindow();
         _menuLayer.Hide();
         _pickerLayer?.Hide();
         _hudLayer.Show();
@@ -1206,7 +1205,7 @@ public partial class DealOrForceGame : Control
     private void RefreshLocalisedText()
     {
         RefreshLocalisedText(this);
-        if (_eventLayer is { Visible: true }) RefreshEventInterface();
+        if (_shownEvent != null) RefreshEventInterface();
         UpdateMapModeButtons(_activeMapMode);
         LayoutCampaignNavigation();
         _strategicHudFingerprint = int.MinValue;

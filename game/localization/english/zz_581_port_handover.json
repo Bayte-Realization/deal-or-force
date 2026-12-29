@@ -1,0 +1,16 @@
+{
+  "succession.port.day": "{0} · {1} · Handover",
+  "succession.death.handover": "{2} · After the death of {0}, {1} took office.",
+  "succession.election.handover": "{2} · After the election, {1} succeeded {0}.",
+  "succession.appointment.handover": "{2} · {1} was appointed to replace {0}.",
+  "succession.change.handover": "{2} · {1} succeeded {0}.",
+  "succession.port.arrears": "{0} · A missed rent payment had sparked a dispute over the port.",
+  "succession.port.claim": "{0} · The tenant’s claim to the port had led to a dispute.",
+  "succession.port.term": "The lease was due to end on {0}.",
+  "succession.port.open": "The lease had no fixed end date.",
+  "succession.port.choice": "“{1}” · On {0} the previous government chose “{2}”.",
+  "succession.port.scheduled": "At handover the tenant ({0}) had the right to reply. The original hearing date was {1}.",
+  "succession.port.delivered": "At handover the tenant ({0}) had until {1} to reply.",
+  "Great Qing": "Great Qing",
+  "Southern Guangdong": "Southern Guangdong"
+}

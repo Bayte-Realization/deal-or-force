@@ -529,10 +529,14 @@ public partial class DealOrForceGame
         }
     }
 
+    private Platform.SafeAreaInsets _shellEdges;
+    private double _edgePoll;
+
     private void LayoutNewShell()
     {
         if (!_newShellBuilt || !IsNewShellActive || _shell is null) return;
         _shell.LayoutAll();
+        _shellEdges = TouchSafeFrame.Read(_shell.Context.GetViewportSize());
         SyncNewShellLeftAndBottomDock();
     }
 
@@ -548,6 +552,15 @@ public partial class DealOrForceGame
     private void TickNewShell(double delta, bool allowLiveReads = true)
     {
         if (!_newShellBuilt || !IsNewShellActive || _campaign is null || _hudLayer is not { Visible: true } || _shell is null) return;
+        // A 180° rotation can move only the camera cutout. The HUD is still live on pause.
+        _edgePoll -= delta;
+        if (_edgePoll <= 0)
+        {
+            _edgePoll = .25;
+            if (Platform.PlatformProfile.Current.IsTouchPrimary &&
+                _shellEdges != TouchSafeFrame.Read(_shell.Context.GetViewportSize(), sample: true))
+                LayoutNewShell();
+        }
         if (_lastModalSyncFrame != Engine.GetProcessFrames())
             SyncNewShellModalState(verifiedActive: true);
         var anyLegacyLeft = (_armyPanel is { Visible: true }) || (_sidePanel is { Visible: true }) ||

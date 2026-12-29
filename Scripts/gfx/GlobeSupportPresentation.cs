@@ -371,13 +371,17 @@ public sealed partial class GlobePresentation
         return days;
     }
 
+    private float FlatSupportScale(SupportMapMarker marker) =>
+        _flatIdleSupportScale != _flatSupportScale && (_flatStrategicCounters || !_selectedSupportIds.Contains(marker.Formation.Id))
+            ? _flatIdleSupportScale : _flatSupportScale;
+
     private void PlaceSupportMarker(SupportMapMarker marker)
     {
         marker.DisplayOffset = Vector2.Zero;
         marker.Plate.Position = Vector3.Zero;
         marker.Node.Position = SupportPoint(marker.Latitude, marker.Longitude);
         var flatScale = MathF.Max(.00001f, _counterWorldPixel);
-        marker.Node.Scale = Vector3.One * (_flatMap ? flatScale * _counterFlatFar : SurfaceCounterWidth(marker.Node, "support"));
+        marker.Node.Scale = Vector3.One * (_flatMap ? flatScale * FlatSupportScale(marker) : SurfaceCounterWidth(marker.Node, "support"));
         OrientSurfaceCounter(marker.Node, marker.Node.Position.Normalized());
         marker.Readiness.FontSize = CounterFontSize(_flatMap && _flatStrategicCounters ? 56 : 40);
         marker.Plate.FixedSize = marker.Readiness.FixedSize = false;
@@ -423,36 +427,10 @@ public sealed partial class GlobePresentation
         marker.Formation = formation;
         var moving = formation.Route.Count > 0 || formation.DeployDaysLeft > 0;
         var displaced = !moving && SupportCore.Displaced(_campaign, formation);
-        if (SupportTypeCatalog.TryGet(formation.TypeId, out var type))
-        {
-            var icon = SpriteCatalog.TextureOf($"icon_{type.Icon}", $"res://game/gfx/interface/icons/icon_{type.Icon}.png");
-            // Selection can be repainted before the next roster sync. Never assume
-            // these markers still belong to the current player or even the same country.
-            var owner = _campaign.NationById(formation.NationId);
-            if (!ReferenceEquals(flag.Owner, owner)) flag = ResolveSupportFlag(owner);
-            var selected = _selectedSupportIds.Contains(formation.Id);
-            var compact = _flatMap && (_flatStrategicCounters || !selected);
-            var mark = SupportRoleMark.Resolve(formation.TypeId, type.Icon, icon);
-            var targetTex = SupportPlate(icon, mark, selected, compact,
-                displaced ? Ui.Colour("support.displaced") : SupportArmColour(type.Kind), flag);
-            if (!ReferenceEquals(marker.Plate.Texture, targetTex)) marker.Plate.Texture = targetTex;
-            marker.Plate.PixelSize = _flatMap
-                ? Math.Clamp(Ui.Metric(compact ? "support.flat_idle_width" : "support.flat_counter_width", compact ? 34f : 64f), 24f, 96f) / targetTex.GetWidth()
-                : 1f / targetTex.GetWidth();
-        }
+        ApplySupportPlate(marker, displaced, ref flag);
         var targetMod = marker.DisplayFaded ? CrowdedSupportTint : Colors.White;
         if (marker.Plate.Modulate != targetMod) marker.Plate.Modulate = targetMod;
-        var mission = formation.CutOff ? Loc.Get("ISOLATED")
-            : formation.Route.Count > 0 ? Loc.Format("→ {0} d", SupportEta(formation))
-            : formation.DeployDaysLeft > 0 ? Loc.Get("DEPLOY")
-            : displaced ? "!" : formation.Mission switch
-        {
-            SupportCore.MissionCloseAirSupport => Loc.Get("FIRE"),
-            SupportCore.MissionAirSuperiority => Loc.Get("AIR"),
-            SupportCore.MissionInterdiction => Loc.Get("RAID"),
-            AirReconnaissance.Mission => Loc.Get("RECON"),
-            _ => Loc.Get("REST")
-        };
+        var mission = SupportStatus(formation, displaced);
         var readiness = Math.Clamp((int)MathF.Round(formation.Strength * 100f), 0, 100) + "%" +
             (_flatMap && _flatStrategicCounters ? "" : "\n" + mission);
         if (marker.Readiness.Text != readiness) marker.Readiness.Text = readiness;
@@ -465,6 +443,50 @@ public sealed partial class GlobePresentation
             marker.Node.SetMeta("flat_counter_width", marker.Plate.Texture.GetWidth() * marker.Plate.PixelSize);
         }
     }
+
+    private void ApplySupportPlate(SupportMapMarker marker, bool displaced, ref SupportFlag flag)
+    {
+        var formation = marker.Formation;
+        if (!SupportTypeCatalog.TryGet(formation.TypeId, out var type)) return;
+        var icon = SpriteCatalog.TextureOf($"icon_{type.Icon}", $"res://game/gfx/interface/icons/icon_{type.Icon}.png");
+        // Selection can be repainted before the next roster sync.
+        var owner = _campaign.NationById(formation.NationId);
+        if (!ReferenceEquals(flag.Owner, owner)) flag = ResolveSupportFlag(owner);
+        var selected = _selectedSupportIds.Contains(formation.Id);
+        var compact = _flatMap && (_flatStrategicCounters || !selected);
+        var mark = SupportRoleMark.Resolve(formation.TypeId, type.Icon, icon);
+        var tint = displaced ? Ui.Colour("support.displaced") : SupportArmColour(type.Kind);
+        var plate = SupportPlate(icon, mark, selected, compact, tint, flag);
+        if (!ReferenceEquals(marker.Plate.Texture, plate)) marker.Plate.Texture = plate;
+        SizeSupportPlate(marker, compact ? FlatSymbol.IdleSupport : FlatSymbol.Support);
+    }
+
+    private void SizeSupportPlate(SupportMapMarker marker, FlatSymbol symbol)
+    {
+        // The compact plate can be below the touch minimum even at tactical zoom.
+        if (_flatMap && _flatIdleSupportScale != _flatSupportScale)
+            marker.Node.Scale = Vector3.One * MathF.Max(.00001f, _counterWorldPixel) *
+                (symbol == FlatSymbol.IdleSupport ? _flatIdleSupportScale : _flatSupportScale);
+        var width = _flatMap ? FlatCounterPixels(symbol) : 1f;
+        marker.Plate.PixelSize = width / marker.Plate.Texture.GetWidth();
+    }
+
+    private string SupportStatus(SupportFormation formation, bool displaced)
+    {
+        if (formation.CutOff) return Loc.Get("ISOLATED");
+        if (formation.Route.Count > 0) return Loc.Format("→ {0} d", SupportEta(formation));
+        if (formation.DeployDaysLeft > 0) return Loc.Get("DEPLOY");
+        return displaced ? "!" : SupportMissionLabel(formation);
+    }
+
+    private static string SupportMissionLabel(SupportFormation formation) => formation.Mission switch
+    {
+        SupportCore.MissionCloseAirSupport => Loc.Get("FIRE"),
+        SupportCore.MissionAirSuperiority => Loc.Get("AIR"),
+        SupportCore.MissionInterdiction => Loc.Get("RAID"),
+        AirReconnaissance.Mission => Loc.Get("RECON"),
+        _ => Loc.Get("REST")
+    };
 
     private bool SupportReadinessVisible(SupportMapMarker marker) =>
         !marker.DisplayFaded && (!_flatMap || (!_flatStrategicCounters && _selectedSupportIds.Contains(marker.Formation.Id)));
@@ -507,14 +529,20 @@ public sealed partial class GlobePresentation
         if (_supportRangeProjection != _flatMap) BuildSupportRange();
     }
 
+    private bool IsVisibleSupportMarker(SupportMapMarker marker) =>
+        IsInstanceValid(marker.Node) && marker.Node.Visible && !_camera.IsPositionBehind(marker.Node.GlobalPosition);
+
+    private bool SupportLayerPickable =>
+        MilitaryPickingEnabled && IsInstanceValid(_supportMarkerRoot) && _supportMarkerRoot.IsVisibleInTree();
+
     private bool TryPickSupport(Vector2 pixel, out SupportFormation formation)
     {
         formation = null!;
-        if (!_supportMarkerRoot.Visible || !IsInstanceValid(_camera)) return false;
+        if (!SupportLayerPickable) return false;
         var best = float.MaxValue;
         foreach (var marker in _supportMapMarkers.Values)
         {
-            if (!IsInstanceValid(marker.Node) || !marker.Node.Visible || _camera.IsPositionBehind(marker.Node.GlobalPosition)) continue;
+            if (!IsVisibleSupportMarker(marker)) continue;
             if (!TryHitSurfaceCounter(marker.Plate, pixel, out var distance)) continue;
             if (distance >= best) continue;
             best = distance;
@@ -525,7 +553,8 @@ public sealed partial class GlobePresentation
     }
 
     private List<SupportFormation> SupportInScreenRect(Rect2 rect) =>
-        _supportMapMarkers.Values.Where(m => IsInstanceValid(m.Node) && m.Plate.IsVisibleInTree() &&
+        !SupportLayerPickable ? new List<SupportFormation>() :
+        _supportMapMarkers.Values.Where(m => IsInstanceValid(m.Node) && VisibleCounterPlate(m.Plate) &&
             !_camera.IsPositionBehind(m.Plate.GlobalPosition) && rect.HasPoint(_camera.UnprojectPosition(m.Plate.GlobalPosition)))
             .Select(m => m.Formation).ToList();
 

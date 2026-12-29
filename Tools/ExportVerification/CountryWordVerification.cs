@@ -48,7 +48,12 @@ public partial class ExportVerification
             while (!game.VerificationCountryLabelReady && Time.GetTicksMsec() < until) await Wait(.1);
             Check(game.VerificationCountryLabelReady, name + " label placement settled");
             var data = globe.VerificationCountryWords();
-            if (hierarchy) Check(globe.VerificationTypeReadings(world, name), name + " projected type and glyph counts");
+            if (hierarchy)
+            {
+                Check(globe.VerificationTypeReadings(world, name), name + " projected type and glyph counts");
+                Check(globe.VerificationCaptionErrors(world, checkRendered: true).Length == 0,
+                    name + " current country titles and unambiguous atlas captions match drawn words");
+            }
             Check((expected ? data.Words > 50 : data.Words == 0) && data.Count > 250, name + " complete names");
             Check(data.Valid, name + " visible, finite, correctly projected letters");
             GD.Print($"WORD_SAMPLE view={name} words={data.Words} letters={data.Count} nodes={data.Nodes} visible={data.Visible} " +

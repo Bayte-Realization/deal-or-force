@@ -110,13 +110,15 @@ internal static class PresentationFonts
         var chain = new Godot.Collections.Array<Font>();
         foreach (var face in LanguageChain(msdf))
             if (!ReferenceEquals(face, font)) chain.Add(face);
-        if (font.Fallbacks.Count == chain.Count)
-        {
-            var same = true;
-            for (var i = 0; i < chain.Count && same; i++) same = ReferenceEquals(font.Fallbacks[i], chain[i]);
-            if (same) return;
-        }
-        font.Fallbacks = chain;
+        if (!SameFallbacks(font.Fallbacks, chain)) font.Fallbacks = chain;
+    }
+
+    private static bool SameFallbacks(Godot.Collections.Array<Font> current, Godot.Collections.Array<Font> wanted)
+    {
+        if (current.Count != wanted.Count) return false;
+        for (var i = 0; i < wanted.Count; i++)
+            if (!ReferenceEquals(current[i], wanted[i])) return false;
+        return true;
     }
 
     private static List<Font> LanguageChain(bool msdf)
@@ -161,13 +163,7 @@ internal static class PresentationFonts
         Font face = null;
         try
         {
-            if (path.StartsWith("res://", StringComparison.Ordinal) || path.StartsWith("user://", StringComparison.Ordinal))
-                face = ResourceLoader.Exists(path) ? GD.Load<Font>(path) : null;
-            else if (System.IO.File.Exists(path))
-            {
-                var file = new FontFile();
-                face = file.LoadDynamicFont(path) == Error.Ok ? file : null;
-            }
+            face = IsResourceUri(path) ? ReadResource(path) : ReadLooseFont(path);
             if (face is FontFile loaded && msdf)
             {
                 var clone = (FontFile)loaded.Duplicate();
@@ -201,51 +197,104 @@ internal static class PresentationFonts
         }
     }
 
+    private static bool IsResourceUri(string path) =>
+        path.StartsWith("res://", StringComparison.Ordinal) || path.StartsWith("user://", StringComparison.Ordinal);
+
+    private static Font ReadResource(string path) => ResourceLoader.Exists(path) ? GD.Load<Font>(path) : null;
+
     private static Font Load(string role)
     {
-        var isMap = IsMapLabelRole(role);
-        var msdfSize = string.Equals(role, "map.countries", StringComparison.OrdinalIgnoreCase) ? 64 : 48;
-        var file = FontCatalog.FileOf(role);
+        var size = MapSize(role);
+        if (FileForRole(role, size) is { } face) return face;
         var families = FontCatalog.FamiliesOf(role);
-        if (file.Length > 0)
-        {
-            var key = (isMap ? $"map.file/{msdfSize}/" : "file/") + file;
-            if (Faces.TryGetValue(key, out var cached) && GodotObject.IsInstanceValid(cached)) return cached;
-            // Loose mods and fonts added after the PCK was exported have no
-            // Godot import. Load their actual TTF/OTF with a shared FontFile.
-            var physical = FontCatalog.PhysicalFileOf(role);
-            Font face = null;
-            if (System.IO.File.Exists(physical) &&
-                System.IO.Path.GetExtension(physical).ToLowerInvariant() is ".ttf" or ".otf")
-            {
-                var external = new FontFile();
-                if (external.LoadDynamicFont(physical) == Error.Ok) face = external;
-                else external.Dispose();
-            }
-            if (face is null && ResourceLoader.Exists(file)) face = GD.Load<Font>(file);
-            if (face is FontFile supplied && isMap)
-            {
-                if (supplied.ResourcePath.Length > 0) supplied = (FontFile)supplied.Duplicate();
-                supplied.MultichannelSignedDistanceField = true;
-                supplied.MsdfPixelRange = MapMsdfPixelRange;
-                supplied.MsdfSize = msdfSize;
-                face = supplied;
-            }
-            if (face is not null) return Faces[key] = face;
-        }
-        if (families.Length == 0 && role != "ui.default" && role.StartsWith("ui.", StringComparison.Ordinal))
-            return For("ui.default");
-        if (families.Length > 0)
-        {
-            var sys = new SystemFont { FontNames = families };
-            if (isMap)
-            {
-                sys.MultichannelSignedDistanceField = true;
-                sys.MsdfPixelRange = MapMsdfPixelRange;
-                sys.MsdfSize = msdfSize;
-            }
-            return sys;
-        }
-        return ThemeDB.FallbackFont;
+        if (families.Length == 0) return DefaultFor(role);
+        var system = new SystemFont { FontNames = families };
+        if (size == 0) return system;
+        system.MultichannelSignedDistanceField = true;
+        system.MsdfPixelRange = MapMsdfPixelRange;
+        system.MsdfSize = size;
+        return system;
     }
+
+    private static Font DefaultFor(string role) =>
+        role != "ui.default" && role.StartsWith("ui.", StringComparison.Ordinal) ? For("ui.default") : ThemeDB.FallbackFont;
+
+    private static int MapSize(string role)
+    {
+        if (!IsMapLabelRole(role)) return 0;
+        return role.Equals("map.countries", StringComparison.OrdinalIgnoreCase) ? 64 : 48;
+    }
+
+    private static Font FileForRole(string role, int size)
+    {
+        var file = FontCatalog.FileOf(role);
+        if (file.Length == 0) return null;
+        var key = (size > 0 ? $"map.file/{size}/" : "file/") + file;
+        if (Faces.TryGetValue(key, out var cached) && GodotObject.IsInstanceValid(cached)) return cached;
+        var face = LoadFile(file, FontCatalog.PhysicalFileOf(role), size);
+        if (face != null) Faces[key] = face;
+        return face;
+    }
+
+    private static Font LoadFile(string file, string physical, int size)
+    {
+        // A loose mod font always has priority over the imported stock file.
+        var loose = ReadFontOverride(physical);
+        var source = loose ?? ReadResource(file);
+        if (size == 0 || source is not FontFile supplied) return source;
+        var packed = PreparedMapFont(supplied, file, size);
+        if (packed is not null)
+        {
+            loose?.Dispose();
+            return packed;
+        }
+        if (supplied.ResourcePath.Length > 0) supplied = (FontFile)supplied.Duplicate();
+        supplied.MultichannelSignedDistanceField = true;
+        supplied.MsdfPixelRange = MapMsdfPixelRange;
+        supplied.MsdfSize = size;
+        return supplied;
+    }
+
+    private static FontFile ReadFontOverride(string physical)
+    {
+        if (string.IsNullOrEmpty(physical)) return null;
+        if (System.IO.Path.GetExtension(physical).ToLowerInvariant() is not (".ttf" or ".otf")) return null;
+        return ReadLooseFont(physical);
+    }
+
+    private static FontFile ReadLooseFont(string file)
+    {
+        if (!System.IO.File.Exists(file)) return null;
+        var face = new FontFile();
+        if (face.LoadDynamicFont(file) == Error.Ok) return face;
+        face.Dispose();
+        return null;
+    }
+
+    // Only the two packaged sheets are candidates. A mod may replace even a
+    // stock filename, so check the font bytes before using its cached glyphs.
+    private static FontFile PreparedMapFont(FontFile source, string file, int size)
+    {
+        var name = System.IO.Path.GetFileName(file);
+        var path = (name, size) switch
+        {
+            ("BayteSaybo-Regular.ttf", 48) => "res://Scripts/Presentation/AtlasFonts/BayteSaybo-Regular-48.res",
+            ("BayteSaybo-SemiBold.ttf", 64) => "res://Scripts/Presentation/AtlasFonts/BayteSaybo-SemiBold-64.res",
+            _ => null
+        };
+        return path != null && ResourceLoader.Exists(path) ? OpenSheet(path, source, size) : null;
+    }
+
+    private static FontFile OpenSheet(string path, FontFile source, int size)
+    {
+        var face = ResourceLoader.Load<FontFile>(path, "FontFile", ResourceLoader.CacheMode.Ignore);
+        if (face is null) return null;
+        if (CanUseSheet(source, face, size)) return face;
+        face.Dispose();
+        return null;
+    }
+
+    private static bool CanUseSheet(FontFile source, FontFile sheet, int size) =>
+        sheet.MultichannelSignedDistanceField && sheet.MsdfPixelRange == MapMsdfPixelRange &&
+        sheet.MsdfSize == size && source.Data.AsSpan().SequenceEqual(sheet.Data);
 }

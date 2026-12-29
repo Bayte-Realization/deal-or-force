@@ -183,9 +183,9 @@ public partial class ExportVerification
         var grip = handle.GetGlobalRect();
         var row = handle.GetParent<Control>().GetGlobalRect();
         var room = new Rect2(grip.Position.X, row.Position.Y, grip.Size.X, row.Size.Y);
-        var art = (Button)panel.FindChild("EventShowArt", true, false);
+        var fold = (Button)panel.FindChild("EventFold", true, false);
         Check(masthead.HasArea() && room.Grow(1).Encloses(masthead) &&
-            (!art.IsVisibleInTree() || !masthead.Intersects(art.GetGlobalRect())) &&
+            fold.IsVisibleInTree() && !masthead.Intersects(fold.GetGlobalRect()) &&
             masthead.Position.X > grip.Position.X + hintWidth && masthead.End.X < deadline.GetGlobalRect().Position.X,
             caption + " masthead clears both drag hint and deadline");
         GD.Print($"DISPATCH_PRESS {caption} grip={grip} row={row} masthead={masthead} deadline={deadline.GetGlobalRect()}");

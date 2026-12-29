@@ -41,7 +41,7 @@ public partial class ExportVerification
             var world = game.VerificationWorld;
             if (scenario != "1986")
             {
-                var player = world.NationByTag(scenario == "1619" ? "HAB" : "PRU");
+                var player = world.NationByTag(VerifiedOpeningSeat(scenario));
                 Check(world.ScenarioId == scenario && world.Date.Year.ToString() == scenario &&
                     world.HistoricalEra is { Continuous: true }, scenario + " campaign opens in its era");
                 Check(player != null && world.HasOwnedLand(player) && player.Population > 0,
@@ -55,6 +55,7 @@ public partial class ExportVerification
                 Check(!IsInstanceValid(picker) || !picker.IsVisibleInTree(), scenario + " leaves picker");
                 Check(world.Player?.Id == player.Id, scenario + " retains chosen country");
                 await Capture("campaign-" + scenario);
+                await VerifyAtlasChronicle(game, scenario);
                 return;
             }
             var nation = world.NationByTag("POL") ?? throw new InvalidOperationException("No POL in the selected scenario");

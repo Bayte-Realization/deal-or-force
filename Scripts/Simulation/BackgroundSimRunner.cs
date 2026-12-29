@@ -421,23 +421,6 @@ internal sealed class CampaignAccessGate
     }
 }
 
-/// <summary>Immutable per-country summary inside <see cref="CampaignRenderSnapshot"/>.</summary>
-public readonly record struct NationSnapshot(
-    int Id,
-    int MapIndex,
-    string Tag,
-    string DisplayName,
-    string MapName,
-    string Color,
-    bool IsAlive,
-    bool IsPlayer,
-    bool AtWar,
-    bool HasMovement,
-    long Population,
-    float Gdp,
-    float Treasury,
-    float Stability);
-
 /// <summary>
 /// Atomic immutable frame-read snapshot published by <see cref="BackgroundSimRunner"/> at step
 /// boundaries so the render thread and shell HUD never allocate or race on live <see cref="Campaign"/> lists.
@@ -691,43 +674,7 @@ public sealed class CampaignRenderSnapshot
             foreach (var ally in war.DefenderAllies) atWarIds.Add(ally);
         }
 
-        // Readers may hold the previous snapshot across frames. Share its country rows while
-        // they match, then copy the matching prefix into a fresh array on the first change.
-        var reuseSummaries = sameSlots;
-        var summaries = reuseSummaries ? previous.Nations : new NationSnapshot[count];
-        var playerId = campaign.Player?.Id ?? -1;
-        var names = campaign.Caches.SnapshotNames;
-        var namesStamp = CountryNames.SpellingStamp;
-        names.Prepare(count);
-        for (var i = 0; i < count; i++)
-        {
-            var n = rawNations[i];
-            // Both labels in this render snapshot use the same presentation name.
-            var name = names.Get(n, i);
-            var summary = new NationSnapshot(
-                n.Id,
-                n.MapIndex,
-                n.Tag,
-                name,
-                name,
-                n.Color,
-                IsAlive: n.RetiredDay < 0,
-                IsPlayer: n.Id == playerId,
-                AtWar: atWarIds.Contains(n.Id),
-                HasMovement: n.Movement is not null,
-                n.Population,
-                n.Gdp,
-                n.Treasury,
-                n.Stability);
-            if (reuseSummaries)
-            {
-                if (summary.Equals(summaries[i])) continue;
-                summaries = new NationSnapshot[count];
-                Array.Copy(previous.Nations, summaries, i);
-                reuseSummaries = false;
-            }
-            summaries[i] = summary;
-        }
+        var (summaries, namesStamp, playerId) = CaptureNationRows(campaign, atWarIds, sameSlots ? previous.Nations : null);
 
         var week = campaign.ElapsedDays / 7;
         var rankPlayerId = campaign.Player?.Id ?? -1;
@@ -799,6 +746,36 @@ public sealed class CampaignRenderSnapshot
             rankWarRev,
             rankPlayerId,
             ranksById, rankingRows, namesStamp);
+    }
+
+    private static (NationSnapshot[] Rows, long Stamp, int PlayerId) CaptureNationRows(
+        Campaign campaign, HashSet<int> atWarIds, NationSnapshot[] previous)
+    {
+        var rawNations = campaign.Nations;
+        var count = rawNations.Count;
+        // Readers may hold the previous snapshot across frames. Share its country rows while
+        // they match, then copy the matching prefix into a fresh array on the first change.
+        var reuseSummaries = previous is not null;
+        var summaries = reuseSummaries ? previous : new NationSnapshot[count];
+        var playerId = campaign.Player?.Id ?? -1;
+        var names = campaign.Caches.SnapshotNames;
+        var namesStamp = CountryNames.SpellingStamp;
+        names.Prepare(count);
+        for (var i = 0; i < count; i++)
+        {
+            var n = rawNations[i];
+            var name = names.ReadForSnapshot(n, i, out var caption);
+            var summary = new NationSnapshot(n, name, caption, playerId, atWarIds.Contains(n.Id));
+            if (reuseSummaries)
+            {
+                if (summary.Equals(summaries[i])) continue;
+                summaries = new NationSnapshot[count];
+                Array.Copy(previous, summaries, i);
+                reuseSummaries = false;
+            }
+            summaries[i] = summary;
+        }
+        return (summaries, namesStamp, playerId);
     }
 
     private static ushort[] ReuseProvinceRow(ushort[] previous, int previousRevision, ushort[] source, int revision)

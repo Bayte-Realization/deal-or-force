@@ -184,27 +184,31 @@ public sealed partial class GlobePresentation
     }
 
     private float _counterScale = 1f;
-    private float _counterSizeFactor = 1f;
+    private Simulation.CounterSizes _counterSizes = new(1f);
+    private float _counterScreenScale = 1f;
+    private (Transform3D Camera, float Height, float Fov, int OutputHeight,
+        int Structure, int Armies, int Fleets) _lastSurfaceView;
+
+    // Read the screen transform once for the view, never per counter. It is
+    // independent of the map's internal rendering resolution during a drag.
+    private void ReadCounterScreenScale()
+    {
+        if (_touchArmyProfile && _counterSizes.HasReduction)
+            _counterScreenScale = MathF.Max(.25f, MathF.Abs(GetViewport().GetScreenTransform().Scale.Y));
+    }
 
     internal void ApplyCounterSize()
     {
-        _touchArmyProfile = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
+        var sizes = Simulation.CounterSizes.Read(touch);
+        if (_counterSizes == sizes && _touchArmyProfile == touch) return;
+        _touchArmyProfile = touch;
         _touchArmyDirty = true;
-        var scale = Simulation.SettingsCatalog.Chosen("map_counter_size") switch
-        {
-            "1.0" => 1f,
-            "1.2" => 1.2f,
-            "1.4" => 1.4f,
-            "1.6" => 1.6f,
-            _ => _touchArmyProfile ? 1.2f : 1f
-        };
-        if (_counterSizeFactor == scale) return;
-        _counterSizeFactor = scale;
+        _counterSizes = sizes;
         InvalidateFlatCounterDensity();
         _nextSurfaceDensityMs = 0;
         if (!_mapApplied || !IsInstanceValid(_camera)) return;
-        UpdateCounterScale(force: true);
-        RequestMapRedraw();
+        ApplyCounterLayoutChange();
     }
     // The plate has a fixed area. Keep labels within its rim at either zoom level.
     private float _counterTextScale = Math.Clamp(PresentationFonts.Scale("map.counters"), .75f, 1.2f);
@@ -236,7 +240,38 @@ public sealed partial class GlobePresentation
     /// <summary>
     /// Camera and user size together. Layout, picking and drawing read the same footprint.
     /// </summary>
-    private float _counterFlatFar = 1f;
+    private float _counterFlatFar = 1f; // battles retain the shared size
+    private float _flatCounterRatio = 1f;
+    private float _flatArmyScale = 1f, _flatFleetScale = 1f, _flatSupportScale = 1f, _flatIdleSupportScale = 1f;
+
+    private enum FlatSymbol { Army, Fleet, Support, IdleSupport }
+
+    private static float FlatCounterPixels(FlatSymbol symbol) => symbol switch
+    {
+        FlatSymbol.Army => Math.Clamp(Ui.Metric("map.flat_counter_width", 64f), 40f, 96f),
+        FlatSymbol.Fleet => Math.Clamp(Ui.Metric("map.flat_fleet_counter_width", 64f), 40f, 96f),
+        FlatSymbol.Support => Math.Clamp(Ui.Metric("support.flat_counter_width", 64f), 24f, 96f),
+        _ => Math.Clamp(Ui.Metric("support.flat_idle_width", 34f), 24f, 96f)
+    };
+
+    private float FlatCounterScale(FlatSymbol symbol)
+    {
+        float factor = symbol switch
+        {
+            FlatSymbol.Army => _counterSizes.Army,
+            FlatSymbol.Fleet => _counterSizes.Fleet,
+            _ => _counterSizes.Support
+        };
+        if (_touchArmyProfile && factor < 1f)
+        {
+            var width = FlatCounterPixels(symbol) * _flatCounterRatio * _counterScreenScale;
+            factor = Simulation.CounterSizes.TouchFactor(factor, width);
+        }
+        return _flatCounterRatio * factor;
+    }
+
+    private bool MilitaryPickingEnabled => MilitaryMarkersEnabled && IsInstanceValid(_camera);
+    private bool ArmyAndFleetPickingEnabled => MilitaryPickingEnabled && (_flatMap || ViewDistance <= 13.5f);
 
     public bool MilitaryMarkersEnabled
     {
@@ -247,10 +282,14 @@ public sealed partial class GlobePresentation
             if (_militaryMarkersEnabled == value) return;
             _militaryMarkersEnabled = value;
             _touchArmyDirty = true;
-            if (!value && _touchArmyProfile)
+            if (!value)
             {
+                // A tap or box may arrive before the next visibility pass.
                 if (IsInstanceValid(_armyRoot)) _armyRoot.Visible = false;
-                LeaveTouchArmyOverview();
+                if (IsInstanceValid(_fleetRoot)) _fleetRoot.Visible = false;
+                if (IsInstanceValid(_supportMarkerRoot)) _supportMarkerRoot.Visible = false;
+                if (IsInstanceValid(_supportRangeNode)) _supportRangeNode.Visible = false;
+                if (_touchArmyProfile) LeaveTouchArmyOverview();
             }
             // Turning the layer back on must rebuild the counters even if no army moved
             // while it was hidden; the structure fingerprint alone would otherwise say
@@ -344,90 +383,140 @@ public sealed partial class GlobePresentation
     /// </summary>
     private void UpdateCounterScale(bool force = false)
     {
-        // A projection switch measures cards on both sides of ApplyCamera
-        // within the same frame. Discard the old view before sizing any layer.
         if (force) _surfaceCamFrame = ulong.MaxValue;
         UpdateCapitalMarkerScale(force);
-        if (_flatMap)
-        {
-            _counterWorldPixel = _camera.Size / Math.Max(1f, _camera.GetViewport().GetVisibleRect().Size.Y);
-            var referenceZoom = Math.Clamp(Ui.Metric("map.flat_counter_reference_zoom", 1.7f), .6f, 3f);
-            var minimumRatio = Math.Clamp(Ui.Metric("map.flat_counter_min_ratio", .25f), .15f, .5f);
-            // Follow the ground on retreat; only retain a small, clickable tactical symbol
-            // at the world view. Constant-width cards dwarf countries when zoomed out.
-            _counterFlatFar = Math.Clamp(referenceZoom / _flatZoom, minimumRatio, 1f) * _counterSizeFactor;
-            var strategic = _flatStrategicCounters ? _flatZoom > 2.8f : _flatZoom > 3.3f;
-            var detailChanged = strategic != _flatStrategicCounters;
-            _flatStrategicCounters = strategic;
-            foreach (var marker in _armyStacks.Values)
-            {
-                if (!IsInstanceValid(marker.Node)) continue;
-                if (force || detailChanged || !marker.LayoutInitialized || !marker.FlatLayout) SizeArmyCounter(marker);
-                else ApplyArmyCounterScale(marker);
-                var targetFont = CounterFontSize(strategic ? 58 : 44);
-                if ((force || detailChanged) && marker.Count.FontSize != targetFont) marker.Count.FontSize = targetFont;
-            }
-            foreach (var parts in _fleetNodes.Values)
-            {
-                if (force || detailChanged || parts.Plate.FixedSize) SizeFleetCounter(parts);
-                parts.Node.Scale = Vector3.One * _counterWorldPixel * _counterFlatFar;
-                parts.Count.Visible = !strategic;
-                var targetFont = CounterFontSize(strategic ? 30 : 24);
-                if ((force || detailChanged) && parts.Count.FontSize != targetFont) parts.Count.FontSize = targetFont;
-            }
-            foreach (var marker in _supportMapMarkers.Values)
-            {
-                if (force || detailChanged || marker.Plate.FixedSize) PlaceSupportMarker(marker);
-                marker.Node.Scale = Vector3.One * _counterWorldPixel * _counterFlatFar;
-                marker.Readiness.Visible = SupportReadinessVisible(marker);
-                if (force || detailChanged)
-                {
-                    var targetFont = CounterFontSize(strategic ? 56 : 40);
-                    if (marker.Readiness.FontSize != targetFont) marker.Readiness.FontSize = targetFont;
-                    PaintSupportMarker(marker, marker.Formation);
-                }
-            }
-            if (force || detailChanged) InvalidateFlatCounterDensity();
-            return;
-        }
-        var wanted = Mathf.Lerp(CounterCloseScale, 1f,
-                Mathf.InverseLerp(MinimumDistance, CounterGrowthDistance, _distance));
-        wanted = Mathf.Clamp(wanted, 1f, CounterCloseScale);
-        // The entire surface card shares one real transform, not four independent
-        // shader distance compensations. Update transforms continuously when the camera moves.
-        var camNow = _camera.GlobalTransform;
-        if (force || _lastScaleStructure != _lockFreeArmyStructureFingerprint || camNow != _lastScaleCamera || _armyStacks.Count != _lastScaleArmyCount || _fleetNodes.Count != _lastScaleFleetCount)
-        {
-            _lastScaleCamera = camNow;
-            _lastScaleStructure = _lockFreeArmyStructureFingerprint;
-            _lastScaleArmyCount = _armyStacks.Count;
-            _lastScaleFleetCount = _fleetNodes.Count;
-            foreach (var marker in _armyStacks.Values)
-                if (IsInstanceValid(marker.Node) && marker.Node.Visible) SizeSurfaceArmyCounter(marker);
-            foreach (var parts in _fleetNodes.Values)
-                if (IsInstanceValid(parts.Node) && parts.Node.Visible) parts.Node.Scale = Vector3.One * SurfaceCounterWidth(parts.Node, "fleet");
-        }
-        if (!force && Mathf.Abs(wanted - _counterScale) < 0.03f) return;
-        _counterScale = wanted;
-        _counterWorldPixel = 0f;
-        _counterFlatFar = 1f;
-        _flatStrategicCounters = false;
-        InvalidateFlatCounterDensity();
+        var pass = force ? CounterPass.Layout : CounterPass.Transform;
+        if (_flatMap) UpdateFlatCounters(pass);
+        else UpdateSurfaceCounters(pass);
+    }
+
+    private enum CounterPass { Transform, Layout }
+
+    private void UpdateFlatCounters(CounterPass pass)
+    {
+        _counterWorldPixel = _camera.Size / Math.Max(1f, _camera.GetViewport().GetVisibleRect().Size.Y);
+        var referenceZoom = Math.Clamp(Ui.Metric("map.flat_counter_reference_zoom", 1.7f), .6f, 3f);
+        var minimumRatio = Math.Clamp(Ui.Metric("map.flat_counter_min_ratio", .25f), .15f, .5f);
+        ReadCounterScreenScale();
+        _flatCounterRatio = Math.Clamp(referenceZoom / _flatZoom, minimumRatio, 1f);
+        _counterFlatFar = _flatCounterRatio * _counterSizes.Shared;
+        _flatArmyScale = FlatCounterScale(FlatSymbol.Army);
+        _flatFleetScale = FlatCounterScale(FlatSymbol.Fleet);
+        _flatSupportScale = FlatCounterScale(FlatSymbol.Support);
+        _flatIdleSupportScale = FlatCounterScale(FlatSymbol.IdleSupport);
+
+        var strategic = _flatStrategicCounters ? _flatZoom > 2.8f : _flatZoom > 3.3f;
+        if (strategic != _flatStrategicCounters) pass = CounterPass.Layout;
+        _flatStrategicCounters = strategic;
+        ScaleFlatArmies(pass);
+        ScaleFlatFleets(pass);
+        ScaleFlatSupport(pass);
+        if (pass == CounterPass.Layout) InvalidateFlatCounterDensity();
+    }
+
+    private static void SetCounterFont(Label3D label, int size)
+    {
+        if (label.FontSize != size) label.FontSize = size;
+    }
+
+    private static bool NeedsFlatFrame(ArmyStackMarker marker, CounterPass pass) =>
+        pass == CounterPass.Layout || !marker.LayoutInitialized || !marker.FlatLayout;
+
+    private void ScaleFlatArmies(CounterPass pass)
+    {
+        var font = CounterFontSize(_flatStrategicCounters ? 58 : 44);
         foreach (var marker in _armyStacks.Values)
         {
-            if (marker.Node is null || !IsInstanceValid(marker.Node)) continue;
-            SizeArmyCounter(marker);
-            if (marker.Count.FontSize != CounterFontSize(44)) marker.Count.FontSize = CounterFontSize(44);
-            if (!string.Equals(marker.Count.Text, marker.CountText, StringComparison.Ordinal))
-                marker.Count.Text = marker.CountText;
+            if (!IsInstanceValid(marker.Node)) continue;
+            if (NeedsFlatFrame(marker, pass)) SizeArmyCounter(marker);
+            else ApplyArmyCounterScale(marker);
+            if (pass == CounterPass.Layout) SetCounterFont(marker.Count, font);
         }
+    }
+
+    private void ScaleFlatFleets(CounterPass pass)
+    {
+        var font = CounterFontSize(_flatStrategicCounters ? 30 : 24);
+        var scale = Vector3.One * _counterWorldPixel * _flatFleetScale;
+        foreach (var parts in _fleetNodes.Values)
+        {
+            if (pass == CounterPass.Layout || parts.Plate.FixedSize) SizeFleetCounter(parts);
+            parts.Node.Scale = scale;
+            parts.Count.Visible = !_flatStrategicCounters;
+            if (pass == CounterPass.Layout) SetCounterFont(parts.Count, font);
+        }
+    }
+
+    private void ScaleFlatSupport(CounterPass pass)
+    {
+        var font = CounterFontSize(_flatStrategicCounters ? 56 : 40);
+        foreach (var marker in _supportMapMarkers.Values)
+        {
+            if (pass == CounterPass.Layout || marker.Plate.FixedSize) PlaceSupportMarker(marker);
+            marker.Node.Scale = Vector3.One * _counterWorldPixel * FlatSupportScale(marker);
+            marker.Readiness.Visible = SupportReadinessVisible(marker);
+            if (pass == CounterPass.Transform) continue;
+            SetCounterFont(marker.Readiness, font);
+            PaintSupportMarker(marker, marker.Formation);
+        }
+    }
+
+    private void UpdateSurfaceCounters(CounterPass pass)
+    {
+        UpdateSurfaceFrames(pass);
+        var wanted = Mathf.Lerp(CounterCloseScale, 1f,
+            Mathf.InverseLerp(MinimumDistance, CounterGrowthDistance, _distance));
+        wanted = Mathf.Clamp(wanted, 1f, CounterCloseScale);
+        if (pass == CounterPass.Transform && Mathf.Abs(wanted - _counterScale) < .03f) return;
+        _counterScale = wanted;
+        _counterWorldPixel = 0f;
+        _counterFlatFar = _flatCounterRatio = _flatArmyScale = _flatFleetScale = _flatSupportScale = _flatIdleSupportScale = 1f;
+        _flatStrategicCounters = false;
+        InvalidateFlatCounterDensity();
+        RestoreSurfaceLayout();
+    }
+
+    private void UpdateSurfaceFrames(CounterPass pass)
+    {
+        // A resize can change the lens or pixel scale with the camera still.
+        var view = (_camera.GlobalTransform, Size.Y, _camera.Fov, _mapOutputSize.Y,
+            _lockFreeArmyStructureFingerprint, _armyStacks.Count, _fleetNodes.Count);
+        if (pass == CounterPass.Transform && _lastSurfaceView == view) return;
+        _lastSurfaceView = view;
+        _surfaceCamFrame = ulong.MaxValue;
+        foreach (var marker in _armyStacks.Values)
+            if (ActiveCounterNode(marker.Node)) SizeSurfaceArmyCounter(marker);
+        foreach (var parts in _fleetNodes.Values)
+            if (ActiveCounterNode(parts.Node))
+                parts.Node.Scale = Vector3.One * SurfaceCounterWidth(parts.Node, "fleet");
+    }
+
+    private void RestoreSurfaceLayout()
+    {
+        RestoreSurfaceArmies();
+        var fleetFont = CounterFontSize(24);
         foreach (var parts in _fleetNodes.Values)
         {
             SizeFleetCounter(parts);
-            if (parts.Count.FontSize != CounterFontSize(24)) parts.Count.FontSize = CounterFontSize(24);
+            SetCounterFont(parts.Count, fleetFont);
         }
         foreach (var marker in _supportMapMarkers.Values)
             if (IsInstanceValid(marker.Node)) PlaceSupportMarker(marker);
+    }
+
+    private static bool ActiveCounterNode(Node3D node) => IsInstanceValid(node) && node.Visible;
+
+    private void RestoreSurfaceArmies()
+    {
+        var armyFont = CounterFontSize(44);
+        foreach (var marker in _armyStacks.Values)
+        {
+            if (!IsInstanceValid(marker.Node)) continue;
+            SizeArmyCounter(marker);
+            SetCounterFont(marker.Count, armyFont);
+            if (!string.Equals(marker.Count.Text, marker.CountText, StringComparison.Ordinal))
+                marker.Count.Text = marker.CountText;
+        }
     }
 
     private readonly List<Simulation.Army> _pickedArmyScratch = new();
@@ -469,7 +558,7 @@ public sealed partial class GlobePresentation
     private bool TryPickArmyStack(Vector2 pixel, out IReadOnlyList<Simulation.Army> armies, bool selectableOnly = true)
     {
         armies = null;
-        if (!MilitaryMarkersEnabled || (!_flatMap && _distance > 13.5f) || !IsInstanceValid(_camera)) return false;
+        if (!ArmyAndFleetPickingEnabled) return false;
         if (_touchArmyOverview) return TryPickTouchArmyCard(pixel, out armies, selectableOnly);
         // A bigger counter is a bigger target: the radius that finds it follows the size
         // it is actually drawn at, or clicking a close-up counter near its edge misses.

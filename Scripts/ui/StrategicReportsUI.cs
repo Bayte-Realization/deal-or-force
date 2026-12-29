@@ -29,6 +29,19 @@ public partial class DealOrForceGame
         ShowCampaignChronicle(nation);
     }
 
+    private void ShowChronicleOpening(Nation nation, int bodySize)
+    {
+        if (CampaignChronicle.OpeningTitle(_campaign, nation) is { Length: > 0 } opening)
+        {
+            var original = Title(opening, 14, Ui.Colour("text.body_soft"));
+            original.Name = "ChronicleOpeningTitle";
+            original.AddThemeFontSizeOverride("font_size", Math.Max(Ui.Text(Ui.TypeStep(14)), bodySize));
+            original.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            original.MouseFilter = MouseFilterEnum.Ignore;
+            _ledgerReportRows.AddChild(original);
+        }
+    }
+
     /// <summary>
     /// The ledger's chronicle tab: the latest lines for this country and the wars it is in.
     /// Multi-line entries share one vertical scroll. Reading does not record.
@@ -45,6 +58,7 @@ public partial class DealOrForceGame
         var lines = CampaignChronicle.Read(_campaign, nation, _campaign.Player);
         var scale = Math.Clamp(Ui.PixelScale(_ledgerReportRows), .5f, 4f);
         var bodySize = (int)Math.Ceiling((IsTouchPrimaryUi ? 17f : 14f) / scale);
+        ShowChronicleOpening(nation, bodySize);
         for (var index = 0; index < lines.Count; index++)
         {
             var line = lines[index];

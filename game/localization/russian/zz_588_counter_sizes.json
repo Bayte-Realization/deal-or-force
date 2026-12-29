@@ -1,0 +1,9 @@
+{
+  "Army counter size": "Размер фишек дивизий",
+  "Long-range counter size": "Размер фишек дальнобойных войск",
+  "Fleet counter size": "Размер фишек флота",
+  "counter.sizes.types": "По видам",
+  "counter.sizes.inherit": "Как общий",
+  "counter.sizes.reset": "Общий для всех",
+  "counter.sizes.note": "Для каждого вида можно задать свой размер. Для боёв остаётся общий. На сенсорном экране мелкие фишки не уменьшаются."
+}

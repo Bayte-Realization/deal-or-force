@@ -14,7 +14,7 @@ public sealed partial class GlobePresentation
     {
         var (node, count, plate) = parts;
         if (!IsInstanceValid(node) || !IsInstanceValid(count) || !IsInstanceValid(plate)) return;
-        node.Scale = Vector3.One * (_flatMap ? _counterWorldPixel * _counterFlatFar : SurfaceCounterWidth(node, "fleet"));
+        node.Scale = Vector3.One * (_flatMap ? _counterWorldPixel * _flatFleetScale : SurfaceCounterWidth(node, "fleet"));
         OrientSurfaceCounter(node, node.Position.Normalized());
         plate.Texture = _flatMap && _flatStrategicCounters
             ? CompactCounterTexture(_fleetTexture, new Rect2I(34, 61, 96, 26)) : _fleetTexture;

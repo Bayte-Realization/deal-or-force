@@ -211,6 +211,21 @@ public static partial class NationNaming
         return gender == 'm' ? stem + "ий" : stem + "ое";
     }
 
+    private static string MakeRussianRegionAdjective(string name, string regionId)
+    {
+        if (!name.EndsWith("ский", StringComparison.OrdinalIgnoreCase) &&
+            !name.EndsWith("цкий", StringComparison.OrdinalIgnoreCase))
+            return MakeRussianRegionAdjective(name);
+
+        // Only a translated administrative unit proves the word is already an
+        // adjective. A surname, an authored place and a city can end the same way.
+        var full = Loc.TextIn(Loc.Language, "region." + regionId + ".name");
+        if (string.IsNullOrEmpty(full) || full == name || StripAdministrativeSuffix(full) != name)
+            return "";
+        // Agree uses the feminine form to produce masculine and neuter titles too.
+        return name[..^2] + "ая";
+    }
+
     /// <summary>
     /// Turn a Russian city or regional seat noun (e.g. "Ростов", "Самара", "Одесса", "Новосибирск")
     /// into a clean adjective ("Ростовская", "Самарская", "Одесская", "Новосибирская") so that

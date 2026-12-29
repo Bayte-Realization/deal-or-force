@@ -11,6 +11,8 @@ public sealed class ScheduledCampaignEvent
     public PortCourtCase Court;
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public MusterCase Muster;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public BureauCase Bureau;
     internal int JournalOwner => Court?.OwnerId ?? NationId;
     public int NationId;
     public string EventId = "";
@@ -52,24 +54,8 @@ public static class EventChains
         }
         var hearing = previous?.Court?.Refer(definition);
         if ((definition.PortCourt is null) != (hearing is null)) return;
-        if (hearing is null && definition.Era.Length > 0 && (nation.EventMemory.ContainsKey(definition.Id) ||
-            campaign.ScheduledEvents.Exists(s => s.Court is null && s.NationId == nation.Id && s.EventId == definition.Id))) return;
-        var played = campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays;
-        // An automatic decision must not recursively follow a long chain of zero-day chapters.
-        if (definition.Era.Length > 0 && Delegation.Holds(nation, Delegation.Cabinet)) played = false;
-        if (days <= 0 && played && Raise(campaign, nation, definition) is { } next)
-        {
-            // The old command addresses a nation and an event id. An immediate
-            // chapter can open on that same day after its parent left the desk.
-            if (previous is not null && previous.CreatedDay == next.CreatedDay && campaign.PendingEvents.Contains(next))
-            {
-                var id = EventSystem.AdvanceEventId(previous.Id);
-                while (campaign.PendingEvents.Exists(e => e != next && e.Id == id))
-                    id = EventSystem.AdvanceEventId(id);
-                next.Id = id;
-            }
-            return;
-        }
+        if (hearing is null && AlreadyBooked(campaign, nation, definition)) return;
+        if (days <= 0 && DeliverImmediately(campaign, nation, definition, previous)) return;
         var scheduled = new ScheduledCampaignEvent
         {
             Muster = previous?.Muster is { Returned: < 0 } muster ? muster : null,
@@ -80,39 +66,75 @@ public static class EventChains
         if (answer is not null) campaign.DeferredDecisions.Schedule(campaign, nation, answer, scheduled);
     }
 
+    private static bool AlreadyBooked(Campaign c, Nation n, CampaignEventDefinition card)
+    {
+        if (card.Era.Length == 0) return false;
+        return n.EventMemory.ContainsKey(card.Id) || c.ScheduledEvents.Exists(s =>
+            s.Court is null && s.NationId == n.Id && s.EventId == card.Id);
+    }
+
+    private static bool DeliverImmediately(Campaign c, Nation n, CampaignEventDefinition card, PendingCampaignEvent prior)
+    {
+        // An automatic answer must not recurse through zero-day chapters.
+        if (!c.HumanSeats.Contains(n.Id) || c.NobodyPlays) return false;
+        if (card.Era.Length > 0 && Delegation.Holds(n, Delegation.Cabinet)) return false;
+        if (Raise(c, n, card) is not { } next) return false;
+        if (prior != null && prior.CreatedDay == next.CreatedDay) SeparateOrder(c, prior, next);
+        return true;
+    }
+
+    private static void SeparateOrder(Campaign c, PendingCampaignEvent prior, PendingCampaignEvent next)
+    {
+        // The parent has left the desk, but its command can still be replayed today.
+        if (!c.PendingEvents.Contains(next)) return;
+        var id = EventSystem.AdvanceEventId(prior.Id);
+        while (c.PendingEvents.Exists(e => e != next && e.Id == id))
+            id = EventSystem.AdvanceEventId(id);
+        next.Id = id;
+    }
+
     /// <summary>Raise the chapters that have come due. One still waiting behind an open event stays for the next day.</summary>
     public static void RaiseDue(Campaign campaign)
     {
         var due = campaign.ScheduledEvents.Where(item => item.Day <= campaign.ElapsedDays || item.Muster != null)
             .OrderBy(item => item.Day).ThenBy(item => item.NationId).ThenBy(item => item.EventId, StringComparer.Ordinal).ToList();
-        foreach (var item in due)
-        {
-            var nation = campaign.NationById(item.NationId);
-            var definition = EventCatalog.Find(item.EventId);
-            if (item.Muster != null && !LevyHarvest.Review(campaign, item, nation, definition)) continue;
-            if (item.Court is not null && PortCourt.CloseIfInvalid(campaign, item, definition)) continue;
-            if (nation is null || definition is null)
-            {
-                campaign.ScheduledEvents.Remove(item);
-                campaign.DeferredDecisions.Due(campaign, item, nation, definition, null);
-                continue;
-            }
-            if (campaign.PendingEvents.Exists(pending => pending.NationId == nation.Id))
-            {
-                campaign.DeferredDecisions.Due(campaign, item, nation, definition, null, busy: true);
-                continue;
-            }
-            campaign.ScheduledEvents.Remove(item);
-            var raised = Raise(campaign, nation, definition, item);
-            // Era cards attach the note before a cabinet can answer inline.
-            if (raised is null || definition.Era.Length == 0)
-                campaign.DeferredDecisions.Due(campaign, item, nation, definition, raised);
-            if (raised is null) continue;
-            // Nobody sits at this country's desk: it answers now, as its own events are answered.
-            if (definition.Era.Length == 0 && !campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays)
-                EventSystem.Resolve(campaign, raised, definition.AutomaticChoice(campaign, nation));
-        }
+        foreach (var item in due) TryDeliver(campaign, item);
     }
+
+    private static bool Cancelled(Campaign c, ScheduledCampaignEvent item, Nation n, CampaignEventDefinition card)
+    {
+        if (item.Muster != null && !LevyHarvest.Review(c, item, n, card)) return true;
+        if (item.Bureau != null && ResearchBureaus.CloseIfInvalid(c, item, card)) return true;
+        return item.Court != null && PortCourt.CloseIfInvalid(c, item, card);
+    }
+
+    private static void TryDeliver(Campaign campaign, ScheduledCampaignEvent item)
+    {
+        var nation = campaign.NationById(item.NationId);
+        var definition = EventCatalog.Find(item.EventId);
+        if (Cancelled(campaign, item, nation, definition)) return;
+        if (nation is null || definition is null)
+        {
+            campaign.ScheduledEvents.Remove(item);
+            campaign.DeferredDecisions.Due(campaign, item, nation, definition, null);
+            return;
+        }
+        if (campaign.PendingEvents.Exists(pending => pending.NationId == nation.Id))
+        {
+            campaign.DeferredDecisions.Due(campaign, item, nation, definition, null, busy: true);
+            return;
+        }
+        campaign.ScheduledEvents.Remove(item);
+        var raised = Raise(campaign, nation, definition, item);
+        // Era cards attach the note before a cabinet can answer inline.
+        if (raised != null && definition.Era.Length > 0) return;
+        campaign.DeferredDecisions.Due(campaign, item, nation, definition, raised);
+        if (raised != null && NeedsAutomaticAnswer(campaign, nation))
+            EventSystem.Resolve(campaign, raised, definition.AutomaticChoice(campaign, nation));
+    }
+
+    private static bool NeedsAutomaticAnswer(Campaign campaign, Nation nation) =>
+        !campaign.HumanSeats.Contains(nation.Id) && !campaign.NobodyPlays;
 
     private static PendingCampaignEvent Raise(Campaign campaign, Nation nation, CampaignEventDefinition definition,
         ScheduledCampaignEvent booking = null) =>

@@ -160,7 +160,8 @@ public sealed partial class GlobePresentation
         if (_lastLabelNames.TryGetValue(item.State.NationMapIndex, out var owner) &&
             string.Equals(owner, item.State.Name, StringComparison.OrdinalIgnoreCase)) return false;
         display = item.State.DisplayName;
-        return !string.IsNullOrWhiteSpace(display) && !_placedCityNames.Contains(display);
+        return !string.IsNullOrWhiteSpace(display) &&
+            !string.Equals(owner, display, StringComparison.OrdinalIgnoreCase) && !_placedCityNames.Contains(display);
     }
 
     private bool TryRegionPixel(Float3 position, out Vector2 point)

@@ -186,7 +186,7 @@ public partial class DealOrForceGame
         // The interface stays (owner, 16 November): an observer reads the same screens a player
         // does. Clearing the screen for a recording is its own key now (Ctrl+F9), in any mode.
         // Only what waits for an answer is put away, because nobody is there to answer.
-        if (_eventLayer is not null && watching) _eventLayer.Visible = false;
+        if (watching) ClearEventWindow();
         _observerChromeHidden = false;
         if (!watching)
         {

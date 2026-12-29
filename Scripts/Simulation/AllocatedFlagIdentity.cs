@@ -55,16 +55,17 @@ public static partial class FlagCatalog
             : !path.StartsWith("res://game/", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static List<string> AllocatedFlagCandidates(Campaign campaign, Nation nation)
+    private static List<string> AllocatedFlagCandidates(Campaign campaign, Nation nation, bool resolving)
     {
         var historical = FoundingFlagTag(nation);
         var original = Slug(nation.Tag);
         if (original == Slug(historical))
-            return AutomaticCountryVariants(campaign, nation, CollectCandidates(campaign, nation));
+            return AutomaticCountryVariants(campaign, nation, CollectCandidates(campaign, nation, resolving));
 
-        var own = CollectCandidates(campaign, nation, allocated: true);
+        var own = CollectCandidates(campaign, nation, resolving, allocated: true);
         var stem = "flag_" + original;
-        bool Local(string name) => name == stem || name.StartsWith(stem + "_", StringComparison.OrdinalIgnoreCase);
+        var prefix = stem + "_";
+        bool Local(string name) => name == stem || name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
         var explicitFlag = Slug(nation.CustomFlag ?? "");
         if (!explicitFlag.StartsWith("flag_", StringComparison.Ordinal)) explicitFlag = "flag_" + explicitFlag;
         own.RemoveAll(name => Local(name) && name != explicitFlag && !IsFlagOverride(name));
@@ -73,7 +74,7 @@ public static partial class FlagCatalog
         // Work on a shallow projection only. Neither campaign tags nor saved states change.
         var projection = nation.FlagPoliticsPreview("", "");
         projection.Tag = historical;
-        var resolved = AutomaticCountryVariants(campaign, projection, CollectCandidates(campaign, projection));
+        var resolved = AutomaticCountryVariants(campaign, projection, CollectCandidates(campaign, projection, resolving));
         own.RemoveAll(name => !Local(name) && name != explicitFlag);
         own.AddRange(resolved);
         return own;

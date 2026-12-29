@@ -570,6 +570,7 @@ public static partial class AllianceSystem
 
     internal static void Sign(Campaign campaign, DiplomaticRelation relation, Nation one, Nation other)
     {
+        ResearchBureaus.InvalidatePair(campaign, one, other);
         relation.Stance = DiplomaticStance.Allied;
         relation.AllianceOfferedBy = 0;
         relation.AllianceOfferedDay = -9999;
@@ -599,7 +600,10 @@ public static partial class AllianceSystem
     /// everybody who was watching remembers that this is a country whose signature has a
     /// shelf life.
     /// </summary>
-    public static bool Break(Campaign campaign, Nation nation, Nation other, out string refusal)
+    public static bool Break(Campaign campaign, Nation nation, Nation other, out string refusal) =>
+        Break(campaign, nation, other, out refusal, peaceful: true);
+
+    internal static bool Break(Campaign campaign, Nation nation, Nation other, out string refusal, bool peaceful)
     {
         refusal = "";
         if (campaign is null || nation is null || other is null) { refusal = "No such country."; return false; }
@@ -610,16 +614,18 @@ public static partial class AllianceSystem
             return false;
         }
 
-        EndAgreement(campaign, nation, other, relation);
+        EndAgreement(campaign, nation, other, relation, peaceful);
         OpinionSystem.Remember(campaign, relation, "broke_our_alliance");
         PrestigeSystem.Adjust(nation, -12f);
         return true;
     }
 
     // The caller records the appropriate grievance and price exactly once.
-    internal static void EndAgreement(Campaign campaign, Nation nation, Nation other, DiplomaticRelation relation)
+    internal static void EndAgreement(Campaign campaign, Nation nation, Nation other, DiplomaticRelation relation,
+        bool peaceful = false)
     {
         relation.Stance = DiplomaticStance.Neutral;
+        ResearchBureaus.Separate(campaign, nation, other, relation, peaceful);
         campaign.NoteAllianceChange();
         AlliancePrograms.Clear(relation);
         relation.AllianceAssessmentDay = -9999;

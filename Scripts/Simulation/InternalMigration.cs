@@ -77,7 +77,7 @@ public static class InternalMigration
     [ThreadStatic] private static List<ScenarioState> _regionsScratch;
     [ThreadStatic] private static List<float> _pullsScratch;
     [ThreadStatic] private static List<(ScenarioState State, double Weight)> _destinationsScratch;
-    [ThreadStatic] private static long[] _migrationResultsScratch;
+    private const int BatchSize = 16;
 
     private static List<ScenarioState> Regions => _regionsScratch ??= new();
     private static List<float> Pulls => _pullsScratch ??= new();
@@ -85,10 +85,103 @@ public static class InternalMigration
 
     private sealed class MovedState
     {
-        public int Day = int.MinValue;
-        public long Moved;
+        private int _day = int.MinValue;
+        private long _moved;
+        private readonly HashSet<ScenarioState> _published = new();
         public readonly List<Nation> ActiveNations = new();
+        public readonly long[] Results = new long[BatchSize];
+        public readonly List<ScenarioState>[] Writes = new List<ScenarioState>[BatchSize];
+
+        public bool BeginReview(Campaign campaign)
+        {
+            if (_day != campaign.ElapsedDays)
+            {
+                _day = campaign.ElapsedDays;
+                _moved = 0;
+                MovedToday = 0;
+            }
+            var defines = campaign.Defines;
+            if (defines.InternalMigrationEnabled && defines.HouseholdDynamicsEnabled)
+                return campaign.ElapsedDays > 0;
+
+            ClearPublished();
+            return false;
+        }
+
+        // Only regions with a visible balance need clearing when the system stops.
+        private void ClearPublished()
+        {
+            if (_published.Count == 0) return;
+            foreach (var state in _published) state.ReviewInternalMigration = 0;
+            _published.Clear();
+        }
+
+        public void Reunify(ScenarioState parent, ScenarioState child)
+        {
+            _published.Remove(child);
+            if (parent.ReviewInternalMigration == 0) _published.Remove(parent);
+            else _published.Add(parent);
+        }
+
+        private void ClearAllRegions(Campaign campaign)
+        {
+            var states = campaign.States;
+            for (var i = 0; i < states.Count; i++) Clear(states[i]);
+        }
+
+        private void Clear(ScenarioState state)
+        {
+            if (state.ReviewInternalMigration == 0) return;
+            state.ReviewInternalMigration = 0;
+            _published.Remove(state);
+        }
+
+        // A country with no remaining route still has to retire its previous review.
+        private bool ReviewCountry(Campaign campaign, Nation nation, int cycle, bool staggered)
+        {
+            if (nation.Movement is not null) return false;
+            if (!staggered) return nation.Population > 0 && campaign.StatesOf(nation).Length >= 2;
+            if (!IsNationDue(campaign, nation.Id, cycle, staggered: true)) return false;
+
+            var owned = campaign.StatesOf(nation);
+            for (var i = 0; i < owned.Length; i++) Clear(owned[i]);
+            return nation.Population > 0 && owned.Length >= 2;
+        }
+
+        public bool CollectCountries(Campaign campaign, int cycle)
+        {
+            var defines = campaign.Defines;
+            var staggered = cycle > 1 && (defines.StaggerWeeklyEconomy || defines.EconomyWeekStaggered);
+            if (!staggered && campaign.ElapsedDays % cycle != 0) return false;
+            // Build the region index on the coordinating thread before worker reads.
+            campaign.StatesOf(0);
+            if (!staggered) ClearAllRegions(campaign);
+
+            ActiveNations.Clear();
+            var nations = campaign.ActiveNations;
+            for (var i = 0; i < nations.Count; i++)
+            {
+                var nation = nations[i];
+                if (ReviewCountry(campaign, nation, cycle, staggered)) ActiveNations.Add(nation);
+            }
+            return ActiveNations.Count != 0;
+        }
+
+        // Each worker records changed regions in its own list. Commit in slot order.
+        public void Publish(int slot, long moved)
+        {
+            var states = Writes[slot];
+            if (states is not null)
+            {
+                foreach (var state in states)
+                    if (state.ReviewInternalMigration != 0) _published.Add(state);
+                states.Clear();
+            }
+            _moved += moved;
+            MovedToday = _moved;
+        }
     }
+
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Campaign, MovedState> MovedStates = new();
 
     /// <summary>
@@ -106,6 +199,14 @@ public static class InternalMigration
                0.6f * MathF.Max(0f, 0.35f - state.Stability);
     }
 
+    internal static void MergeReview(Campaign campaign, ScenarioState parent, ScenarioState child)
+    {
+        if (child.ReviewInternalMigration == 0) return;
+        parent.ReviewInternalMigration += child.ReviewInternalMigration;
+        if (!MovedStates.TryGetValue(campaign, out var current)) return;
+        current.Reunify(parent, child);
+    }
+
     public static void Tick(Campaign campaign)
     {
         foreach (var _ in TickStages(campaign)) { }
@@ -116,78 +217,53 @@ public static class InternalMigration
             ? MovementRules.OnItsDay(campaign, nationId, cycle)
             : campaign.ElapsedDays % cycle == 0;
 
-    /// <summary>The same migration pass, yielded between batches of regions and countries.</summary>
+    /// <summary>The same migration pass, yielded between batches of countries.</summary>
     public static IEnumerable<int> TickStages(Campaign campaign)
     {
         if (campaign is null) yield break;
         var movedState = MovedStates.GetOrCreateValue(campaign);
-        if (movedState.Day != campaign.ElapsedDays)
-        { movedState.Day = campaign.ElapsedDays; movedState.Moved = 0; MovedToday = 0; }
+        if (!movedState.BeginReview(campaign)) yield break;
         var defines = campaign.Defines;
-        if (!defines.InternalMigrationEnabled || !defines.HouseholdDynamicsEnabled) yield break;
-        if (campaign.ElapsedDays <= 0) yield break;
         var every = Math.Max(1, defines.EconomyTickDays);
-        var staggered = every > 1 && (defines.StaggerWeeklyEconomy || defines.EconomyWeekStaggered);
-        if (!staggered && campaign.ElapsedDays % every != 0) yield break;
+        if (!movedState.CollectCountries(campaign, every)) yield break;
 
-        campaign.StatesOf(0);
-        if (!staggered)
-        {
-            var states = campaign.States;
-            for (var i = 0; i < states.Count; i++) states[i].ReviewInternalMigration = 0;
-        }
-
-        var active = movedState.ActiveNations;
-        active.Clear();
-        var nations = campaign.ActiveNations;
-        for (var i = 0; i < nations.Count; i++)
-        {
-            var nation = nations[i];
-            if (nation.Movement is not null) continue;
-            if (staggered)
-            {
-                if (!IsNationDue(campaign, nation.Id, every, staggered: true)) continue;
-                var ownedStates = campaign.StatesOf(nation);
-                for (var s = 0; s < ownedStates.Length; s++) ownedStates[s].ReviewInternalMigration = 0;
-                if (nation.Population <= 0 || ownedStates.Length < 2) continue;
-            }
-            else if (nation.Population <= 0 || campaign.StatesOf(nation).Length < 2)
-            {
-                continue;
-            }
-            active.Add(nation);
-        }
-        if (active.Count == 0) yield break;
         var interval = Math.Clamp(every, 1, 365) / 365f;
         var centres = LandAtlas.CentresOf(campaign);
-        // Largest-Processing-Time-first by region count (ascending Nation.Id tie-break) so
-        // multi-region empires run at the front of worker batches rather than creating tail lag.
+        var active = movedState.ActiveNations;
+        // Preserve the original order for one or two nations.
         if (active.Count > 2)
-        {
-            active.Sort((a, b) =>
-            {
-                var cmp = campaign.StatesOf(b).Length.CompareTo(campaign.StatesOf(a).Length);
-                return cmp != 0 ? cmp : a.Id.CompareTo(b.Id);
-            });
-        }
+            active.Sort((a, b) => CompareWorkload(campaign, a, b));
         var activeCount = active.Count;
-        const int batchSize = 16;
-        for (var start = 0; start < activeCount; start += batchSize)
+        for (var start = 0; start < activeCount; start += BatchSize)
         {
-            var count = Math.Min(batchSize, activeCount - start);
-            if (_migrationResultsScratch is null || _migrationResultsScratch.Length < count)
-                _migrationResultsScratch = new long[Math.Max(count, batchSize)];
+            var count = Math.Min(BatchSize, activeCount - start);
             var batchStart = start;
-            DeterministicParallel.Slots(campaign, count, _migrationResultsScratch,
-                i => MigrateNation(campaign, active[batchStart + i], defines, interval, centres),
-                (_, moved) => { movedState.Moved += moved; MovedToday = movedState.Moved; });
+            DeterministicParallel.Slots(campaign, count, movedState.Results,
+                i => MigrateNation(campaign, active[batchStart + i], defines, interval, centres, ref movedState.Writes[i]),
+                (i, moved) => movedState.Publish(i, moved));
             if (start + count < activeCount && Campaign.StageOverdue()) yield return 0;
         }
         active.Clear();
     }
 
+    // Put the largest countries at the front of the worker batches.
+    private static int CompareWorkload(Campaign campaign, Nation a, Nation b)
+    {
+        var order = campaign.StatesOf(b).Length.CompareTo(campaign.StatesOf(a).Length);
+        return order != 0 ? order : a.Id.CompareTo(b.Id);
+    }
+
+    private static void Record(ref List<ScenarioState> published, ScenarioState from, ScenarioState to, long moved)
+    {
+        // Move has already debited the source and credited the target. A total equal
+        // to that signed amount means the region's previous balance was zero.
+        published ??= new();
+        if (from.ReviewInternalMigration == -moved) published.Add(from);
+        if (to.ReviewInternalMigration == moved) published.Add(to);
+    }
+
     private static long MigrateNation(Campaign campaign, Nation nation, Defines defines, float interval,
-        (float Latitude, float Longitude)[] centres)
+        (float Latitude, float Longitude)[] centres, ref List<ScenarioState> published)
     {
         if (nation.Population <= 0 || nation.Movement is not null) return 0;
         var states = campaign.StatesOf(nation);
@@ -249,9 +325,10 @@ public static class InternalMigration
                 var (target, weight) = destinations[index];
                 var count = index == destinations.Count - 1 ? left : (long)Math.Round(leaving * weight / total);
                 count = Math.Min(count, left);
-                var moved = Move(source, target, count);
+                var moved = MoveAtHome(campaign, source, target, count);
                 if (moved > 0)
                 {
+                    Record(ref published, source, target, moved);
                     MovementRules.MarkPeopleStateDirty(campaign, source);
                     MovementRules.MarkPeopleStateDirty(campaign, target);
                 }
@@ -259,7 +336,7 @@ public static class InternalMigration
                 movedTotal += moved;
             }
         }
-        movedTotal += Settle(campaign, nation, interval);
+        movedTotal += Settle(campaign, nation, interval, ref published);
         return movedTotal;
     }
 
@@ -272,7 +349,7 @@ public static class InternalMigration
     /// they go to every region of the country, at peace, where those people are under
     /// SettlementBelowShare - after which assimilation runs towards them (DemographicCycle).
     /// </summary>
-    private static long Settle(Campaign campaign, Nation nation, float interval)
+    private static long Settle(Campaign campaign, Nation nation, float interval, ref List<ScenarioState> published)
     {
         var policy = NationalModifiers.OfSlot(nation, NationalModifiers.SlotSettlement);
         if (policy <= 0f) return 0;
@@ -305,15 +382,32 @@ public static class InternalMigration
             var settlers = (long)Math.Round(state.Population * (double)(defines.SettlementAnnual * policy * interval));
             settlers = Math.Min(settlers, PeopleOf(home, national) / 100);
             if (settlers < 50) continue;
-            var movedSettlers = Move(home, state, settlers, culture: national);
+            var movedSettlers = MoveAtHome(campaign, home, state, settlers, national);
             if (movedSettlers > 0)
             {
+                Record(ref published, home, state, movedSettlers);
                 MovementRules.MarkPeopleStateDirty(campaign, home);
                 MovementRules.MarkPeopleStateDirty(campaign, state);
             }
             movedTotal += movedSettlers;
         }
         return movedTotal;
+    }
+
+    // Age is stored as regional shares, not on individual profession groups.
+    // Departures keep the origin mix; only the receiving denominator changes.
+    // Keep the cross-border pipeline and worlds with the cohort step disabled intact.
+    private static long MoveAtHome(Campaign campaign, ScenarioState from, ScenarioState to, long count,
+        string culture = null)
+    {
+        long moved = Move(from, to, count, culture: culture);
+        if (moved <= 0 || !campaign.Defines.DemographyAgeStructureEnabled ||
+            !MechanicFeatures.SystemEnabled(campaign, nameof(DemographicCycle)) ||
+            !MechanicFeatures.OnUnlessOff(campaign, "demographic_cycle")) return moved;
+        double share = moved / (double)to.Population;
+        to.YoungShare = (float)(to.YoungShare + ((double)from.YoungShare - to.YoungShare) * share);
+        to.OldShare = (float)(to.OldShare + ((double)from.OldShare - to.OldShare) * share);
+        return moved;
     }
 
     [ThreadStatic] private static Dictionary<string, long> _tallyScratch;

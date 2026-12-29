@@ -572,12 +572,9 @@ internal sealed partial class ShellWorkPanelView
             // Never borrow a ranking from a different save or invent first place.
             return ReferenceEquals(_rankCacheStamp.World, world) ? _rankByNationCache.GetValueOrDefault(nationId) : 0;
         }
-        var weights = new CountryRankings.Weights(
-            Ui.Metric("rankings.weight.economy", 42), Ui.Metric("rankings.weight.population", 14),
-            Ui.Metric("rankings.weight.field_power", 12), Ui.Metric("rankings.weight.technology", 17),
-            Ui.Metric("rankings.weight.prestige", 15));
         _rankByNationCache.Clear();
-        foreach (var r in CountryRankings.Read(world, weights)) _rankByNationCache[r.NationId] = r.OverallRank;
+        foreach (var r in CountryRankings.Read(world, DealOrForceGame.RankingWeights))
+            _rankByNationCache[r.NationId] = r.OverallRank;
         _rankCacheStamp = stamp;
         return _rankByNationCache.GetValueOrDefault(nationId);
     }

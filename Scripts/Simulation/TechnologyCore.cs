@@ -539,45 +539,62 @@ public static partial class ResearchSystem
         foreach (var _ in TickStages(campaign)) { }
     }
 
+    private static bool WeeklySession(Campaign campaign) => campaign is { ElapsedDays: > 0 } &&
+        campaign.ElapsedDays % 7 == WeeklySlot && TechnologyCatalog.All.Count > 0;
+
     /// <summary>The same weekly research, yielded between countries.</summary>
     public static IEnumerable<int> TickStages(Campaign campaign)
     {
         if (!MechanicFeatures.SystemEnabled(campaign, nameof(ResearchSystem))) yield break;
-        if (campaign is null || campaign.ElapsedDays <= 0 || campaign.ElapsedDays % 7 != WeeklySlot || TechnologyCatalog.All.Count == 0) yield break;
+        if (!WeeklySession(campaign)) yield break;
         var survey = Survey.Take(campaign);
         var tick = 0;
         foreach (var nation in campaign.Nations)
         {
             if (++tick % 4 == 0 || Campaign.StageOverdue()) yield return 0;
             using (SimProfiler.Measure("research"))
-            {
-            if (nation.Population <= 0) continue;
-            var current = TechnologyCatalog.Of(nation.CurrentResearch);
-            if (current is null || !Available(campaign, nation, current))
-            {
-                current = nation.IsHuman && !Delegation.Holds(nation, Delegation.Research) ? null : Choose(campaign, nation, survey);
-                nation.CurrentResearch = current?.Id ?? "";
-            }
-            nation.ResearchPerWeek = WeeklyPoints(campaign, nation);
-            // Using what is already known takes a slice of the same points. What is left
-            // still goes to the open project; a week with no project still practices.
-            if (!survey.Week.TryPractice(campaign, nation, tick - 1, nation.ResearchPerWeek, out var spent))
-                spent = ApplyFieldUse(campaign, nation, nation.ResearchPerWeek);
-            var forProject = MathF.Max(0f, nation.ResearchPerWeek - spent);
-            if (current is null) continue;
-            var progress = nation.ResearchProgress.GetValueOrDefault(current.Id) + forProject;
-            nation.ResearchProgress[current.Id] = progress;
-            if (progress < CostFor(campaign, survey, nation, current)) continue;
-            nation.Technologies.Add(current.Id);
-            // A save restored this afternoon already includes the discovery.
-            // Readers in the live campaign must see the same bonuses today.
-            NationalModifiers.Invalidate(nation);
-            survey.Learned(campaign, tick - 1, current.Id);
-            nation.ResearchProgress.Remove(current.Id);
-            nation.CurrentResearch = "";
-            if (nation.IsHuman) campaign.MarkStrategicChange();
-            }
+                ApplyWeek(campaign, nation, survey, tick - 1);
         }
+    }
+
+    private static TechnologyDefinition WeeklyProject(Campaign c, Nation n, Survey survey)
+    {
+        var current = TechnologyCatalog.Of(n.CurrentResearch);
+        if (current != null && Available(c, n, current)) return current;
+        bool manual = n.IsHuman && !Delegation.Holds(n, Delegation.Research);
+        current = manual ? null : Choose(c, n, survey);
+        n.CurrentResearch = current?.Id ?? "";
+        return current;
+    }
+
+    private static void ApplyWeek(Campaign campaign, Nation nation, Survey survey, int index)
+    {
+        if (nation.Population <= 0) return;
+        var current = WeeklyProject(campaign, nation, survey);
+        nation.ResearchPerWeek = WeeklyPoints(campaign, nation);
+        // Practice consumes the same weekly allowance even without an open project.
+        if (!survey.Week.TryPractice(campaign, nation, index, nation.ResearchPerWeek, out var spent))
+            spent = ApplyFieldUse(campaign, nation, nation.ResearchPerWeek);
+        if (current is null)
+        {
+            ResearchBureaus.ChangeTopic(campaign, nation, "");
+            return;
+        }
+        var previous = nation.ResearchProgress.GetValueOrDefault(current.Id);
+        var progress = previous + MathF.Max(0f, nation.ResearchPerWeek - spent);
+        nation.ResearchProgress[current.Id] = progress;
+        if (nation.ResearchBureau != null)
+            ResearchBureaus.Credit(campaign, nation, new(current.Id, previous, progress));
+        if (progress < CostFor(campaign, survey, nation, current)) return;
+
+        nation.Technologies.Add(current.Id);
+        // Readers in the live campaign must see the same bonuses as a save restored today.
+        NationalModifiers.Invalidate(nation);
+        survey.Learned(campaign, index, current.Id);
+        ResearchBureaus.ChangeTopic(campaign, nation, "");
+        nation.ResearchProgress.Remove(current.Id);
+        nation.CurrentResearch = "";
+        if (nation.IsHuman) campaign.MarkStrategicChange();
     }
 }
 
@@ -599,6 +616,7 @@ public sealed class SetResearchCommand : ICampaignCommand
         var nation = campaign.NationById(IssuerId);
         var technology = TechnologyCatalog.Of(TechnologyId);
         if (nation is null || !ResearchSystem.Available(campaign, nation, technology)) return;
+        if (nation.ResearchBureau != null) ResearchBureaus.ChangeTopic(campaign, nation, technology.Id);
         nation.CurrentResearch = technology.Id;
         Set = true;
         campaign.MarkStrategicChange();

@@ -96,6 +96,17 @@ public partial class DealOrForceGame
             () => ConfirmAuthorExit(OpenScenarioLibrary), IsInstanceValid(_authorMap) ? _authorMap.Draft : null, this);
     }
 
+    private static Vector2I WorkshopFlagWindowSize(Vector2 viewport)
+    {
+        // This is a centred child window, outside the anchored map editor.
+        // Leave space on either side for a 180° flip while the draft is open.
+        var cutout = TouchSafeFrame.Read(viewport, sample: true);
+        int side = Math.Max(20, (int)Math.Ceiling(Math.Max(cutout.Left, cutout.Right)));
+        int end = Math.Max(36, (int)Math.Ceiling(Math.Max(cutout.Top, cutout.Bottom)));
+        return new Vector2I(Math.Clamp((int)viewport.X - 2 * side, 1, 1280),
+            Math.Clamp((int)viewport.Y - 2 * end, 1, 860));
+    }
+
     internal static void ShowWorkshopFlagWindow(Node host, string tag, string root, Action scenariosRequested,
         ScenarioMapDraft draft = null, DealOrForceGame game = null)
     {
@@ -109,7 +120,7 @@ public partial class DealOrForceGame
         var window = new Window
         {
             Name = "WorkshopFlagOverlay", Title = Tr("Flag editor"), Exclusive = true,
-            Size = new Vector2I(Math.Min(1280, (int)viewport.X - 40), Math.Min(860, (int)viewport.Y - 72)),
+            Size = WorkshopFlagWindowSize(viewport),
             Theme = ScenarioEditorTheme.Create()
         };
         host.AddChild(window);
@@ -221,35 +232,82 @@ public partial class DealOrForceGame
     private void BuildFlagEditor(VBoxContainer rows, string tag, Action<bool> dirty, Nation campaignNation = null) =>
         BuildFlagForm(rows, tag, dirty, campaignNation, this, AuthorRoot, null);
 
+    // The footer is a sibling of the columns. Large previews and the
+    // document must never push the save action out of the phone's safe area.
+    private readonly record struct FlagFormSize(bool Touch, bool Compact)
+    {
+        public float FieldHeight => Touch ? 44 : 32;
+        public float ButtonHeight(float authored) => Touch ? Math.Max(44, authored) : authored;
+        public int DossierHeight => Compact ? 96 : 160;
+        public int ListHeight => Compact ? 32 : 48;
+        public int DocumentHeight => Compact ? 100 : 180;
+
+        public static FlagFormSize For(VBoxContainer rows, Nation nation)
+        {
+            bool touch = nation is null && Platform.PlatformProfile.Current.IsTouchPrimary;
+            var shortPage = rows.GetViewport().GetVisibleRect().Size.Y < 900;
+            return new FlagFormSize(touch, shortPage && (touch || nation is not null));
+        }
+
+        public OptionButton Choice() => new()
+        {
+            FitToLongestItem = !Touch,
+            CustomMinimumSize = new Vector2(0, Touch ? FieldHeight : 0),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+    }
+
+    private static VBoxContainer ScrollFlagColumn(HBoxContainer columns, float width)
+    {
+        var scroll = new ScrollContainer
+        {
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            CustomMinimumSize = new Vector2(width, 0), ClipContents = true
+        };
+        columns.AddChild(scroll);
+        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        scroll.AddChild(body);
+        return body;
+    }
+
+    private static (VBoxContainer Left, VBoxContainer Right) FlagColumns(VBoxContainer rows, FlagFormSize size)
+    {
+        var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        columns.AddThemeConstantOverride("separation", 18);
+        rows.AddChild(columns);
+        var left = ScrollFlagColumn(columns, size.Touch ? 380 : 520);
+        left.AddThemeConstantOverride("separation", 6);
+        VBoxContainer right;
+        if (size.Touch)
+        {
+            TouchScrollController.EnsureInstalled(rows);
+            right = ScrollFlagColumn(columns, 310);
+        }
+        else
+        {
+            right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(420, 0) };
+            columns.AddChild(right);
+        }
+        right.AddThemeConstantOverride("separation", 8);
+        return (left, right);
+    }
+
     private static void BuildFlagForm(VBoxContainer rows, string tag, Action<bool> dirty, Nation campaignNation,
         DealOrForceGame game, string root, ScenarioMapDraft draft)
     {
+        var size = FlagFormSize.For(rows, campaignNation);
         Button ActionButton(string label, Action click, float width, float height, bool primary = false) =>
-            FlagButton(game, label, click, width, height, primary);
+            FlagButton(game, label, click, width, size.ButtonHeight(height), primary);
         string CountryColour(string code) => game?._campaign?.NationByTag(code)?.Color ??
             draft?.Countries.FirstOrDefault(c => string.Equals(c.Tag, code, StringComparison.OrdinalIgnoreCase))?.Color;
         tag = (tag ?? "").Trim().ToUpperInvariant();
         var campaignMode = campaignNation is not null;
-        var compactCampaign = campaignMode && rows.GetViewport().GetVisibleRect().Size.Y < 900;
         rows.AddChild(Title(campaignMode
             ? "Design your campaign flag. Only Apply changes the country; its design travels with the save. No mod files are written."
             : "Design a flag from a background and emblems. It is saved as a flag description in your mod (common/flag_designs) and flown at once.", 14, Ui.Colour("text.muted")));
 
-        var columns = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        columns.AddThemeConstantOverride("separation", 18);
-        rows.AddChild(columns);
-        var leftScroll = new ScrollContainer
-        {
-            SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, CustomMinimumSize = new Vector2(520, 0)
-        };
-        columns.AddChild(leftScroll);
-        var left = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        left.AddThemeConstantOverride("separation", 6);
-        leftScroll.AddChild(left);
-        var right = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(420, 0) };
-        right.AddThemeConstantOverride("separation", 8);
-        columns.AddChild(right);
+        var (left, right) = FlagColumns(rows, size);
 
         var design = new FlagDesign();
         var building = false;
@@ -261,7 +319,7 @@ public partial class DealOrForceGame
             row.AddThemeConstantOverride("separation", 8);
             var label = Title(caption, 13, Ui.Colour("text.muted"));
             label.CustomMinimumSize = new Vector2(150, 0);
-            label.AutowrapMode = TextServer.AutowrapMode.Off;
+            label.AutowrapMode = size.Touch ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
             row.AddChild(label);
             left.AddChild(row);
             return row;
@@ -270,10 +328,10 @@ public partial class DealOrForceGame
         // ---- What is being edited ----
         left.AddChild(Title("Flag", 13, Ui.Colour("text.accent"), true));
         var targetRow = Row("Country tag");
-        var tagEdit = new LineEdit { Text = tag, MaxLength = 8, Editable = !campaignMode, CustomMinimumSize = new Vector2(110, 32), PlaceholderText = "ABC" };
+        var tagEdit = new LineEdit { Name = "FlagEditorTag", Text = tag, MaxLength = 8, Editable = !campaignMode, CustomMinimumSize = new Vector2(110, size.FieldHeight), PlaceholderText = "ABC" };
         targetRow.AddChild(tagEdit);
         var variantRow = Row("Flown while");
-        var variant = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var variant = size.Choice();
         variant.AddItem(Tr("Always (the country's own flag)"));
         variant.SetItemMetadata(0, "");
         foreach (var ideology in IdeologyCatalog.All)
@@ -301,16 +359,17 @@ public partial class DealOrForceGame
         // ---- Background ----
         left.AddChild(Title("Background", 13, Ui.Colour("text.accent"), true));
         var patternRow = Row("Pattern");
-        var pattern = new OptionButton { Name = "FlagEditorPattern", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var pattern = size.Choice();
+        pattern.Name = "FlagEditorPattern";
         foreach (var id in FlagDesign.Patterns) pattern.AddItem(Tr("flag_pattern_" + id));
         patternRow.AddChild(pattern);
         var ratioRow = Row("Proportions");
-        var ratio = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var ratio = size.Choice();
         var ratios = new[] { (1f, "1:1"), (1.25f, "4:5"), (4f / 3f, "3:4"), (1.5f, "2:3"), (1.6f, "5:8"), (5f / 3f, "3:5"), (1.75f, "4:7"), (1.9f, "10:19"), (2f, "1:2") };
         foreach (var (_, name) in ratios) ratio.AddItem(name);
         ratioRow.AddChild(ratio);
         var countRow = Row("Colours");
-        var count = new SpinBox { MinValue = 1, MaxValue = 5, Step = 1, CustomMinimumSize = new Vector2(110, 32) };
+        var count = new SpinBox { MinValue = 1, MaxValue = 5, Step = 1, CustomMinimumSize = new Vector2(110, size.FieldHeight) };
         countRow.AddChild(count);
 
         // One row per colour slot: an exact hex field beside a picker whose presets are the
@@ -319,9 +378,9 @@ public partial class DealOrForceGame
         (HBoxContainer Row, ColorPickerButton Picker, LineEdit Hex) ColourSlot(string caption, Action<string> set)
         {
             var row = Row(caption);
-            var picker = new ColorPickerButton { CustomMinimumSize = new Vector2(64, 32), EditAlpha = false };
+            var picker = new ColorPickerButton { CustomMinimumSize = new Vector2(64, size.FieldHeight), EditAlpha = false };
             foreach (var preset in FlagDesign.Palette) picker.GetPicker().AddPreset(Color.FromHtml(preset));
-            var hex = new LineEdit { CustomMinimumSize = new Vector2(110, 32), MaxLength = 7, PlaceholderText = "#rrggbb" };
+            var hex = new LineEdit { CustomMinimumSize = new Vector2(110, size.FieldHeight), MaxLength = 7, PlaceholderText = "#rrggbb" };
             row.AddChild(picker);
             row.AddChild(hex);
             picker.ColorChanged += colour =>
@@ -373,7 +432,7 @@ public partial class DealOrForceGame
         var emblemButtons = new HFlowContainer();
         left.AddChild(emblemButtons);
         var kindRow = Row("Emblem");
-        var kind = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var kind = size.Choice();
         var kinds = new List<(string Shape, string Sprite)>();
         foreach (var shape in FlagDesign.Shapes) { kind.AddItem(Tr("flag_shape_" + shape)); kinds.Add((shape, "")); }
         // The emblem sets the game already has: its ideology marks first, then every interface
@@ -391,11 +450,12 @@ public partial class DealOrForceGame
             emblemList.GetSelectedItems() is { Length: > 0 } picked && picked[0] < design.Emblems.Count ? design.Emblems[picked[0]] : null;
         var emblemColour = ColourSlot("Emblem colour", text => { if (Selected() is { } e) e.Colour = text; });
         var ownColours = new CheckBox { Text = Tr("Keep the picture's own colours") };
-        emblemColour.Row.AddChild(ownColours);
+        if (size.Touch) left.AddChild(ownColours);
+        else emblemColour.Row.AddChild(ownColours);
         SpinBox Number(string caption, double min, double max, double step, Action<FlagEmblem, float> set)
         {
             var row = Row(caption);
-            var box = new SpinBox { MinValue = min, MaxValue = max, Step = step, CustomMinimumSize = new Vector2(120, 32) };
+            var box = new SpinBox { MinValue = min, MaxValue = max, Step = step, CustomMinimumSize = new Vector2(120, size.FieldHeight) };
             row.AddChild(box);
             box.ValueChanged += value =>
             {
@@ -410,13 +470,13 @@ public partial class DealOrForceGame
         var esize = Number("Size (share of height)", 0.02, 2, 0.01, (e, v) => e.Size = v);
         var erotation = Number("Rotation (degrees)", -360, 360, 1, (e, v) => e.Rotation = v);
         var ecount = Number("Stars in a ring", 3, 50, 1, (e, v) => e.Count = (int)v);
-        var emblemControls = new Control[] { kindRow, emblemColour.Row, ex.GetParent<Control>(), ey.GetParent<Control>(),
+        var emblemControls = new Control[] { kindRow, emblemColour.Row, ownColours, ex.GetParent<Control>(), ey.GetParent<Control>(),
             esize.GetParent<Control>(), erotation.GetParent<Control>(), ecount.GetParent<Control>() };
 
         // ---- Preview and file ----
         right.AddChild(Title("Preview", 13, Ui.Colour("text.accent"), true));
         var previews = new List<(TextureRect Rect, int Height)>();
-        foreach (var (height, caption) in new[] { (compactCampaign ? 96 : 160, "Dossier"), (compactCampaign ? 32 : 48, "Lists"), (20, "Map marker") })
+        foreach (var (height, caption) in new[] { (size.DossierHeight, "Dossier"), (size.ListHeight, "Lists"), (20, "Map marker") })
         {
             var line = new HBoxContainer();
             line.AddThemeConstantOverride("separation", 10);
@@ -450,7 +510,7 @@ public partial class DealOrForceGame
         {
             Name = "FlagEditorDocument",
             Editable = false, GuttersDrawLineNumbers = true, SizeFlagsVertical = SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(0, compactCampaign ? 100 : 180)
+            CustomMinimumSize = new Vector2(0, size.DocumentHeight)
         };
         right.AddChild(document);
         var status = Title("", 13, Ui.Colour("text.caption"));

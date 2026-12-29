@@ -28,29 +28,62 @@ internal sealed record SuccessionBrief
     public SuccessionEffect First { get; init; }
     public SuccessionEffect Second { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PortHandover Port { get; init; }
+
+    // The v2 reader populates the optional fields above in their existing order.
+    public SuccessionBrief() { }
+
+    private readonly record struct Change(Campaign World, Nation Country, bool Cabinet, string Cause);
+
+    private SuccessionBrief(Change change, string previous, PortHandover port)
+    {
+        Owner = change.Country.Id;
+        Previous = previous;
+        Incoming = "";
+        Cause = change.Cause;
+        Cabinet = change.Cabinet;
+        EraKey = Setting(change.World);
+        Port = port;
+    }
+
     internal static SuccessionBrief Before(Campaign c, Nation nation, bool cabinet, string cause)
     {
-        if (!CanRecord(nation, cause) || Seat(c, nation) is not { } region) return null;
-        int since = cabinet ? nation.HeadOfGovernmentSinceDay : nation.HeadOfStateSinceDay;
-        if (LatestPolicy(c, nation, since) is not { } policy) return null;
-        var previous = cabinet ? Rulers.HeadOfGovernment(c, nation) : Rulers.HeadOfState(c, nation);
+        if (string.IsNullOrEmpty(cause) || nation.Movement is not null) return null;
+        var port = c.DeferredDecisions.InheritedPort(c, nation, cabinet);
+        bool hasGrants = nation.Modifiers.Count > 0 && nation.DecisionAvailableDay.Count > 0;
+        if (!hasGrants && port is null) return null;
+        if (!GovernmentCatalog.Knows(nation.Government)) return null;
+        return Inheritance(new(c, nation, cabinet, cause), port, hasGrants ? Seat(c, nation) : null);
+    }
+
+    private static SuccessionBrief Inheritance(Change change, PortHandover port, ScenarioState seat)
+    {
+        var (world, country, cabinet, _) = change;
+        int since = cabinet ? country.HeadOfGovernmentSinceDay : country.HeadOfStateSinceDay;
+        var policy = seat is null ? null : LatestPolicy(world, country, since);
+        if (policy is null && port is null) return null;
+        var previous = cabinet ? Rulers.HeadOfGovernment(world, country) : Rulers.HeadOfState(world, country);
         if (string.IsNullOrWhiteSpace(previous.Name)) return null;
-        var (first, second) = VisibleEffects(policy.Definition);
-        return new SuccessionBrief
+        if (policy is not { } grant) return PortOnly(change, previous.Name, port);
+
+        // A live programme keeps its own seat even with a court at another port.
+        var (first, second) = VisibleEffects(grant.Definition);
+        return new SuccessionBrief(change, previous.Name, port)
         {
-            Owner = nation.Id, Previous = previous.Name, Incoming = "", Cause = cause,
-            Cabinet = cabinet, EraKey = Setting(c), RegionId = region.Id, RegionName = region.Name,
-            Decision = policy.Row.Subject, Programme = policy.Definition.Name,
-            Began = policy.Row.Day, Expires = policy.Expires, First = first, Second = second
+            RegionId = seat.Id, RegionName = seat.Name,
+            Decision = grant.Row.Subject, Programme = grant.Definition.Name,
+            Began = grant.Row.Day, Expires = grant.Expires, First = first, Second = second
         };
     }
 
-    private static bool CanRecord(Nation nation, string cause)
-    {
-        if (string.IsNullOrEmpty(cause) || nation.Movement is not null) return false;
-        if (nation.Modifiers.Count == 0 || nation.DecisionAvailableDay.Count == 0) return false;
-        return GovernmentCatalog.Knows(nation.Government);
-    }
+    private static SuccessionBrief PortOnly(Change change, string previous, PortHandover port) =>
+        new(change, previous, port)
+        {
+            RegionId = port.RegionId, RegionName = port.RegionName,
+            Decision = port.Question, Began = port.Day,
+            Expires = port.End < 0 ? int.MaxValue : port.End
+        };
 
     private static ScenarioState Seat(Campaign c, Nation nation)
     {
@@ -105,13 +138,16 @@ internal sealed record SuccessionBrief
     {
         foreach (var decision in DecisionCatalog.All)
         {
-            if (decision.Name != row.Subject || decision.Effect is null) continue;
-            if (!nation.DecisionAvailableDay.TryGetValue(decision.Id, out int ready)) continue;
-            if ((long)ready - decision.CooldownDays != row.Day) continue;
+            if (!MatchesDecision(nation, row, decision)) continue;
             if (SurvivingGrant(c, nation, row, decision.Effect.Grants) is { } policy) return policy;
         }
         return null;
     }
+
+    private static bool MatchesDecision(Nation nation, ChronicleEntry row, in DecisionDefinition decision) =>
+        decision.Name == row.Subject && decision.Effect is not null &&
+        nation.DecisionAvailableDay.TryGetValue(decision.Id, out int ready) &&
+        (long)ready - decision.CooldownDays == row.Day;
 
     private static Policy? SurvivingGrant(Campaign c, Nation nation, ChronicleEntry row,
         IReadOnlyList<(string Id, int Days)> grants)
@@ -150,12 +186,16 @@ internal sealed record SuccessionBrief
         var location = Loc.Has(regionKey) ? Loc.Get(regionKey) : Loc.Get(RegionName);
         var era = EraKey?.StartsWith("era.", StringComparison.Ordinal) == true && !Loc.Has(EraKey)
             ? EraKey[4..].Replace('_', ' ') : Loc.Get(EraKey);
-        var firstDay = Loc.Format("succession.first", entry.Date.Display(c.Calendar), era, location);
+        string date = entry.Date.Display(c.Calendar);
+        if (Port is not null && Programme is null)
+            return Loc.Format("succession.port.day", date, era) + "\n" + Transition() + "\n" + Port.Describe(c, entry);
+        var firstDay = Loc.Format("succession.first", date, era, location);
         var policy = Loc.Format("succession.policy", Loc.Get(Decision),
             DateText(c, entry, Began), DateText(c, entry, Expires));
         string summary = firstDay + "\n" + Transition() + "\n" + policy;
         var detail = ProgrammeDetail();
-        return detail.Length > 0 ? summary + "\n" + detail : summary;
+        if (detail.Length > 0) summary += "\n" + detail;
+        return Port is null ? summary : summary + "\n" + Port.Describe(c, entry);
     }
 
     private string Transition()
@@ -167,8 +207,10 @@ internal sealed record SuccessionBrief
             "appointment" => "succession.appointment",
             _ => "succession.change"
         };
-        return Loc.Format(reason, Previous, Incoming,
-            Loc.Get(Cabinet ? "succession.cabinet" : "succession.state"));
+        string office = Cabinet ? "succession.cabinet" : "succession.state";
+        if (Port is not null)
+            return Loc.Format(reason + ".handover", Loc.Get(Previous), Loc.Get(Incoming), Loc.Get(office));
+        return Loc.Format(reason, Previous, Incoming, Loc.Get(office));
     }
 
     private string ProgrammeDetail()
@@ -181,7 +223,7 @@ internal sealed record SuccessionBrief
         return detail.Length > 0 ? Loc.Get(Programme) + " · " + detail : Loc.Get(Programme);
     }
 
-    private static string DateText(Campaign c, ChronicleEntry entry, int day)
+    internal static string DateText(Campaign c, ChronicleEntry entry, int day)
     {
         var date = entry.Date;
         if (date.Year is >= -9999 and <= 9999)
@@ -206,6 +248,19 @@ public sealed partial class WorldChronicle
     internal void RecordHandover(Campaign c, Nation nation, SuccessionBrief brief) =>
         Push(new ChronicleEntry(_next++, c.ElapsedDays, c.Date, SuccessionBrief.Kind, nation.Id, -1,
             nation.Name, "", "", "", false) { Handover = brief });
+
+    // Port referrals belong to the same local desk as DeferredDecisions.
+    // Keep an unrelated national programme when preparing a LAN snapshot.
+    internal static void OmitPrivatePorts(Dictionary<long, SuccessionBrief> details)
+    {
+        if (details is null) return;
+        foreach (var (sequence, note) in details)
+        {
+            if (note.Port is null) continue;
+            if (note.Programme is null) details.Remove(sequence);
+            else details[sequence] = note with { Port = null };
+        }
+    }
 
     // Frozen v2 stream readers consume exactly fourteen values in each chronicle row.
     // Only the private rows still present in the bounded ring need extra presentation facts.

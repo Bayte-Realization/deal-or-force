@@ -366,13 +366,7 @@ public sealed partial class TooltipKeeper : Node
         var place = keepPlace && IsInstanceValid(_panel) && _panel.GetWindow() == host
             ? _panel.Position : (Vector2?)null;
         Hide();
-        // Only a control that makes its own tooltip is asked for one: calling the virtual on a plain
-        // Label or the globe is an engine error each time, logged every frame the mouse rests.
-        var custom = source.HasMethod(Control.MethodName._MakeCustomTooltip)
-            ? source.Call(Control.MethodName._MakeCustomTooltip, text).AsGodotObject() as Control
-            : null;
-        Control content = custom ?? new Label { Text = text, ThemeTypeVariation = "TooltipLabel" };
-        if (content is Label words) Wrap(words, source, touch);
+        var content = TooltipContent(source, text, touch);
         // An embedded PopupPanel can intercept the next click even with the
         // MousePassthrough window flag. Make the whole hint input-transparent,
         // including any custom controls, in the same window as its source.
@@ -388,7 +382,45 @@ public sealed partial class TooltipKeeper : Node
         var size = _panel.GetCombinedMinimumSize().Ceil();
         var mouse = host == GetTree().Root ? _mouse : _mouse - host.Position;
         _panel.Size = size;
-        _panel.Position = Anchor(host.GetVisibleRect(), size, place, mouse, touch).Round();
+        var at = Anchor(host.GetVisibleRect(), size, place, mouse, touch).Round();
+        _panel.Position = !touch && source is GlobePresentation globe
+            ? MapHintPosition(globe, new Rect2(at, size), mouse) : at;
+    }
+
+    private static Vector2 MapHintPosition(GlobePresentation globe, Rect2 hint, Vector2 pointer)
+    {
+        var covered = globe.SelectedSupportOverlap(hint);
+        if (!covered.HasArea()) return hint.Position;
+
+        // Leave the pointer and the selected unit clear. Never move a hint
+        // through a window, or replace its text with a new hover query.
+        var room = covered.Expand(pointer).Grow(Offset.Y);
+        var visible = globe.GetWindow().GetVisibleRect();
+        System.Span<Vector2> options = stackalloc Vector2[]
+        {
+            new(hint.Position.X, room.Position.Y - hint.Size.Y),
+            new(hint.Position.X, room.End.Y),
+            new(room.Position.X - hint.Size.X, hint.Position.Y),
+            new(room.End.X, hint.Position.Y)
+        };
+        foreach (var origin in options)
+        {
+            var next = new Rect2(origin.Round(), hint.Size);
+            if (visible.Encloses(next) && !globe.SelectedSupportOverlap(next).HasArea()) return next.Position;
+        }
+        return hint.Position;
+    }
+
+    private Control TooltipContent(Control source, string text, bool touch)
+    {
+        // Only a control that makes its own tooltip is asked for one: calling the virtual on a plain
+        // Label or the globe is an engine error each time, logged every frame the mouse rests.
+        var custom = source.HasMethod(Control.MethodName._MakeCustomTooltip)
+            ? source.Call(Control.MethodName._MakeCustomTooltip, text).AsGodotObject() as Control
+            : null;
+        Control content = custom ?? new Label { Text = text, ThemeTypeVariation = "TooltipLabel" };
+        if (content is Label words) Wrap(words, source, touch);
+        return content;
     }
 
     private CanvasLayer LayerFor(Window host)

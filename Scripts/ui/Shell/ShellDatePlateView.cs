@@ -520,16 +520,7 @@ internal sealed partial class ShellDatePlateView
         var d1Y = touch ? 6f : (compact ? 5f : 6f);
 
         ShellContext.PlaceRect(_datePauseBtn, new ShellRect(d1X, d1Y, d1W, d1H));
-        if (_dateRow is not null)
-        {
-            _dateRow.OffsetLeft = touch ? 10 : 7;
-            _dateRow.OffsetRight = touch ? -10 : -7;
-        }
-        _dateLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 16 : (compact ? 12 : 16)));
-        _weekdayLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 11 : (compact ? 10 : 12)));
-        _weekdayLabel.Visible = !compact && !touch;
-        _stateNoteLabel.AddThemeFontSizeOverride("font_size", Ui.Text(touch ? 15 : (compact ? 11 : 13)));
-        _stateNoteLabel.CustomMinimumSize = new Vector2(touch ? 100f : (compact ? 73f : 98f), 0f);
+        LayoutClockLine(touch, compact);
         _clockCueDirty = true;
 
         ShellContext.PlaceRect(_ruledStroke, new ShellRect(d1X + (compact && !touch ? 22f : 28f), d1Y + d1H - 1f, d1W - (compact && !touch ? 26f : 32f), 5f));
@@ -691,6 +682,7 @@ internal sealed partial class ShellDatePlateView
             _lastDate = dateKey;
             _lastDateLang = lang;
             _dateLabel.Text = date.Display(withTime: true);
+            FitClockMonth(date);
         }
         var weekdayKey = (date.Year, date.Month, date.Day, lang);
         if (_weekdayLabel.Visible && _lastWeekday != weekdayKey)
@@ -712,6 +704,7 @@ internal sealed partial class ShellDatePlateView
             _datePauseBtn.AddThemeStyleboxOverride("normal",
                 observing ? _dateObserverStyle : (paused ? _datePausedStyle : _dateRunningStyle));
             _stateNoteLabel.Text = Loc.Format(paused ? "hud.clock.paused" : "hud.clock.running", speed);
+            FitClockState();
             _stateNoteLabel.AddThemeColorOverride("font_color", Ui.Colour(stateColor));
             foreach (var c in _speedChevrons) c.QueueRedraw();
         }

@@ -1,6 +1,11 @@
 {
-  "event.read.art": "Вся иллюстрация",
-  "event.read.back": "К вариантам ответа",
+  "event.read.drag": "СОБЫТИЕ  ·  перетащить",
+  "event.fold.hide": "Свернуть",
+  "event.fold.open": "Развернуть событие",
+  "event.fold.due": "Развернуть · {0} день",
+  "event.fold.due|few": "Развернуть · {0} дня",
+  "event.fold.due|many": "Развернуть · {0} дней",
+  "event.fold.tip": "Ответ можно дать позже. Пока игровое время идёт, срок ответа сокращается.",
   "event.read.previous": "↑ Выше",
   "event.read.next": "Ещё варианты ↓",
   "event.read.deadline": "На ответ · {0} дн."

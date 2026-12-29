@@ -34,7 +34,7 @@ public partial class ScenarioMapEditor : Control
     private PanelContainer _modeBanner, _auditCard;
     private LineEdit _search;
     private Button _undo, _redo, _select, _paint;
-    private Button _sample, _editSelectedCountry, _editSelectedRegion;
+    private Button _sample, _editSelectedCountry, _editSelectedRegion, _regionActions;
     private ScenarioMapDraft.Country[] _filtered;
     private int _owner, _inspectedProvince, _lastHoveredProvince = -1;
     private Button _save;
@@ -156,25 +156,9 @@ public partial class ScenarioMapEditor : Control
                     OpenFlagEditor(country.Tag);
             }));
         sidebar.AddChild(new HSeparator());
-        var selected = new VBoxContainer { Name = "InspectedTerritory" };
-        sidebar.AddChild(selected);
+        var selected = AddSelectedTerritory(sidebar);
         var targetFirstIndex = selected.GetIndex();
-        selected.AddThemeConstantOverride("separation", 6);
-        selected.AddChild(Caption("SELECTED TERRITORY"));
-        _selection = Caption("Select a province on the map to inspect it."); _selection.Name = "MapSelection";
-        _selection.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        selected.AddChild(_selection);
-        _editSelectedCountry = ActionButton("EditSelectedCountry", "Edit selected country…", () => EditEntity(true, Draft.OwnerAt(_inspectedProvince))); selected.AddChild(_editSelectedCountry);
-        _editSelectedRegion = ActionButton("EditSelectedRegion", "Edit selected region…", () => EditEntity(false, Draft.StateAt(_inspectedProvince))); selected.AddChild(_editSelectedRegion);
-        _sample = ActionButton("SampleProvinceTarget", "Use selection as paint target", UseSelectedTarget); selected.AddChild(_sample);
-
-        sidebar.AddChild(new HSeparator());
-        _auditCard = new PanelContainer { Name = "MapAuditCard", ClipContents = true };
-        sidebar.AddChild(_auditCard);
-        _auditSummary = Caption("");
-        _auditSummary.Name = "MapAuditSummary";
-        _auditSummary.AddThemeFontOverride("font", PresentationFonts.Tabular());
-        _auditCard.AddChild(_auditSummary);
+        AddMapAudit(sidebar);
 
         _map = new ScenarioMapCanvas { Name = "PoliticalMapCanvas", Draft = Draft, Surface = Surface, UseCampaignMap = UseCampaignMap,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(240, 200) };
@@ -212,6 +196,41 @@ public partial class ScenarioMapEditor : Control
         FilterCountries("");
         if (Draft.Countries.Length > 0) ChooseOwner(Draft.Countries[0].MapIndex);
         RefreshStatus();
+    }
+
+    private VBoxContainer AddSelectedTerritory(VBoxContainer sidebar)
+    {
+        var selected = new VBoxContainer { Name = "InspectedTerritory" };
+        sidebar.AddChild(selected);
+        selected.AddThemeConstantOverride("separation", 6);
+        selected.AddChild(Caption("SELECTED TERRITORY"));
+        _selection = Caption("Select a province on the map to inspect it.");
+        _selection.Name = "MapSelection";
+        _selection.AddThemeFontOverride("font", PresentationFonts.Tabular());
+        selected.AddChild(_selection);
+        _regionActions = ActionButton("MapRegionActions", "editor.region.actions", EditSelectedLand);
+        selected.AddChild(_regionActions);
+        _editSelectedCountry = ActionButton("EditSelectedCountry", "Edit selected country…",
+            () => EditEntity(true, Draft.OwnerAt(_inspectedProvince)));
+        selected.AddChild(_editSelectedCountry);
+        _editSelectedRegion = ActionButton("EditSelectedRegion", "Edit selected region…",
+            () => EditEntity(false, Draft.StateAt(_inspectedProvince)));
+        selected.AddChild(_editSelectedRegion);
+        _sample = ActionButton("SampleProvinceTarget", "Use selection as paint target", UseSelectedTarget);
+        selected.AddChild(_sample);
+        return selected;
+    }
+
+    private void AddMapAudit(VBoxContainer sidebar)
+    {
+        sidebar.AddChild(new HSeparator());
+        _auditCard = new PanelContainer { Name = "MapAuditCard", ClipContents = true };
+        sidebar.AddChild(_auditCard);
+        _auditSummary = Caption("");
+        _auditSummary.Name = "MapAuditSummary";
+        _auditSummary.AddThemeFontOverride("font", PresentationFonts.Tabular());
+        _auditCard.AddChild(_auditSummary);
+        sidebar.AddChild(ActionButton("MapCompare", "editor.region.compare", ReviewMap));
     }
 
     private void OnMapCanvasHover(InputEvent ev)
@@ -416,6 +435,7 @@ public partial class ScenarioMapEditor : Control
         _selection.Text = p <= 0 ? Loc.Get("Select a province on the map to inspect it.") :
             $"{Loc.Get("Province")} #{p}\n{Loc.Get(owner?.Name ?? "Land that belongs to nobody")}\n{Loc.Get(region?.Name ?? "Unknown")}";
         _sample.Disabled = !land || owner is null || region is null || region.Owner != owner.MapIndex;
+        _regionActions.Disabled = _sample.Disabled;
         _editSelectedCountry.Disabled = !land || owner is null;
         _editSelectedRegion.Disabled = !land || region is null;
     }

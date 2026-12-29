@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text.Json.Nodes;
 
 namespace DealOrForce.Simulation;
 
@@ -16,27 +17,48 @@ public sealed partial class ScenarioMapDraft
         };
         var source = _world["Nations"].AsArray();
         for (var i = 0; i < Countries.Length; i++)
+            world.AddNation(PreviewNation(Countries[i], source[i]), player: i == 0);
+        // CapitalCore also checks whether the seat is on populated, usable ground.
+        var states = _world["States"].AsArray();
+        for (var i = 0; i < Regions.Length; i++)
         {
-            var country = Countries[i];
-            var record = source[i];
-            world.AddNation(new Nation
-            {
-                MapIndex = country.MapIndex, Tag = country.Tag, Name = country.Name, Color = country.Color,
-                Population = record["Population"]?.GetValue<long>() ?? 0L,
-                CapitalName = record["CapitalName"]?.GetValue<string>() ?? "",
-                CapitalLatitude = record["CapitalLatitude"]?.GetValue<float>() ?? 0f,
-                CapitalLongitude = record["CapitalLongitude"]?.GetValue<float>() ?? 0f
-            }, player: i == 0);
-        }
-        foreach (var region in Regions)
+            var region = Regions[i];
             world.States.Add(new ScenarioState
             {
-                MapIndex = region.MapIndex, Name = region.Name, NationMapIndex = region.Owner,
+                MapIndex = region.MapIndex,
+                Name = region.Name,
+                NationMapIndex = region.Owner,
+                Population = PreviewValue(states[i], "Population", 0L),
+                Kind = PreviewValue(states[i], "Kind", "Region"),
+                Unclaimed = PreviewValue(states[i], "Unclaimed", false),
                 NationId = world.NationByMapIndex(region.Owner)?.Tag ?? ""
             });
+        }
+        if (_world["DestroyedProvinces"] is JsonArray destroyed)
+            foreach (var province in destroyed) world.DestroyedProvinces.Add(province.GetValue<int>());
         world.InvalidateStateIndex();
         return world;
     }
+
+    // Older snapshots can lack a province, city or temporary seat.
+    private static T PreviewValue<T>(JsonNode source, string key, T fallback) =>
+        source[key] is { } value ? value.GetValue<T>() : fallback;
+
+    private static Nation PreviewNation(Country country, JsonNode source) => new()
+    {
+        MapIndex = country.MapIndex,
+        Tag = country.Tag,
+        Name = country.Name,
+        Color = country.Color,
+        Population = PreviewValue(source, "Population", 0L),
+        CapitalName = PreviewValue(source, "CapitalName", ""),
+        CapitalCityId = source["CapitalCityId"]?.GetValue<string>(),
+        CapitalProvinceId = PreviewValue(source, "CapitalProvinceId", 0),
+        CapitalStateMapIndex = PreviewValue(source, "CapitalStateMapIndex", 0),
+        GovernmentSeatProvinceId = PreviewValue(source, "GovernmentSeatProvinceId", 0),
+        CapitalLatitude = PreviewValue(source, "CapitalLatitude", 0f),
+        CapitalLongitude = PreviewValue(source, "CapitalLongitude", 0f)
+    };
 
     internal (bool Owners, bool Regions) PaintPreview(ProvinceTopology map, ushort[] control)
     {
@@ -71,8 +93,21 @@ public sealed partial class Campaign
         var changed = draft.PaintPreview(map, ProvinceController);
         // Keep read-only refreshes cheap. Painting and undo can move a port
         // between two existing regions without changing the map or state count.
-        if (replaced || changed.Owners || changed.Regions) InvalidateStateIndex();
-        if (replaced || changed.Regions) BumpRegionLayoutRevision();
+        var layoutChanged = replaced || changed.Regions;
+        if (layoutChanged || changed.Owners) InvalidateStateIndex();
+        if (layoutChanged) UpdatePreviewCapitals(map);
         MapRevision++;
+    }
+
+    private void UpdatePreviewCapitals(ProvinceTopology map)
+    {
+        // Same rule as map attachment. Legacy worlds may know only a region.
+        foreach (var country in Nations)
+        {
+            var province = country.CapitalProvinceId;
+            if (province > 0 && province <= map.ProvinceCount)
+                country.CapitalStateMapIndex = map.ProvinceToState[province];
+        }
+        BumpRegionLayoutRevision();
     }
 }

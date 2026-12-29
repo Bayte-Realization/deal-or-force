@@ -1,0 +1,98 @@
+{
+  "era_late_cold_war_design_bureau": {
+    "era": "late_cold_war",
+    "title": "A design bureau without a client",
+    "description": "Before the alliance ended, the dispatch slips bore two seals. The workshop now packs each side’s drawings separately. The chief engineer wants to know where to send the last set.",
+    "picture": "laboratory",
+    "weight": 0,
+    "chronicle": "era_choice",
+    "decision_days": 21,
+    "research_bureau": {
+      "role": "offer",
+      "categories": [
+        "industry",
+        "society"
+      ],
+      "price_factor": 1
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_weekly_balance": 0
+    },
+    "ai_alternatives": [
+      {
+        "option": 2,
+        "when": {
+          "min_debt_ratio": 0.75
+        }
+      }
+    ],
+    "options": [
+      {
+        "title": "Offer a civilian contract",
+        "consequence": "Both labs keep their work. The research agreement gets a new term.",
+        "next": "era_late_cold_war_design_bureau_civil",
+        "next_days": 1
+      },
+      {
+        "title": "Buy the partner’s files",
+        "consequence": "The seller gives up the points we receive. Research must still be completed.",
+        "next": "era_late_cold_war_design_bureau_sale",
+        "next_days": 1
+      },
+      {
+        "title": "Divide the archive",
+        "consequence": "Each laboratory keeps its notebooks. The current agreement runs to term."
+      }
+    ]
+  },
+  "era_late_cold_war_design_bureau_civil": {
+    "era": "late_cold_war",
+    "title": "A civilian order for the bureau",
+    "description": "Our former ally offers to pay for another term of research. The engineers can keep working without a military alliance.",
+    "picture": "laboratory",
+    "weight": 0,
+    "chronicle": "era_choice",
+    "decision_days": 14,
+    "research_bureau": {
+      "role": "civil"
+    },
+    "ai_option": 0,
+    "options": [
+      {
+        "title": "Sign the contract",
+        "consequence": "The same research bonus runs for another term."
+      },
+      {
+        "title": "Decline the contract",
+        "consequence": "We will finish our part at home."
+      }
+    ]
+  },
+  "era_late_cold_war_design_bureau_sale": {
+    "era": "late_cold_war",
+    "title": "A bid for our drawings",
+    "description": "A bank draft arrived with the inventory. The other laboratory wants the results our team produced under the agreement. The original notebooks stay with us until we sign.",
+    "picture": "laboratory",
+    "weight": 0,
+    "chronicle": "era_choice",
+    "decision_days": 14,
+    "research_bureau": {
+      "role": "sale"
+    },
+    "ai_option": 1,
+    "ai_when": {
+      "min_weekly_balance": 0
+    },
+    "options": [
+      {
+        "title": "Sell the listed work",
+        "consequence": "We receive the payment and transfer exactly the listed points."
+      },
+      {
+        "title": "Keep our drawings",
+        "consequence": "We will finish our part at home."
+      }
+    ]
+  }
+}

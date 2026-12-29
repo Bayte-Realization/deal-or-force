@@ -190,7 +190,7 @@ internal sealed class ShellOrchestrator
         var vp = Context.GetViewportSize();
         var atWar = IsPlayerAtWar(Context.World);
         var touchMode = Context.IsTouchMode?.Invoke() ?? (DealOrForce.Platform.PlatformProfile.Current?.IsTouchPrimary == true);
-        var sa = touchMode ? (DealOrForce.Platform.PlatformProfile.Current?.SafeArea ?? default) : default;
+        var sa = touchMode ? TouchSafeFrame.Read(vp) : default;
         if (_cachedProfile is not null &&
             MathF.Abs(_cachedProfileW - vp.X) < 0.5f &&
             MathF.Abs(_cachedProfileH - vp.Y) < 0.5f &&

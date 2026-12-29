@@ -6,7 +6,7 @@ using System.Linq;
 using DealOrForce.Simulation;
 using DealOrForce.Simulation.Eras;
 
-internal static class PortCourtTests
+internal static partial class PortCourtTests
 {
     private const int Port = 3003;
     private const string Root = "era_imperialism_port_court";

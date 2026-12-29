@@ -761,8 +761,8 @@ static class UiClarityTests
               rankSrc.Contains("CountryRankings.Metric.Prestige", StringComparison.Ordinal) &&
               rankSrc.Contains("row.Prestige", StringComparison.Ordinal) &&
               rankSrc.Contains("ui.prestige.ranking_formula_fmt", StringComparison.Ordinal) &&
-              cornerSrc.Contains("\"rankings.weight.prestige\", 15", StringComparison.Ordinal) &&
-              workSrc.Contains("\"rankings.weight.prestige\", 15", StringComparison.Ordinal) &&
+              cornerSrc.Contains("CountryRankings.Read(world, DealOrForceGame.RankingWeights)", StringComparison.Ordinal) &&
+              workSrc.Contains("CountryRankings.Read(world, DealOrForceGame.RankingWeights)", StringComparison.Ordinal) &&
               cornerTelSrc.Contains("ui.prestige.flag_tip_fmt", StringComparison.Ordinal) &&
               cornerTelSrc.Contains("player.Prestige", StringComparison.Ordinal) &&
               dossierTelSrc.Contains("Loc.Get(\"Prestige\")", StringComparison.Ordinal) &&
