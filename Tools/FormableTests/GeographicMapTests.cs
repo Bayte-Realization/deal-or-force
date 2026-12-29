@@ -51,6 +51,7 @@ public static class GeographicMapTests
         Require(geographic == Folder(current with { Name = "Renamed" }), "labels do not invalidate geometry");
         Require(geographic != Folder(current with { DefinitionPath = current.OwnershipPath }), "distinct palette invalidates the cache");
         Require(geographic != Folder(current with { ProvincesPath = current.OwnershipPath }), "distinct raster invalidates the cache");
+        Require(geographic != Folder(current with { OwnershipPath = current.DefinitionPath }), "new ownership points invalidate region repairs");
         Require(Folder(current with { Id = MapCatalog.StandardId }) == root, "unchanged Standard cache location");
         Require(Folder(current with { Id = "../mod-map" }) == Path.Combine(root, "maps", "___mod-map_34000"),
             "map names stay inside the writable cache directory");

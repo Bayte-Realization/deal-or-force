@@ -11,14 +11,17 @@ namespace DealOrForce.Simulation;
 /// keeps a capital/heartland reserve. Map mods therefore get correct deployments for
 /// free as long as their control raster and capitals are valid.
 /// </summary>
-public static class StrategicDeploymentPlanner
+public static partial class StrategicDeploymentPlanner
 {
-    public static void Deploy(Campaign campaign)
+    public static void Deploy(Campaign campaign) => Deploy(campaign, freshWorld: false);
+
+    internal static void Deploy(Campaign campaign, bool freshWorld)
     {
         var topology = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController;
         if (topology is null || controllers is null) return;
 
+        var openingPosts = new OpeningPosts(campaign, freshWorld);
         var owned = new Dictionary<ushort, List<int>>();
         var borders = new Dictionary<ushort, List<int>>();
         for (var province = 1; province <= topology.ProvinceCount; province++)
@@ -82,6 +85,7 @@ public static class StrategicDeploymentPlanner
                     ? campaign.Defines.EntrenchmentAtScenarioStart
                     : 0.20f;
             }
+            openingPosts.Review(nation, armies, operationalCount, activeWar);
         }
     }
 

@@ -18,6 +18,9 @@ internal static class MapCacheScope
         {
             var pixels = MapBootCache.ComputeFileXxHash3(pack.ProvincesPath);
             var grid = MapBootCache.ComputeFileXxHash3(pack.DefinitionPath, unchecked((long)pixels));
+            // The authored ownership points now also select the region repairs.
+            if (pack.IsShippedWorld)
+                grid = MapBootCache.ComputeFileXxHash3(pack.OwnershipPath, unchecked((long)grid));
             name += $"_{grid:x16}";
         }
         return Path.Combine(directory, "maps", name);

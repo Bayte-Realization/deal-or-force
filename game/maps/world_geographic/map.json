@@ -1,6 +1,7 @@
 {
   "author": "Bayte Realization",
   "cells_per_province": 162,
+  "cover_opening_fronts": true,
   "definition": "definition.csv",
   "description": "34,000 provinces. Land is divided more evenly by area, with larger provinces toward both poles.",
   "description_en": "34,000 provinces. Land is divided more evenly by area, with larger provinces toward both poles.",
@@ -16,6 +17,7 @@
   "polar_from_latitude": 42,
   "polar_multiplier": 3.846153846153846,
   "populated_share": 0.72,
+  "prefer_connected_deployment": true,
   "provinces": "provinces.png",
   "siberia_multiplier": 1
 }

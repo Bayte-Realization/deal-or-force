@@ -175,12 +175,20 @@ public static class ScenarioWorldCheck
     public static List<(string Tag, string Where)> NamedTags(Campaign campaign, ScenarioWorld world) =>
         ReadTags(world, null);
 
-    // A dormant faction may have its own definition and ruler. It cannot stand in for a
-    // country in an order of battle, starting war, parent, player selection or other reference.
+    // Rulers may be written for both offices even when a faction is not founded.
+    // A row that also sets country data still needs an actual country.
     private static bool RulerOnly(JsonElement row) =>
-        row.ValueKind == JsonValueKind.Object && row.TryGetProperty("head_of_state", out var name) &&
-        name.ValueKind == JsonValueKind.String &&
-        row.EnumerateObject().All(p => p.Name is "head_of_state" or "state_age" or "state_trait");
+        row.ValueKind == JsonValueKind.Object && row.TryGetProperty("head_of_state", out _) &&
+        row.EnumerateObject().All(RulerField);
+
+    private static bool RulerField(JsonProperty field) => field.Name switch
+    {
+        "head_of_state" or "head_of_government" => field.Value.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(field.Value.GetString()),
+        "state_age" or "gov_age" => field.Value.ValueKind == JsonValueKind.Number && field.Value.TryGetInt32(out _),
+        "state_trait" or "gov_trait" => field.Value.ValueKind == JsonValueKind.String,
+        _ => false
+    };
 
     private static List<(string Tag, string Where)> ReadTags(ScenarioWorld world, HashSet<string> dormant)
     {
@@ -231,6 +239,22 @@ public static class ScenarioWorldCheck
         return named;
     }
 
+    // Factions.Found reads these relationships only after founding the factions.
+    // Keep the exception on direct fields of top-level rows in history/factions.
+    // Sponsors, parents, nested objects and unrelated history still need live countries.
+    private static bool AllowsDormant(string section, JsonProperty field) => (section, field.Name) switch
+    {
+        (null, "factions" or "tensions" or "sponsorships") => field.Value.ValueKind == JsonValueKind.Array,
+        ("factions", "tag") or ("sponsorships", "client") => field.Value.ValueKind == JsonValueKind.String,
+        ("tensions", "between") or ("sponsorships", "war") => CountryPair(field.Value),
+        _ => false
+    };
+
+    private static bool CountryPair(JsonElement value) =>
+        value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 2 &&
+        value.EnumerateArray().All(item => item.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(item.GetString())) &&
+        !string.Equals(value[0].GetString(), value[1].GetString(), StringComparison.OrdinalIgnoreCase);
+
     private static void Walk(JsonElement element, string key, string where, Action<string, string> add,
         HashSet<string> dormant = null)
     {
@@ -239,38 +263,39 @@ public static class ScenarioWorldCheck
             case JsonValueKind.Object:
                 foreach (var property in element.EnumerateObject())
                 {
-                    // Only the tag in a top-level factions[] row declares a faction. Its
-                    // parent, sponsors and any nested references must still resolve.
-                    if (key == "factions" && property.NameEquals("tag") && property.Value.ValueKind == JsonValueKind.String &&
-                        dormant?.Contains(property.Value.GetString()) == true) continue;
-                    var declarations = key is null && property.NameEquals("factions") && property.Value.ValueKind == JsonValueKind.Array;
-                    Walk(property.Value, property.Name, where, add, declarations ? dormant : null);
+                    var scope = dormant is not null && AllowsDormant(key, property) ? dormant : null;
+                    Walk(property.Value, property.Name, where, add, scope);
                 }
                 break;
             case JsonValueKind.Array:
                 foreach (var item in element.EnumerateArray())
-                    Walk(item, key, where, add, item.ValueKind == JsonValueKind.Object ? dormant : null);
+                    Walk(item, key, where, add, item.ValueKind == JsonValueKind.Array ? null : dormant);
                 break;
             case JsonValueKind.String when key is not null && (TagFields.Contains(key) || key == "pacts"):
-                add(element.GetString(), where + $" ({key})");
+                if (dormant?.Contains(element.GetString()) != true)
+                    add(element.GetString(), where + $" ({key})");
                 break;
         }
+    }
+
+    private static (HashSet<string> Dormant, HashSet<string> Later) FactionTags(Campaign campaign)
+    {
+        // A future founding date only counts when this campaign can found factions.
+        var enabled = ScenarioWorld.Flag(campaign, ScenarioWorld.SeedsFactions) && campaign.FeatureEnabled("de_facto_factions");
+        var tags = Factions.All.Where(f => !enabled || f.Date.Length > 0)
+            .Select(f => f.Tag).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return enabled ? (null, tags) : (tags, null);
     }
 
     private static void Tags(Campaign campaign, ScenarioWorld world, Report report)
     {
         var missing = new SortedDictionary<string, string>(StringComparer.Ordinal);
-        // A faction its history founds on a later day (Aden, 13 January 1986) is a country of this
-        // world that the first morning does not have yet.
-        var later = new HashSet<string>(Factions.All.Where(faction => faction.Date.Length > 0).Select(faction => faction.Tag), StringComparer.OrdinalIgnoreCase);
-        var dormant = !ScenarioWorld.Flag(campaign, ScenarioWorld.SeedsFactions) || !campaign.FeatureEnabled("de_facto_factions")
-            ? Factions.All.Select(f => f.Tag).ToHashSet(StringComparer.OrdinalIgnoreCase)
-            : null;
+        var (dormant, later) = FactionTags(campaign);
         foreach (var (tag, where) in ReadTags(world, dormant))
         {
             if (tag.Length == 0) { report.Failures.Add(where); continue; }
             if (string.Equals(tag, CountryMerges.Nobody, StringComparison.OrdinalIgnoreCase)) continue;
-            if (campaign.NationByTag(tag) is null && !later.Contains(tag)) missing.TryAdd(tag, where);
+            if (campaign.NationByTag(tag) is null && later?.Contains(tag) != true) missing.TryAdd(tag, where);
         }
         foreach (var (tag, where) in missing) report.Failures.Add($"{where} names {tag}, which this world does not have");
         // The roster's merges and the scenario's province rows were checked as the world was built.

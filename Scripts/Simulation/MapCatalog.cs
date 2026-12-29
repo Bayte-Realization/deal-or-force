@@ -30,6 +30,9 @@ public sealed record MapPackEntry(
     bool IsBuiltIn,
     bool IsMod)
 {
+    public bool PreferConnectedDeployment { get; init; }
+    public bool CoverOpeningFronts { get; init; }
+
     public bool HasCustomProvinces =>
         !string.IsNullOrWhiteSpace(ProvincesPath) && File.Exists(ProvincesPath) &&
         !string.IsNullOrWhiteSpace(DefinitionPath) && File.Exists(DefinitionPath);
@@ -606,7 +609,11 @@ public static class MapCatalog
                 Directory: packDir, ProvincesPath: provincesPath, DefinitionPath: definitionPath,
                 OwnershipPath: ownershipPath, RegionFingerprintPath: fpPath, CompiledStampPath: stampPath,
                 CompiledProvinceCount: compiledProvinces, Profile: profile,
-                InheritsBaseHydrology: inheritsHydrology, IsBuiltIn: isBuiltIn, IsMod: isMod);
+                InheritsBaseHydrology: inheritsHydrology, IsBuiltIn: isBuiltIn, IsMod: isMod)
+            {
+                PreferConnectedDeployment = ReadBool(root, "prefer_connected_deployment", false),
+                CoverOpeningFronts = ReadBool(root, "cover_opening_fronts", false)
+            };
         }
         catch (Exception)
         {

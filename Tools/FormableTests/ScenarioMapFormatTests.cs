@@ -108,6 +108,7 @@ public static class ScenarioMapFormatTests
         }
         Check(OwnerAt(7.10f, 50.73f) == deu.MapIndex, $"{mapId}: Bonn's province is West Germany's");
         Check(OwnerAt(13.60f, 52.52f) == ddr.MapIndex, $"{mapId}: East Berlin is the GDR's");
+        CheckCapitalRegions(campaign, ddr);
         Check(deu.CapitalName.Contains("Bonn", StringComparison.OrdinalIgnoreCase), $"{mapId}: West Germany is governed from Bonn ({deu.CapitalName})");
         Check(ddr.CapitalName.Contains("Berlin", StringComparison.OrdinalIgnoreCase), $"{mapId}: the GDR is governed from Berlin ({ddr.CapitalName})");
         var west = ProvinceAt(13.30f, 52.52f);
@@ -130,6 +131,16 @@ public static class ScenarioMapFormatTests
         foreach (var tag in new[] { "SOV", "USA", "POL", "CSK", "YUG", "CHN", "IND" })
             Check(!string.Equals(campaign.NationByTag(tag)!.CapitalName, "Government in exile", StringComparison.Ordinal) &&
                   !campaign.NationByTag(tag)!.CapitalName.Contains("exile", StringComparison.OrdinalIgnoreCase), $"{mapId}: {tag} has a real capital ({campaign.NationByTag(tag)!.CapitalName})");
+    }
+
+    private static void CheckCapitalRegions(Campaign campaign, Nation ddr)
+    {
+        var regions = campaign.ProvinceMap.ProvinceToState;
+        Check(ddr.CapitalProvinceId > 0, $"{campaign.MapId}: East Berlin has a seat");
+        var displaced = campaign.Nations.Where(n => n.CapitalProvinceId > 0)
+            .Where(n => regions[n.CapitalProvinceId] != n.CapitalStateMapIndex).Select(n => n.Tag).ToArray();
+        Check(displaced.Length == 0,
+            $"{campaign.MapId}: no capital left behind by a scenario region split ({string.Join(",", displaced)})");
     }
 
     private static Stats MeasureWorld(Campaign campaign)

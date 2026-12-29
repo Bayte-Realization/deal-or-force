@@ -493,6 +493,7 @@ public static partial class TerritorialTopology
             }
         }
 
+        KeepAuthoredGeographicRepairs(topology, heals);
         // Apply deterministically after full scan so order never cascades into multi-hop creep.
         for (var i = 0; i < heals.Count; i++)
         {
@@ -501,5 +502,17 @@ public static partial class TerritorialTopology
             states[h.ProvinceId] = h.NewState;
         }
         return heals;
+    }
+
+    private static void KeepAuthoredGeographicRepairs(ProvinceTopology topology, List<SliverHealSummary> heals)
+    {
+        if (MapCatalog.ActiveEntry is not { Id: MapCatalog.GeographicId, IsShippedWorld: true } pack) return;
+        if (topology.ProvinceCount != pack.CompiledProvinceCount || MapRasterCatalog.ProvincePath != pack.ProvincesPath) return;
+
+        // Geographic can give a detached piece its own province. Moving it to
+        // the surrounding region would move people even after the ownership
+        // table restores the correct flag. Keep the explicit coastal corrections.
+        var points = ProvinceOwnership.PointCorrections(topology);
+        heals.RemoveAll(change => !points.ContainsKey(change.ProvinceId));
     }
 }

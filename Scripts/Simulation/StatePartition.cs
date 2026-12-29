@@ -195,12 +195,21 @@ public static class StatePartition
                 topology.ProvinceToNation[province], name);
             campaign.States.Add(state);
             RebindArmies(campaign, topology);
+            RebindCapitalRegion(campaign, province, state);
         }
         state.Id = id;
         state.Name = name;
         state.ParentMapIndex = 0;
         campaign.InvalidateStateIndex();
         campaign.BumpRegionLayoutRevision();
+    }
+
+    // Scenario regions are carved after capitals have been located.
+    // Keep the seat in its province, including a capital under occupation.
+    private static void RebindCapitalRegion(Campaign campaign, int province, ScenarioState region)
+    {
+        foreach (var nation in campaign.Nations)
+            if (nation.CapitalProvinceId == province) nation.CapitalStateMapIndex = region.MapIndex;
     }
 
     /// <summary>

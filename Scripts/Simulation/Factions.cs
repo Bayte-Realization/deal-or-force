@@ -1193,7 +1193,9 @@ public static class Factions
             if (army.ProvinceId > 0) continue;
             army.Latitude = at.CapitalLatitude;
             army.Longitude = at.CapitalLongitude;
-            if (at.CapitalProvinceId > 0) army.ProvinceId = at.CapitalProvinceId;
+            if (at.CapitalProvinceId <= 0) continue;
+            army.ProvinceId = at.CapitalProvinceId;
+            army.StateMapIndex = at.CapitalStateMapIndex;
         }
     }
 

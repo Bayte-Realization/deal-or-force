@@ -84,6 +84,7 @@ func (g *World) manifest(out string) {
 		"id": g.P.MapID, "name": en, "name_en": en, "name_ru": ru,
 		"description": descEN, "description_en": descEN, "description_ru": descRU, "author": "Bayte Realization",
 		"cells_per_province": 162, "disputed_cells_per_province": 162, "polar_from_latitude": g.P.Start,
+		"prefer_connected_deployment": true, "cover_opening_fronts": true,
 		"populated_share": .72, "siberia_multiplier": 1, "polar_multiplier": 1 / g.P.Polar,
 		"minimum_province_cells": g.P.MinCells, "inherit_base_hydrology": true,
 		"provinces": "provinces.png", "definition": "definition.csv", "ownership": "ownership.csv",

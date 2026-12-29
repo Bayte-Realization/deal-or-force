@@ -654,7 +654,7 @@ public sealed partial class Campaign
         {
             ScenarioRegions.Apply(this);
             Warfare.RebuildFronts(this);
-            StrategicDeploymentPlanner.Deploy(this);
+            StrategicDeploymentPlanner.Deploy(this, freshWorld);
             Factions.JoinAllies(this);
             InitialDeploymentCompleted = true;
             FrontPlanner.AssignAi(this);

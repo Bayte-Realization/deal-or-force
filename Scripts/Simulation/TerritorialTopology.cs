@@ -1368,7 +1368,7 @@ public static partial class TerritorialTopology
         {
             if (topology.IsWater(p) || states[p] != kp06 || nations[p] != kr41Owner) continue;
             var (lat, lon) = topology.CenterOf(p);
-            var isStandardGanghwa = topology.ProvinceCount >= 30_000 && p == 20893;
+            var isStandardGanghwa = p == 20893 && MapCatalog.ActiveMapId == MapCatalog.StandardId;
             var inGanghwaBox = lat is >= 37.55f and <= 38.05f && lon is >= 126.15f and <= 126.65f;
             if (!isStandardGanghwa && !inGanghwaBox) continue;
 

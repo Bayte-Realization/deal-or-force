@@ -14,7 +14,7 @@ using DealOrForce.Simulation;
 ///     eras' core has not built printing "-" with the step that fills them, measures a world in the
 ///     ranges of 2024, and reads it without moving its fingerprint.
 /// </summary>
-public static class ScenarioToolsTests
+public static partial class ScenarioToolsTests
 {
     // PortAlpha 0.11.0.0 (14 December 2026): Value-Added/Services GDP, adaptive building scale, KOR taxes, Ganghwa Island, nuclear warheads (zero-guard fix moved 17587860662808847500 -> 14506536813504070092UL; was 15578630980274374763UL).
     private const ulong Base2024Seed42DayZero = Scenario2024GoldenTests.UnmappedSeed42Day0;
@@ -35,6 +35,7 @@ public static class ScenarioToolsTests
             ScenarioOnlyRuns();
             RulerChecks();
             DormantFactionReferences();
+            FactionPackageReferences();
         }
         finally
         {
@@ -99,7 +100,11 @@ public static class ScenarioToolsTests
 
     private static void DormantFactionReferences()
     {
-        foreach (var (id, tag, other) in new[] { ("1619", "DON", "ZAP"), ("1854", "NIA", "SHX") })
+        foreach (var (id, tag, other) in new[]
+        {
+            ("1619", "DON", "ZAP"), ("1854", "NIA", "SHX"),
+            ("1986_neutral", "CDK", "YSP"), ("2024_neutral", "HTH", "RSF")
+        })
         {
             var entry = ScenarioLibrary.Find(id);
             Check(entry is not null, $"scenario {id} is available");
