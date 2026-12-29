@@ -1,0 +1,9 @@
+{
+  "scenario.party.parent": "Règle cette relation dans le statut initial de la faction.",
+  "scenario.party.faction": "Faction",
+  "scenario.party.movement": "Mouvement",
+  "scenario.faction.ally": "Guerre commune",
+  "scenario.party.details": "Pays d’origine · {0}\nRelations de départ · {1}\n\nLa faction se forme au chargement de la carte. Tu peux modifier ci-dessous ses troupes, ses parrains et ses relations de départ.",
+  "scenario.party.support": "Ce mouvement commence sans territoire. Choisis un partenaire à droite pour régler ses relations. Son soutien, ses fonds et son QG sont définis dans le fichier du mouvement.",
+  "scenario.party.change": "{0} · Choisis « Modifier » pour changer le statut initial de la faction."
+}

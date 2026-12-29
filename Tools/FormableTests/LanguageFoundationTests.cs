@@ -103,11 +103,12 @@ public static class LanguageFoundationTests
         {
             var group = keys.Where(k => k.StartsWith(family, StringComparison.Ordinal)).ToArray();
             Check(group.Length > 0, $"campaign controls include {family}");
-            foreach (var id in Twelve)
-            {
-                var missing = group.Where(k => string.IsNullOrWhiteSpace(Loc.TextIn(id, k))).ToArray();
-                Check(missing.Length == 0, $"{id} translates {group.Length} {family} controls {string.Join(", ", missing)}");
-            }
+        }
+        // Check shipped tables before loading mod languages. A mod may still rely on fallback.
+        foreach (var id in Twelve)
+        {
+            var missing = keys.Where(k => string.IsNullOrWhiteSpace(Loc.TextIn(id, k))).ToArray();
+            Check(missing.Length == 0, $"{id} supplies all {keys.Length} entries, missing {missing.Length} {string.Join(", ", missing.Take(5))}");
         }
     }
 

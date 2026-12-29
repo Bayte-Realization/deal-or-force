@@ -1,0 +1,17 @@
+{
+  "scenario.pair.trade_tab": "Commercio",
+  "scenario.pair.trade_enable": "Attiva l’accordo per impostarne la durata e le condizioni d’importazione di ciascun paese.",
+  "scenario.pair.trade_remove": "Se applichi le modifiche, l’accordo terminerà e le sue condizioni spariranno dall’istantanea. Puoi riattivarlo prima di applicare le modifiche.",
+  "scenario.pair.trade_years": "Durata in anni dalla firma",
+  "scenario.pair.trade_open": "Senza scadenza",
+  "scenario.pair.trade_clock": "Firma al giorno {0} della campagna. Istantanea al giorno {1}.",
+  "scenario.pair.trade_remaining": "Scadenza al giorno {0}. Giorni rimasti — {1}.",
+  "scenario.pair.trade_expired": "L’accordo non copre la data dell’istantanea. Scegli una durata maggiore o termina l’accordo.",
+  "scenario.pair.trade_supply": "Resta la fornitura garantita da {0} per {1}, pari al {2} delle eccedenze.",
+  "scenario.pair.trade_step": "Ogni paese riduce il dazio sulle proprie importazioni per multipli di {0}.",
+  "scenario.pair.trade_imports": "{0} importa da {1}",
+  "scenario.pair.trade_cut": "Riduzione del dazio, %",
+  "scenario.pair.trade_all": "Tutte le merci",
+  "scenario.pair.trade_choose": "Scegli almeno una merce o seleziona Tutte le merci.",
+  "scenario.pair.trade_limits": "Controlla le condizioni. Le riduzioni dei dazi devono essere multipli di {0}. Indica solo merci riconosciute, senza ripeterle."
+}

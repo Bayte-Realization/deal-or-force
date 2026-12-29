@@ -1,0 +1,7 @@
+{
+  "MOD_RECOVERY_LOAD_WARNING": "{0} · Aviso de carga",
+  "MOD_RECOVERY_LOAD_FIELD": "El juego omitió “{0}” en {1}. Revisa el ajuste o desactiva el mod y reinicia el juego.",
+  "MOD_RECOVERY_LOAD_FILE": "No se pudieron cargar algunos datos de {0}. Restaura el archivo o desactiva el mod y reinicia el juego.",
+  "MOD_RECOVERY_LOAD_ASSEMBLY": "Falta el archivo de código {0}. Reinstala el mod desde una copia de confianza o desactívalo y reinicia el juego.",
+  "MOD_RECOVERY_LOAD_UNKNOWN": "El mod informó de un error. Busca una actualización o desactívalo y reinicia el juego."
+}

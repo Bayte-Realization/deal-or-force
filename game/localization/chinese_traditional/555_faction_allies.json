@@ -1,0 +1,9 @@
+{
+  "scenario.record.field.allies": "派系的參戰盟友",
+  "scenario.record.field.parent_allies": "母國的參戰盟友",
+  "scenario.faction.allies_help": "代碼之間以逗號分隔。可在參戰盟友的代碼後註明兵力，例如 CUB=35000。",
+  "scenario.faction.allies_example": "例如 CUB=35000",
+  "scenario.faction.contingent": "請填入國家代碼，也可在代碼後註明兵力。人數須為 0 到 100000000 之間的整數。盟友之間以逗號分隔。",
+  "scenario.faction.duplicate_ally": "每個盟友只能列一次，且只能加入一方。請勿列入派系本身和母國。",
+  "scenario.faction.allies_war": "派系與母國交戰時，盟友才能參戰。請選擇戰爭，或清空雙方的盟友清單。"
+}

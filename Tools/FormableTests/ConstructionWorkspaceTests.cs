@@ -18,117 +18,148 @@ static class ConstructionWorkspaceTests
         Description = "Sovereign Brass Construction Workspace, map-click placement wiring, EN/RU parity, and touch-safe hints.")]
     public static void Run()
     {
-        var dataRoot = GameDataLoader.DataFolder();
-        var repoRoot = Path.GetFullPath(Path.Combine(dataRoot, ".."));
-        string ReadRel(string rel) => File.ReadAllText(Path.Combine(repoRoot, rel));
+        var cards = ReadView("ShellConstructionCards");
+        CheckViews(cards);
+        CheckNavigation();
+        CheckRegionalBuildings(cards);
+        CheckTouchHint();
+        CheckTranslations();
+        CheckPausedCommands();
+    }
 
-        // 1. Standalone workspace files + .cs.uid sidecars + zero raw Color
-        var viewPath = Path.Combine(repoRoot, "Scripts", "ui", "Shell", "ShellConstructionWorkspaceView.cs");
-        var cardsPath = Path.Combine(repoRoot, "Scripts", "ui", "Shell", "ShellConstructionCards.cs");
-        Check(File.Exists(viewPath) && File.Exists(viewPath + ".uid"), "ShellConstructionWorkspaceView.cs and .cs.uid exist");
-        Check(File.Exists(cardsPath) && File.Exists(cardsPath + ".uid"), "ShellConstructionCards.cs and .cs.uid exist");
+    private static string DataRoot => GameDataLoader.DataFolder();
+    private static string UiRoot => Path.GetFullPath(Path.Combine(DataRoot, "..", "Scripts", "ui"));
 
-        var viewSrc = File.ReadAllText(viewPath);
-        var cardsSrc = File.ReadAllText(cardsPath);
+    private static string Read(string name) => File.ReadAllText(Path.Combine(UiRoot, name + ".cs"));
+
+    private static string ReadView(string name)
+    {
+        var path = Path.Combine(UiRoot, "Shell", name + ".cs");
+        Check(File.Exists(path) && File.Exists(path + ".uid"), $"{name}.cs and .cs.uid exist");
+        return File.ReadAllText(path);
+    }
+
+    private static void ContainsAll(string text, string label, params string[] pieces)
+    {
+        var missing = pieces.Where(fragment => !text.Contains(fragment, StringComparison.Ordinal)).ToArray();
+        if (missing.Length > 0) label += $" missing {string.Join(", ", missing)}";
+        Check(missing.Length == 0, label);
+    }
+
+    private static void CheckViews(string cardsSrc)
+    {
+        var viewSrc = ReadView("ShellConstructionWorkspaceView");
+        var headerSrc = Read("Shell/ShellEconomicHeader");
+        Check(viewSrc.Contains("new ShellEconomicHeader(_ctx, parent, construction: true, RequestClose)", StringComparison.Ordinal) &&
+              headerSrc.Contains("CloseShellConstructionWorkspace", StringComparison.Ordinal) &&
+              headerSrc.Contains("CloseButton = AddClose(head, close)", StringComparison.Ordinal) &&
+              headerSrc.Contains("close();", StringComparison.Ordinal) &&
+              !headerSrc.Contains("new Color(", StringComparison.Ordinal),
+            "The construction header connects its own close action and uses theme colours");
         Check(!viewSrc.Contains("new Color(", StringComparison.Ordinal) && !cardsSrc.Contains("new Color(", StringComparison.Ordinal),
             "ShellConstructionWorkspaceView and ShellConstructionCards have zero raw new Color(");
-        Check(viewSrc.Contains("ZIndex = 25", StringComparison.Ordinal) &&
-              viewSrc.Contains("plate_brass_9s", StringComparison.Ordinal) &&
-              viewSrc.Contains("ChromePlateArt.AttachSurfaceTexture(_panel, \"linen\", 0.30f)", StringComparison.Ordinal) &&
-              viewSrc.Contains("CloseShellConstructionWorkspace", StringComparison.Ordinal) &&
-              viewSrc.Contains("ShellConstructionRegionSelect", StringComparison.Ordinal) &&
-              viewSrc.Contains("ShellConstructionSearch", StringComparison.Ordinal) &&
-              viewSrc.Contains("ShellConstructionCatalogScroll", StringComparison.Ordinal) &&
-              viewSrc.Contains("ShellConstructionQueueScroll", StringComparison.Ordinal) &&
-              viewSrc.Contains("_ctx.BeginConstructionPlacement?.Invoke(kind)", StringComparison.Ordinal),
-            "ShellConstructionWorkspaceView implements Sovereign Brass layout, controls, scrolls, and map placement CTA");
-        Check(cardsSrc.Contains("ShellBuildCard_", StringComparison.Ordinal) &&
-              cardsSrc.Contains("ShellPlaceOnMap_", StringComparison.Ordinal) &&
-              cardsSrc.Contains("ShellBuildOne_", StringComparison.Ordinal) &&
-              cardsSrc.Contains("ShellBuildThree_", StringComparison.Ordinal) &&
-              cardsSrc.Contains("ShellDemolishOne_", StringComparison.Ordinal) &&
-              cardsSrc.Contains("ShellCancelConstruction_", StringComparison.Ordinal) &&
-              cardsSrc.Contains("ConstructionAdmission.Refusal", StringComparison.Ordinal) &&
-              cardsSrc.Contains("ConstructionQueue.Describe", StringComparison.Ordinal) &&
-              cardsSrc.Contains("ConstructionQueue.When", StringComparison.Ordinal),
-            "ShellConstructionCards implements building cards, queue cards, refusal checks, and action buttons");
+        ContainsAll(viewSrc, "ShellConstructionWorkspaceView implements Sovereign Brass layout, controls, scrolls, and map placement CTA",
+            "ZIndex = 25",
+            "plate_brass_9s",
+            "ChromePlateArt.AttachSurfaceTexture(_panel, \"linen\", 0.30f)",
+            "ShellConstructionRegionSelect",
+            "ShellConstructionSearch",
+            "ShellConstructionCatalogScroll",
+            "ShellConstructionQueueScroll",
+            "_ctx.BeginConstructionPlacement?.Invoke(kind)");
+        ContainsAll(cardsSrc, "ShellConstructionCards implements building cards, queue cards, refusal checks, and action buttons",
+            "ShellBuildCard_",
+            "ShellPlaceOnMap_",
+            "ShellBuildOne_",
+            "ShellBuildThree_",
+            "ShellDemolishOne_",
+            "ShellCancelConstruction_",
+            "ConstructionAdmission.Refusal",
+            "ConstructionQueue.Describe",
+            "ConstructionQueue.When");
+    }
 
-        // 2. ShellEconomyWorkspaceView regression fix: shell.tab_build -> OpenConstruction, NOT State Affairs
-        var ecoSrc = ReadRel("Scripts/ui/Shell/ShellEconomyWorkspaceView.cs");
+    private static void CheckNavigation()
+    {
+        var ecoSrc = Read("Shell/ShellEconomyWorkspaceView");
         Check(ecoSrc.Contains("\"shell.tab_build\", () => { Close(); _ctx.OpenConstruction?.Invoke(); }", StringComparison.Ordinal),
             "ShellEconomyWorkspaceView routes shell.tab_build to _ctx.OpenConstruction");
         Check(!ecoSrc.Contains("\"shell.tab_build\", () => { Close(); _ctx.OpenScreen?.Invoke(\"State Affairs\"); }", StringComparison.Ordinal),
             "ShellEconomyWorkspaceView no longer dumps shell.tab_build into State Affairs");
 
-        // 3. Orchestrator, Context, NewShellUI, CampaignShellUI & ConstructionPlacementUI wiring
-        var ctxSrc = ReadRel("Scripts/ui/Shell/ShellContext.cs");
-        var orchSrc = ReadRel("Scripts/ui/Shell/ShellOrchestrator.cs");
-        var newShellSrc = ReadRel("Scripts/ui/Shell/NewShellUI.cs") + "\n" + ReadRel("Scripts/ui/NewShellConstructionUI.cs");
-        var campShellSrc = ReadRel("Scripts/ui/CampaignShellUI.cs");
-        var placeSrc = ReadRel("Scripts/ui/ConstructionPlacementUI.cs") + "\n" + ReadRel("Scripts/ui/NewShellConstructionUI.cs");
-        Check(ctxSrc.Contains("OpenConstruction", StringComparison.Ordinal) &&
-              ctxSrc.Contains("BeginConstructionPlacement", StringComparison.Ordinal) &&
-              ctxSrc.Contains("QueueConstructionInState", StringComparison.Ordinal) &&
-              ctxSrc.Contains("DemolishBuildingInState", StringComparison.Ordinal) &&
-              ctxSrc.Contains("CancelConstruction", StringComparison.Ordinal) &&
-              ctxSrc.Contains("PreviewBuildingEffects", StringComparison.Ordinal),
-            "ShellContext exposes construction workspace delegates");
-        Check(orchSrc.Contains("ConstructionWorkspace", StringComparison.Ordinal) &&
-              orchSrc.Contains("PendingView.Construction", StringComparison.Ordinal),
-            "ShellOrchestrator owns, lays out, and refreshes ConstructionWorkspace");
-        Check(newShellSrc.Contains("IsNewShellConstructionOpen", StringComparison.Ordinal) &&
-              newShellSrc.Contains("OpenNewShellConstructionWorkspace", StringComparison.Ordinal) &&
-              newShellSrc.Contains("CloseNewShellConstructionWorkspace", StringComparison.Ordinal) &&
-              newShellSrc.Contains("QueueConstructionInState", StringComparison.Ordinal) &&
-              newShellSrc.Contains("DemolishBuildingInState", StringComparison.Ordinal) &&
-              newShellSrc.Contains("RaiseOverlayAboveNewShell", StringComparison.Ordinal) &&
-              newShellSrc.Contains("CommitImmediateCampaignWrite", StringComparison.Ordinal),
-            "NewShellUI wires construction workspace lifecycle, immediate commands, and overlay raising");
+        var commands = Read("NewShellConstructionUI");
+        var ctxSrc = Read("Shell/ShellContext");
+        var orchSrc = Read("Shell/ShellOrchestrator");
+        var newShellSrc = Read("Shell/NewShellUI") + "\n" + commands;
+        var campShellSrc = Read("CampaignShellUI");
+        var placeSrc = Read("ConstructionPlacementUI") + "\n" + commands;
+        ContainsAll(ctxSrc, "ShellContext exposes construction workspace delegates",
+            "OpenConstruction",
+            "BeginConstructionPlacement",
+            "QueueConstructionInState",
+            "DemolishBuildingInState",
+            "CancelConstruction",
+            "PreviewBuildingEffects");
+        ContainsAll(orchSrc, "ShellOrchestrator owns, lays out, and refreshes ConstructionWorkspace",
+            "ConstructionWorkspace",
+            "PendingView.Construction");
+        ContainsAll(newShellSrc, "NewShellUI wires construction workspace lifecycle, immediate commands, and overlay raising",
+            "IsNewShellConstructionOpen",
+            "OpenNewShellConstructionWorkspace",
+            "CloseNewShellConstructionWorkspace",
+            "QueueConstructionInState",
+            "DemolishBuildingInState",
+            "RaiseOverlayAboveNewShell",
+            "CommitImmediateCampaignWrite");
         Check(campShellSrc.Contains("TryOpenNewShellEconomyTab(tab)", StringComparison.Ordinal),
             "CampaignShellUI routes OpenEconomyTab(\"Construction\") to OpenNewShellConstructionWorkspace in NewShell");
-        Check(placeSrc.Contains("RaiseOverlayAboveNewShell(panel)", StringComparison.Ordinal) &&
-              placeSrc.Contains("OpenConstructionWorkspaceOrLegacy()", StringComparison.Ordinal) &&
-              placeSrc.Contains("Loc.Get(\"site.tap\")", StringComparison.Ordinal) &&
-              placeSrc.Contains("Loc.Get(\"site.compare\")", StringComparison.Ordinal) &&
-              placeSrc.Contains("Loc.Get(\"site.confirm\"), ConfirmSite", StringComparison.Ordinal) &&
-              placeSrc.Contains("ConstructionPlacementIdlePreview()", StringComparison.Ordinal) &&
-              placeSrc.Contains("\"site.queued\"", StringComparison.Ordinal) &&
-              placeSrc.Contains("shell.ws.build.place_tap_to_build", StringComparison.Ordinal),
-            "ConstructionPlacementUI raises above NewShell, returns to ConstructionWorkspace, and uses touch-safe copy");
+        ContainsAll(placeSrc, "ConstructionPlacementUI raises above NewShell, returns to ConstructionWorkspace, and uses touch-safe copy",
+            "RaiseOverlayAboveNewShell(panel)",
+            "OpenConstructionWorkspaceOrLegacy()",
+            "Loc.Get(\"site.tap\")",
+            "Loc.Get(\"site.compare\")",
+            "Loc.Get(\"site.confirm\"), ConfirmSite",
+            "ConstructionPlacementIdlePreview()",
+            "\"site.queued\"",
+            "shell.ws.build.place_tap_to_build");
+    }
 
-        // 3b. ShellRegionBuildTabView shows ALL buildings from BuildingCatalog.All (no hardcoded 6-building QuickBuildKinds)
-        var regBuildSrc = ReadRel("Scripts/ui/Shell/ShellRegionBuildTabView.cs");
-        Check(regBuildSrc.Contains("BuildingCatalog.All", StringComparison.Ordinal) &&
-              !regBuildSrc.Contains("QuickBuildKinds", StringComparison.Ordinal) &&
-              regBuildSrc.Contains("ConstructionAdmission.Refusal", StringComparison.Ordinal) &&
-              regBuildSrc.Contains("ctx.OpenConstruction?.Invoke()", StringComparison.Ordinal) &&
-              regBuildSrc.Contains("ImmediateCampaignCommands.Commit", StringComparison.Ordinal) &&
+    private static void CheckRegionalBuildings(string cardsSrc)
+    {
+        var regBuildSrc = Read("Shell/ShellRegionBuildTabView");
+        ContainsAll(regBuildSrc, "Region build tab supports every building, shows refusals, opens full construction and commits orders",
+            "BuildingCatalog.All", "ConstructionAdmission.Refusal", "ctx.OpenConstruction?.Invoke()", "ImmediateCampaignCommands.Commit");
+        Check(!regBuildSrc.Contains("QuickBuildKinds", StringComparison.Ordinal) &&
               !regBuildSrc.Contains("new Color(", StringComparison.Ordinal),
-            "ShellRegionBuildTabView iterates BuildingCatalog.All (no QuickBuildKinds), uses ConstructionAdmission.Refusal, opens full workspace, and has zero raw Color");
+            "Regional construction uses the full catalogue and theme colours");
 
-        var classicBuild = ReadRel("Scripts/ui/RegionBuildListUI.cs");
+        var classicBuild = Read("RegionBuildListUI");
         Check(regBuildSrc.Contains("jobs.Brief", StringComparison.Ordinal) &&
               regBuildSrc.Contains("works.staff.free", StringComparison.Ordinal) &&
               cardsSrc.Contains("ConstructionRoiHelper.Standing", StringComparison.Ordinal) &&
               classicBuild.Contains("ConstructionRoiHelper.Jobs", StringComparison.Ordinal) &&
               !classicBuild.Contains("player.EmployedShare", StringComparison.Ordinal),
             "Regional construction lists show local staffing before purchase without relying on hover or national employment");
+    }
 
-        // 4. SupportScreenUI Russian touch hint fix
-        var supportSrc = ReadRel("Scripts/ui/SupportScreenUI.cs");
+    private static void CheckTouchHint()
+    {
+        var supportSrc = Read("SupportScreenUI");
         const string supportTouchKey = "On the map: tap a formation to select · long-press or use Order mode to move";
         Check(supportSrc.Contains($"Tr(\"{supportTouchKey}\")", StringComparison.Ordinal),
             "SupportScreenUI wraps touch map hint in Tr(...)");
-        using var mobEnDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataRoot, "localization", "english", "zz_449_mobile_orders_ux.json")));
-        using var mobRuDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dataRoot, "localization", "russian", "zz_449_mobile_orders_ux.json")));
+        using var mobEnDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(DataRoot, "localization", "english", "zz_449_mobile_orders_ux.json")));
+        using var mobRuDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(DataRoot, "localization", "russian", "zz_449_mobile_orders_ux.json")));
         Check(mobEnDoc.RootElement.TryGetProperty(supportTouchKey, out var enSup) && !string.IsNullOrWhiteSpace(enSup.GetString()) &&
               mobRuDoc.RootElement.TryGetProperty(supportTouchKey, out var ruSup) && !string.IsNullOrWhiteSpace(ruSup.GetString()) &&
               !string.Equals(enSup.GetString(), ruSup.GetString(), StringComparison.Ordinal),
             "zz_449_mobile_orders_ux.json provides distinct EN and RU translations for SupportScreenUI touch hint");
+    }
 
-        // 5. zz_452_construction_workspace.json EN/RU parity, UTF-8 no BOM, zero collisions, zero PC words on touch keys
-        var enPath = Path.Combine(dataRoot, "localization", "english", "zz_452_construction_workspace.json");
-        var ruPath = Path.Combine(dataRoot, "localization", "russian", "zz_452_construction_workspace.json");
+    private static void CheckTranslations()
+    {
+        var enPath = Path.Combine(DataRoot, "localization", "english", "zz_452_construction_workspace.json");
+        var ruPath = Path.Combine(DataRoot, "localization", "russian", "zz_452_construction_workspace.json");
         Check(File.Exists(enPath) && File.Exists(ruPath), "EN and RU zz_452_construction_workspace.json exist");
         Check(!HasUtf8Bom(enPath) && !HasUtf8Bom(ruPath), "zz_452_construction_workspace.json files are UTF-8 without BOM");
 
@@ -139,6 +170,12 @@ static class ConstructionWorkspaceTests
         Check(enMap.Count >= 35 && enMap.Count == ruMap.Count,
             $"EN ({enMap.Count}) and RU ({ruMap.Count}) zz_452_construction_workspace.json have identical key counts");
 
+        CheckEntries(enMap, ruMap);
+        CheckUniqueKeys(enMap.Keys);
+    }
+
+    private static void CheckEntries(Dictionary<string, string> enMap, Dictionary<string, string> ruMap)
+    {
         var phRx = new Regex(@"\{(\d+)(?::[^}]+)?\}", RegexOptions.Compiled);
         var pcWordRx = new Regex(@"\b(hover|right-click|escape|pointer|click|лкм|пкм|наведите|курсор|клик)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         foreach (var (k, enVal) in enMap)
@@ -157,24 +194,34 @@ static class ConstructionWorkspaceTests
                 Check(!pcWordRx.IsMatch(ruVal), $"RU touch key '{k}' has zero PC control words");
             }
         }
+    }
 
+    private static void CheckUniqueKeys(IEnumerable<string> keys)
+    {
         foreach (var lang in new[] { "english", "russian" })
         {
-            var seenElsewhere = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var file in Directory.GetFiles(Path.Combine(dataRoot, "localization", lang), "*.json"))
-            {
-                if (string.Equals(Path.GetFileName(file), "zz_452_construction_workspace.json", StringComparison.OrdinalIgnoreCase))
-                    continue;
-                using var doc = JsonDocument.Parse(File.ReadAllText(file), GameDataLoader.ForgivingJson);
-                if (doc.RootElement.ValueKind != JsonValueKind.Object) continue;
-                foreach (var prop in doc.RootElement.EnumerateObject())
-                    seenElsewhere.Add(prop.Name);
-            }
-            var collisions = enMap.Keys.Where(seenElsewhere.Contains).ToArray();
+            var seenElsewhere = KeysOutsideWorkshop(Path.Combine(DataRoot, "localization", lang));
+            var collisions = keys.Where(seenElsewhere.Contains).ToArray();
             Check(collisions.Length == 0, $"{lang} zz_452_construction_workspace.json has zero collisions ({string.Join(", ", collisions)})");
         }
+    }
 
-        // 6. Paused command sanity: queue, cancel, demolish mutate campaign & fingerprint cleanly
+    private static HashSet<string> KeysOutsideWorkshop(string folder)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(folder, "*.json"))
+        {
+            if (string.Equals(Path.GetFileName(file), "zz_452_construction_workspace.json", StringComparison.OrdinalIgnoreCase))
+                continue;
+            using var doc = JsonDocument.Parse(File.ReadAllText(file), GameDataLoader.ForgivingJson);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                keys.UnionWith(doc.RootElement.EnumerateObject().Select(p => p.Name));
+        }
+        return keys;
+    }
+
+    private static void CheckPausedCommands()
+    {
         var campaign = new Campaign(20261127) { IsPaused = true };
         var player = new Nation { Id = 0, Tag = "BLD", MapIndex = 11, IsHuman = true, Treasury = 100f, Gdp = 100f, Population = 1_000_000 };
         var state = new ScenarioState { Id = "bld_state", MapIndex = 101, NationId = player.Tag, NationMapIndex = player.MapIndex, Population = 1_000_000 };

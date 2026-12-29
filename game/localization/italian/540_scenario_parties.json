@@ -1,0 +1,9 @@
+{
+  "scenario.party.parent": "Imposta questo rapporto nella situazione iniziale della fazione.",
+  "scenario.party.faction": "Fazione",
+  "scenario.party.movement": "Movimento",
+  "scenario.faction.ally": "Combattono insieme",
+  "scenario.party.details": "Paese d’origine · {0}\nRapporto iniziale · {1}\n\nLa fazione si forma al caricamento della mappa. Qui sotto puoi modificarne le truppe, i paesi protettori e il rapporto iniziale.",
+  "scenario.party.support": "Il movimento inizia senza territorio. Scegli un interlocutore a destra per impostare le relazioni. Sostegno, fondi e quartier generale sono definiti nel file del movimento.",
+  "scenario.party.change": "{0} · Premi Modifica per cambiare la situazione iniziale della fazione."
+}

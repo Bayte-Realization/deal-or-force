@@ -1,0 +1,9 @@
+{
+  "scenario.record.field.allies": "Aliados de la facción en la guerra",
+  "scenario.record.field.parent_allies": "Aliados del país de origen en la guerra",
+  "scenario.faction.allies_help": "Separa las etiquetas con comas. Para cada aliado puedes indicar los efectivos, por ejemplo CUB=35000.",
+  "scenario.faction.allies_example": "Ejemplo CUB=35000",
+  "scenario.faction.contingent": "Introduce una etiqueta sola o con un número entero de combatientes de 0 a 100000000. Separa los aliados con comas.",
+  "scenario.faction.duplicate_ally": "Incluye a cada aliado una sola vez y en un solo bando. Excluye a la facción y al país de origen.",
+  "scenario.faction.allies_war": "Los aliados solo participan si la facción está en guerra con el país de origen. Elige Guerra o borra ambas listas."
+}

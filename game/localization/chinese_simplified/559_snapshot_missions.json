@@ -1,0 +1,20 @@
+{
+  "scenario.pair.missions": "外交使团",
+  "scenario.pair.mission_help": "快照取自第 {0} 天。派遣国每 7 天付费一次，资金不足时使团任务结束。紧张度和政治分歧会影响好感度增幅。",
+  "scenario.pair.mission_history": "第 {0} 天派出。已付费周数 — {1}。上次结算在第 {2} 天。",
+  "scenario.pair.mission_absent": "启用此方向即可派出使团。",
+  "scenario.pair.mission_new": "新使团。留空的字段沿用战役规则。快照中的初始预算不变。",
+  "scenario.pair.mission_recall": "应用后将召回使团，已积累的好感度会逐渐消退。",
+  "scenario.pair.mission_next": "下次付款在第 {0} 天。",
+  "scenario.pair.mission_no_payment": "到期前无需再付款。",
+  "scenario.pair.mission_days": "剩余天数",
+  "scenario.pair.mission_political": "每周政治点数",
+  "scenario.pair.mission_cash": "每周费用，十亿美元",
+  "scenario.pair.mission_goodwill": "每周基础增幅",
+  "scenario.pair.mission_cap": "好感度增幅上限",
+  "scenario.pair.mission_default": "游戏默认",
+  "scenario.pair.mission_off": "本次战役已停用常驻外交使团。",
+  "scenario.pair.mission_period": "请检查日期和已付费周数。使团任期从派出之日算起，须为 14 至 730 天，且须包含快照当天。",
+  "scenario.pair.mission_prices": "每周费用和增幅不能为负。好感度增幅上限须在 0 到 50 之间。",
+  "scenario.pair.mission_embargo": "{0} 不能在实施禁运的同时派出使团。请召回使团或解除派遣国的禁运。"
+}

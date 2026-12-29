@@ -1,0 +1,20 @@
+{
+  "scenario.pair.missions": "外交使團",
+  "scenario.pair.mission_help": "快照喺第 {0} 日建立。派遣國每 7 日畀一次錢，唔夠錢就會結束使團任務。緊張度同政治分歧會影響好感度升幅。",
+  "scenario.pair.mission_history": "第 {0} 日派出。已付款週數 — {1}。上次結算喺第 {2} 日。",
+  "scenario.pair.mission_absent": "啟用呢個方向就可以派出使團。",
+  "scenario.pair.mission_new": "新使團。留空嘅欄位會沿用戰役規則。快照入面嘅開局預算唔變。",
+  "scenario.pair.mission_recall": "套用之後會召回使團，之前累積嘅好感度會逐漸消退。",
+  "scenario.pair.mission_next": "下次付款喺第 {0} 日。",
+  "scenario.pair.mission_no_payment": "到期之前唔使再畀錢。",
+  "scenario.pair.mission_days": "剩餘日數",
+  "scenario.pair.mission_political": "每週政治信用",
+  "scenario.pair.mission_cash": "每週開支，十億美元",
+  "scenario.pair.mission_goodwill": "每週基本升幅",
+  "scenario.pair.mission_cap": "好感度升幅上限",
+  "scenario.pair.mission_default": "遊戲預設",
+  "scenario.pair.mission_off": "今次戰役已經停用常駐外交使團。",
+  "scenario.pair.mission_period": "請檢查日期同已付款週數。使團任期由派出嗰日計起，要有 14 至 730 日，仲要包括建立快照嗰日。",
+  "scenario.pair.mission_prices": "每週開支同升幅唔可以係負數。好感度升幅上限要喺 0 到 50 之間。",
+  "scenario.pair.mission_embargo": "{0} 唔可以一邊實施禁運一邊派出使團。請召回使團，或者解除派遣國嘅禁運。"
+}

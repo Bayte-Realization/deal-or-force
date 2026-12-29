@@ -1,0 +1,4 @@
+{
+  "editor.map.layer_conflict": "Bu harita başka bir katmanla veya senaryo açıklamasıyla aynı dosyayı kullanıyor. scenario.json içinde her katman için ayrı bir dosya belirt ve senaryoyu yeniden aç.",
+  "editor.map.save_source": "{1} haritasına geçmeden önce {0} kaydedilsin mi? Her haritanın ayrı dosyası var. Daha az ayrıntılı bir haritada küçük adalar kaybolabilir."
+}

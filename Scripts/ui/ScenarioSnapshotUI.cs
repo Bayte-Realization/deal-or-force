@@ -65,7 +65,7 @@ public partial class ScenarioMapEditor
             var index = first.Selected;
             var partner = second.Selected;
             var source = Draft.ReadSnapshotPair(countries[index].Tag, countries[partner].Tag);
-            var heading = first.GetItemText(index) + "   ↔   " + second.GetItemText(partner);
+            var heading = first.GetItemText(index) + "   —   " + second.GetItemText(partner);
             ShowSnapshotPair(rows, source, heading, () => { Refresh(); RefreshStatus(); });
         }
     }

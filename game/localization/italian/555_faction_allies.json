@@ -1,0 +1,9 @@
+{
+  "scenario.record.field.allies": "Alleati in guerra della fazione",
+  "scenario.record.field.parent_allies": "Alleati in guerra del paese d’origine",
+  "scenario.faction.allies_help": "Separa le sigle con virgole. Per gli alleati in guerra puoi indicare anche il numero di combattenti, ad esempio CUB=35000.",
+  "scenario.faction.allies_example": "Es. CUB=35000",
+  "scenario.faction.contingent": "Inserisci la sigla, da sola o con il numero di combattenti. Usa un intero da 0 a 100000000. Separa gli alleati con virgole.",
+  "scenario.faction.duplicate_ally": "Indica ogni alleato una sola volta e da una sola parte. Escludi la fazione e il paese d’origine.",
+  "scenario.faction.allies_war": "Gli alleati intervengono solo in caso di guerra con il paese d’origine. Scegli Guerra o svuota entrambi gli elenchi."
+}

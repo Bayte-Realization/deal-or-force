@@ -205,79 +205,102 @@ public static class LandCrossingCatalog
     private static void MergeInto(JsonElement root, List<string> errors)
     {
         if (root.ValueKind != JsonValueKind.Object) return;
-        foreach (var entry in root.EnumerateObject())
+        foreach (var entry in root.EnumerateObject()) MergeEntry(entry, errors);
+    }
+
+    private static void MergeEntry(JsonProperty entry, List<string> errors)
+    {
+        var id = entry.Name;
+        if (id.StartsWith("//", StringComparison.Ordinal)) return;
+        var value = entry.Value;
+        if (value.ValueKind != JsonValueKind.Object)
         {
-            if (entry.Name.StartsWith("//", StringComparison.Ordinal)) continue;
-            if (entry.Value.ValueKind != JsonValueKind.Object)
-            {
-                errors?.Add($"crossings/{entry.Name}: a crossing is an object with \"from\", \"to\" and \"kind\".");
-                continue;
-            }
-            if (GameDataLoader.IsRemoved(entry.Value, $"map_data/crossings:{entry.Name}"))
-            {
-                ById.Remove(entry.Name);
-                continue;
-            }
-            if (!ById.TryGetValue(entry.Name, out var crossing))
-                ById[entry.Name] = crossing = new LandCrossing { Id = entry.Name, Name = entry.Name };
-            var value = entry.Value;
-            if (value.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
-                crossing.Name = name.GetString() ?? crossing.Name;
-            if (value.TryGetProperty("kind", out var kind))
-            {
-                crossing.KindUnknown = !(kind.ValueKind == JsonValueKind.String &&
-                    Enum.TryParse<LandCrossingKind>(kind.GetString(), true, out var parsed) && Enum.IsDefined(parsed));
-                if (!crossing.KindUnknown) crossing.Kind = Enum.Parse<LandCrossingKind>(kind.GetString(), true);
-                else errors?.Add($"crossings/{entry.Name}: \"kind\" must be bridge, tunnel, causeway or ferry.");
-            }
-            if (value.TryGetProperty("open", out var open) && open.ValueKind is JsonValueKind.True or JsonValueKind.False)
-                crossing.Open = open.GetBoolean();
-            if (value.TryGetProperty("if_separate", out var separate))
-            {
-                if (separate.ValueKind is JsonValueKind.True or JsonValueKind.False) crossing.IfSeparate = separate.GetBoolean();
-                else errors?.Add($"crossings/{entry.Name}: \"if_separate\" must be a boolean.");
-            }
-            if (value.TryGetProperty("ferry_before", out var early)) ReadFerry(crossing, early, errors);
-            if (value.TryGetProperty("from", out var from))
-            {
-                if (TryPoint(from, out var point)) crossing.From = point;
-                else errors?.Add($"crossings/{entry.Name}: \"from\" must be [latitude, longitude].");
-            }
-            if (value.TryGetProperty("to", out var to))
-            {
-                if (TryPoint(to, out var point)) crossing.To = point;
-                else errors?.Add($"crossings/{entry.Name}: \"to\" must be [latitude, longitude].");
-            }
-            if (value.TryGetProperty("sea", out var sea))
-            {
-                if (TryPoint(sea, out var point)) crossing.Sea = point;
-                else errors?.Add($"crossings/{entry.Name}: \"sea\" must be [latitude, longitude].");
-            }
-            if (value.TryGetProperty("march", out var march))
-            {
-                if (march.TryGetSingle(out var pace) && pace is > 0f and <= 1f) crossing.March = pace;
-                else errors?.Add($"crossings/{entry.Name}: \"march\" is the share of march pace kept, above 0 and at most 1.");
-            }
-            if (value.TryGetProperty("attack", out var attack))
-            {
-                if (attack.TryGetSingle(out var kept) && kept is > 0f and <= 1f) crossing.Attack = kept;
-                else errors?.Add($"crossings/{entry.Name}: \"attack\" is the share of attacking power kept, above 0 and at most 1.");
-            }
+            errors?.Add($"crossings/{id}: a crossing is an object with \"from\", \"to\" and \"kind\".");
+            return;
         }
+        if (GameDataLoader.IsRemoved(value, $"map_data/crossings:{id}"))
+        {
+            ById.Remove(id);
+            return;
+        }
+        if (!ById.TryGetValue(id, out var crossing))
+            ById[id] = crossing = new LandCrossing { Id = id, Name = id };
+
+        // Each layer overrides only the fields it supplies.
+        crossing.Name = Text(value, "name") ?? crossing.Name;
+        ReadKind(entry, crossing, errors);
+        ReadFlags(entry, crossing, errors);
+        if (value.TryGetProperty("ferry_before", out var ferry)) ReadFerry(crossing, ferry, errors);
+        ReadPoint(entry, "from", ref crossing.From, errors);
+        ReadPoint(entry, "to", ref crossing.To, errors);
+        ReadPoint(entry, "sea", ref crossing.Sea, errors);
+        ReadMultipliers(entry, crossing, errors);
+    }
+
+    private static string Text(JsonElement source, string key) =>
+        source.TryGetProperty(key, out var item) && item.ValueKind == JsonValueKind.String ? item.GetString() : null;
+
+    private static void ReadKind(JsonProperty entry, LandCrossing crossing, List<string> errors)
+    {
+        if (!entry.Value.TryGetProperty("kind", out var kind)) return;
+        var text = kind.ValueKind == JsonValueKind.String ? kind.GetString() : null;
+        crossing.KindUnknown = !Enum.TryParse<LandCrossingKind>(text, true, out var parsed) || !Enum.IsDefined(parsed);
+        if (crossing.KindUnknown)
+            errors?.Add($"crossings/{entry.Name}: \"kind\" must be bridge, tunnel, causeway or ferry.");
+        else crossing.Kind = parsed;
+    }
+
+    private static void ReadFlags(JsonProperty entry, LandCrossing crossing, List<string> errors)
+    {
+        var value = entry.Value;
+        if (value.TryGetProperty("open", out var open) && open.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            crossing.Open = open.GetBoolean();
+        if (!value.TryGetProperty("if_separate", out var separate)) return;
+        if (separate.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            crossing.IfSeparate = separate.GetBoolean();
+        else errors?.Add($"crossings/{entry.Name}: \"if_separate\" must be a boolean.");
     }
 
     private static void ReadFerry(LandCrossing crossing, JsonElement layer, List<string> errors)
     {
         if (layer.ValueKind == JsonValueKind.False)
             crossing.EarlierFerry = null;
-        else if (layer.ValueKind == JsonValueKind.Object &&
-                 layer.TryGetProperty("until", out var until) && until.ValueKind == JsonValueKind.String &&
-                 HistoricalDate.TryParse(until.GetString(), out var day) &&
-                 layer.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String &&
-                 !string.IsNullOrWhiteSpace(name.GetString()))
-            crossing.EarlierFerry = (day, name.GetString());
+        else if (FerryDetails(layer) is { } details)
+            crossing.EarlierFerry = details;
         else
             errors?.Add($"crossings/{crossing.Id}: \"ferry_before\" needs a date (until) and a ferry name, or false.");
+    }
+
+    private static (HistoricalDate Until, string Name)? FerryDetails(JsonElement ferry)
+    {
+        if (ferry.ValueKind != JsonValueKind.Object) return null;
+        if (!HistoricalDate.TryParse(Text(ferry, "until"), out var day)) return null;
+        var name = Text(ferry, "name");
+        return string.IsNullOrWhiteSpace(name) ? null : (day, name);
+    }
+
+    private static void ReadPoint(JsonProperty entry, string key, ref (float Latitude, float Longitude)? target,
+        List<string> errors)
+    {
+        if (!entry.Value.TryGetProperty(key, out var field)) return;
+        if (TryPoint(field, out var point)) target = point;
+        else errors?.Add($"crossings/{entry.Name}: \"{key}\" must be [latitude, longitude].");
+    }
+
+    private static void ReadMultipliers(JsonProperty entry, LandCrossing crossing, List<string> errors)
+    {
+        var value = entry.Value;
+        if (value.TryGetProperty("march", out var march) && !TryApplyShare(march, ref crossing.March))
+            errors?.Add($"crossings/{entry.Name}: \"march\" is the share of march pace kept, above 0 and at most 1.");
+        if (value.TryGetProperty("attack", out var attack) && !TryApplyShare(attack, ref crossing.Attack))
+            errors?.Add($"crossings/{entry.Name}: \"attack\" is the share of attacking power kept, above 0 and at most 1.");
+    }
+
+    private static bool TryApplyShare(JsonElement field, ref float target)
+    {
+        if (!field.TryGetSingle(out var share) || share is not (> 0f and <= 1f)) return false;
+        target = share;
+        return true;
     }
 
     private static bool TryPoint(JsonElement element, out (float Latitude, float Longitude) point)
@@ -364,78 +387,100 @@ public static class LandCrossings
     {
         var resolved = new List<ResolvedCrossing>();
         if (map is null || authored is null) return resolved;
-        defines ??= new Defines();
-        var tolerance = MathF.Max(1f, defines.CrossingResolveToleranceKm);
-        var taken = new HashSet<long>();
+        var resolver = new CrossingResolver(map, defines ?? new Defines(), errors);
         foreach (var crossing in authored)
         {
-            // An unknown kind was reported when the file was read; here it is only left out.
-            if (crossing is null || !crossing.Open || crossing.KindUnknown) continue;
+            // Unknown kinds were reported when the file was read.
+            if (crossing is not { Open: true, KindUnknown: false }) continue;
+            var link = resolver.Place(crossing);
+            if (link is not null) resolved.Add(link);
+        }
+        return resolved;
+    }
+
+    private readonly struct CrossingResolver(ProvinceTopology map, Defines defines, List<string> errors)
+    {
+        private readonly float _tolerance = MathF.Max(1f, defines.CrossingResolveToleranceKm);
+        private readonly HashSet<long> _taken = new();
+
+        public ResolvedCrossing Place(LandCrossing crossing)
+        {
             if (crossing.From is not { } from || crossing.To is not { } to)
             {
                 errors?.Add($"crossings/{crossing.Id}: needs both \"from\" and \"to\".");
-                continue;
+                return null;
             }
             var span = DistanceKm(from.Latitude, from.Longitude, to.Latitude, to.Longitude);
             if (span > defines.CrossingMaxSpanKm)
             {
                 errors?.Add($"crossings/{crossing.Id}: its shores are {span:0} km apart, more than CrossingMaxSpanKm " +
                             $"({defines.CrossingMaxSpanKm:0}). Check the coordinates.");
-                continue;
+                return null;
             }
-            var first = NearestLandProvince(map, from.Latitude, from.Longitude, tolerance);
-            var second = NearestLandProvince(map, to.Latitude, to.Longitude, tolerance);
+            var first = NearestLandProvince(map, from.Latitude, from.Longitude, _tolerance);
+            var second = NearestLandProvince(map, to.Latitude, to.Longitude, _tolerance);
             if (first <= 0 || second <= 0)
             {
                 var lost = first <= 0 ? ("from", from) : ("to", to);
-                errors?.Add($"crossings/{crossing.Id}: no land within {tolerance:0} km of \"{lost.Item1}\" " +
+                errors?.Add($"crossings/{crossing.Id}: no land within {_tolerance:0} km of \"{lost.Item1}\" " +
                             $"[{lost.Item2.Latitude:0.##}, {lost.Item2.Longitude:0.##}].");
-                continue;
+                return null;
             }
+            if (!ReservePair(crossing, first, second)) return null;
+            return new PlacedCrossing(crossing, first, second, span).BuildLink();
+        }
+
+        private bool ReservePair(LandCrossing crossing, int first, int second)
+        {
             if (first == second)
             {
-                if (crossing.IfSeparate) continue;
-                errors?.Add($"crossings/{crossing.Id}: both shores are province {first}. " +
-                            "Move the points further apart, each well onto its own side.");
-                continue;
+                if (!crossing.IfSeparate)
+                    errors?.Add($"crossings/{crossing.Id}: both shores are province {first}. " +
+                                "Move the points further apart, each well onto its own side.");
+                return false;
             }
             if (Array.IndexOf(map.LandNeighbors[first], second) >= 0)
             {
                 errors?.Add($"crossings/{crossing.Id}: provinces {first} and {second} already share a border - " +
                             "this map draws no water between them, so there is nothing to cross.");
-                continue;
+                return false;
             }
             var key = first < second ? ((long)first << 32) | (uint)second : ((long)second << 32) | (uint)first;
-            if (!taken.Add(key))
-            {
-                errors?.Add($"crossings/{crossing.Id}: provinces {first} and {second} are already joined by another crossing.");
-                continue;
-            }
-            var sea = crossing.Sea ?? Midpoint(from, to);
-            var early = crossing.Kind == LandCrossingKind.Bridge ? crossing.EarlierFerry : null;
-            ResolvedCrossing Link(string name, LandCrossingKind kind, ResolvedCrossing ferry = null) => new()
-            {
-                Id = crossing.Id,
-                Name = name,
-                Kind = kind,
-                EarlierFerry = ferry,
-                FixedLinkFrom = early?.Until ?? default,
-                From = first,
-                To = second,
-                March = crossing.March,
-                Attack = crossing.Attack,
-                SeaLatitude = sea.Latitude,
-                SeaLongitude = sea.Longitude,
-                SpanKm = span,
-                FromShoreLatitude = from.Latitude,
-                FromShoreLongitude = from.Longitude,
-                ToShoreLatitude = to.Latitude,
-                ToShoreLongitude = to.Longitude
-            };
-            resolved.Add(Link(crossing.Name, crossing.Kind,
-                early is { } stop ? Link(stop.Name, LandCrossingKind.Ferry) : null));
+            if (_taken.Add(key)) return true;
+            errors?.Add($"crossings/{crossing.Id}: provinces {first} and {second} are already joined by another crossing.");
+            return false;
         }
-        return resolved;
+    }
+
+    // The early ferry and its replacement share exactly the same resolved route.
+    private readonly struct PlacedCrossing(LandCrossing source, int first, int second, float span)
+    {
+        private readonly (float Latitude, float Longitude) _sea = source.Sea ?? Midpoint(source.From.Value, source.To.Value);
+        private readonly (HistoricalDate Until, string Name)? _early =
+            source.Kind == LandCrossingKind.Bridge ? source.EarlierFerry : null;
+
+        public ResolvedCrossing BuildLink() => Link(source.Name, source.Kind,
+            _early is { } stop ? Link(stop.Name, LandCrossingKind.Ferry) : null);
+
+        private ResolvedCrossing Link(string name, LandCrossingKind kind, ResolvedCrossing ferry = null) => new()
+        {
+            Id = source.Id,
+            Name = name,
+            Kind = kind,
+            EarlierFerry = ferry,
+            FixedLinkFrom = _early?.Until ?? default,
+            From = first,
+            To = second,
+            March = source.March,
+            Attack = source.Attack,
+            SeaLatitude = _sea.Latitude,
+            SeaLongitude = _sea.Longitude,
+            SpanKm = span,
+            FromShoreLatitude = source.From.Value.Latitude,
+            FromShoreLongitude = source.From.Value.Longitude,
+            ToShoreLatitude = source.To.Value.Latitude,
+            ToShoreLongitude = source.To.Value.Longitude
+        };
     }
 
     /// <summary>

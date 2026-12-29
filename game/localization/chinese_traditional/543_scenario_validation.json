@@ -1,0 +1,5 @@
+{
+  "editor.snapshot.invalid_row": "請檢查 {0}。值 {1} 遺漏、重複或指向未知項目。",
+  "editor.snapshot.calendar": "請檢查劇本日期和時間。年份範圍為 −9999 至 9999，小時範圍為 0 至 23。",
+  "Scenario requires a complete political layer for the current map.": "劇本需要完整的政治圖層。請為目前地圖的每個省份設定擁有方、控制方、所屬地區和佔領情形。"
+}

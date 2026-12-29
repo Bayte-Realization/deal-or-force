@@ -1,0 +1,16 @@
+{
+  "scenario.patron.mode": "庇护关系",
+  "scenario.patron.guide": "要更换庇护国，请先在右侧选择国家，再选择庇护关系。",
+  "scenario.patron.choose": "1. 选择国家和派系，顺序不限。\n2. 添加或移除庇护国。\n3. 保存剧本。",
+  "scenario.patron.existing": "庇护关系 · {0} → {1}",
+  "scenario.patron.active": "庇护国 · {0} → {1}。点击移除可结束庇护关系。\n战时援助须另行设置。",
+  "scenario.patron.add": "点击添加，让 {0} 成为 {1} 的庇护国。\n战时援助须另行设置。",
+  "scenario.patron.confirm": "确认移除？",
+  "scenario.patron.remove": "要取消 {0} 对 {1} 的庇护吗？再按一次确认。\n其他庇护国和战时援助不变。",
+  "scenario.patron.repair": "请检查 {0} 在 {1} 中的庇护国名单。每个国家单列一项，不能重复。",
+  "scenario.faction.pair_conflict": "{0} — {1}。请先从关系列表中移除“{2}” ({3})。",
+  "scenario.faction.activate_conflict": "请先选和平，应用 {0} 的出现日期。前往国家 & 历史 → {1} 的全部关系，移除“{2}”这项与 {0} 的关系 ({3})。再设置所需状态。",
+  "scenario.faction.activate_source": "请先打开 {3}，移除“{2}”这项关系，双方为 {0} 和 {1}。再应用 {0} 的出现日期。",
+  "scenario.faction.custom_contingent": "这会删除自定义字段“{1}”，该字段属于 {0}。请在 {2} 中直接编辑这条记录。",
+  "scenario.patron.changed": "草稿中的庇护关系已更新。保存剧本后即可用于战役。"
+}

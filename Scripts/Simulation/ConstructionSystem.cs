@@ -21,9 +21,20 @@ public static class ConstructionSystem
 
         CapitalDepreciation.Week(campaign);
 
-        var construction = campaign.Construction;
-        if (construction.Count == 0) return;
+        if (campaign.Construction.Count == 0) return;
+        var workingMap = GroupSites(campaign);
+        var nations = campaign.Nations;
+        for (var n = 0; n < nations.Count; n++)
+        {
+            var nation = nations[n];
+            if (!workingMap.TryGetValue(nation.Id, out var sites) || sites.Count == 0) continue;
+            TickNationSites(campaign, nation, sites);
+        }
+    }
 
+    private static Dictionary<int, List<ConstructionProject>> GroupSites(Campaign campaign)
+    {
+        var construction = campaign.Construction;
         var workingMap = _working ??= new Dictionary<int, List<ConstructionProject>>();
         foreach (var list in workingMap.Values) list.Clear();
         for (var i = 0; i < construction.Count; i++)
@@ -41,14 +52,7 @@ public static class ConstructionSystem
                 workingMap[item.NationId] = list = new List<ConstructionProject>();
             list.Add(item);
         }
-
-        var nations = campaign.Nations;
-        for (var n = 0; n < nations.Count; n++)
-        {
-            var nation = nations[n];
-            if (!workingMap.TryGetValue(nation.Id, out var sites) || sites.Count == 0) continue;
-            TickNationSites(campaign, nation, sites);
-        }
+        return workingMap;
     }
 
     private static void TickNationSites(Campaign campaign, Nation nation, List<ConstructionProject> sites)
@@ -59,88 +63,123 @@ public static class ConstructionSystem
 
         if (nation.InstantConstruction)
         {
-            for (var s = 0; s < sites.Count; s++)
-            {
-                var project = sites[s];
-                project.Paid = project.Cost;
-                project.ProgressDays = project.DurationDays;
-                Complete(campaign, nation, project);
-                campaign.Construction.Remove(project);
-            }
+            CompleteImmediately(campaign, nation, sites);
             return;
         }
 
         ConstructionQueue.Reset(sites);
-        // Fix a single lower balance for all sites today. Round it up when
-        // rounding down would let the treasury pay more than the daily limit.
-        double limit = ConstructionQueue.WeeklyCeiling(campaign, nation) / 7d;
-        float floor = (float)(nation.Treasury - limit);
-        if ((double)nation.Treasury - floor > limit) floor = MathF.BitIncrement(floor);
-        for (var s = 0; s < sites.Count; s++)
+        var floor = DailyBalanceFloor(campaign, nation);
+        var count = Math.Min(working, sites.Count);
+        for (var s = 0; s < count; s++)
         {
             var project = sites[s];
-            if (!TryAdvanceSite(campaign, nation, project, pace, floor, ref working)) break;
+            var step = AdvanceSite(nation, project, pace, floor);
+            if (step == SiteStep.Stop) break;
+            if (step == SiteStep.Complete) Complete(campaign, nation, project);
         }
         ConstructionQueue.Settle(campaign, sites);
     }
 
-    private static bool TryAdvanceSite(
-        Campaign campaign,
-        Nation nation,
-        ConstructionProject project,
-        float pace,
-        float floor,
-        ref int working)
+    private static void CompleteImmediately(Campaign campaign, Nation nation, List<ConstructionProject> sites)
     {
-        if (!float.IsFinite(project.Cost) || project.Cost < 0 ||
-            !float.IsFinite(project.Paid) || project.Paid < 0 ||
-            !float.IsFinite(project.WorkshopPaymentRemainder) || !float.IsFinite(project.ProgressDays) ||
-            !float.IsFinite(nation.Treasury) || !float.IsFinite(nation.ConstructionCapacity))
+        for (var s = 0; s < sites.Count; s++)
+        {
+            var project = sites[s];
+            project.Paid = project.Cost;
+            project.ProgressDays = project.DurationDays;
+            Complete(campaign, nation, project);
+        }
+    }
+
+    // Fix one lower balance for all sites today. Round it up when rounding
+    // down would let the treasury pay more than the daily limit.
+    private static float DailyBalanceFloor(Campaign campaign, Nation nation)
+    {
+        double limit = ConstructionQueue.WeeklyCeiling(campaign, nation) / 7d;
+        float floor = (float)(nation.Treasury - limit);
+        if ((double)nation.Treasury - floor > limit) floor = MathF.BitIncrement(floor);
+        return floor;
+    }
+
+    // Waiting describes this site. The step determines what happens to the
+    // queue: a corrupt account blocks it, an unchargeable price uses one slot.
+    private enum SiteStep { Next, Complete, Stop }
+
+    private static SiteStep AdvanceSite(Nation nation, ConstructionProject project, float pace, float floor)
+    {
+        if (!ValidAccounts(nation, project))
         {
             project.Waiting = ConstructionQueue.Invalid;
-            return false;
+            return SiteStep.Stop;
         }
 
+        var instalment = PaymentDue(project, pace);
+        double allowance = (double)nation.Treasury - floor;
+        if (instalment.Due > 0f && !(allowance > 1e-7f))
+        {
+            project.Waiting = ConstructionQueue.Budget;
+            return SiteStep.Next;
+        }
+
+        var paid = Math.Min(instalment.Due, Math.Min(allowance, Math.Max(0f, nation.Treasury)));
+        if (instalment.Outstanding > 0f && paid <= 0f)
+        {
+            project.Waiting = ConstructionQueue.Treasury;
+            return SiteStep.Stop;
+        }
+
+        if (paid > 0f && InitialPriceRoundsAway(nation, project))
+        {
+            project.Waiting = ConstructionQueue.Invalid;
+            return SiteStep.Next;
+        }
+
+        return ApplyPayment(nation, project, instalment, paid);
+    }
+
+    // Work follows the funded share of today's instalment. CreditPayment
+    // tracks the actual treasury debit, including any rounding difference.
+    private static SiteStep ApplyPayment(Nation nation, ConstructionProject project, Instalment instalment, double paid)
+    {
+        var ledgerBefore = nation.Treasury;
+        nation.Treasury = (float)(ledgerBefore - paid);
+        MoneyLedger.Book(nation, MoneyFlow.BuildingSites, nation.Treasury - ledgerBefore);
+        if (paid > 0f) CreditPayment(project, ledgerBefore, nation.Treasury, paid >= instalment.Outstanding);
+        project.ProgressDays += instalment.WorkFor(paid);
+        project.Waiting = ConstructionQueue.Working;
+        return project.Progress >= .999f && project.Paid >= project.Cost ? SiteStep.Complete : SiteStep.Next;
+    }
+
+    private static bool ValidAccounts(Nation nation, ConstructionProject project)
+    {
+        if (!ValidAmount(project.Cost) || !ValidAmount(project.Paid)) return false;
+        if (!float.IsFinite(project.WorkshopPaymentRemainder) || !float.IsFinite(project.ProgressDays)) return false;
+        return float.IsFinite(nation.Treasury) && float.IsFinite(nation.ConstructionCapacity);
+    }
+
+    private static bool ValidAmount(float amount) => float.IsFinite(amount) && amount >= 0f;
+
+    private readonly record struct Instalment(float Pace, float Outstanding, float Due)
+    {
+        internal float WorkFor(double paid) =>
+            Due > 0f ? Pace * MathF.Min(1f, (float)(paid / Due)) : Pace;
+    }
+
+    private static Instalment PaymentDue(ConstructionProject project, float pace)
+    {
         var required = project.Cost / Math.Max(1, project.DurationDays);
         // The saved remainder also carries the low digits for standard sites.
         var outstanding = (float)Math.Max(0d, project.Cost - (double)project.Paid - project.WorkshopPaymentRemainder);
         // The schedule's 99.9% tolerance must not forgive the last instalment.
         var due = project.ProgressDays + pace >= project.DurationDays * .999f
             ? outstanding : Math.Min(outstanding, required * pace);
-        double allowance = (double)nation.Treasury - floor;
-        if (due > 0f && !(allowance > 1e-7f))
-        {
-            project.Waiting = ConstructionQueue.Budget;
-            return --working > 0;
-        }
-
-        var paid = Math.Min(due, Math.Min(allowance, Math.Max(0f, nation.Treasury)));
-        if (outstanding > 0f && paid <= 0f)
-        {
-            project.Waiting = ConstructionQueue.Treasury;
-            return false;
-        }
-
-        var ledgerBefore = nation.Treasury;
-        // An entire positive price below the resolution of this balance
-        // cannot be charged. Do not promise work for a zero debit.
-        if (paid > 0f && project.Paid == 0f && ledgerBefore - project.Cost == ledgerBefore)
-        {
-            project.Waiting = ConstructionQueue.Invalid;
-            return --working > 0;
-        }
-        nation.Treasury = (float)(ledgerBefore - paid);
-        MoneyLedger.Book(nation, MoneyFlow.BuildingSites, nation.Treasury - ledgerBefore);
-        if (paid > 0f) CreditPayment(project, ledgerBefore, nation.Treasury, paid >= outstanding);
-        project.ProgressDays += due > 0f ? pace * MathF.Min(1f, (float)(paid / due)) : pace;
-        project.Waiting = ConstructionQueue.Working;
-        if (project.Progress >= 0.999f && project.Paid >= project.Cost)
-        {
-            Complete(campaign, nation, project);
-            campaign.Construction.Remove(project);
-        }
-        return --working > 0;
+        return new Instalment(pace, outstanding, due);
     }
+
+    // An entire positive price below the resolution of this balance cannot
+    // be charged. Do not promise work for a zero debit.
+    private static bool InitialPriceRoundsAway(Nation nation, ConstructionProject project) =>
+        project.Paid == 0f && nation.Treasury - project.Cost == nation.Treasury;
 
     // Only credit money that really moved. Keep the low digits when adding
     // many small debits, so a treasury equal to the quote can finish the job.
@@ -159,13 +198,17 @@ public static class ConstructionSystem
     private static void Complete(Campaign campaign, Nation nation, ConstructionProject project)
     {
         var state = campaign.StateByMapIndex(project.StateMapIndex);
-        if (state is null) return;
+        if (state is not null) AddBuilding(campaign, nation, state, project);
+        campaign.Construction.Remove(project);
+    }
+
+    private static void AddBuilding(Campaign campaign, Nation nation, ScenarioState state, ConstructionProject project)
+    {
         var definition = BuildingCatalog.Get(project.Building);
         // An inland yard cost what a coastal one cost and is worth a fraction of it. That
         // is the whole of the compromise: the building is allowed, the geography is priced.
         var yield = Waterfront.Yield(campaign, state.MapIndex, project.Building);
-        var received = project.Paid + project.WorkshopPaymentRemainder;
-        CivilianSites.Include(state, project.Building, project.Size, nation.InstantConstruction ? 0f : MathF.Min(received, project.Cost));
+        CivilianSites.Include(state, project.Building, project.Size, PaidTowardSite(nation, project));
         state.Buildings[project.Building] = state.Buildings.GetValueOrDefault(project.Building) + 1;
         if (campaign.PoliticalRosters is not null)
             PoliticalMandates.RecordEmploymentProject(campaign, nation, state, project);
@@ -177,15 +220,29 @@ public static class ConstructionSystem
         var owner = project.Size < 1f ? campaign.NationByMapIndex(state.NationMapIndex) ?? nation : nation;
         owner.ConstructionCapacity += definition.CapacityGain * yield * project.Size;
         if (project.Size < 1f && owner == nation) nation.FirstWorkshopCompleted = true;
-        if (project.Building == BuildingKind.University)
+        ApplyBuildingBenefits(nation, state, project.Building);
+    }
+
+    // Only the amount actually funded can contribute to the workshop's
+    // future demolition value. An instant build has no treasury debit.
+    private static float PaidTowardSite(Nation nation, ConstructionProject project)
+    {
+        if (nation.InstantConstruction) return 0f;
+        var received = project.Paid + project.WorkshopPaymentRemainder;
+        return MathF.Min(received, project.Cost);
+    }
+
+    private static void ApplyBuildingBenefits(Nation nation, ScenarioState state, BuildingKind building)
+    {
+        if (building == BuildingKind.University)
         {
             state.Literacy = M.Clamp01(state.Literacy + BuildingCatalog.UniversityRegionalLiteracy);
             nation.Literacy = M.Clamp01(nation.Literacy + BuildingCatalog.UniversityNationalLiteracy);
             nation.Productivity += BuildingCatalog.UniversityProductivity;
         }
-        if (project.Building == BuildingKind.Hospital)
+        if (building == BuildingKind.Hospital)
             state.StandardOfLiving = M.Clamp01(state.StandardOfLiving + BuildingCatalog.HospitalLiving);
-        if (string.Equals(BuildingCatalog.IdOf(project.Building), "SemiconductorFab", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(BuildingCatalog.IdOf(building), "SemiconductorFab", StringComparison.OrdinalIgnoreCase))
         {
             state.Literacy = M.Clamp01(state.Literacy + 0.008f);
             nation.Productivity = M.Clamp(nation.Productivity + 0.004f, 0.15f, 4f);

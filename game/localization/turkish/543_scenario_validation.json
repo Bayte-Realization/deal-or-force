@@ -1,0 +1,5 @@
+{
+  "editor.snapshot.invalid_row": "{0} alanını denetle. {1} değeri eksik, yinelenmiş veya bilinmeyen bir öğeye işaret ediyor.",
+  "editor.snapshot.calendar": "Senaryo tarihini ve saatini denetle. Yıl −9999 ile 9999, saat 0 ile 23 arasında olmalı.",
+  "Scenario requires a complete political layer for the current map.": "Her vilayet için toprak sahibi, kontrol eden taraf, bölge ve işgal durumu belirtilmeli."
+}

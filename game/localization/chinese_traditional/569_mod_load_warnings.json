@@ -1,0 +1,7 @@
+{
+  "MOD_RECOVERY_LOAD_WARNING": "{0} · 載入警告",
+  "MOD_RECOVERY_LOAD_FIELD": "遊戲已略過“{0}”這項設定，檔案為 {1}。請檢查設定，或停用模組並重新啟動遊戲。",
+  "MOD_RECOVERY_LOAD_FILE": "無法載入 {0} 中的部分資料。請還原檔案，或停用模組並重新啟動遊戲。",
+  "MOD_RECOVERY_LOAD_ASSEMBLY": "找不到程式碼檔案 {0}。請以可信的副本重新安裝模組，或停用模組並重新啟動遊戲。",
+  "MOD_RECOVERY_LOAD_UNKNOWN": "模組回報錯誤。請檢查是否有更新，或停用模組並重新啟動遊戲。"
+}

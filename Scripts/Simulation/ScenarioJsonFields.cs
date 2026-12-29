@@ -31,17 +31,42 @@ internal static class ScenarioJsonFields
     // an author's comment or in another tag must never become the edit target.
     private static (int Start, int End) Find(byte[] bytes, string field)
     {
+        var property = Locate(bytes, field);
+        return (property.Start, property.Row.Last);
+    }
+
+    private readonly record struct PropertySpan(
+        (int Previous, int First, int Last) Row, int AfterColon, int Start, bool Leading);
+
+    private static PropertySpan Locate(byte[] bytes, string field)
+    {
         var reader = new Utf8JsonReader(bytes, ReaderOptions);
         reader.Read();
+        var leading = true;
+        var previous = (int)reader.BytesConsumed;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
+            var first = (int)reader.TokenStartIndex;
             var matches = reader.ValueTextEquals(field);
+            var colon = (int)reader.BytesConsumed;
             reader.Read();
             var start = (int)reader.TokenStartIndex;
             reader.Skip();
-            if (matches) return (start, (int)reader.BytesConsumed);
+            var last = (int)reader.BytesConsumed;
+            if (matches) return new((previous, first, last), colon, start, leading);
+            previous = last;
+            leading = false;
         }
         throw new InvalidDataException(Loc.Get("scenario.source.invalid_object"));
+    }
+
+    // Move the original value, including any notes between the colon and the list.
+    internal static string TakeValue(ref string original, string field)
+    {
+        var bytes = Encoding.UTF8.GetBytes(original);
+        var property = Locate(bytes, field);
+        original = DropRow(bytes, field, property.Row, property.Leading);
+        return Encoding.UTF8.GetString(bytes, property.AfterColon, property.Row.Last - property.AfterColon);
     }
 
     internal static string EditObject(string original, string field, Func<string, string> change)
@@ -130,7 +155,7 @@ internal static class ScenarioJsonFields
     {
         var separator = first ? row.Last : row.Previous;
         while (separator < bytes.Length && bytes[separator] is 9 or 10 or 13 or 32) separator++;
-        if (first && bytes[separator] == ']') return Replace(bytes, row.First, row.Last, "");
+        if (first && bytes[separator] is (byte)']' or (byte)'}') return Replace(bytes, row.First, row.Last, "");
         if (bytes[separator] != ',') throw new InvalidDataException(Loc.Format("scenario.source.commented_fmt", field));
         // Remove exactly the element and one comma. Comments between elements,
         // including their original indentation and line endings, stay in place.

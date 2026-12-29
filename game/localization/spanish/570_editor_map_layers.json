@@ -1,0 +1,4 @@
+{
+  "editor.map.layer_conflict": "Este mapa comparte archivo con otra capa o con la descripción del escenario. Asigna un archivo distinto a cada capa en scenario.json y vuelve a abrir el escenario.",
+  "editor.map.save_source": "¿Guardar {0} antes de cambiar a {1}? Cada mapa tiene su propio archivo. En un mapa menos detallado pueden desaparecer las islas pequeñas."
+}

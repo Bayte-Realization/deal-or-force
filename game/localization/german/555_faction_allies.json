@@ -1,0 +1,9 @@
+{
+  "scenario.record.field.allies": "Verbündete der Fraktion",
+  "scenario.record.field.parent_allies": "Verbündete des Ursprungslands",
+  "scenario.faction.allies_help": "Trenne die Kürzel mit Kommas. Bei Kriegsverbündeten kannst du die Truppenstärke angeben, etwa CUB=35000.",
+  "scenario.faction.allies_example": "Beispiel CUB=35000",
+  "scenario.faction.contingent": "Gib ein Kürzel allein oder mit einer ganzen Zahl von 0 bis 100000000 Kämpfern ein. Trenne die Verbündeten mit Kommas.",
+  "scenario.faction.duplicate_ally": "Trage jeden Verbündeten nur einmal und auf einer Seite ein. Lass die Fraktion und ihr Ursprungsland weg.",
+  "scenario.faction.allies_war": "Verbündete treten nur im Krieg gegen das Ursprungsland bei. Wähle „Krieg“ oder leere beide Listen."
+}

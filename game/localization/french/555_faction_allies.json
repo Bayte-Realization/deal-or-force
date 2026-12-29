@@ -1,0 +1,9 @@
+{
+  "scenario.record.field.allies": "Alliés de la faction",
+  "scenario.record.field.parent_allies": "Alliés du pays d’origine",
+  "scenario.faction.allies_help": "Sépare les codes par des virgules. Pour un allié en guerre, tu peux préciser l’effectif, par exemple CUB=35000.",
+  "scenario.faction.allies_example": "Ex. CUB=35000",
+  "scenario.faction.contingent": "Indique un code seul ou suivi d’un effectif entier de 0 à 100000000. Sépare les alliés par des virgules.",
+  "scenario.faction.duplicate_ally": "N’inscris chaque allié qu’une fois et dans un seul camp. N’ajoute ni la faction ni son pays d’origine.",
+  "scenario.faction.allies_war": "Les alliés interviennent seulement en cas de guerre avec le pays d’origine. Choisis « Guerre » ou vide les deux listes."
+}

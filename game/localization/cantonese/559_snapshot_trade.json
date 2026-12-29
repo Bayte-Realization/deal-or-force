@@ -1,0 +1,17 @@
+{
+  "scenario.pair.trade_tab": "貿易",
+  "scenario.pair.trade_enable": "啟用協定之後，就可以設定年期同雙方各自嘅進口條件。",
+  "scenario.pair.trade_remove": "套用之後會終止協定，同時喺快照入面移除相關條款。套用之前仲可以重新啟用協定。",
+  "scenario.pair.trade_years": "由簽署日起計嘅年期",
+  "scenario.pair.trade_open": "冇期限",
+  "scenario.pair.trade_clock": "協定喺戰役第 {0} 日簽署，快照喺第 {1} 日建立。",
+  "scenario.pair.trade_remaining": "第 {0} 日到期。剩餘日數 — {1}。",
+  "scenario.pair.trade_expired": "快照日期唔喺協定有效期內。請延長年期或者終止協定。",
+  "scenario.pair.trade_supply": "{0} 仍然保證供應 {1}，數量佔呢種貨品剩餘量嘅 {2}。",
+  "scenario.pair.trade_step": "各國調低自己嘅進口關稅，每次調低 {0}。",
+  "scenario.pair.trade_imports": "{0} 由 {1} 進口",
+  "scenario.pair.trade_cut": "關稅減免比例，%",
+  "scenario.pair.trade_all": "所有貨品",
+  "scenario.pair.trade_choose": "請揀最少一種貨品，或者揀所有貨品。",
+  "scenario.pair.trade_limits": "請檢查條款。關稅減免比例要係 {0} 嘅整數倍。只可以揀已知貨品，每種限揀一次。"
+}

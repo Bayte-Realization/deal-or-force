@@ -1,0 +1,17 @@
+{
+  "scenario.pair.trade_tab": "Handel",
+  "scenario.pair.trade_enable": "Aktiviere das Abkommen, um die Laufzeit und die Einfuhrbedingungen beider Länder festzulegen.",
+  "scenario.pair.trade_remove": "Beim Anwenden endet das Abkommen und seine Bedingungen werden aus dem gespeicherten Weltzustand entfernt. Vorher kannst du es wieder aktivieren.",
+  "scenario.pair.trade_years": "Jahre ab Unterzeichnung",
+  "scenario.pair.trade_open": "Unbefristet",
+  "scenario.pair.trade_clock": "Unterzeichnet an Kampagnentag {0}. Gespeicherter Stand an Tag {1}.",
+  "scenario.pair.trade_remaining": "Ende an Tag {0}. Verbleibende Tage — {1}.",
+  "scenario.pair.trade_expired": "Das Abkommen gilt am gespeicherten Tag nicht. Verlängere die Laufzeit oder beende das Abkommen.",
+  "scenario.pair.trade_supply": "{0} garantiert für „{1}“ weiterhin die Lieferung von {2} seines Überschusses.",
+  "scenario.pair.trade_step": "Jedes Land senkt die Zölle auf seine eigenen Importe in Schritten von {0}.",
+  "scenario.pair.trade_imports": "{0} importiert aus {1}",
+  "scenario.pair.trade_cut": "Zollsenkung, %",
+  "scenario.pair.trade_all": "Alle Waren",
+  "scenario.pair.trade_choose": "Wähle mindestens eine Ware oder aktiviere „Alle Waren“.",
+  "scenario.pair.trade_limits": "Prüfe die Bedingungen. Die Zollsenkung erfolgt in Schritten von {0}. Wähle nur bekannte Waren und jede nur einmal."
+}

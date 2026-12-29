@@ -605,14 +605,22 @@ public static class NumericIntegrity
 
     private static string NationIssue(Nation n)
     {
-        var issue = NationScalarIssue(n) ?? MovementScalarIssue(n.Movement, n.Tag);
+        var issue = NationScalarIssue(n) ?? MovementScalarIssue(n.Movement, n.Tag) ?? MarketIssue(n);
         if (issue is not null) return issue;
-        foreach (var q in n.Market)
-            if (!float.IsFinite(q.Value.Price) || !float.IsFinite(q.Value.Production) ||
-                !float.IsFinite(q.Value.Demand)) return "market " + n.Tag + "." + q.Key;
         if (n.Movement is { } movement)
             foreach (var support in movement.Support)
                 if (!float.IsFinite(support.Value)) return "support " + n.Tag + "[" + support.Key + "]";
+        return null;
+    }
+
+    private static string MarketIssue(Nation nation)
+    {
+        foreach (var (good, quote) in nation.Market)
+        {
+            if (quote is null) return "market " + nation.Tag + "." + good + " (null quote)";
+            var finiteVolumes = float.IsFinite(quote.Production) && float.IsFinite(quote.Demand);
+            if (!float.IsFinite(quote.Price) || !finiteVolumes) return "market " + nation.Tag + "." + good;
+        }
         return null;
     }
 

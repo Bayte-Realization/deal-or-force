@@ -1,0 +1,14 @@
+{
+  "scenario.tie.history_only": "Trêve · historique uniquement",
+  "scenario.tie.check_period": "Trêve · vérifier la durée",
+  "scenario.tie.enemies": "Ces pays sont en guerre au départ. Modifie la liste des alliés ou supprime la guerre qui les oppose.",
+  "scenario.tie.overlord_conflict": "Un État sujet ne peut avoir qu’un suzerain. La première relation figure dans {0}. Supprime l’entrée en trop.",
+  "scenario.tie.days_left": "Trêve · encore {0} jour",
+  "scenario.tie.days_left|few": "Trêve · encore {0} jours",
+  "scenario.tie.days_left|many": "Trêve · encore {0} jours",
+  "scenario.tie.period": "La campagne commence le {0}. Le jour d’expiration est exclu. Si la trêve ne couvre pas la date de départ, elle reste dans l’historique uniquement.",
+  "scenario.tie.archive_period": "Le {0}, ces pays sont déjà en guerre ou en trêve. Pour ajouter une entrée historique, indique les deux dates en laissant le début de la campagne hors de cet intervalle.",
+  "scenario.tie.create_period": "La campagne commence le {0}. Indique une durée ou garde la durée par défaut et saisis les deux dates. Le jour d’expiration est exclu. Si le départ tombe hors de cet intervalle, la trêve reste uniquement dans l’historique.",
+  "scenario.tie.choose_duration": "Indique seulement la durée ou efface-la et saisis les deux dates.",
+  "scenario.tie.invalid_period": "Vérifie les deux dates. La trêve doit expirer après sa signature."
+}

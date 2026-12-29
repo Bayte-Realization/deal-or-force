@@ -21,6 +21,14 @@ internal sealed record DecisionNote(long Sequence, int Owner, int Day, GameDate 
     internal bool IsBooking(ScheduledCampaignEvent item) =>
         item.JournalOwner == Owner && item.Day == Due && item.EventId == Next;
 
+    internal int CountBookings(Campaign world)
+    {
+        int count = 0;
+        foreach (var item in world.ScheduledEvents)
+            if (IsBooking(item)) count++;
+        return count;
+    }
+
     internal bool Scheduled => State is FollowUpState.Waiting or FollowUpState.Busy;
     internal bool Closed => !Scheduled && State != FollowUpState.Delivered;
 
@@ -42,8 +50,8 @@ internal sealed partial class DeferredDecisions
 
     internal void Schedule(Campaign world, Nation nation, ChronicleEntry answer, ScheduledCampaignEvent item)
     {
-        if (answer is not { Kind: "era_choice", Public: false } || !world.IsHumanControlled(nation) ||
-            answer.ActorId != item.JournalOwner || item.Day <= answer.Day) return;
+        if (answer is not { Kind: "era_choice", Public: false } || !world.IsHumanControlled(nation)) return;
+        if (answer.ActorId != item.JournalOwner || item.Day <= answer.Day) return;
         var heldLand = !nation.Landless && world.ProvinceMap is not null && world.HasOwnedLand(nation);
         var row = new DecisionNote(answer.Sequence, nation.Id, answer.Day, answer.Date, answer.Subject, answer.Place,
             item.Day, item.EventId, heldLand, FollowUpState.Waiting, answer.Day, Era: world.HistoricalEra?.Id ?? "");
@@ -51,7 +59,7 @@ internal sealed partial class DeferredDecisions
         // come from an event with no private record at all.
         Add(row with
         {
-            Ahead = world.ScheduledEvents.Count(row.IsBooking) - 1,
+            Ahead = row.CountBookings(world) - 1,
             Signature = CourtSignature.Sign(world, nation, item.Court)
         });
     }
@@ -76,26 +84,44 @@ internal sealed partial class DeferredDecisions
         if (!_books.TryGetValue(item.JournalOwner, out var book)) return;
         if (item.Court is not null) country = world.NationById(item.JournalOwner);
         var day = world.ElapsedDays;
-        int index = -1;
-        for (int i = 0; i < book.Count; i++)
+        if (busy)
         {
-            var note = book[i];
-            if (!note.Scheduled || !note.IsBooking(item)) continue;
-            if (busy)
-            {
-                // All remaining identical appointments are blocked. Their
-                // order stays intact and repeated checks keep the first date.
-                if (note.State != FollowUpState.Busy)
-                    book[i] = note with { State = FollowUpState.Busy, ChangedDay = day, BusyDay = day };
-            }
-            else if (note.Ahead > 0) book[i] = note with { Ahead = note.Ahead - 1 };
-            else if (index < 0) index = i;
+            MarkBusy(book, item, day);
+            return;
         }
+
+        int index = ConsumeBooking(book, item);
         if (index < 0) return;
         var row = book[index];
         book[index] = raised is null
             ? row.Close(ClosedReason(world, row, country, definition), day, result)
             : row with { State = FollowUpState.Delivered, ChangedDay = day, PendingId = raised.Id };
+    }
+
+    private static void MarkBusy(List<DecisionNote> book, ScheduledCampaignEvent item, int day)
+    {
+        // Every remaining match waits. A repeated check must keep the first delay.
+        for (int i = 0; i < book.Count; i++)
+        {
+            var note = book[i];
+            if (note.State == FollowUpState.Waiting && note.IsBooking(item))
+                book[i] = note with { State = FollowUpState.Busy, ChangedDay = day, BusyDay = day };
+        }
+    }
+
+    // One appointment leaves the queue, even if it had no private note.
+    // Move all later matches forward, but deliver only the first one in turn.
+    private static int ConsumeBooking(List<DecisionNote> book, ScheduledCampaignEvent item)
+    {
+        int first = -1;
+        for (int i = 0; i < book.Count; i++)
+        {
+            var note = book[i];
+            if (!note.Scheduled || !note.IsBooking(item)) continue;
+            if (note.Ahead > 0) book[i] = note with { Ahead = note.Ahead - 1 };
+            else if (first < 0) first = i;
+        }
+        return first;
     }
 
     // Only the two public facts below can explain a closure. Never enumerate
@@ -104,14 +130,15 @@ internal sealed partial class DeferredDecisions
         CampaignEventDefinition definition)
     {
         if (country is null || definition is null) return FollowUpState.Unavailable;
-        if (definition.Era.Length > 0 && string.Equals(row.Era, definition.Era, StringComparison.OrdinalIgnoreCase) &&
-            world.HistoricalEra?.Id is { Length: > 0 } era &&
-            !string.Equals(definition.Era, era, StringComparison.OrdinalIgnoreCase))
-            return FollowUpState.EraChanged;
-        if (row.HeldLand && country.Landless && !definition.Suits(country) && !world.HasOwnedLand(country))
-            return FollowUpState.LandLost;
-        return FollowUpState.Changed;
+        if (EraChanged(row, definition.Era, world.HistoricalEra?.Id)) return FollowUpState.EraChanged;
+        bool lostLand = row.HeldLand && country.Landless && !definition.Suits(country) && !world.HasOwnedLand(country);
+        return lostLand ? FollowUpState.LandLost : FollowUpState.Changed;
     }
+
+    // A missing clock or an already incompatible mod chapter proves no change.
+    private static bool EraChanged(DecisionNote row, string required, string current) =>
+        required.Length > 0 && string.Equals(row.Era, required, StringComparison.OrdinalIgnoreCase) &&
+        current is { Length: > 0 } && !string.Equals(required, current, StringComparison.OrdinalIgnoreCase);
 
     internal void Answered(Campaign world, PendingCampaignEvent pending, CampaignEventOption answer, bool expired)
     {
@@ -136,8 +163,8 @@ internal sealed partial class DeferredDecisions
 
     internal IEnumerable<DecisionNote> Read(Campaign world, Nation country)
     {
-        if (!ReferenceEquals(world.Player, country) || !world.IsHumanControlled(country) ||
-            !_books.TryGetValue(country.Id, out var book)) yield break;
+        if (!ReferenceEquals(world.Player, country) || !world.IsHumanControlled(country)) yield break;
+        if (!_books.TryGetValue(country.Id, out var book)) yield break;
         for (int i = book.Count - 1; i >= 0; i--) yield return book[i];
     }
 
@@ -150,40 +177,63 @@ internal sealed partial class DeferredDecisions
     {
         _books.Clear();
         if (saved is null) return;
-        foreach (var savedRow in saved)
+        // Match against the saved queues alone. A disabled mod may return
+        // after another save and the original appointment must survive.
+        foreach (var note in saved)
         {
-            var row = savedRow;
-            if (!Valid(world, row) || !MatchesOriginalAnswer(world.Chronicle.Entries, row)) continue;
-            // Do not consult the event catalogue here. A temporarily disabled
-            // mod must be able to resume the same case after a second save.
-            _books.TryGetValue(row.Owner, out var restored);
-            if (row.Scheduled)
-            {
-                // Older saves did not distinguish equal appointments. Give
-                // them the first free slot in order, never one slot twice.
-                int count = world.ScheduledEvents.Count(row.IsBooking);
-                while (row.Ahead < count && restored?.Exists(r => r.Scheduled && r.Next == row.Next &&
-                    r.Due == row.Due && r.Ahead == row.Ahead) == true)
-                    row = row with { Ahead = row.Ahead + 1 };
-                if (row.Ahead >= count) continue;
-            }
-            if (row.State == FollowUpState.Delivered && (!world.PendingEvents.Exists(item => Matches(row, item)) ||
-                restored?.Exists(r => r.State == FollowUpState.Delivered && r.PendingId == row.PendingId) == true)) continue;
-            // Earlier saves kept the first delay in ChangedDay while busy.
-            Add(row.State == FollowUpState.Busy ? row with { BusyDay = row.ChangedDay } : row);
+            if (!Valid(world, note) || !MatchesOriginalAnswer(world.Chronicle.Entries, note)) continue;
+            var row = LinkToQueue(world, note);
+            if (row is not null) Add(row);
         }
     }
 
+    private DecisionNote LinkToQueue(Campaign world, DecisionNote row)
+    {
+        if (row.Closed) return row;
+        _books.TryGetValue(row.Owner, out var book);
+        if (row.Scheduled) return RestoreBooking(world, book, row);
+        if (!world.PendingEvents.Exists(item => Matches(row, item))) return null;
+        if (book?.Exists(other => other.State == FollowUpState.Delivered && other.PendingId == row.PendingId) == true)
+            return null;
+        return row;
+    }
+
+    private static DecisionNote RestoreBooking(Campaign world, List<DecisionNote> book, DecisionNote row)
+    {
+        // Older saves did not distinguish equal appointments. Start at the saved
+        // position and claim the first remaining slot without moving earlier notes.
+        int count = row.CountBookings(world);
+        for (int slot = row.Ahead; slot < count; slot++)
+        {
+            bool taken = book?.Exists(other => other.Scheduled &&
+                (other.Next, other.Due, other.Ahead) == (row.Next, row.Due, slot)) == true;
+            if (taken) continue;
+            // Earlier saves kept the first delay in ChangedDay while busy.
+            if (row.State == FollowUpState.Busy) return row with { Ahead = slot, BusyDay = row.ChangedDay };
+            return slot == row.Ahead ? row : row with { Ahead = slot };
+        }
+        return null;
+    }
+
     private static bool Valid(Campaign world, DecisionNote row) =>
-        row is { Sequence: > 0, Day: >= 0 } && row.Due > row.Day && row.ChangedDay >= row.Day &&
-        row.ChangedDay <= world.ElapsedDays && world.NationById(row.Owner) is not null &&
-        row.Ahead >= 0 && (row.Ahead == 0 || row.Scheduled) &&
+        row is { Sequence: > 0, Day: >= 0, Ahead: >= 0, Question.Length: > 0, Choice.Length: > 0 } &&
+        world.NationById(row.Owner) is not null && ValidTimeline(row, world.ElapsedDays) &&
+        (row.Ahead == 0 || row.Scheduled) && (row.Closed || !string.IsNullOrWhiteSpace(row.Next));
+
+    private static bool ValidTimeline(DecisionNote row, int today) =>
+        row.Due > row.Day && row.ChangedDay >= row.Day && row.ChangedDay <= today &&
         (row.BusyDay == 0 || row.BusyDay >= row.Due && row.BusyDay <= row.ChangedDay) &&
-        Enum.IsDefined(row.State) && row.Question is { Length: > 0 } && row.Choice is { Length: > 0 } &&
+        ValidTransition(row);
+
+    private static bool ValidTransition(DecisionNote row) => row.State switch
+    {
+        FollowUpState.Waiting => row.ChangedDay == row.Day,
+        FollowUpState.Busy or FollowUpState.Delivered or FollowUpState.Answered or FollowUpState.Expired =>
+            row.ChangedDay >= row.Due,
         // A physical commitment can end before the scheduled reply, for example when a company disbands.
-        (row.State == FollowUpState.Waiting ? row.ChangedDay == row.Day : row.ChangedDay >= row.Due ||
-            row.State is FollowUpState.Changed or FollowUpState.EraChanged or FollowUpState.Unavailable or FollowUpState.LandLost) &&
-        (row.Closed || !string.IsNullOrWhiteSpace(row.Next));
+        FollowUpState.Changed or FollowUpState.EraChanged or FollowUpState.Unavailable or FollowUpState.LandLost => true,
+        _ => false
+    };
 
     private static bool MatchesOriginalAnswer(IReadOnlyList<ChronicleEntry> entries, DecisionNote row)
     {

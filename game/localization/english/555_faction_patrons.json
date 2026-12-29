@@ -8,7 +8,7 @@
   "scenario.patron.confirm": "Confirm?",
   "scenario.patron.remove": "Remove {0} as a patron of {1}? Press again to confirm.\nOther patrons and war support will stay in place.",
   "scenario.patron.repair": "Check the patrons of {0} in {1}. Each country needs a separate entry and can appear only once.",
-  "scenario.faction.pair_conflict": "{0} ↔ {1}. First remove “{2}” from the relationships list ({3}).",
+  "scenario.faction.pair_conflict": "{0} — {1}. First remove “{2}” from the relationships list ({3}).",
   "scenario.faction.activate_conflict": "First select Peace and apply the date for {0}. In Country & history → All relationships for {1}, remove “{2}” with {0} ({3}). Then set the intended status.",
   "scenario.faction.activate_source": "First open {3} and remove “{2}” between {0} and {1}. Then apply the appearance date for {0}.",
   "scenario.faction.custom_contingent": "This edit would delete the custom field “{1}” for {0}. Open {2} to edit that entry directly.",

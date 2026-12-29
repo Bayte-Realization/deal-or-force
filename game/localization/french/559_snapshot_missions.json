@@ -1,0 +1,20 @@
+{
+  "scenario.pair.missions": "Missions",
+  "scenario.pair.mission_help": "Jour de l’instantané : {0}. Chaque pays qui envoie une mission paie tous les 7 jours. Faute de fonds, la mission s’arrête. Les tensions et les divergences politiques influent sur le gain d’opinion.",
+  "scenario.pair.mission_history": "Début le jour {0}. Semaines payées — {1}. Dernier règlement le jour {2}.",
+  "scenario.pair.mission_absent": "Active ce sens d’envoi pour lancer une mission.",
+  "scenario.pair.mission_new": "Nouvelle mission. Les règles de la campagne s’appliquent aux champs vides. Le budget initial de l’instantané reste inchangé.",
+  "scenario.pair.mission_recall": "Appliquer les modifications rappellera la mission. La sympathie acquise s’estompera progressivement.",
+  "scenario.pair.mission_next": "Prochain paiement le jour {0}.",
+  "scenario.pair.mission_no_payment": "Plus aucun paiement avant l’expiration.",
+  "scenario.pair.mission_days": "Jours restants",
+  "scenario.pair.mission_political": "Crédit politique par semaine",
+  "scenario.pair.mission_cash": "Coût par semaine (Md USD)",
+  "scenario.pair.mission_goodwill": "Gain de base par semaine",
+  "scenario.pair.mission_cap": "Plafond du gain d’opinion",
+  "scenario.pair.mission_default": "Par défaut",
+  "scenario.pair.mission_off": "Les missions diplomatiques de longue durée sont désactivées dans cette campagne.",
+  "scenario.pair.mission_period": "Vérifie les dates et les semaines payées. La mission doit durer de 14 à 730 jours à partir de l’envoi et être active le jour de l’instantané.",
+  "scenario.pair.mission_prices": "Les coûts et les gains hebdomadaires doivent être positifs ou nuls. Le plafond du gain d’opinion doit être compris entre 0 et 50.",
+  "scenario.pair.mission_embargo": "{0} ne peut pas envoyer de mission tout en imposant un embargo. Rappelle la mission ou lève l’embargo du pays qui l’envoie."
+}

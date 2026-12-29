@@ -1,0 +1,7 @@
+{
+  "MOD_RECOVERY_LOAD_WARNING": "{0} · Avertissement au chargement",
+  "MOD_RECOVERY_LOAD_FIELD": "Le jeu a ignoré « {0} » dans {1}. Vérifie ce réglage ou désactive le mod et relance le jeu.",
+  "MOD_RECOVERY_LOAD_FILE": "Certaines données de {0} n’ont pas pu être chargées. Restaure le fichier ou désactive le mod et relance le jeu.",
+  "MOD_RECOVERY_LOAD_ASSEMBLY": "Fichier de code {0} introuvable. Réinstalle le mod depuis une copie fiable ou désactive-le et relance le jeu.",
+  "MOD_RECOVERY_LOAD_UNKNOWN": "Le mod a signalé une erreur. Cherche une mise à jour ou désactive le mod et relance le jeu."
+}

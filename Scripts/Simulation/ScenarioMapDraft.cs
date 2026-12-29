@@ -100,10 +100,7 @@ public sealed partial class ScenarioMapDraft
     public static ScenarioMapDraft OpenForEditing(ScenarioEntry entry, int expectedProvinceCount, string modRoot, string copyId)
     {
         var (manifestText, manifest, mapId) = ReadSelectedManifest(entry);
-        // Only the canonical document pair in our own workspace may be updated in place.
-        // Other layouts and every base/mod scenario are copied, even when their IDs collide.
-        var local = SamePath(entry.ManifestFile, ScenarioLibrary.SafePath(modRoot, $"scenarios/{entry.Id}/scenario.json")) &&
-            SamePath(entry.WorldFile, ScenarioLibrary.SafePath(modRoot, $"scenarios/{entry.Id}/world.json"));
+        var local = IsWorkspacePair(entry, modRoot);
         var versionFile = ScenarioLibrary.WorldFileFor(entry, mapId);
         ContentWorkbench.RejectLinks(entry.WorldFile);
         ContentWorkbench.RejectLinks(versionFile);
@@ -125,18 +122,23 @@ public sealed partial class ScenarioMapDraft
         }
         draft.LoadPresentation(manifest);
         var history = ScenarioStartingHistory.Read(manifest, entry.ManifestFile);
+        if (!local) history ??= ScenarioStartingHistory.FromInline(draft.Id, manifest, ref manifestText);
         draft._manifest = manifest;
         draft._savedHistory = history;
-        // A detached split-history copy can reuse the source as a formatting
-        // template. Its destination is still required to be empty.
-        if (history is not null) draft._savedManifest = manifestText;
+        draft._savedManifest = manifestText;
         if (local)
         {
-            draft.HasSavedVersion = true; draft._saveRoot = Path.GetFullPath(modRoot);
-            draft._savedWorld = worldText; draft._savedManifest = manifestText;
+            draft.HasSavedVersion = true;
+            draft._saveRoot = Path.GetFullPath(modRoot);
+            draft._savedWorld = worldText;
         }
         return draft;
     }
+
+    // Only the canonical pair in the selected workspace can be updated in place.
+    private static bool IsWorkspacePair(ScenarioEntry entry, string modRoot) =>
+        SamePath(entry.ManifestFile, ScenarioLibrary.SafePath(modRoot, $"scenarios/{entry.Id}/scenario.json")) &&
+        SamePath(entry.WorldFile, ScenarioLibrary.SafePath(modRoot, $"scenarios/{entry.Id}/world.json"));
 
     private void LoadPresentation(JsonObject manifest)
     {

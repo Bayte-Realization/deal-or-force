@@ -1,0 +1,20 @@
+{
+  "scenario.pair.missions": "Heyetler",
+  "scenario.pair.mission_help": "Anlık kayıt günü {0}. Heyeti gönderen ülke her 7 günde bir ödeme yapar. Para yetmezse görev biter. İlişkilerdeki iyileşmeyi gerilim ve siyasi görüş ayrılıkları etkiler.",
+  "scenario.pair.mission_history": "Başlangıç günü {0}. Ödenen hafta sayısı — {1}. Son ödeme günü {2}.",
+  "scenario.pair.mission_absent": "Heyet göndermek için bu yönü etkinleştir.",
+  "scenario.pair.mission_new": "Yeni heyet. Boş alanlarda sefer kuralları geçerli olur. Başlangıç bütçesi değişmez.",
+  "scenario.pair.mission_recall": "Uyguladığında heyet geri çağrılır. Kazanılan iyi niyet zamanla azalır.",
+  "scenario.pair.mission_next": "Sonraki ödeme günü {0}.",
+  "scenario.pair.mission_no_payment": "Süre dolana kadar başka ödeme yok.",
+  "scenario.pair.mission_days": "Kalan gün",
+  "scenario.pair.mission_political": "Haftalık siyasi kredi",
+  "scenario.pair.mission_cash": "Haftalık gider, milyar dolar",
+  "scenario.pair.mission_goodwill": "Haftalık temel artış",
+  "scenario.pair.mission_cap": "Görüş artışı sınırı",
+  "scenario.pair.mission_default": "Varsayılan",
+  "scenario.pair.mission_off": "Bu seferde uzun süreli diplomatik heyetler devre dışı.",
+  "scenario.pair.mission_period": "Tarihleri ve ödenen haftaları denetle. Gönderimden itibaren toplam süre 14 ile 730 gün arasında olmalı ve anlık kayıt gününü kapsamalı.",
+  "scenario.pair.mission_prices": "Haftalık giderler ve artışlar negatif olamaz. Görüş artışı sınırı 0 ile 50 arasında olmalı.",
+  "scenario.pair.mission_embargo": "{0} ambargo uygularken heyet gönderemez. Heyeti geri çağır veya gönderen ülkenin ambargosunu kaldır."
+}

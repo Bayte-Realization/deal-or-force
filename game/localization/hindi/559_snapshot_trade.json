@@ -1,0 +1,17 @@
+{
+  "scenario.pair.trade_tab": "व्यापार",
+  "scenario.pair.trade_enable": "अवधि और हर देश के आयात की शर्तें तय करने के लिए समझौता चालू करें।",
+  "scenario.pair.trade_remove": "लागू करने पर समझौता समाप्त हो जाएगा और उसकी शर्तें स्नैपशॉट से हट जाएँगी। लागू करने से पहले इसे फिर चालू कर सकते हैं।",
+  "scenario.pair.trade_years": "हस्ताक्षर से अवधि, वर्षों में",
+  "scenario.pair.trade_open": "बिना समय सीमा",
+  "scenario.pair.trade_clock": "अभियान के दिन {0} पर हस्ताक्षर हुए। स्नैपशॉट दिन {1} का है।",
+  "scenario.pair.trade_remaining": "समझौता दिन {0} पर समाप्त होगा। शेष दिन — {1}।",
+  "scenario.pair.trade_expired": "स्नैपशॉट का दिन अवधि में नहीं आता। अवधि बढ़ाएँ या समझौता समाप्त करें।",
+  "scenario.pair.trade_supply": "{0} अब भी {1} के अपने अधिशेष का {2} हिस्सा देने की गारंटी देता है।",
+  "scenario.pair.trade_step": "हर देश अपने आयात पर सीमा शुल्क एक बार में {0} कम करता है।",
+  "scenario.pair.trade_imports": "{0} का {1} से आयात",
+  "scenario.pair.trade_cut": "सीमा शुल्क में कटौती, %",
+  "scenario.pair.trade_all": "सभी वस्तुएँ",
+  "scenario.pair.trade_choose": "कम से कम एक वस्तु चुनें या सभी वस्तुएँ चुनने का विकल्प चालू करें।",
+  "scenario.pair.trade_limits": "शर्तें जाँचें। हर चरण में शुल्क {0} घटता है। सिर्फ़ सूची की वस्तुएँ चुनें और कोई भी वस्तु दो बार न चुनें।"
+}

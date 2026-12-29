@@ -587,10 +587,10 @@ public partial class DealOrForceGame
                 row.Icon.Modulate = ArtColour("icon_" + GoodIcon(row.Good), "icon.commodity");
                 row.Name.Text = Loc.Get(CommodityCatalog.Get(row.Good).Name);
             }
-            if (repaint || before.Made != next.Made) row.Made.Text = Fmt.Number(next.Made, "0.0");
-            if (repaint || before.Wanted != next.Wanted) row.Wanted.Text = Fmt.Number(next.Wanted, "0.0");
-            if (repaint || before.Bought != next.Bought) row.Bought.Text = Fmt.Number(next.Bought, "0.0");
-            if (repaint || before.Sold != next.Sold) row.Sold.Text = Fmt.Number(next.Sold, "0.0");
+            if (repaint || before.Made != next.Made) row.Made.Text = TradeReading.Quantity(next.Made);
+            if (repaint || before.Wanted != next.Wanted) row.Wanted.Text = TradeReading.Quantity(next.Wanted);
+            if (repaint || before.Bought != next.Bought) row.Bought.Text = TradeReading.Quantity(next.Bought);
+            if (repaint || before.Sold != next.Sold) row.Sold.Text = TradeReading.Quantity(next.Sold);
             if (repaint || before.Net != next.Net)
             {
                 row.Net.Text = TradeReading.NetText(next.Net);

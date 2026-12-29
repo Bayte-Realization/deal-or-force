@@ -1,0 +1,5 @@
+{
+  "editor.snapshot.invalid_row": "Confira {0}. O valor {1} está ausente, se repete ou aponta para um item desconhecido.",
+  "editor.snapshot.calendar": "Confira a data e a hora do cenário. Os anos vão de −9999 a 9999 e as horas de 0 a 23.",
+  "Scenario requires a complete political layer for the current map.": "O cenário precisa de uma camada política completa. Informe o proprietário, o controlador, a região e a ocupação de cada província do mapa atual."
+}

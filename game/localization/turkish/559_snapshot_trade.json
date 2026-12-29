@@ -1,0 +1,17 @@
+{
+  "scenario.pair.trade_tab": "Ticaret",
+  "scenario.pair.trade_enable": "Süreyi ve her ülkenin ithalat koşullarını belirlemek için anlaşmayı etkinleştir.",
+  "scenario.pair.trade_remove": "Uyguladığında anlaşma sona erer ve koşulları anlık kayıttan kaldırılır. Uygulamadan önce anlaşmayı yeniden açabilirsin.",
+  "scenario.pair.trade_years": "İmza sonrası süre, yıl",
+  "scenario.pair.trade_open": "Süresiz",
+  "scenario.pair.trade_clock": "Seferin {0}. gününde imzalandı. Anlık kayıt günü {1}.",
+  "scenario.pair.trade_remaining": "Bitiş günü {0}. Kalan gün — {1}.",
+  "scenario.pair.trade_expired": "Süre anlık kayıt gününü kapsamıyor. Süreyi uzat veya anlaşmayı bitir.",
+  "scenario.pair.trade_supply": "{0} ülkesi, {1} fazlasının {2} kadarını sağlamayı hâlâ taahhüt ediyor.",
+  "scenario.pair.trade_step": "Her ülke kendi ithalatındaki gümrük vergisini her adımda {0} azaltır.",
+  "scenario.pair.trade_imports": "{0} ülkesinin {1} ülkesinden ithalatı",
+  "scenario.pair.trade_cut": "Tarife indirimi, %",
+  "scenario.pair.trade_all": "Tüm mallar",
+  "scenario.pair.trade_choose": "En az bir mal seç veya Tüm mallar seçeneğini işaretle.",
+  "scenario.pair.trade_limits": "Koşulları denetle. Gümrük vergisi indiriminde adım {0}. Yalnızca tanımlı malları seç ve her birini bir kez listele."
+}

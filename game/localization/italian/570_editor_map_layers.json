@@ -1,0 +1,4 @@
+{
+  "editor.map.layer_conflict": "Questa mappa usa lo stesso file di un altro livello o della descrizione dello scenario. In scenario.json assegna un file diverso a ogni livello, poi riapri lo scenario.",
+  "editor.map.save_source": "Salvare la mappa {0} prima di passare a {1}? Ogni mappa ha il suo file. Su una mappa meno dettagliata le isole più piccole possono sparire."
+}

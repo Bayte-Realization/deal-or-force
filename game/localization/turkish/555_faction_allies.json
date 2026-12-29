@@ -1,0 +1,9 @@
+{
+  "scenario.record.field.allies": "Hizbin savaş müttefikleri",
+  "scenario.record.field.parent_allies": "Ana ülkenin savaş müttefikleri",
+  "scenario.faction.allies_help": "Etiketleri virgülle ayır. Savaş müttefikleri için asker sayısı da girebilirsin, örneğin CUB=35000.",
+  "scenario.faction.allies_example": "Ör. CUB=35000",
+  "scenario.faction.contingent": "Etiketi tek başına veya savaşçı sayısıyla gir. Sayı 0 ile 100000000 arasında bir tam sayı olmalı. Müttefikleri virgülle ayır.",
+  "scenario.faction.duplicate_ally": "Her müttefiki yalnızca bir tarafta ve bir kez listele. Hizbi ve ana ülkeyi ekleme.",
+  "scenario.faction.allies_war": "Müttefikler yalnızca ana ülkeyle savaş sırasında katılır. Savaş seçeneğini işaretle veya iki listeyi de temizle."
+}

@@ -1,0 +1,20 @@
+{
+  "scenario.pair.missions": "Missioni",
+  "scenario.pair.mission_help": "Giorno dell’istantanea {0}. Chi invia la missione paga ogni 7 giorni. Se i fondi non bastano, la missione termina. Tensioni e divergenze politiche incidono sul miglioramento delle relazioni.",
+  "scenario.pair.mission_history": "Inizio al giorno {0}. Settimane pagate — {1}. Ultimo pagamento al giorno {2}.",
+  "scenario.pair.mission_absent": "Attiva questa direzione per inviare una missione.",
+  "scenario.pair.mission_new": "Nuova missione. Per i campi vuoti valgono le regole della campagna. Il bilancio iniziale resta invariato.",
+  "scenario.pair.mission_recall": "Se applichi le modifiche, la missione verrà richiamata. La fiducia acquisita svanirà gradualmente.",
+  "scenario.pair.mission_next": "Prossimo pagamento al giorno {0}.",
+  "scenario.pair.mission_no_payment": "Nessun altro pagamento prima della scadenza.",
+  "scenario.pair.mission_days": "Giorni rimasti",
+  "scenario.pair.mission_political": "Credito politico settimanale",
+  "scenario.pair.mission_cash": "Costo in mld di dollari a settimana",
+  "scenario.pair.mission_goodwill": "Bonus settimanale di base",
+  "scenario.pair.mission_cap": "Bonus massimo alle relazioni",
+  "scenario.pair.mission_default": "Di base",
+  "scenario.pair.mission_off": "Le missioni diplomatiche di lunga durata sono disattivate in questa campagna.",
+  "scenario.pair.mission_period": "Controlla le date e le settimane pagate. La missione deve durare da 14 a 730 giorni dall’invio ed essere attiva nel giorno dell’istantanea.",
+  "scenario.pair.mission_prices": "I costi e i bonus settimanali non possono essere negativi. Il bonus massimo alle relazioni deve essere tra 0 e 50.",
+  "scenario.pair.mission_embargo": "{0} non può inviare una missione e imporre un embargo allo stesso tempo. Richiama la missione o revoca l’embargo del mittente."
+}

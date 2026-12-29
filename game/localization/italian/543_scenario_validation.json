@@ -1,0 +1,5 @@
+{
+  "editor.snapshot.invalid_row": "Controlla il campo {0}. Il valore {1} manca, è duplicato o rimanda a un elemento sconosciuto.",
+  "editor.snapshot.calendar": "Controlla data e ora dello scenario. Gli anni vanno da −9999 a 9999 e le ore da 0 a 23.",
+  "Scenario requires a complete political layer for the current map.": "Per ogni provincia della mappa selezionata, lo scenario deve indicare proprietario, controllo, regione e occupazione."
+}

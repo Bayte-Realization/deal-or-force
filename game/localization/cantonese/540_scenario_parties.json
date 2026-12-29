@@ -1,0 +1,9 @@
+{
+  "scenario.party.parent": "請喺派系嘅開局狀態入面設定呢項關係。",
+  "scenario.party.faction": "派系",
+  "scenario.party.movement": "政治運動",
+  "scenario.faction.ally": "一同參戰",
+  "scenario.party.details": "母國 · {0}\n開局關係 · {1}\n\n載入地圖嗰陣會建立呢個派系。可以喺下面改兵力、庇護國同開局關係。",
+  "scenario.party.support": "呢個政治運動開局嗰陣冇領土。請喺右邊揀另一方，設定雙方關係。支持率、資金同總部由運動定義檔決定。",
+  "scenario.party.change": "{0} · 撳編輯就可以改派系嘅開局狀態。"
+}

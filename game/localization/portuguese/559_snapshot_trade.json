@@ -1,0 +1,17 @@
+{
+  "scenario.pair.trade_tab": "Comércio",
+  "scenario.pair.trade_enable": "Ative o acordo para definir a duração e as condições de importação de cada país.",
+  "scenario.pair.trade_remove": "Ao aplicar as alterações, o acordo terminará e as condições serão removidas do instantâneo. Você pode reativar o acordo antes de aplicar.",
+  "scenario.pair.trade_years": "Prazo em anos desde a assinatura",
+  "scenario.pair.trade_open": "Sem prazo final",
+  "scenario.pair.trade_clock": "Assinado no dia {0} da campanha. O instantâneo é do dia {1}.",
+  "scenario.pair.trade_remaining": "Termina no dia {0}. Dias restantes — {1}.",
+  "scenario.pair.trade_expired": "O prazo não cobre a data do instantâneo. Aumente o prazo ou encerre o acordo.",
+  "scenario.pair.trade_supply": "{0} ainda garante o fornecimento de {1} com {2} de seu excedente.",
+  "scenario.pair.trade_step": "Cada país reduz a tarifa sobre as próprias importações em passos de {0}.",
+  "scenario.pair.trade_imports": "{0} importa de {1}",
+  "scenario.pair.trade_cut": "Redução da tarifa, %",
+  "scenario.pair.trade_all": "Todas as mercadorias",
+  "scenario.pair.trade_choose": "Escolha ao menos uma mercadoria ou selecione Todas as mercadorias.",
+  "scenario.pair.trade_limits": "Confira as condições. As tarifas são reduzidas em passos de {0}. Inclua apenas mercadorias conhecidas e escolha cada uma só uma vez."
+}

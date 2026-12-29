@@ -1,0 +1,9 @@
+{
+  "scenario.record.field.allies": "Aliados da facção na guerra",
+  "scenario.record.field.parent_allies": "Aliados do país de origem na guerra",
+  "scenario.faction.allies_help": "Separe as siglas com vírgulas. Para cada aliado, você pode informar o efetivo, por exemplo CUB=35000.",
+  "scenario.faction.allies_example": "Exemplo CUB=35000",
+  "scenario.faction.contingent": "Digite uma sigla sozinha ou com um número inteiro de combatentes de 0 a 100000000. Separe os aliados com vírgulas.",
+  "scenario.faction.duplicate_ally": "Liste cada aliado uma só vez e de um lado só. Não inclua a facção nem o país de origem.",
+  "scenario.faction.allies_war": "Os aliados só participam se a facção estiver em guerra com o país de origem. Escolha Guerra ou limpe as duas listas."
+}

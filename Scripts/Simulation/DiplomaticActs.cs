@@ -293,18 +293,42 @@ public static class DiplomaticActs
 
     /// <summary>The same daily sweep, yielded between relations so a full ledger of pending
     /// acts does not clear in one frame.</summary>
-    public static System.Collections.Generic.IEnumerable<int> TickStages(Campaign campaign)
+    public static IEnumerable<int> TickStages(Campaign campaign)
     {
         if (campaign is null || !campaign.StepOpensNewDay) yield break;
-        var scanned = 0;
-        foreach (var relation in campaign.Relations.Values)
+        var rows = campaign.Relations.Values.GetEnumerator();
+        try
         {
-            if (++scanned % 512 == 0) yield return 0;
-            if (relation.DiplomaticActBy < 0 || Pending(campaign, relation)) continue;
-            relation.DiplomaticActBy = -1;
-            relation.DiplomaticActKind = -1;
-            campaign.DealInboxRevision++;
+            while (ScanActs(campaign, ref rows))
+            {
+                yield return 0;
+                ReviewAct(campaign, rows.Current);
+            }
         }
+        finally { rows.Dispose(); }
+    }
+
+    // Keep the cursor local to the batch. As in MilitaryAccess, the 512th
+    // pair may change during the pause and must be checked on resumption.
+    private static bool ScanActs(Campaign campaign, ref Dictionary<long, DiplomaticRelation>.ValueCollection.Enumerator rows)
+    {
+        var cursor = rows;
+        for (int i = 1; i < 512; i++)
+        {
+            if (!cursor.MoveNext()) return false;
+            var pair = cursor.Current;
+            if (pair.DiplomaticActBy >= 0) ReviewAct(campaign, pair);
+        }
+        rows = cursor;
+        return rows.MoveNext();
+    }
+
+    private static void ReviewAct(Campaign campaign, DiplomaticRelation pair)
+    {
+        if (pair.DiplomaticActBy < 0 || Pending(campaign, pair)) return;
+        pair.DiplomaticActBy = -1;
+        pair.DiplomaticActKind = -1;
+        campaign.DealInboxRevision++;
     }
 
     /// <summary>What this act costs the asking treasury. Public because the diplomacy list shows

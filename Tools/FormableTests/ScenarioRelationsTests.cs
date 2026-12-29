@@ -82,6 +82,7 @@ static class ScenarioRelationsTests
             Check(N("BLR").OverlordId == N("RUS").Id && N("BLR").SubjectType == "puppet", "the subject answers to its overlord");
             Check(warnings.Count == 0, "and nothing was refused: " + string.Join("; ", warnings));
             VerifyHistoryFiles(mod, manifestPath, savedEntry, reopened);
+            VerifyInlineCopy(savedEntry, mod, draft.ProvinceCount);
         }
         finally { if (Directory.Exists(mod)) Directory.Delete(mod, true); }
     }
@@ -128,6 +129,40 @@ static class ScenarioRelationsTests
         File.Delete(wars);
         Check(!ScenarioManifestLoader.TryParseFile(manifestPath, out var missing, out _) && missing is null,
             "missing history fails closed instead of silently losing wars");
+    }
+
+    private static void VerifyInlineCopy(ScenarioEntry source, string workspace, int provinces)
+    {
+        const string id = "from_inline";
+        const string note = "// Keep the brief. 日本語\r\n";
+        const string pact = """ /* 两国 */ [ ["FRA", "JPN"] ]""";
+        const string war = """[ /* 保留 */ {"attacker":"JPN","defender":"KOR","cost":1.2300e+4} ]""";
+        const string extra = "\"notes\": { \"scale\": 0.1000, \"starting_wars\": \"own data\" }";
+        var before = File.ReadAllText(source.ManifestFile);
+        var directory = Path.Combine(workspace, "inline-copy");
+        var input = note + "{\"starting_pacts\":" + pact + ",\r\n\"id\":\"" + source.Id + "\"," +
+            "\"world\":\"world.json\",\"name\":\"Harbour\"," + extra + ",\"starting_wars\":" + war + ",}";
+        try
+        {
+            File.WriteAllText(source.ManifestFile, input);
+            var copy = ScenarioMapDraft.OpenForEditing(source, provinces, directory, id);
+            var target = copy.Save(directory);
+            var text = File.ReadAllText(target);
+            var history = Path.Combine(directory, "history");
+            var pacts = File.ReadAllText(Path.Combine(history, "diplomacy", id, "00_pacts.json"));
+            var wars = File.ReadAllText(Path.Combine(history, "conflicts", id, "05_opening_wars.json"));
+            Check(text.StartsWith(note) && text.Contains(extra) &&
+                pacts.Contains("\"pacts\":" + pact) && wars.Contains("\"opening_wars\":" + war),
+                "moving inline lists preserves author notes, comments, unknown fields and number spelling");
+            Check(File.ReadAllText(source.ManifestFile) == input, "the inline source stays untouched");
+            Check(!copy.Dirty, "saving leaves the copy clean");
+            Check(ScenarioManifestLoader.TryParseFile(target, out var saved, out _),
+                "the copy opens from a single set of history lists");
+            Check(saved.Id == id, "the copy is independent");
+            Check(saved.StartingWars.Count == 1, "the war occurs once");
+            Check(saved.StartingDiplomacyJson.Contains("FRA"), "the pact opens with its own sides");
+        }
+        finally { File.WriteAllText(source.ManifestFile, before); }
     }
 
     private static void VerifyHandAuthoredCopy(string mod, string manifestPath, ScenarioEntry entry, ScenarioMapDraft draft,

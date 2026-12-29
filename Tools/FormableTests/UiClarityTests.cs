@@ -708,6 +708,11 @@ static class UiClarityTests
 
         var workSrc = ReadUi("Scripts/ui/Shell/ShellWorkPanelView.cs");
         var ecoSrc = ReadUi("Scripts/ui/Shell/ShellEconomyWorkspaceView.cs");
+        var header = ReadUi("Scripts/ui/Shell/ShellEconomicHeader.cs");
+        Check(ecoSrc.Contains("new ShellEconomicHeader(_ctx, parent, construction: false, Close)", StringComparison.Ordinal) &&
+              header.Contains("CloseShellEconomyWorkspace", StringComparison.Ordinal) &&
+              header.Contains("_touch ? new Vector2(44, 44) : new Vector2(34, 34)", StringComparison.Ordinal),
+            "The shared economy header keeps a larger close button for touch");
         var alertSrc = ReadUi("Scripts/ui/Shell/ShellAlertColumnView.cs");
         var mapBarSrc = ReadUi("Scripts/ui/Shell/ShellMapBarView.cs");
         var msgSrc = ReadUi("Scripts/ui/Shell/ShellMessageModalView.cs");
@@ -721,8 +726,6 @@ static class UiClarityTests
               workSrc.Contains("touch ? 9f : 7f", StringComparison.Ordinal) &&
               workSrc.Contains("touch ? 38", StringComparison.Ordinal) &&
               workSrc.Contains("touch ? (primary ? 44 : 40)", StringComparison.Ordinal) &&
-              ecoSrc.Contains("CloseShellEconomyWorkspace", StringComparison.Ordinal) &&
-              ecoSrc.Contains("isTouch ? new Vector2(44, 44) : new Vector2(34, 34)", StringComparison.Ordinal) &&
               alertSrc.Contains("ShellNewsCloseButton", StringComparison.Ordinal) &&
               alertSrc.Contains("new Vector2(34, 34)", StringComparison.Ordinal) &&
               mapBarSrc.Contains("CloseShellMapPopover", StringComparison.Ordinal) &&

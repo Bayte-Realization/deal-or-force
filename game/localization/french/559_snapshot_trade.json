@@ -1,0 +1,17 @@
+{
+  "scenario.pair.trade_tab": "Commerce",
+  "scenario.pair.trade_enable": "Active l’accord pour fixer sa durée et les conditions d’importation de chaque pays.",
+  "scenario.pair.trade_remove": "Une fois les modifications appliquées, l’accord prendra fin et ses conditions disparaîtront de l’instantané. Tu peux encore le réactiver avant de les appliquer.",
+  "scenario.pair.trade_years": "Durée en années dès la signature",
+  "scenario.pair.trade_open": "Sans date de fin",
+  "scenario.pair.trade_clock": "Signature le jour {0} de la campagne. Instantané du jour {1}.",
+  "scenario.pair.trade_remaining": "Fin le jour {0}. Jours restants — {1}.",
+  "scenario.pair.trade_expired": "L’accord n’est pas valable le jour de l’instantané. Allonge sa durée ou mets-y fin.",
+  "scenario.pair.trade_supply": "{0} garantit toujours la livraison de « {1} » à hauteur de {2} de son excédent.",
+  "scenario.pair.trade_step": "Chaque pays réduit les droits sur ses propres importations par paliers de {0}.",
+  "scenario.pair.trade_imports": "{0} importe depuis {1}",
+  "scenario.pair.trade_cut": "Baisse des droits de douane, %",
+  "scenario.pair.trade_all": "Tous les biens",
+  "scenario.pair.trade_choose": "Choisis au moins un bien ou coche « Tous les biens ».",
+  "scenario.pair.trade_limits": "Vérifie les conditions. La baisse des droits se fait par paliers de {0}. N’indique que des biens connus, chacun une seule fois."
+}

@@ -1,0 +1,5 @@
+{
+  "editor.snapshot.invalid_row": "Prüfe das Feld „{0}“. Der Wert {1} fehlt, ist doppelt oder verweist auf einen unbekannten Eintrag.",
+  "editor.snapshot.calendar": "Prüfe Datum und Uhrzeit des Szenarios. Zulässig sind Jahre von −9999 bis 9999 und Stunden von 0 bis 23.",
+  "Scenario requires a complete political layer for the current map.": "Das Szenario muss für jede Provinz der gewählten Karte Eigentümer, kontrollierendes Land, Region und Besetzungsgrad angeben."
+}

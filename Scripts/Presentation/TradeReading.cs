@@ -28,12 +28,41 @@ internal static class TradeReading
     internal static string BudgetNote(Defines rules) =>
         Loc.Format("trade.week.budget", Fmt.Percent(rules.MarketTreasuryTradeShare));
 
+    // At one decimal place a small importer can show zero demand and zero purchases
+    // alongside a real shortage. Use up to four decimals in both views below 0.1.
+    private const float LargeQuantity = 10_000f;
+
+    internal static string Quantity(float amount) => FormatQuantity(amount, "0.0");
+    private static string Detail(float amount) => FormatQuantity(amount, "0.00");
+
+    private static string FormatQuantity(float amount, string ordinary)
+    {
+        if (!float.IsFinite(amount)) return "—";
+        if (amount == 0f) return Fmt.Number(0f, ordinary);
+        return Fmt.Number(amount, MathF.Abs(amount) switch
+        {
+            < .0001f => "0.#E0",
+            < .1f => "0.00##",
+            >= LargeQuantity => "0.##E0",
+            _ => ordinary
+        });
+    }
+
     // Rounding is purely visual. Keep supply and shortage navigation on the actual quote.
     internal static float DisplayedNet(float quantity) =>
-        MathF.Round(quantity, 1, MidpointRounding.AwayFromZero);
+        MathF.Round(quantity, MathF.Abs(quantity) < .1f ? 4 : 1, MidpointRounding.AwayFromZero);
 
-    internal static string NetText(float displayed) =>
-        Fmt.Number(displayed == 0 ? 0 : displayed, "+0.0;−0.0;0.0");
+    internal static string NetText(float displayed)
+    {
+        if (!float.IsFinite(displayed)) return "—";
+        string format = MathF.Abs(displayed) switch
+        {
+            > 0f and < .1f => "+0.00##;−0.00##",
+            >= LargeQuantity => "+0.##E0;−0.##E0",
+            _ => "+0.0;−0.0;0.0"
+        };
+        return Fmt.Number(displayed == 0 ? 0f : displayed, format);
+    }
 
     internal static string NetColour(float displayed) => displayed switch
     {
@@ -43,9 +72,9 @@ internal static class TradeReading
     };
 
     internal static string Domestic(MarketQuote quote) => quote.Drawn > 0
-        ? Loc.Format("trade.good.stored", Fmt.Number(quote.Made), Fmt.Number(quote.Drawn), Fmt.Number(quote.Demand))
-        : Loc.Format("trade.good.output", Fmt.Number(quote.Production), Fmt.Number(quote.Demand));
+        ? Loc.Format("trade.good.stored", Detail(quote.Made), Detail(quote.Drawn), Detail(quote.Demand))
+        : Loc.Format("trade.good.output", Detail(quote.Production), Detail(quote.Demand));
 
     internal static string Foreign(MarketQuote quote) => Loc.Format("trade.good.flows",
-        Fmt.Number(quote.Imports), Fmt.Number(quote.Exports), Fmt.Money(quote.Price));
+        Detail(quote.Imports), Detail(quote.Exports), Fmt.Money(quote.Price));
 }

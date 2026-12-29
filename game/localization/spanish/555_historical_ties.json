@@ -1,0 +1,14 @@
+{
+  "scenario.tie.history_only": "Tregua · solo histórica",
+  "scenario.tie.check_period": "Tregua · revisa la duración",
+  "scenario.tie.enemies": "Estos países empiezan en guerra. Cambia los miembros de la alianza o quita la guerra inicial entre ellos.",
+  "scenario.tie.overlord_conflict": "Un súbdito solo puede tener un soberano. La primera relación está en {0}. Quita el registro que sobra.",
+  "scenario.tie.days_left": "Tregua · queda {0} día",
+  "scenario.tie.days_left|few": "Tregua · quedan {0} días",
+  "scenario.tie.days_left|many": "Tregua · quedan {0} días",
+  "scenario.tie.period": "La campaña empieza el {0}. El día de vencimiento no cuenta. Si la tregua no cubre el inicio de la campaña, solo queda como dato histórico.",
+  "scenario.tie.archive_period": "El {0} ya hay una guerra o una tregua entre estos participantes. Puedes añadir un registro histórico si indicas ambas fechas y dejas el inicio de la campaña fuera del intervalo.",
+  "scenario.tie.create_period": "La campaña empieza el {0}. Indica la duración en días o déjala en su valor predeterminado y rellena ambas fechas. El día de vencimiento no cuenta. Si la campaña empieza fuera de ese plazo, la tregua solo queda como dato histórico.",
+  "scenario.tie.choose_duration": "Indica solo la duración o borra ese campo y rellena ambas fechas.",
+  "scenario.tie.invalid_period": "Revisa ambas fechas. La tregua debe terminar después de la firma."
+}

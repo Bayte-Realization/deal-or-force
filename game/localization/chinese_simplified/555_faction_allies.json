@@ -1,0 +1,9 @@
+{
+  "scenario.record.field.allies": "派系的参战盟友",
+  "scenario.record.field.parent_allies": "母国的参战盟友",
+  "scenario.faction.allies_help": "标签之间用逗号分隔。可在参战盟友的标签后注明兵力，例如 CUB=35000。",
+  "scenario.faction.allies_example": "例如 CUB=35000",
+  "scenario.faction.contingent": "请填写国家标签，也可在标签后注明兵力。人数须为 0 到 100000000 之间的整数。盟友之间用逗号分隔。",
+  "scenario.faction.duplicate_ally": "每个盟友只能列一次，且只能加入一方。请勿列入派系本身和母国。",
+  "scenario.faction.allies_war": "派系与母国交战时，盟友才能参战。请选择战争，或清空双方的盟友列表。"
+}

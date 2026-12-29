@@ -1,0 +1,20 @@
+{
+  "scenario.pair.missions": "Missões",
+  "scenario.pair.mission_help": "Dia do instantâneo {0}. O país que envia a missão paga a cada 7 dias. Se faltarem recursos, a missão termina. A tensão e as diferenças políticas afetam a melhora das relações.",
+  "scenario.pair.mission_history": "Início no dia {0}. Semanas pagas — {1}. Último acerto no dia {2}.",
+  "scenario.pair.mission_absent": "Marque a caixa para enviar uma missão nesta direção.",
+  "scenario.pair.mission_new": "Nova missão. Campos em branco seguem as regras da campanha. O orçamento inicial não muda.",
+  "scenario.pair.mission_recall": "Ao aplicar as alterações, a missão será retirada. A confiança conquistada diminuirá aos poucos.",
+  "scenario.pair.mission_next": "Próximo pagamento no dia {0}.",
+  "scenario.pair.mission_no_payment": "Não restam pagamentos antes do vencimento.",
+  "scenario.pair.mission_days": "Dias restantes",
+  "scenario.pair.mission_political": "Crédito político semanal",
+  "scenario.pair.mission_cash": "Custo semanal em bilhões de dólares",
+  "scenario.pair.mission_goodwill": "Ganho semanal básico",
+  "scenario.pair.mission_cap": "Ganho máximo de opinião",
+  "scenario.pair.mission_default": "Padrão",
+  "scenario.pair.mission_off": "As missões diplomáticas de longa duração estão desativadas nesta campanha.",
+  "scenario.pair.mission_period": "Confira as datas e as semanas pagas. A missão deve durar de 14 a 730 dias a partir do envio e estar ativa no dia do instantâneo.",
+  "scenario.pair.mission_prices": "Os custos e ganhos semanais não podem ser negativos. O limite de melhora das relações deve ficar entre 0 e 50.",
+  "scenario.pair.mission_embargo": "{0} não pode enviar uma missão enquanto impõe um embargo. Retire a missão ou suspenda o embargo imposto pelo remetente."
+}

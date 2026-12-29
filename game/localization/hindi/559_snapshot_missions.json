@@ -1,0 +1,20 @@
+{
+  "scenario.pair.missions": "मिशन",
+  "scenario.pair.mission_help": "स्नैपशॉट का दिन {0}। मिशन भेजने वाला देश हर 7 दिन में भुगतान करता है। धन कम पड़ा तो मिशन समाप्त हो जाएगा। संबंधों में सुधार पर तनाव और राजनीतिक मतभेदों का असर पड़ता है।",
+  "scenario.pair.mission_history": "शुरुआत का दिन {0}। भुगतान किए गए सप्ताह — {1}। अंतिम भुगतान का दिन {2}।",
+  "scenario.pair.mission_absent": "मिशन भेजने के लिए यह दिशा चालू करें।",
+  "scenario.pair.mission_new": "नया मिशन। खाली फ़ील्ड पर अभियान के नियम लागू होंगे। शुरुआती बजट नहीं बदलेगा।",
+  "scenario.pair.mission_recall": "लागू करने पर मिशन वापस आ जाएगा। अब तक मिली सद्भावना धीरे-धीरे घटेगी।",
+  "scenario.pair.mission_next": "अगला भुगतान दिन {0} पर होगा।",
+  "scenario.pair.mission_no_payment": "अवधि पूरी होने तक अब कोई भुगतान बाकी नहीं है।",
+  "scenario.pair.mission_days": "शेष दिन",
+  "scenario.pair.mission_political": "साप्ताहिक राजनीतिक साख",
+  "scenario.pair.mission_cash": "हफ़्ते का खर्च, अरब डॉलर",
+  "scenario.pair.mission_goodwill": "साप्ताहिक मूल वृद्धि",
+  "scenario.pair.mission_cap": "संबंध सुधार की सीमा",
+  "scenario.pair.mission_default": "नियमानुसार",
+  "scenario.pair.mission_off": "इस अभियान में लंबे समय तक चलने वाले कूटनीतिक मिशन बंद हैं।",
+  "scenario.pair.mission_period": "तारीखें और भुगतान किए गए सप्ताह जाँचें। मिशन भेजने से कुल अवधि 14 से 730 दिन की हो और इसमें स्नैपशॉट का दिन भी आए।",
+  "scenario.pair.mission_prices": "साप्ताहिक लागत और वृद्धि ऋणात्मक नहीं हो सकतीं। संबंधों में सुधार की सीमा 0 से 50 तक रखें।",
+  "scenario.pair.mission_embargo": "{0} व्यापार प्रतिबंध लगाए रखते हुए मिशन नहीं भेज सकता। मिशन वापस बुलाएँ या प्रेषक का प्रतिबंध हटाएँ।"
+}

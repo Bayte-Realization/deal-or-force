@@ -1,0 +1,14 @@
+{
+  "scenario.tie.history_only": "Ateşkes · yalnızca geçmişte",
+  "scenario.tie.check_period": "Ateşkes · süreyi denetle",
+  "scenario.tie.enemies": "Bu ülkeler oyuna savaşta başlıyor. İttifak üyelerini değiştir veya başlangıçtaki savaşı kaldır.",
+  "scenario.tie.overlord_conflict": "Bağımlı bir devletin tek bir metbu devleti olabilir. İlk bağlantı {0} dosyasında. Fazladan kaydı kaldır.",
+  "scenario.tie.days_left": "Ateşkes · {0} gün kaldı",
+  "scenario.tie.days_left|few": "Ateşkes · {0} gün kaldı",
+  "scenario.tie.days_left|many": "Ateşkes · {0} gün kaldı",
+  "scenario.tie.period": "Sefer {0} tarihinde başlar. Bitiş günü süreye dahil değildir. Başlangıç bu sürenin dışındaysa ateşkes yalnızca geçmişte kalır.",
+  "scenario.tie.archive_period": "Taraflar arasında {0} tarihinde savaş veya ateşkes var. Geçmiş kaydı eklerken iki tarihi de gir. Sefer başlangıcı bu aralığın dışında kalmalı.",
+  "scenario.tie.create_period": "Sefer {0} tarihinde başlar. Süreyi gün olarak gir veya varsayılan değerde bırakıp iki tarihi de doldur. Bitiş günü süreye dahil değildir. Başlangıç bu sürenin dışındaysa ateşkes yalnızca geçmişte kalır.",
+  "scenario.tie.choose_duration": "Yalnızca süreyi gir veya süreyi temizleyip iki tarihi de doldur.",
+  "scenario.tie.invalid_period": "İki tarihi de denetle. Ateşkes imzalandığı tarihten sonra bitmeli."
+}

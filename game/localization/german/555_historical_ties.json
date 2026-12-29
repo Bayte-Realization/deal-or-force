@@ -1,0 +1,14 @@
+{
+  "scenario.tie.history_only": "Waffenstillstand · nur historisch",
+  "scenario.tie.check_period": "Waffenstillstand · Dauer prüfen",
+  "scenario.tie.enemies": "Diese Länder führen zu Beginn Krieg gegeneinander. Ändere die Bündnismitglieder oder entferne diesen Krieg.",
+  "scenario.tie.overlord_conflict": "Ein abhängiges Land kann nur einen Oberherrn haben. Die erste Beziehung steht in {0}. Lösche den zusätzlichen Eintrag.",
+  "scenario.tie.days_left": "Waffenstillstand · noch {0} Tag",
+  "scenario.tie.days_left|few": "Waffenstillstand · noch {0} Tage",
+  "scenario.tie.days_left|many": "Waffenstillstand · noch {0} Tage",
+  "scenario.tie.period": "Die Kampagne beginnt am {0}. Der Endtag zählt nicht mit. Gilt der Waffenstillstand am Starttag nicht, bleibt er ein rein historischer Eintrag.",
+  "scenario.tie.archive_period": "Am {0} herrscht zwischen diesen Ländern bereits Krieg oder Waffenstillstand. Für einen historischen Eintrag gib beide Daten so ein, dass der Kampagnenstart außerhalb des Zeitraums liegt.",
+  "scenario.tie.create_period": "Die Kampagne beginnt am {0}. Gib eine Dauer ein oder behalte die Vorgabe und trage beide Daten ein. Der Endtag zählt nicht mit. Liegt der Kampagnenstart außerhalb dieses Zeitraums, bleibt der Waffenstillstand rein historisch.",
+  "scenario.tie.choose_duration": "Gib nur die Dauer ein oder lösche sie und trage beide Daten ein.",
+  "scenario.tie.invalid_period": "Prüfe beide Daten. Der Waffenstillstand muss nach der Unterzeichnung enden."
+}

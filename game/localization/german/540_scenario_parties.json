@@ -1,0 +1,9 @@
+{
+  "scenario.party.parent": "Lege diese Beziehung im Startstatus der Fraktion fest.",
+  "scenario.party.faction": "Fraktion",
+  "scenario.party.movement": "Bewegung",
+  "scenario.faction.ally": "Gemeinsamer Krieg",
+  "scenario.party.details": "Ursprungsland · {0}\nBeziehung zu Beginn · {1}\n\nDie Fraktion entsteht beim Laden der Karte. Unten kannst du ihre Truppen, Förderer und die Beziehung zu Beginn ändern.",
+  "scenario.party.support": "Diese Bewegung startet ohne Gebiet. Wähle rechts einen Partner, um ihre Beziehungen festzulegen. Rückhalt, Mittel und Hauptquartier stehen in der Datei der Bewegung.",
+  "scenario.party.change": "{0} · Wähle „Bearbeiten“, um den Startstatus der Fraktion zu ändern."
+}

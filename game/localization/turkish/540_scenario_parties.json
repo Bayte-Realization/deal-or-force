@@ -1,0 +1,9 @@
+{
+  "scenario.party.parent": "Bu ilişkiyi hizbin başlangıç durumunda belirle.",
+  "scenario.party.faction": "Hizip",
+  "scenario.party.movement": "Hareket",
+  "scenario.faction.ally": "Ortak savaş",
+  "scenario.party.details": "Ana ülke · {0}\nBaşlangıç ilişkisi · {1}\n\nHarita yüklenirken hizip oluşur. Askerlerini, hamilerini ve başlangıç ilişkisini aşağıda düzenleyebilirsin.",
+  "scenario.party.support": "Bu hareket başlangıçta topraksızdır. İlişkilerini belirlemek için sağdan bir ortak seç. Destek, para ve karargâh hareketin tanımından alınır.",
+  "scenario.party.change": "{0} · Hizbin başlangıç durumunu değiştirmek için Düzenle’ye bas."
+}

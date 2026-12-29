@@ -75,6 +75,9 @@ public static class ConstructionCost
     }
     private static readonly ConditionalWeakTable<Campaign, Frame> Frames = new();
 
+    private static bool MissingOutput(Nation nation) =>
+        nation.GrossOutput <= 0f || nation.Gdp <= 0f;
+
     /// <summary>The world's GDP per unit of weekly output, annualised, read once a day.</summary>
     private static float WorldScale(Campaign campaign)
     {
@@ -84,7 +87,7 @@ public static class ConstructionCost
         double gdp = 0, output = 0;
         foreach (var nation in campaign.Nations)
         {
-            if (nation.Population <= 0 || nation.GrossOutput <= 0f || nation.Gdp <= 0f) continue;
+            if (nation.Population <= 0 || MissingOutput(nation)) continue;
             gdp += nation.Gdp;
             output += nation.GrossOutput * 52d;
         }
@@ -95,9 +98,8 @@ public static class ConstructionCost
     /// <summary>How dear building is in this country against the world: 1 is the world's average.</summary>
     public static float PriceLevel(Campaign campaign, Nation nation)
     {
-        var defines = campaign?.Defines;
-        if (defines is null || nation is null || !defines.ConstructionPriceLevelEnabled) return 1f;
-        if (nation.GrossOutput <= 0f || nation.Gdp <= 0f) return 1f;
+        if (campaign?.Defines is not { ConstructionPriceLevelEnabled: true } defines || nation is null) return 1f;
+        if (MissingOutput(nation)) return 1f;
         var world = WorldScale(campaign);
         if (world <= 0f || !float.IsFinite(world)) return 1f;
         var own = nation.Gdp / (nation.GrossOutput * 52f);
@@ -136,10 +138,12 @@ public static class ConstructionCost
     public static SitePrice Quote(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind)
     {
         var size = CivilianSites.OrderSize(campaign, nation, state, kind);
-        var standard = Price(campaign, nation, state, kind, 0) * size;
-        if (kind != BuildingKind.CivilianIndustry || state is not null && state.NationMapIndex != nation?.MapIndex)
-            return new SitePrice(standard, standard) { LevelSize = size };
-        return new SitePrice(standard, PublicCost(campaign, nation, standard, removing: false)) { LevelSize = size };
+        var standard = Price(campaign, nation, state, kind, countDelta: 0) * size;
+        var domestic = state is null || state.NationMapIndex == nation?.MapIndex;
+        var cost = kind == BuildingKind.CivilianIndustry && domestic
+            ? PublicCost(campaign, nation, standard, removing: false)
+            : standard;
+        return new SitePrice(standard, cost) { LevelSize = size };
     }
 
     // The demolition command refunds the site at its replacement price after
@@ -147,34 +151,47 @@ public static class ConstructionCost
     public static float DemolitionProceeds(Campaign campaign, Nation nation, ScenarioState state, BuildingKind kind)
     {
         if (state is null || state.Buildings.GetValueOrDefault(kind) <= 0) return 0f;
-        var replacement = Price(campaign, nation, state, kind, -1);
-        var standard = kind == BuildingKind.CivilianIndustry ? CivilianSites.DemolitionBasis(state, replacement) : replacement;
-        var basis = kind == BuildingKind.CivilianIndustry ? PublicCost(campaign, nation, standard, removing: true) : standard;
-        float refund = basis * campaign.Defines.DemolitionRefund;
-        if (nation is null || kind != BuildingKind.CivilianIndustry || !(state.CivilianWorkshopUnits > 0f) || !(refund > 0f))
-            return refund;
+        var replacement = Price(campaign, nation, state, kind, countDelta: -1);
+        if (kind != BuildingKind.CivilianIndustry) return replacement * campaign.Defines.DemolitionRefund;
+
+        var standard = CivilianSites.DemolitionBasis(state, replacement);
+        var basis = PublicCost(campaign, nation, standard, removing: true);
+        var refund = basis * campaign.Defines.DemolitionRefund;
+        if (nation is null || !(state.CivilianWorkshopUnits > 0f)) return refund;
+        return CreditableRefund(nation.Treasury, refund);
+    }
+
+    private static float CreditableRefund(float balance, float refund)
+    {
+        if (!(refund > 0f)) return refund;
         // A conqueror's treasury can have a coarser currency step than the
         // workshop's entire scrap value. Quote exactly what can be credited
         // without ever rounding above the price cap.
-        float balance = nation.Treasury;
         float after = balance + refund;
         if ((double)after - balance > refund) after = MathF.BitDecrement(after);
         return MathF.Max(0f, after - balance);
     }
 
-    // One national opportunity. Quoting a second site must see the first even
-    // before it is built. Queuing another site cannot raise the salvage price.
-    private static float PublicCost(Campaign c, Nation n, float price, bool removing)
+    private static float PublicCost(Campaign campaign, Nation nation, float price, bool removing)
     {
-        if (c?.Defines is not { FirstIndustryGdpShare: > 0 } d || n is not { Population: > 0, Gdp: > 0 }) return price;
-        if (n.FirstWorkshopCompleted) return price;
-        var target = n.Gdp * d.FirstIndustryGdpShare;
+        if (campaign?.Defines is not { FirstIndustryGdpShare: > 0 } rules) return price;
+        if (nation is not { Population: > 0, Gdp: > 0, FirstWorkshopCompleted: false }) return price;
+
+        var target = nation.Gdp * rules.FirstIndustryGdpShare;
         if (!float.IsFinite(target) || target >= price) return price;
-        var floor = MathF.Max(d.FirstIndustryMinimumShare, d.DemolitionRefund);
+        var floor = MathF.Max(rules.FirstIndustryMinimumShare, rules.DemolitionRefund);
         if (floor is not (> 0f and < 1f)) return price;
-        if (CivilianIndustry(c, n) > (removing ? 1 : 0)) return price;
-        if (!removing && AlreadyOrdered(c, n)) return price;
+        if (HasOtherPlant(campaign, nation, removing)) return price;
         return MathF.Max(price * floor, target);
+    }
+
+    // An order claims the first-plant contribution immediately. Demolition
+    // excludes the plant being removed and ignores every pending order.
+    private static bool HasOtherPlant(Campaign campaign, Nation nation, bool removing)
+    {
+        var standing = CivilianIndustry(campaign, nation);
+        if (removing) return standing > 1;
+        return standing > 0 || AlreadyOrdered(campaign, nation);
     }
 
     private static bool AlreadyOrdered(Campaign campaign, Nation nation)
@@ -239,8 +256,7 @@ public static class ConstructionCost
     /// <summary>How many economies of the reference size this one is, at least 1.</summary>
     public static float Size(Campaign campaign, Nation nation)
     {
-        var defines = campaign?.Defines;
-        if (defines is null || nation is null || !defines.ConstructionPriceLevelEnabled) return 1f;
+        if (campaign?.Defines is not { ConstructionPriceLevelEnabled: true } defines || nation is null) return 1f;
         var size = nation.GrossOutput / MathF.Max(0.01f, defines.ConstructionReferenceOutput);
         return float.IsFinite(size) ? M.Clamp(size, 1f, MathF.Max(1f, defines.ConstructionSizeCap)) : 1f;
     }
@@ -259,8 +275,7 @@ public static class ConstructionCost
     /// </summary>
     public static int WorkingSites(Campaign campaign, Nation nation)
     {
-        var defines = campaign?.Defines;
-        if (defines is null || !defines.ConstructionSitesInParallel || nation is null) return 1;
+        if (campaign?.Defines is not { ConstructionSitesInParallel: true } defines || nation is null) return 1;
         var perFactory = float.IsFinite(defines.ConstructionSitesPerCivilianIndustry) ? MathF.Max(0f, defines.ConstructionSitesPerCivilianIndustry) : 0f;
         var sites = (float.IsFinite(defines.ConstructionSitesBase) ? defines.ConstructionSitesBase : 1f) +
                     CivilianSites.Contractors(campaign, nation) * perFactory;

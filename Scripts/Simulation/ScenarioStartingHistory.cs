@@ -68,6 +68,30 @@ internal sealed class ScenarioStartingHistory
         return history;
     }
 
+    // A copy in another workspace uses the native history layout even if its
+    // source stores the lists in scenario.json. Preserve raw rows as the template
+    // for Stage. No file in the source package becomes a destination baseline.
+    internal static ScenarioStartingHistory FromInline(string id, JsonObject metadata, ref string text)
+    {
+        var history = new ScenarioStartingHistory();
+        var newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        foreach (var (path, keys) in Files(id))
+        {
+            var rows = new List<string>();
+            foreach (var key in keys)
+            {
+                var field = ManifestKey(key);
+                if (!metadata.TryGetPropertyValue(field, out var value)) continue;
+                if (value is not JsonArray)
+                    throw new InvalidDataException(Loc.Format("Expected a list in {0}.", field));
+                rows.Add($"  \"{key}\":" + ScenarioJsonFields.TakeValue(ref text, field));
+            }
+            if (rows.Count != 0)
+                history._sources[path] = "{" + newline + string.Join("," + newline, rows) + newline + "}";
+        }
+        return history;
+    }
+
     private static JsonObject Parse(string text, string path)
     {
         try
@@ -75,6 +99,22 @@ internal sealed class ScenarioStartingHistory
             return ScenarioJsonFields.Object(text);
         }
         catch (JsonException ex) { throw new InvalidDataException($"{path}: {ex.Message}", ex); }
+    }
+
+    private static string HistoryText(string path, string source, JsonObject manifest, string[] keys)
+    {
+        var doc = source is null ? null : Parse(source, path);
+        var edits = new JsonObject();
+        foreach (var key in keys)
+        {
+            var name = ManifestKey(key);
+            var values = manifest[name] as JsonArray ?? new JsonArray();
+            if (doc?.ContainsKey(key) != false || values.Count > 0)
+                edits[key] = values.DeepClone();
+            manifest.Remove(name);
+        }
+        // Unrelated changes leave comments and extension properties intact.
+        return source is null ? edits.ToJsonString(Pretty) : ScenarioJsonFields.Set(source, edits);
     }
 
     // Stage a new baseline. Until the entire batch has committed, the editor must
@@ -89,19 +129,7 @@ internal sealed class ScenarioStartingHistory
             var baseline = detached ? null : prior?._sources.GetValueOrDefault(path);
             var source = baseline ?? prior?._sources.FirstOrDefault(pair =>
                 Path.GetFileName(pair.Key) == Path.GetFileName(path)).Value;
-            var doc = source is null ? new JsonObject() : Parse(source, path);
-            var edits = new JsonObject();
-            foreach (var key in keys)
-            {
-                var name = ManifestKey(key);
-                var values = manifest[name] as JsonArray ?? new JsonArray();
-                if (source is null || doc.ContainsKey(key) || values.Count > 0)
-                    edits[key] = values.DeepClone();
-                manifest.Remove(name);
-            }
-            // A change elsewhere in the draft does not strip comments, spacing or
-            // extension properties from a hand-edited history document.
-            writes[path] = source is null ? edits.ToJsonString(Pretty) : ScenarioJsonFields.Set(source, edits);
+            writes[path] = HistoryText(path, source, manifest, keys);
             expected[path] = baseline;
             next._sources[path] = writes[path];
         }

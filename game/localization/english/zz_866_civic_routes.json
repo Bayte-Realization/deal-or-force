@@ -7,7 +7,7 @@
   "event.hokkaido_last_bus.choice1": "Hire a bus for the term",
   "event.hokkaido_last_bus.result1": "The students return and support grows. The fares cost a tenth of the treasury.",
   "event.hokkaido_last_bus.choice2": "Take the class to the workshop",
-  "event.hokkaido_last_bus.result2": "Foremen volunteer to teach. Other schools question who now sets the syllabus.",
+  "event.hokkaido_last_bus.result2": "More volunteers join when foremen offer to teach. Other schools question who sets the syllabus.",
   "movement.patagonia_crossroads_clinics.name": "Patagonian Crossroads Clinics",
   "movement.patagonia_crossroads_clinics.state_name": "Southern Patagonia",
   "movement.patagonia_crossroads_clinics.description": "A fictional network of nurses and volunteer drivers in Santa Cruz and Chubut. They want a published timetable for every village. The clinics put the settlements that missed the last visit first on the next route.",
@@ -32,7 +32,7 @@
   "event.tasmania_ferry_hearing.title": "A seat at the ferry hearing",
   "event.tasmania_ferry_hearing.description": "The federal committee has one chair left for an island delegate. The invitation covers the ferry budget. It says nothing about who should control it next year.",
   "event.tasmania_ferry_hearing.choice1": "Send the fare inspector",
-  "event.tasmania_ferry_hearing.result1": "The hearing calms relations with the government. Some supporters wanted a debate on self-rule.",
+  "event.tasmania_ferry_hearing.result1": "The hearing eases tensions with the government. Supporters who expected a debate on self-rule walk out.",
   "event.tasmania_ferry_hearing.choice2": "Hold an island assembly",
   "event.tasmania_ferry_hearing.result2": "More people join the campaign. The empty chair angers the committee."
 }

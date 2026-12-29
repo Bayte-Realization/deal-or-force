@@ -1,0 +1,14 @@
+{
+  "scenario.tie.history_only": "停戰 · 只保留歷史紀錄",
+  "scenario.tie.check_period": "停戰 · 請檢查期限",
+  "scenario.tie.enemies": "呢啲國家開局嗰陣打緊仗。請改同盟成員，或者移除雙方嘅開局戰事。",
+  "scenario.tie.overlord_conflict": "附庸國只可以有一個宗主國。第一項關係記錄喺 {0}。請移除多出嚟嘅紀錄。",
+  "scenario.tie.days_left": "停戰 · 仲有 {0} 日",
+  "scenario.tie.days_left|few": "停戰 · 仲有 {0} 日",
+  "scenario.tie.days_left|many": "停戰 · 仲有 {0} 日",
+  "scenario.tie.period": "戰役喺 {0} 開始。到期嗰日唔計入停戰期。如果開局日唔喺停戰期內，停戰就只會保留喺歷史紀錄。",
+  "scenario.tie.archive_period": "雙方喺 {0} 已經交戰或者停戰。仍然可以加歷史紀錄，請填簽署同到期日期，確保開局日唔喺停戰期內。",
+  "scenario.tie.create_period": "戰役喺 {0} 開始。請輸入停戰日數，或者保留預設日數再填兩個日期。到期嗰日唔計入停戰期。如果開局日唔喺停戰期內，停戰就只會保留喺歷史紀錄。",
+  "scenario.tie.choose_duration": "請淨係填停戰日數，或者清空日數再填兩個日期。",
+  "scenario.tie.invalid_period": "請檢查兩個日期。停戰到期日要遲過簽署日。"
+}

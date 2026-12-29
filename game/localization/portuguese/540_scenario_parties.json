@@ -1,0 +1,9 @@
+{
+  "scenario.party.parent": "Defina esta relação na situação inicial da facção.",
+  "scenario.party.faction": "Facção",
+  "scenario.party.movement": "Movimento",
+  "scenario.faction.ally": "Lutam juntos",
+  "scenario.party.details": "País de origem · {0}\nRelação inicial · {1}\n\nA facção surge quando o mapa é carregado. Edite abaixo as tropas, os patrocinadores e a relação inicial.",
+  "scenario.party.support": "Este movimento começa sem território. Escolha um parceiro à direita para definir as relações. O apoio, os fundos e o quartel-general vêm do arquivo do movimento.",
+  "scenario.party.change": "{0} · Selecione Editar para mudar a situação inicial da facção."
+}

@@ -1,0 +1,14 @@
+{
+  "scenario.tie.history_only": "Trégua · apenas histórica",
+  "scenario.tie.check_period": "Trégua · confira a duração",
+  "scenario.tie.enemies": "Estes países começam em guerra. Mude os membros da aliança ou remova a guerra inicial entre eles.",
+  "scenario.tie.overlord_conflict": "Um Estado súdito só pode ter um suserano. A primeira relação está em {0}. Remova o registro extra.",
+  "scenario.tie.days_left": "Trégua · resta {0} dia",
+  "scenario.tie.days_left|few": "Trégua · restam {0} dias",
+  "scenario.tie.days_left|many": "Trégua · restam {0} dias",
+  "scenario.tie.period": "A campanha começa em {0}. O dia do vencimento não conta. Se a trégua não cobrir o início da campanha, ela fica apenas no histórico.",
+  "scenario.tie.archive_period": "Em {0}, já existe uma guerra ou trégua entre as partes. Para adicionar um registro histórico, informe as duas datas e deixe o início da campanha fora do intervalo.",
+  "scenario.tie.create_period": "A campanha começa em {0}. Informe a duração em dias ou mantenha o valor padrão e preencha as duas datas. O dia do vencimento não conta. Se a campanha começar fora desse prazo, a trégua ficará apenas no histórico.",
+  "scenario.tie.choose_duration": "Informe apenas a duração ou limpe esse campo e preencha as duas datas.",
+  "scenario.tie.invalid_period": "Confira as duas datas. A trégua deve terminar depois da assinatura."
+}

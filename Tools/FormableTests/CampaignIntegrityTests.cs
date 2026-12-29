@@ -23,6 +23,7 @@ static class CampaignIntegrityTests
         CompactDefaults();
         StrictRows();
         SaveProtection();
+        MissingMarketQuote();
         FaultedStepRecovery();
         CivilWarRules();
         CrashEnvelopeReplayRing();
@@ -89,6 +90,41 @@ static class CampaignIntegrityTests
         var loaded = SaveSystem.Load(folder, SaveSystem.AutoSlot, "fault-recovery");
         Check(loaded.Success && loaded.Campaign.SimulationFault.Length == 0 && !loaded.Campaign.MidStep,
             "the archive's unchanged save remains a playable recovery point");
+        fixture.Passed();
+    }
+
+    static void MissingMarketQuote()
+    {
+        var world = ExclaveSupplyTests.Rack();
+        MarketSystem.Seed(world);
+        using var fixture = new SaveFixtureDirectory("missing-quote");
+        var folder = fixture.Folder;
+        SaveSystem.Save(folder, SaveSystem.AutoSlot, world, "quotes");
+        var path = Path.Combine(folder, SaveSystem.AutoSlot + SaveSystem.Extension);
+        var before = File.ReadAllBytes(path);
+        var nation = world.Nations[0];
+        nation.Market[Commodity.Energy] = null;
+        world.IsPaused = false;
+        var expected = $"market {nation.Tag}.Energy (null quote)";
+        string staged = null;
+        foreach (var _ in NumericIntegrity.FirstLiveIssueStages(world, issue => staged = issue)) { }
+        Check(NumericIntegrity.FirstLiveIssue(world) == expected && staged == expected,
+            "both integrity passes identify the country and missing quote");
+
+        CampaignIntegrityException failure = null;
+        try { SaveSystem.Save(folder, SaveSystem.AutoSlot, world, "quotes"); }
+        catch (CampaignIntegrityException ex) { failure = ex; }
+        Check(failure?.Issue == expected && world.IsPaused, "the failed save stops on the original issue");
+        Check(nation.Market.TryGetValue(Commodity.Energy, out var current) && current is null,
+            "validation leaves the broken quote available for inspection");
+        using var report = JsonDocument.Parse(File.ReadAllBytes(failure.DiagnosticPath));
+        var source = report.RootElement.GetProperty("Campaign").GetProperty("Nations")[0].GetProperty("Market");
+        Check(source.GetProperty("Energy").ValueKind == JsonValueKind.Null,
+            "the separate diagnostic preserves the null quote");
+        Check(before.SequenceEqual(File.ReadAllBytes(path)), "the earlier autosave is byte-for-byte unchanged");
+        var loaded = SaveSystem.Load(folder, SaveSystem.AutoSlot, "quotes");
+        Check(loaded.Success && loaded.Campaign.Nations[0].Market[Commodity.Energy] is not null,
+            "the earlier autosave still loads with its valid quote");
         fixture.Passed();
     }
 

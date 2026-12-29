@@ -1,0 +1,4 @@
+{
+  "editor.map.layer_conflict": "此地图与其他图层或剧本描述共用一个文件。请在 scenario.json 中为各图层指定独立文件，再重新打开剧本。",
+  "editor.map.save_source": "保存 {0} 后再切换到 {1} 吗？每张地图都有独立文件。在精度较低的地图上，小岛可能会消失。"
+}

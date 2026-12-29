@@ -160,6 +160,15 @@ public static class ProductionOutlet
         public Commodity[][] Inputs = Array.Empty<Commodity[]>();
         public CommodityCatalog.SnapshotData Catalog;
         public double[] LargeTotals = Array.Empty<double>();
+
+        public void EnsureCapacity(int size)
+        {
+            if (ImportPrice.Length >= size) return;
+            ImportPrice = new float[size];
+            Wanted = new byte[size];
+            Unstorable = new bool[size];
+            UnstorableList = null;
+        }
     }
 
     private static readonly ConditionalWeakTable<Campaign, Week> Weeks = new();
@@ -172,13 +181,7 @@ public static class ProductionOutlet
         var d = campaign.Defines;
         var catalog = CommodityCatalog.Snapshot;
         var size = catalog.ByIndex.Length;
-        if (week.ImportPrice.Length < size)
-        {
-            week.ImportPrice = new float[size];
-            week.Wanted = new byte[size];
-            week.Unstorable = new bool[size];
-            week.UnstorableList = null;
-        }
+        week.EnsureCapacity(size);
         if (!d.OutletEnabled) return;
 
         if (!ReferenceEquals(week.Catalog, catalog) || !ReferenceEquals(week.UnstorableList, d.OutletUnstorableGoods))
@@ -205,8 +208,8 @@ public static class ProductionOutlet
         {
             foreach (var quote in nations[i].Market.Values)
             {
+                if (quote is null || (uint)quote.Commodity >= (uint)size) continue;
                 var g = (int)quote.Commodity;
-                if ((uint)g >= (uint)size) continue;
                 if (quote.Imports > 0f && float.IsFinite(quote.Price))
                 {
                     paid[g] += quote.Imports * quote.Price;
@@ -227,25 +230,22 @@ public static class ProductionOutlet
     /// <summary>
     /// The end of a country's market week, read at the start of the next before its quotes are
     /// cleared: last week's unsold output into the stock, and this week's output factor for each
-    /// good. Touches nothing but this country's own quotes.
+    /// good. A mod can leave an empty slot. Remove only that slot while visiting the country's
+    /// own dictionary. The balance pass then recreates any missing goods still in the catalogue.
     /// </summary>
     internal static void CloseWeek(Campaign campaign, Nation nation)
     {
         var d = campaign.Defines;
         if (!d.OutletEnabled)
         {
-            foreach (var quote in nation.Market.Values)
-            {
-                quote.Outlet = 0f;
-                quote.Drawn = 0f;
-                quote.Stocked = 0f;
-            }
+            ResetWeek(nation);
             return;
         }
         var week = Weeks.GetValue(campaign, _ => new Week());
         var keep = 1f - M.Clamp01(d.OutletStockSpoilage);
-        foreach (var quote in nation.Market.Values)
+        foreach (var (good, quote) in nation.Market)
         {
+            if (quote is null) { nation.Market.Remove(good); continue; }
             var g = (int)quote.Commodity;
             var storable = (uint)g >= (uint)week.Unstorable.Length || !week.Unstorable[g];
             // What last week left over: everything the country had of it, less what it used at
@@ -259,6 +259,17 @@ public static class ProductionOutlet
             quote.Stocked = stocked;
             quote.Drawn = 0f;
             quote.Outlet = Factor(campaign, nation, quote, week, target, out _, explain: false);
+        }
+    }
+
+    private static void ResetWeek(Nation nation)
+    {
+        foreach (var (good, quote) in nation.Market)
+        {
+            if (quote is null) { nation.Market.Remove(good); continue; }
+            quote.Outlet = 0f;
+            quote.Drawn = 0f;
+            quote.Stocked = 0f;
         }
     }
 
@@ -373,7 +384,7 @@ public static class ProductionOutlet
             var count = 0;
             foreach (var input in inputs)
             {
-                if (!nation.Market.TryGetValue(input, out var used)) continue;
+                if (nation.Market.GetValueOrDefault(input) is not { } used) continue;
                 var inputBase = CommodityCatalog.Get(input).BasePrice;
                 if (inputBase <= 0f || !float.IsFinite(used.Price) || used.Price <= 0f) continue;
                 sum += used.Price / inputBase;

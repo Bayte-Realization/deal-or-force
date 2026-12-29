@@ -1,0 +1,20 @@
+{
+  "scenario.pair.missions": "Missionen",
+  "scenario.pair.mission_help": "Weltzustand an Tag {0}. Jedes entsendende Land zahlt alle 7 Tage. Reichen die Mittel nicht, endet die Mission. Spannungen und politische Unterschiede beeinflussen den Meinungsgewinn.",
+  "scenario.pair.mission_history": "Beginn an Tag {0}. Bezahlte Wochen — {1}. Letzte Abrechnung an Tag {2}.",
+  "scenario.pair.mission_absent": "Aktiviere diese Richtung, um eine Mission zu entsenden.",
+  "scenario.pair.mission_new": "Neue Mission. Für leere Felder gelten die Kampagnenregeln. Das gespeicherte Startbudget bleibt unverändert.",
+  "scenario.pair.mission_recall": "Beim Anwenden wird die Mission abberufen. Das gewonnene Wohlwollen klingt allmählich ab.",
+  "scenario.pair.mission_next": "Nächste Zahlung an Tag {0}.",
+  "scenario.pair.mission_no_payment": "Bis zum Ablauf sind keine Zahlungen mehr fällig.",
+  "scenario.pair.mission_days": "Verbleibende Tage",
+  "scenario.pair.mission_political": "Politischer Kredit pro Woche",
+  "scenario.pair.mission_cash": "Wochenkosten in Mrd. Dollar",
+  "scenario.pair.mission_goodwill": "Basiszuwachs pro Woche",
+  "scenario.pair.mission_cap": "Maximaler Meinungsgewinn",
+  "scenario.pair.mission_default": "Vorgabe",
+  "scenario.pair.mission_off": "Längerfristige diplomatische Missionen sind in dieser Kampagne deaktiviert.",
+  "scenario.pair.mission_period": "Prüfe die Daten und die bezahlten Wochen. Die Mission muss ab der Entsendung 14 bis 730 Tage dauern und am gespeicherten Tag aktiv sein.",
+  "scenario.pair.mission_prices": "Kosten und Zuwächse pro Woche dürfen nicht negativ sein. Der maximale Meinungsgewinn muss zwischen 0 und 50 liegen.",
+  "scenario.pair.mission_embargo": "{0} kann bei eigenem Embargo keine Mission entsenden. Berufe die Mission ab oder hebe das Embargo des entsendenden Landes auf."
+}

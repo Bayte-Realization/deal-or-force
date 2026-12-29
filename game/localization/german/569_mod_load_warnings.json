@@ -1,0 +1,7 @@
+{
+  "MOD_RECOVERY_LOAD_WARNING": "{0} · Warnung beim Laden",
+  "MOD_RECOVERY_LOAD_FIELD": "Das Spiel hat „{0}“ in {1} übersprungen. Prüfe die Einstellung oder deaktiviere den Mod und starte das Spiel neu.",
+  "MOD_RECOVERY_LOAD_FILE": "Ein Teil der Daten aus {0} ließ sich nicht laden. Stelle die Datei wieder her oder deaktiviere den Mod und starte das Spiel neu.",
+  "MOD_RECOVERY_LOAD_ASSEMBLY": "Die Codedatei {0} fehlt. Installiere den Mod aus einer vertrauenswürdigen Kopie neu oder deaktiviere ihn und starte das Spiel neu.",
+  "MOD_RECOVERY_LOAD_UNKNOWN": "Der Mod hat einen Fehler gemeldet. Suche nach einem Update oder deaktiviere den Mod und starte das Spiel neu."
+}

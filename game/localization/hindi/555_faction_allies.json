@@ -1,0 +1,9 @@
+{
+  "scenario.record.field.allies": "युद्ध में गुट के सहयोगी",
+  "scenario.record.field.parent_allies": "युद्ध में मूल देश के सहयोगी",
+  "scenario.faction.allies_help": "टैग अल्पविराम से अलग करें। युद्ध में सहयोगी के साथ सैनिकों की संख्या भी लिख सकते हैं, जैसे CUB=35000।",
+  "scenario.faction.allies_example": "जैसे CUB=35000",
+  "scenario.faction.contingent": "टैग अकेला या लड़ाकों की संख्या के साथ लिखें। संख्या 0 से 100000000 तक पूर्णांक हो। सहयोगी अल्पविराम से अलग करें।",
+  "scenario.faction.duplicate_ally": "हर सहयोगी को एक ही पक्ष में एक बार लिखें। गुट और मूल देश को शामिल न करें।",
+  "scenario.faction.allies_war": "सहयोगी सिर्फ़ मूल देश से युद्ध होने पर शामिल होते हैं। युद्ध चुनें या दोनों सूचियाँ खाली करें।"
+}

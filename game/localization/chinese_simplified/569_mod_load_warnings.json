@@ -1,0 +1,7 @@
+{
+  "MOD_RECOVERY_LOAD_WARNING": "{0} · 加载警告",
+  "MOD_RECOVERY_LOAD_FIELD": "游戏跳过了“{0}”这项设置，文件为 {1}。请检查设置，或停用模组并重启游戏。",
+  "MOD_RECOVERY_LOAD_FILE": "无法加载 {0} 中的部分数据。请恢复文件，或停用模组并重启游戏。",
+  "MOD_RECOVERY_LOAD_ASSEMBLY": "找不到代码文件 {0}。请用可信的副本重新安装模组，或停用它并重启游戏。",
+  "MOD_RECOVERY_LOAD_UNKNOWN": "模组报告了错误。请检查是否有更新，或停用模组并重启游戏。"
+}

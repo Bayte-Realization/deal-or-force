@@ -1,0 +1,7 @@
+{
+  "MOD_RECOVERY_LOAD_WARNING": "{0} · Yükleme uyarısı",
+  "MOD_RECOVERY_LOAD_FIELD": "Oyun {1} dosyasında “{0}” ayarını atladı. Ayarı denetle veya modu kapatıp oyunu yeniden başlat.",
+  "MOD_RECOVERY_LOAD_FILE": "{0} dosyasındaki bazı veriler yüklenemedi. Dosyayı geri yükle veya modu kapatıp oyunu yeniden başlat.",
+  "MOD_RECOVERY_LOAD_ASSEMBLY": "{0} kod dosyası eksik. Modu güvenilir bir kopyadan yeniden kur veya kapatıp oyunu yeniden başlat.",
+  "MOD_RECOVERY_LOAD_UNKNOWN": "Mod hata bildirdi. Güncelleme olup olmadığını denetle veya modu kapatıp oyunu yeniden başlat."
+}

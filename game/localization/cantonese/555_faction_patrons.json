@@ -1,0 +1,16 @@
+{
+  "scenario.patron.mode": "庇護關係",
+  "scenario.patron.guide": "要轉庇護國，請先喺右邊揀國家，再揀庇護關係。",
+  "scenario.patron.choose": "1. 揀國家同派系，邊個先都得。\n2. 新增或者移除庇護國。\n3. 儲存劇本。",
+  "scenario.patron.existing": "庇護關係 · {0} → {1}",
+  "scenario.patron.active": "庇護國 · {0} → {1}。撳移除就可以結束庇護關係。\n戰時援助要另外設定。",
+  "scenario.patron.add": "撳新增，將 {0} 設為 {1} 嘅庇護國。\n戰時援助要另外設定。",
+  "scenario.patron.confirm": "確認移除？",
+  "scenario.patron.remove": "係咪要取消 {0} 對 {1} 嘅庇護？再撳一次確認。\n其他庇護國同戰時援助唔變。",
+  "scenario.patron.repair": "請檢查 {0} 喺 {1} 入面嘅庇護國名單。每個國家分開列一項，唔可以重複。",
+  "scenario.faction.pair_conflict": "{0} — {1}。請先喺關係清單移除“{2}” ({3})。",
+  "scenario.faction.activate_conflict": "請先揀和平，再套用 {0} 嘅出現日期。去國家 & 歷史 → {1} 嘅所有關係，移除“{2}”呢項同 {0} 嘅關係 ({3})。之後再設定想要嘅狀態。",
+  "scenario.faction.activate_source": "請先打開 {3}，移除“{2}”呢項關係。雙方係 {0} 同 {1}。再套用 {0} 嘅出現日期。",
+  "scenario.faction.custom_contingent": "咁做會刪走自訂欄位“{1}”，呢個欄位屬於 {0}。請喺 {2} 直接改呢項紀錄。",
+  "scenario.patron.changed": "草稿入面嘅庇護關係更新咗。儲存劇本之後就可以喺戰役入面用。"
+}

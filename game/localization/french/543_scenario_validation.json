@@ -1,0 +1,5 @@
+{
+  "editor.snapshot.invalid_row": "Vérifie le champ « {0} ». La valeur {1} manque, apparaît plusieurs fois ou renvoie à un élément inconnu.",
+  "editor.snapshot.calendar": "Vérifie la date et l’heure du scénario. L’année va de −9999 à 9999 et l’heure de 0 à 23.",
+  "Scenario requires a complete political layer for the current map.": "Pour chaque province de la carte choisie, le scénario doit indiquer le propriétaire, le pays qui la contrôle, la région et le degré d’occupation."
+}

@@ -69,7 +69,7 @@ public sealed partial class ScenarioHistoryDraft
         void Check(string attacker, string defender)
         {
             if (!members.Contains(attacker) || !members.Contains(defender) || original?.Covers(attacker, defender) == true) return;
-            throw new InvalidDataException($"{attacker} ↔ {defender}. " + Loc.Get("scenario.tie.enemies"));
+            throw new InvalidDataException($"{attacker} — {defender}. " + Loc.Get("scenario.tie.enemies"));
         }
         foreach (var link in LinkRows())
             if (link.Kind == LinkKind.War && link.Row is JsonObject war)

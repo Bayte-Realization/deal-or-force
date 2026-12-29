@@ -1,0 +1,4 @@
+{
+  "editor.map.layer_conflict": "Este mapa usa o mesmo arquivo de outra camada ou da descrição do cenário. Defina um arquivo para cada camada em scenario.json e reabra o cenário.",
+  "editor.map.save_source": "Salvar {0} antes de mudar para {1}? Cada mapa tem seu próprio arquivo. Ilhas pequenas podem desaparecer em um mapa menos detalhado."
+}

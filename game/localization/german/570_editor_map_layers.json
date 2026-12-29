@@ -1,0 +1,4 @@
+{
+  "editor.map.layer_conflict": "Diese Karte nutzt dieselbe Datei wie eine andere Ebene oder die Szenariobeschreibung. Weise in scenario.json jeder Ebene eine eigene Datei zu und öffne das Szenario erneut.",
+  "editor.map.save_source": "„{0}“ vor dem Wechsel zu „{1}“ speichern? Jede Karte hat eine eigene Datei. Auf einer gröberen Karte können kleine Inseln verschwinden."
+}

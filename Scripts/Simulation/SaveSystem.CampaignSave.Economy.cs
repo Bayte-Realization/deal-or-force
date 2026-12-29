@@ -11,6 +11,7 @@ public static partial class SaveSystem
     {
         private void RestoreEconomy(Campaign campaign)
         {
+            foreach (var nation in campaign.Nations) RemoveEmptyQuotes(nation.Market);
             RemapContent(campaign);
             if (!RegionalJobsSaved) MarketSystem.ReconcileLegacyEmployment(campaign);
             if (!ProductionUnitsSaved)
@@ -23,6 +24,17 @@ public static partial class SaveSystem
             if (campaign.Nations.AsValueEnumerable().All(static nation => nation.Budget.Title.Length == 0 &&
                 nation.StabilityDrivers.Title.Length == 0))
                 EconomySystem.Explain(campaign, restoring: true);
+        }
+
+        // A JSON null has no history. Preserve the order of an omitted key on
+        // reload too: a hole left by Remove would be reused by the next good.
+        private static void RemoveEmptyQuotes(Dictionary<Commodity, MarketQuote> market)
+        {
+            if (!market.ContainsValue(null)) return;
+            var rows = new List<KeyValuePair<Commodity, MarketQuote>>(market);
+            market.Clear();
+            foreach (var (good, quote) in rows)
+                if (quote is not null) market.Add(good, quote);
         }
 
         private static Dictionary<string, int> CommodityIdTable()

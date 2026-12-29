@@ -1,0 +1,4 @@
+{
+  "editor.map.layer_conflict": "Cette carte partage un fichier avec une autre couche ou la description du scénario. Dans scenario.json, attribue un fichier à chaque couche, puis rouvre le scénario.",
+  "editor.map.save_source": "Enregistrer « {0} » avant de passer à « {1} » ? Chaque carte a son fichier. De petites îles peuvent disparaître sur une carte moins détaillée."
+}

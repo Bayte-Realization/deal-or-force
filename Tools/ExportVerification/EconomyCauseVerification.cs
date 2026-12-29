@@ -224,11 +224,21 @@ public partial class ExportVerification
         Check(title is not null && title.IsVisibleInTree() && !string.IsNullOrWhiteSpace(title.Text) &&
               title.Size.Y >= title.GetLineHeight() && GetViewport().GetVisibleRect().Grow(1).Encloses(title.GetGlobalRect()),
             $"{prefix} shows the heading '{title?.Text}' at {title?.GetGlobalRect()}");
+        CheckEconomicClose(root.FindChild("Close" + prefix + "Workspace", true, false) as Button);
         if (Platform.PlatformProfile.Current?.IsTouchPrimary != true) return;
         var bar = root.FindChild(prefix + "Tabs", true, false) as HBoxContainer;
         var buttons = bar?.GetChildren().OfType<Button>().ToArray() ?? Array.Empty<Button>();
         Check(buttons.Length == count, $"{prefix} has all {count} tabs");
         foreach (var button in buttons) CheckEconomicTab(button);
+    }
+
+    private void CheckEconomicClose(Button close)
+    {
+        var minimum = Platform.PlatformProfile.Current?.IsTouchPrimary == true ? 44 : 34;
+        Check(close is { Disabled: false } && close.IsVisibleInTree() &&
+            close.Size.X >= minimum && close.Size.Y >= minimum &&
+            GetViewport().GetVisibleRect().Grow(1).Encloses(close.GetGlobalRect()),
+            $"Close target {close?.Name} fits the screen and measures at least {minimum} on both axes");
     }
 
     private void CheckEconomicTab(Button tab)

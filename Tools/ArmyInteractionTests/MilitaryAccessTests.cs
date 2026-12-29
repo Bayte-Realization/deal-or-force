@@ -45,104 +45,246 @@ static class MilitaryAccessTests
     public static void Run()
     {
         RouteRelationsParity();
-        var c = World(); var army = c.Armies.Single();
-        var before = CampaignFingerprint.Of(c); var rng = c.Random.State; var time = c.ElapsedHours;
+        CheckNeutralTransit();
+        CheckSubjectPassage();
+        CheckAiCorridor();
+        CheckReturnHome();
+        CheckUnsafeDestinations();
+        CheckInternment();
+        CheckEnemyPocket();
+        CheckShipAndBattleAuthority();
+        CheckCoalitionSupply();
+        CheckAiReplies();
+        CheckPlayerConsent();
+        CheckWireCompatibility();
+    }
+
+    static void CheckNeutralTransit()
+    {
+        var c = World();
+        var army = c.Armies.Single();
+        var before = CampaignFingerprint.Of(c);
+        var rng = c.Random.State;
+        var time = c.ElapsedHours;
         for (var i = 0; i < 3; i++)
-        { _ = MilitaryAccess.Refusal(c, c.Nations[0], c.Nations[1]); _ = MilitaryAccess.CanEnter(c, 0, 501); _ = MilitaryAccess.Incoming(c, 1); }
+        {
+            _ = MilitaryAccess.Refusal(c, c.Nations[0], c.Nations[1]);
+            _ = MilitaryAccess.CanEnter(c, 0, 501);
+            _ = MilitaryAccess.Incoming(c, 1);
+        }
         Check(CampaignFingerprint.Of(c) == before && c.Random.State == rng, "previews neither create relations nor change RNG");
         Check(!MilitaryAccess.CanEnter(c, 0, 501) && !MilitaryAccess.CanEnter(c, 1, 500), "neutral borders begin closed in both directions");
         Check(WarCoalition.FriendlyRoute(c, null, 0, 1, 8).Length == 0, "cached friendly route begins closed");
-        new MoveArmyCommand { IssuerId = 0, ArmyId = army.Id, TargetProvinceId = 8 }.Apply(c);
+        OrderTransit(c, army);
         Check(army.Route.Count == 0, "a friendly destination does not imply permission to cross the country between");
         Act(c, 1, 0, MilitaryAccessAction.Grant);
         Check(MilitaryAccess.CanEnter(c, 0, 501) && !MilitaryAccess.CanEnter(c, 1, 500), "host grant is directional, including nation id zero");
         Check(WarCoalition.FriendlyRoute(c, null, 0, 1, 8).Length > 0, "same-hour grant invalidates a failed route cache");
         Check(c.IsPaused && c.ElapsedHours == time && c.Random.State == rng, "grant applies without unpausing or drawing randomness");
-        var owners = (ushort[])c.ProvinceMap.ProvinceToNation.Clone(); var controls = (ushort[])c.ProvinceController.Clone();
-        new MoveArmyCommand { IssuerId = 0, ArmyId = army.Id, TargetProvinceId = 8 }.Apply(c);
-        Check(army.Route.Count > 0 && army.Route[^1] == 8 && army.Route.All(p => p != 5), "manual march crosses authorised hosts but not an uninvited third country");
-        var route = army.Route.ToArray();
-        for (var i = 0; i < route.Length * 100 && army.Route.Count > 0; i++)
-        { LogisticsSystem.Tick(c); MilitaryOperations.Tick(c); }
-        Check(army.ProvinceId == 8 && army.Route.Count == 0, "the ordinary marcher actually completes the transit");
-        Check(c.ProvinceController.SequenceEqual(controls) && c.ProvinceMap.ProvinceToNation.SequenceEqual(owners) && c.Wars.Count == 0,
-            "transit neither captures provinces nor starts a war");
+
+        CheckMarch(c, army);
         Act(c, 0, 1, MilitaryAccessAction.Renounce);
         Check(!MilitaryAccess.Granted(c, 0, 1), "guest can renounce permission without changing the opposite direction");
         Check(WarCoalition.FriendlyRoute(c, null, 0, 1, 8).Length == 0, "same-hour renunciation invalidates a successful route cache");
+    }
 
-        c = World(); c.Nations[1].OverlordId = 0; c.Nations[1].SubjectType = "vassal";
+    static void OrderTransit(Campaign c, Army army) =>
+        new MoveArmyCommand { IssuerId = 0, ArmyId = army.Id, TargetProvinceId = 8 }.Apply(c);
+
+    static void CheckMarch(Campaign c, Army army)
+    {
+        var owners = (ushort[])c.ProvinceMap.ProvinceToNation.Clone();
+        var controls = (ushort[])c.ProvinceController.Clone();
+        OrderTransit(c, army);
+        Check(army.Route.Count > 0 && army.Route[^1] == 8 && army.Route.All(p => p != 5), "manual march crosses authorised hosts but not an uninvited third country");
+        var route = army.Route.ToArray();
+        for (var i = 0; i < route.Length * 100 && army.Route.Count > 0; i++)
+        {
+            LogisticsSystem.Tick(c);
+            MilitaryOperations.Tick(c);
+        }
+        Check(army.ProvinceId == 8 && army.Route.Count == 0, "the ordinary marcher actually completes the transit");
+        Check(c.ProvinceController.SequenceEqual(controls) && c.ProvinceMap.ProvinceToNation.SequenceEqual(owners) && c.Wars.Count == 0,
+            "transit neither captures provinces nor starts a war");
+    }
+
+    static void CheckSubjectPassage()
+    {
+        var c = World();
+        c.Nations[1].OverlordId = 0;
+        c.Nations[1].SubjectType = "vassal";
         Check(MilitaryAccess.CanEnter(c, 0, 501) && MilitaryAccess.CanEnter(c, 1, 500), "genuine subject of nation zero shares military passage");
         Check(!MilitaryAccess.CanEnter(c, 0, 502), "zero sentinel does not turn an independent neighbour into a subject");
-        c = World(); c.Nations[0].IsHuman = false; c.Wars.Add(new StrategicWar { Id = 42, AttackerId = 0, DefenderId = 2 });
+    }
+
+    static void CheckAiCorridor()
+    {
+        var c = World();
+        c.Nations[0].IsHuman = false;
+        c.Wars.Add(new StrategicWar { Id = 42, AttackerId = 0, DefenderId = 2 });
         CampaignDiplomacy.Get(c, 0, 1).Opinion = 70;
         Check(AiStatecraft.TryFriendlyMove(c, c.Nations[0], c.Nations[1]) && MilitaryAccess.Granted(c, 0, 1),
             "AI asks for a useful neighbouring corridor to a live opponent through the ordinary command");
+    }
 
-        c = World(); army = c.Armies.Single(); army.ProvinceId = 7;
-        army.Route.Add(6); army.PlannedRoute.Add(6); army.FrontLineId = 11; army.AssignedWarId = 12;
-        var hp = army.Strength; var men = army.Personnel; rng = c.Random.State;
+    static (Campaign Campaign, Army Army) ArmyAbroad()
+    {
+        var c = World();
+        var army = c.Armies.Single();
+        army.ProvinceId = 7;
+        return (c, army);
+    }
+
+    static void CheckReturnHome()
+    {
+        var (c, army) = ArmyAbroad();
+        army.Route.Add(6);
+        army.PlannedRoute.Add(6);
+        army.PlanActive = true;
+        army.FrontLineId = 11;
+        army.AssignedWarId = 12;
+        var hp = army.Strength;
+        var men = army.Personnel;
+        var rng = c.Random.State;
+
         MilitaryAccess.Tick(c);
         Check(army.ProvinceId == 8 && army.StateMapIndex == 2008, "trespasser returns to the nearest owned, controlled home, not its capital");
         Check(army.Strength == hp && army.Personnel == men && army.Equipment == .6f && c.Random.State == rng,
             "repatriation preserves people, strength, equipment and RNG rather than healing or killing");
+        CheckClearedOrders(army);
+        Check(army.ReadyDay >= c.ElapsedDays + 3, "returning formation must regroup before combat");
+        var before = CampaignFingerprint.Of(c);
+        MilitaryAccess.Tick(c);
+        Check(CampaignFingerprint.Of(c) == before, "a second return pass is idempotent");
+    }
+
+    static void CheckClearedOrders(Army army)
+    {
         Check(!army.CutOff && army.Route.Count == 0 && army.PlannedRoute.Count == 0 && army.AssignedWarId == -1 && army.FrontLineId == -1 && !army.PlanActive,
             "return clears foreign plans, front and starvation state");
-        Check(army.ReadyDay >= c.ElapsedDays + 3, "returning formation must regroup before combat");
-        before = CampaignFingerprint.Of(c); MilitaryAccess.Tick(c);
-        Check(CampaignFingerprint.Of(c) == before, "a second return pass is idempotent");
-        c = World(); army = c.Armies.Single(); army.ProvinceId = 7; c.ProvinceController[8] = 502;
-        MilitaryAccess.Tick(c); Check(army.ProvinceId == 1, "occupied home is not a safe destination");
-        c = World(); army = c.Armies.Single(); army.ProvinceId = 7; c.ProvinceMap.WaterByProvince[8] = true;
-        MilitaryAccess.Tick(c); Check(army.ProvinceId == 1, "home lake cannot receive repatriated soldiers");
-        c = World(); army = c.Armies.Single(); army.ProvinceId = 7; c.ProvinceController[1] = c.ProvinceController[8] = 502;
-        MilitaryAccess.Tick(c); LogisticsSystem.Tick(c); MilitaryOperations.Tick(c); Attrition.Tick(c);
+    }
+
+    static void CheckUnsafeDestinations()
+    {
+        var (occupied, first) = ArmyAbroad();
+        occupied.ProvinceController[8] = 502;
+        MilitaryAccess.Tick(occupied);
+        Check(first.ProvinceId == 1, "occupied home is not a safe destination");
+
+        var (lake, second) = ArmyAbroad();
+        lake.ProvinceMap.WaterByProvince[8] = true;
+        MilitaryAccess.Tick(lake);
+        Check(second.ProvinceId == 1, "home lake cannot receive repatriated soldiers");
+    }
+
+    static void CheckInternment()
+    {
+        var (c, army) = ArmyAbroad();
+        c.ProvinceController[1] = c.ProvinceController[8] = 502;
+        MilitaryAccess.Tick(c);
+        LogisticsSystem.Tick(c);
+        MilitaryOperations.Tick(c);
+        Attrition.Tick(c);
         Check(c.Armies.Contains(army) && army.ProvinceId == 7 && !army.CutOff && army.Strength >= .8f,
             "with no safe home, an interned neutral unit is not starved to death");
-        c.ProvinceController[8] = 500; MilitaryAccess.Tick(c);
+
+        c.ProvinceController[8] = 500;
+        MilitaryAccess.Tick(c);
         Check(army.ProvinceId == 8, "internment ends when a safe home becomes available");
-        c = World(); army = c.Armies.Single(); army.ProvinceId = 7;
+    }
+
+    static void CheckEnemyPocket()
+    {
+        var (c, army) = ArmyAbroad();
         c.Wars.Add(new StrategicWar { Id = 9, AttackerId = 0, DefenderId = 1 });
         Check(!MilitaryAccess.MustReturn(c, army), "hostile encirclement is not neutral internment");
-        MilitaryAccess.Tick(c); Attrition.Tick(c);
+        MilitaryAccess.Tick(c);
+        Attrition.Tick(c);
         Check(army.ProvinceId == 7 && army.Strength < .8f, "real enemy pocket still suffers attrition, not free evacuation");
-        c = World(); army = c.Armies.Single(); army.ProvinceId = 7; army.EmbarkedFleetId = 10;
-        MilitaryAccess.Tick(c); Check(army.ProvinceId == 7, "ships retain authority over embarked formations");
-        c = World(); army = c.Armies.Single(); army.ProvinceId = 7; army.BattleId = 9;
-        c.Battles.Add(new LandBattle { Id = 9, ProvinceId = 7 });
-        MilitaryAccess.Tick(c); Check(army.ProvinceId == 7 && army.BattleId == 9, "repatriation cannot escape a live battle");
-        c = World(); army = c.Armies.Single(); army.ProvinceId = 7;
-        var war = new StrategicWar { Id = 10, AttackerId = 0, DefenderId = 3 }; war.AttackerAllies.Add(1); c.Wars.Add(war);
-        MilitaryAccess.Tick(c); LogisticsSystem.Tick(c);
-        Check(army.ProvinceId == 7 && !army.CutOff, "co-belligerents may stay and are provisioned on the same side");
+    }
 
-        c = World(); CampaignDiplomacy.Get(c, 0, 1).Opinion = -80;
+    static void CheckShipAndBattleAuthority()
+    {
+        var (atSea, passenger) = ArmyAbroad();
+        passenger.EmbarkedFleetId = 10;
+        MilitaryAccess.Tick(atSea);
+        Check(passenger.ProvinceId == 7, "ships retain authority over embarked formations");
+
+        var (inBattle, fighter) = ArmyAbroad();
+        fighter.BattleId = 9;
+        inBattle.Battles.Add(new LandBattle { Id = 9, ProvinceId = 7 });
+        MilitaryAccess.Tick(inBattle);
+        Check(fighter.ProvinceId == 7 && fighter.BattleId == 9, "repatriation cannot escape a live battle");
+    }
+
+    static void CheckCoalitionSupply()
+    {
+        var (c, army) = ArmyAbroad();
+        var war = new StrategicWar { Id = 10, AttackerId = 0, DefenderId = 3 };
+        war.AttackerAllies.Add(1);
+        c.Wars.Add(war);
+        MilitaryAccess.Tick(c);
+        LogisticsSystem.Tick(c);
+        Check(army.ProvinceId == 7 && !army.CutOff, "co-belligerents may stay and are provisioned on the same side");
+    }
+
+    static void CheckAiReplies()
+    {
+        var c = World();
+        CampaignDiplomacy.Get(c, 0, 1).Opinion = -80;
         Check(Act(c, 0, 1, MilitaryAccessAction.Request).Result == "Military access refused." && !MilitaryAccess.Granted(c, 0, 1), "rival government can refuse, not auto-sign");
         Check(MilitaryAccess.Refusal(c, c.Nations[0], c.Nations[1]).Length > 0, "refusal has a persistent retry cooldown");
-        c = World(); CampaignDiplomacy.Get(c, 0, 1).Opinion = 70;
+
+        c = World();
+        CampaignDiplomacy.Get(c, 0, 1).Opinion = 70;
         Act(c, 0, 1, MilitaryAccessAction.Request);
         Check(MilitaryAccess.Granted(c, 0, 1) && !MilitaryAccess.Granted(c, 1, 0), "AI grants a plausible request under the same directional command");
         Act(c, 1, 0, MilitaryAccessAction.Revoke);
         Check(!MilitaryAccess.CanEnter(c, 0, 501), "host revocation changes route permission immediately");
-        c = World(); c.AddHumanSeat(1);
+    }
+
+    static void CheckPlayerConsent()
+    {
+        var c = World();
+        c.AddHumanSeat(1);
         Act(c, 0, 1, MilitaryAccessAction.Request);
         Check(MilitaryAccess.Incoming(c, 1) == 1 && !MilitaryAccess.Granted(c, 0, 1), "another player receives a pending request, never a forced signature");
-        var pendingFp = CampaignFingerprint.Of(c); var r = CampaignDiplomacy.Peek(c, 0, 1);
-        r.MilitaryAccessRequestedDay++; Check(CampaignFingerprint.Of(c) != pendingFp, "pending request expiry is authoritative fingerprint state"); r.MilitaryAccessRequestedDay--;
-        var wire = SaveSystem.ExportNetworkSnapshot(c, "access-fixture");
-        var restored = SaveSystem.ImportNetworkSnapshot(wire, "access-fixture").Campaign;
+
+        var pendingFp = CampaignFingerprint.Of(c);
+        var relation = CampaignDiplomacy.Peek(c, 0, 1);
+        relation.MilitaryAccessRequestedDay++;
+        Check(CampaignFingerprint.Of(c) != pendingFp, "pending request expiry is authoritative fingerprint state");
+        relation.MilitaryAccessRequestedDay--;
+
+        var restored = RestoreOnMap(c, "access-fixture");
+        Check(MilitaryAccess.Incoming(restored, 1) == 1 && CampaignFingerprint.Of(restored) == CampaignFingerprint.Of(c), "snapshot retains exact pending consent and fingerprint");
+        Act(restored, 1, 0, MilitaryAccessAction.Grant);
+        Check(MilitaryAccess.Granted(restored, 0, 1), "rightful host can accept the restored letter");
+        var grantedCopy = RoundTrip(restored, "access-fixture");
+        Check(MilitaryAccess.Granted(grantedCopy, 0, 1) && !MilitaryAccess.Granted(grantedCopy, 1, 0), "signed directional permission survives the snapshot too");
+        Act(c, 1, 0, MilitaryAccessAction.Decline);
+        Check(MilitaryAccess.Incoming(c, 1) == 0 && !MilitaryAccess.Granted(c, 0, 1), "declining clears the letter without granting access");
+    }
+
+    static Campaign RoundTrip(Campaign c, string key)
+    {
+        var wire = SaveSystem.ExportNetworkSnapshot(c, key);
+        return SaveSystem.ImportNetworkSnapshot(wire, key).Campaign;
+    }
+
+    static Campaign RestoreOnMap(Campaign c, string key)
+    {
+        var restored = RoundTrip(c, key);
         // Network snapshots carry political layers, not the shared immutable geometry.
         // Attach this tiny fixture's geometry without triggering a fresh army deployment.
         typeof(Campaign).GetProperty(nameof(Campaign.ProvinceMap)).SetValue(restored, c.ProvinceMap);
         typeof(Campaign).GetProperty(nameof(Campaign.ProvinceController)).SetValue(restored, (ushort[])c.ProvinceController.Clone());
         typeof(Campaign).GetProperty(nameof(Campaign.ProvinceOccupation)).SetValue(restored, (float[])c.ProvinceOccupation.Clone());
-        Check(MilitaryAccess.Incoming(restored, 1) == 1 && CampaignFingerprint.Of(restored) == CampaignFingerprint.Of(c), "snapshot retains exact pending consent and fingerprint");
-        Act(restored, 1, 0, MilitaryAccessAction.Grant);
-        Check(MilitaryAccess.Granted(restored, 0, 1), "rightful host can accept the restored letter");
-        var grantedCopy = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(restored, "access-fixture"), "access-fixture").Campaign;
-        Check(MilitaryAccess.Granted(grantedCopy, 0, 1) && !MilitaryAccess.Granted(grantedCopy, 1, 0), "signed directional permission survives the snapshot too");
-        Act(c, 1, 0, MilitaryAccessAction.Decline);
-        Check(MilitaryAccess.Incoming(c, 1) == 0 && !MilitaryAccess.Granted(c, 0, 1), "declining clears the letter without granting access");
+        return restored;
+    }
+
+    static void CheckWireCompatibility()
+    {
         var legacy = JsonSerializer.Deserialize<DiplomaticRelation>("{\"A\":0,\"B\":1}", new JsonSerializerOptions { IncludeFields = true });
         Check(!legacy.GrantsMilitaryAccess(1) && legacy.MilitaryAccessRequestedBy == -1, "old relations load closed with no invented pending request");
         ICampaignCommand encoded = new MilitaryAccessCommand { IssuerId = 1, TargetId = 0, Action = MilitaryAccessAction.Grant };
@@ -160,6 +302,7 @@ static class MilitaryAccessTests
             var empty = World();
             Check(Preview(empty) == default && empty.Relations.Count == 0, "no grant, no invented relation");
             foreach (bool revoke in new[] { false, true }) ConfirmReturns(revoke);
+            CheckSeparateBattles();
             CheckRemainingRights();
             StrandedAtHome();
             RecalledFerry();
@@ -173,9 +316,8 @@ static class MilitaryAccessTests
 
     static Campaign Visiting()
     {
-        var c = World();
-        c.Armies[0].ProvinceId = 7;
-        c.Armies[0].StateMapIndex = 2007;
+        var (c, army) = ArmyAbroad();
+        army.StateMapIndex = 2007;
         Act(c, 1, 0, MilitaryAccessAction.Grant);
         Act(c, 0, 1, MilitaryAccessAction.Grant);
         return c;
@@ -198,10 +340,8 @@ static class MilitaryAccessTests
         return c;
     }
 
-    static void ConfirmReturns(bool revoke)
+    static MilitaryReturnPreview CheckReadOnlyPreview(Campaign c, Campaign copy)
     {
-        var c = VisitingWithBattles();
-        var copy = VisitingWithBattles();
         var state = CampaignFingerprint.Of(c);
         var rng = c.Random.State;
         var version = DiplomaticRelation.RouteAccessMutationVersion;
@@ -215,16 +355,56 @@ static class MilitaryAccessTests
             version == DiplomaticRelation.RouteAccessMutationVersion &&
             revisions == (c.ElapsedHours, c.MapRevision, c.StrategicRevision, c.DealInboxRevision, c.RelationCreateRevision),
             "repeated inspection changes no permission, revision, order, date, world or RNG");
+        return snapshot;
+    }
+
+    static void ConfirmReturns(bool revoke)
+    {
+        var c = VisitingWithBattles();
+        var copy = VisitingWithBattles();
+        var rng = c.Random.State;
+        var snapshot = CheckReadOnlyPreview(c, copy);
+
         if (revoke) Act(copy, 1, 0, MilitaryAccessAction.Revoke);
         else Act(copy, 0, 1, MilitaryAccessAction.Renounce);
+        Check(copy.Armies.Select(a => a.Id).SequenceEqual(c.Armies.Select(a => a.Id)),
+            "withdrawing passage preserves the formations and their order");
         int returned = copy.Armies.Zip(c.Armies).Count(pair => pair.First.ProvinceId != pair.Second.ProvinceId);
-        Check(returned == snapshot.ReturnNow && copy.Armies.Count(a => MilitaryAccess.MustReturn(copy, a)) == snapshot.InBattle &&
-            copy.Armies[5].EmbarkedFleetId == 77 && copy.Armies[6].ProvinceId == 1 && copy.Armies[^1].Route.Count == 0 &&
-            MilitaryAccess.Granted(copy, 1, 0) && !MilitaryAccess.Granted(copy, 0, 1) && copy.Random.State == rng,
+        Check(returned == snapshot.ReturnNow && copy.Armies.Count(a => MilitaryAccess.MustReturn(copy, a)) == snapshot.InBattle,
             $"paused copy follows forecast for {(revoke ? "host revocation" : "guest renunciation")}");
+        Check(MilitaryAccess.Granted(copy, 1, 0) && !MilitaryAccess.Granted(copy, 0, 1) && copy.Random.State == rng,
+            "only the requested direction closes and the random stream stays put");
+        CheckTransitExceptions(copy);
         copy.Battles[0].Ended = true;
         Check(MilitaryAccess.RepatriateNow(copy) == snapshot.InBattle,
             "only the two fighters return when the battle ends");
+    }
+
+    static void CheckTransitExceptions(Campaign copy)
+    {
+        Check(copy.Armies[5].EmbarkedFleetId == 77, "the passenger remains aboard");
+        Check(copy.Armies[6].ProvinceId == 1, "the host's army keeps its right of passage");
+        Check(copy.Armies[^1].Route.Count == 0, "a route that crosses the closed border is cancelled");
+    }
+
+    static void CheckSeparateBattles()
+    {
+        var c = VisitingWithBattles();
+        var shared = c.Battles.Single(b => b.Id == 14);
+        var separate = c.Battles.Single(b => b.Id == 15);
+        separate.Ended = false;
+        var loneFighter = c.Armies.Single(a => a.Id == 9004);
+        var forecast = Preview(c);
+        Check(forecast == new MilitaryReturnPreview { ReturnNow = 3, InBattle = 3, Battles = 2, AlreadyOutside = 1 },
+            "three formations fight in two distinct battles");
+
+        Act(c, 1, 0, MilitaryAccessAction.Revoke);
+        Check(MilitaryAccess.RepatriateNow(c) == 0, "neither live battle releases its fighters");
+        separate.Ended = true;
+        Check(MilitaryAccess.RepatriateNow(c) == 1 && !loneFighter.InBattle && !MilitaryAccess.MustReturn(c, loneFighter),
+            "ending the single-formation battle returns only its participant");
+        shared.Ended = true;
+        Check(MilitaryAccess.RepatriateNow(c) == 2, "the other two formations wait for their own battle to end");
     }
 
     static void CheckRemainingRights()
@@ -308,11 +488,7 @@ static class MilitaryAccessTests
     static void RestoredAccess()
     {
         var c = Visiting();
-        var wire = SaveSystem.ExportNetworkSnapshot(c, "return-preview");
-        var restored = SaveSystem.ImportNetworkSnapshot(wire, "return-preview").Campaign;
-        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceMap)).SetValue(restored, c.ProvinceMap);
-        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceController)).SetValue(restored, (ushort[])c.ProvinceController.Clone());
-        typeof(Campaign).GetProperty(nameof(Campaign.ProvinceOccupation)).SetValue(restored, (float[])c.ProvinceOccupation.Clone());
+        var restored = RestoreOnMap(c, "return-preview");
         var first = Preview(c);
         Check(first == Preview(restored) && CampaignFingerprint.Of(restored) == CampaignFingerprint.Of(c),
             "an exact network copy has the same transit forecast");
