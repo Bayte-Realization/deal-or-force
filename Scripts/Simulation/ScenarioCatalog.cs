@@ -555,8 +555,7 @@ public static class ScenarioCatalog
         campaign.SetPlayer((campaign.NationByTag(playerTag) ?? campaign.NationByTag(DefaultPlayerTag) ??
             campaign.Nations[0]).Id);
         phase("seat");
-        MilitaryBootstrap.Seed(campaign);
-        NavalBootstrap.Seed(campaign);
+        OpeningUnitHistory.Seed(campaign);
         if (!neutralStart) WarBootstrap.Seed(campaign);
         phase("military");
         if (!neutralStart) ConflictHistory.Apply(campaign);

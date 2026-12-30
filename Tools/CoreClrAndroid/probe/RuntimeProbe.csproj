@@ -26,7 +26,7 @@
     <Compile Include="..\..\..\Scripts\Modding\ModPlatform.cs" />
     <Compile Include="..\..\..\Scripts\Modding\DlcLoader.cs" />
     <Compile Include="..\..\..\Scripts\Modding\ModLoader.cs" />
-    <Compile Include="..\..\..\Scripts\Modding\ModLoader.Discovery.cs" />
+    <Compile Include="..\..\..\Scripts\Modding\ModLoader.*.cs" />
     <Compile Include="..\..\..\Scripts\Modding\ModScalarAccess.cs" />
   </ItemGroup>
   <Import Project="../../../Scripts/Simulation/StructuredData.Dependencies.props" />

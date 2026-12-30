@@ -15,6 +15,8 @@ internal sealed class ScenarioCatalogScope : IDisposable
     private readonly ModLayerSpec _layer = ModOverlayPolicy.ScenarioLayer;
     private readonly IReadOnlyList<string> _folders = ScenarioContent.Folders;
     private readonly Action _history = ScenarioHistory.Capture();
+    private readonly Action _personnel = MilitaryBootstrap.CapturePersonnel();
+    private readonly Action _unitTypes = UnitTypeCatalog.CaptureCatalog();
     private readonly DemographyCatalog.PrimarySnapshot _peoples;
     private bool _finished;
 
@@ -38,6 +40,11 @@ internal sealed class ScenarioCatalogScope : IDisposable
             ScenarioContent.Use(_folders);
             ScenarioHistory.RefreshLayerCatalogues(before);
         }
-        finally { _peoples?.Restore(); }
+        finally
+        {
+            _personnel();
+            _unitTypes();
+            _peoples?.Restore();
+        }
     }
 }

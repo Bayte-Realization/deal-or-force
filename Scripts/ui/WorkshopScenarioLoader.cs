@@ -44,7 +44,8 @@ internal static class WorkshopScenarioLoader
         using var load = new WorkshopMapLoad();
         var seed = SettingsCatalog.Flag("fresh_world_each_game") ? CampaignSeedSelection.Roll() : 20260830;
         var switches = new MechanicPlan().StartSwitches();
-        var world = await Task.Run(() => ScenarioLibrary.Create(entry, seed, startSwitches: switches), token);
+        var world = await Task.Run(() => mods.CreateWithUnitHistory(entry, () =>
+            ScenarioLibrary.Create(entry, seed, startSwitches: switches)), token);
         token.ThrowIfCancellationRequested();
         if (!GodotObject.IsInstanceValid(status) || !status.IsInsideTree()) throw new OperationCanceledException();
         status.Text = Loc.Get("Preparing map");

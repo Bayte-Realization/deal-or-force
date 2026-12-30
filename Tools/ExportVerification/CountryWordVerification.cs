@@ -10,6 +10,14 @@ namespace DealOrForce;
 
 public partial class ExportVerification
 {
+    // The map paints only part of the list in a frame. Wait for deferred captions before reading them.
+    private async Task<bool> CountryLabelsReady(DealOrForceGame game, TimeSpan? timeout = null)
+    {
+        var until = Time.GetTicksMsec() + (timeout ?? TimeSpan.FromSeconds(12)).TotalMilliseconds;
+        while (!game.VerificationCountryLabelReady && Time.GetTicksMsec() < until) await Wait(.1);
+        return game.VerificationCountryLabelReady;
+    }
+
     private async Task VerifyCountryWords(DealOrForceGame game)
     {
         await ConfigureVerificationWindow();
@@ -25,9 +33,7 @@ public partial class ExportVerification
         {
             game.VerificationContinuityView(flat, lat, lon, distance);
             await Wait(.7);
-            var until = Time.GetTicksMsec() + 12000;
-            while (!game.VerificationCountryLabelReady && Time.GetTicksMsec() < until) await Wait(.1);
-            Check(game.VerificationCountryLabelReady, name + " label placement settled");
+            Check(await CountryLabelsReady(game), name + " label placement settled");
             var data = globe.VerificationCountryWords();
             if (hierarchy)
             {

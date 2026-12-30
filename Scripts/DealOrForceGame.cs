@@ -430,9 +430,9 @@ public partial class DealOrForceGame : Control
         var entry = _startupComplete ? null : RequestedScenario(roots);
         var workshop = !_startupComplete && MainMenuScene.Wanted == MenuIntent.Scenarios;
         using var catalogs = new ScenarioCatalogScope();
-        var creation = System.Threading.Tasks.Task.Run(() => entry is null
+        var creation = System.Threading.Tasks.Task.Run(() => _modLoader.CreateWithUnitHistory(entry, () => entry is null
             ? Campaign.CreateBootstrap(seed, roots, startSwitches)
-            : ScenarioLibrary.Create(entry, seed, startSwitches: startSwitches));
+            : ScenarioLibrary.Create(entry, seed, startSwitches: startSwitches)));
         // A cancelled or failed cover must not release the scenario catalogues
         // while the worker is still changing them.
         if (!workshop) await System.Threading.Tasks.Task.WhenAll(creation, PrepareWhileCreatingWorld(creation));

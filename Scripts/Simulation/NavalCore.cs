@@ -1389,13 +1389,15 @@ public static class NavalBootstrap
         new("IDN", "Eastern Fleet Command", 55, -7.0f, 113.3f)
     };
 
-    public static void Seed(Campaign campaign)
+    public static void Seed(Campaign campaign) => Seed(campaign, new OpeningFleetLayers());
+
+    internal static void Seed(Campaign campaign, OpeningFleetLayers layers)
     {
         campaign.Fleets.Clear();
         var id = 0;
         // The compiled navies are 2024's: a world with a history of its own has the fleets its
         // history/units writes and no others.
-        foreach (var port in ScenarioHistory.ReadsBaseFolder ? Ports : Array.Empty<Port>())
+        foreach (var port in OpeningUnitHistory.BaseFallback("01_fleets.json") ? Ports : Array.Empty<Port>())
         {
             var nation = campaign.NationByTag(port.Tag);
             if (nation is null) continue;
@@ -1413,6 +1415,6 @@ public static class NavalBootstrap
                 Mission = FleetMission.Anchored
             });
         }
-        FleetHistory.Apply(campaign);
+        layers.Apply(campaign);
     }
 }

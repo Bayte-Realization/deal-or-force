@@ -73,7 +73,19 @@ public sealed record UnitTypeDefinition(
 /// <summary>Paradox-style common/units catalogue consumed by simulation and rendering.</summary>
 public static class UnitTypeCatalog
 {
-    private static readonly Dictionary<string, UnitTypeDefinition> Definitions = Load();
+    private static Dictionary<string, UnitTypeDefinition> Definitions = Load();
+
+    internal static void ResetCatalog()
+    {
+        Definitions = Load();
+        _ordinary = Ordinary();
+    }
+
+    internal static Action CaptureCatalog()
+    {
+        var saved = (Definitions, _ordinary);
+        return () => (Definitions, _ordinary) = saved;
+    }
 
     public static UnitTypeDefinition Get(string id) =>
         id is not null && Definitions.TryGetValue(id, out var definition)

@@ -352,8 +352,8 @@ public partial class DealOrForceGame
             var provinces = _campaign.ProvinceMap?.ProvinceCount ?? 0;
             var switches = _pickerMechanics.StartSwitches();
             using var catalogs = new ScenarioCatalogScope();
-            var next = await System.Threading.Tasks.Task.Run(() =>
-                ScenarioLibrary.Create(entry, seed, provinces, running, switches));
+            var next = await System.Threading.Tasks.Task.Run(() => _modLoader.CreateWithUnitHistory(entry, () =>
+                ScenarioLibrary.Create(entry, seed, provinces, running, switches)));
             BeginLoadingInstall(next, catalogs);
             await LoadingPhase("loading.bind_world", fast: true);
             // Only a world the generator built from history receives the mods' history: 2024's, or a

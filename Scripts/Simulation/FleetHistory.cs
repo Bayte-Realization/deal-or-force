@@ -21,14 +21,7 @@ namespace DealOrForce.Simulation;
 /// </summary>
 public static class FleetHistory
 {
-    public static void Apply(Campaign campaign)
-    {
-        foreach (var document in ScenarioHistory.Documents("units"))
-            using (document)
-                ReadFleets(campaign, document.RootElement);
-
-        AssignHomePorts(campaign);
-    }
+    public static void Apply(Campaign campaign) => new OpeningFleetLayers().Apply(campaign);
 
     /// <summary>
     /// Layer one package's own navies over what is already there.
@@ -74,7 +67,7 @@ public static class FleetHistory
     }
 
     /// <summary>The `fleets` table of one document, if it has one. True when it did.</summary>
-    private static bool ReadFleets(Campaign campaign, JsonElement root)
+    internal static bool ReadFleets(Campaign campaign, JsonElement root)
     {
         if (root.ValueKind != JsonValueKind.Object) return false;
         if (!root.TryGetProperty("fleets", out var fleets) ||

@@ -45,9 +45,7 @@ public partial class ExportVerification
                 game.VerificationContinuityView(flat, latitude, longitude, distance);
                 if (flat) globe.VerificationInkZoom(distance);
                 await Wait(.7);
-                var until = Time.GetTicksMsec() + 12000;
-                while (!game.VerificationCountryLabelReady && Time.GetTicksMsec() < until) await Wait(.12);
-                Check(game.VerificationCountryLabelReady, id + " country positions have settled");
+                Check(await CountryLabelsReady(game), id + " country positions have settled");
                 var check = globe.VerificationInkTrial(id, available);
                 Check(check.Equivalent, id + " selected names, opacity, projection and reserved outlines agree");
                 Check(check.Finite, id + " projections stay finite");

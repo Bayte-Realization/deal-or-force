@@ -18,7 +18,7 @@ public static class ScenarioContent
 {
     private static IReadOnlyList<string> _folders = Array.Empty<string>();
     private static long _revision;
-    private static bool _scenarioDecisions;
+    private static bool _scenarioScripts;
     private static bool _scenarioSubjects;
     private static bool _scenarioGovernments;
     private static bool _scenarioLaws;
@@ -57,6 +57,9 @@ public static class ScenarioContent
     /// <summary>The catalogues the content folders feed that the data pass of a new game would reset.</summary>
     public static void ReloadCatalogs()
     {
+        // The next opening draws commanders before a package reload. Do not
+        // carry a previous world's character_names pools across this switch.
+        PersonNameCatalog.ResetCatalog();
         TechnologyCatalog.ResetCatalog();
         EraSets.ResetCatalog();
         // The opening roster and a restored party plan must see exactly the
@@ -65,17 +68,18 @@ public static class ScenarioContent
         if (governments || _scenarioGovernments) GovernmentCatalog.ResetCatalog();
         _scenarioGovernments = governments;
         Availability.ResetCatalog();
-        // The script library owns the AI weights read by decisions. Reset both
-        // when entering AND leaving a scenario that contributes these files.
-        // An ordinary 1986/2024 switch need not touch the loaded mod libraries.
-        bool now = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "common", "decisions")) ||
-            Directory.Exists(Path.Combine(folder, "common", "scripted_modifiers")));
-        if (now || _scenarioDecisions)
+        // Effects keep only the grants known at parse time. Rebuild consumers both
+        // when entering a declaring layer and when returning to the base world.
+        bool now = _folders.Any(folder => ScriptFolders.Any(name =>
+            Directory.Exists(Path.Combine(folder, "common", name))));
+        bool scriptsChanged = now || _scenarioScripts;
+        if (scriptsChanged)
         {
             ScriptLibrary.ResetCatalog();
+            ModifierCatalog.ResetCatalog();
             DecisionCatalog.ResetCatalog();
         }
-        _scenarioDecisions = now;
+        _scenarioScripts = now;
         // A dependency defined by one bookmark must be available before its
         // diplomacy is read and must not survive the switch back to another.
         bool subjects = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "common", "subjects")));
@@ -84,13 +88,17 @@ public static class ScenarioContent
         bool laws = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "common", "laws")));
         if (laws || _scenarioLaws) PoliticalPolicyCatalog.ResetCatalog();
         _scenarioLaws = laws;
-        RefreshEvents();
+        RefreshEvents(scriptsChanged);
     }
 
-    private static void RefreshEvents()
+    private static readonly string[] ScriptFolders =
+        { "decisions", "modifiers", "scripted_triggers", "scripted_effects", "scripted_modifiers" };
+
+    private static void RefreshEvents(bool scriptsChanged = false)
     {
         var now = _folders.Any(folder => Directory.Exists(Path.Combine(folder, "events")));
-        if (now || _scenarioEvents) EventCatalog.RefreshScenario();
+        var refresh = scriptsChanged || _scenarioEvents;
+        if (now || refresh) EventCatalog.RefreshScenario();
         _scenarioEvents = now;
     }
 

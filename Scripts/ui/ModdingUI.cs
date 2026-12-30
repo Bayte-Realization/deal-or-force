@@ -23,19 +23,21 @@ public partial class DealOrForceGame
     /// </summary>
     private void RebindCodeMods(bool fromSave)
     {
+        if (fromSave) _modLoader.RefreshUnitCatalogs(_campaign);
         _modApi.Bind(_campaign);
         _modLoader.StartCode(_modApi, _campaign, fromSave);
     }
 
     private void BindCampaignMods(bool applyHistory = true)
     {
-        if (applyHistory && (_modLoader.Packages.Count > 0 || ModOverlayPolicy.IsActive))
+        if (applyHistory && _modLoader.HasCampaignLayers)
         {
             _modLoader.ApplyCampaignData(_campaign);
             MarketSystem.Seed(_campaign);
             _campaign.History.Reset();
             _campaign.History.Capture(_campaign, true);
         }
+        else if (applyHistory) _modLoader.ClearInactiveScripts();
         ApplySkinOverlay();
         RebindCodeMods(fromSave: false);
         if (_modStatus is null) return;

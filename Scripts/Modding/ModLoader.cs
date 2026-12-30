@@ -58,6 +58,23 @@ internal readonly record struct ModLoadProblem(string File, string Field, bool M
 public sealed partial class ModLoader
 {
     private readonly List<ModPackage> _packages = new();
+    // The catalogues survive a trip to the menu and the creation of a new loader.
+    private static bool _installedPackageScripts;
+    internal bool HasCampaignLayers => _packages.Count > 0 || ModOverlayPolicy.IsActive;
+
+    internal void ClearInactiveScripts()
+    {
+        if (!_installedPackageScripts || HasCampaignLayers) return;
+        ConfigureOverlayPolicy();
+        ScriptLibrary.ResetCatalog();
+        ModifierCatalog.ResetCatalog();
+        DecisionCatalog.ResetCatalog();
+        PromiseCatalog.ResetCatalog();
+        GoalCatalog.ResetCatalog();
+        EventCatalog.ResetCatalog();
+        _installedPackageScripts = false;
+    }
+
     private readonly ModFrontendActionCatalog _frontendActions = new();
     private readonly ModPanelCatalog _panels = new();
     private readonly List<ModPackage> _availableMods = new();
@@ -250,6 +267,7 @@ public sealed partial class ModLoader
         CityCatalog.Reset();
         StatePartition.ResetTownspeople();
         ApplyPresentation();
+        UnitTypeCatalog.ResetCatalog();
         ProvinceOwnership.ResetCatalog();
         BuildingCatalog.ResetCatalog();
         CommodityCatalog.ResetCatalog();
@@ -260,16 +278,18 @@ public sealed partial class ModLoader
         // The library before the tables: a world situation parses its effects when it is read,
         // and an effect may name a scripted one, which must not be the last campaign's mod's.
         ScriptLibrary.ResetCatalog();
+        // add_modifier is validated when the consumer is parsed.
+        ModifierCatalog.ResetCatalog();
         foreach (var (_, reset, _) in Tunables) reset();
         DecisionCatalog.ResetCatalog();
         PromiseCatalog.ResetCatalog();
         GoalCatalog.ResetCatalog();
         EventCatalog.ResetCatalog();
-        ModifierCatalog.ResetCatalog();
         OpinionCatalog.ResetCatalog();
         DemographyCatalog.ResetCatalog();
         AiStrategyCatalog.ResetCatalog();
         MilitaryBootstrap.ResetPersonnel();
+        _installedPackageScripts = _packages.Count != 0;
         var reseed = false;
         foreach (var package in _packages)
         {
@@ -277,6 +297,7 @@ public sealed partial class ModLoader
             // Поздняя замена библиотеки не переписывает уже разобранный эффект старого
             // события: при необходимости переопределите и запись события/решения.
             ApplyScriptLibraries(package);
+            ApplyModifiers(package);
             ApplyDefines(package, campaign.Defines);
             ApplyManifestScenarioRules(package, campaign);
             ApplyUnits(package);
@@ -289,7 +310,6 @@ public sealed partial class ModLoader
             ApplyPromises(package);
             ApplyGoals(package);
             ApplyEvents(package);
-            ApplyModifiers(package);
             ApplyOpinionModifiers(package);
             // A package may declare a belief and refer to it in a foundation in the same overlay.
             reseed |= ApplyDemography(package);
@@ -672,56 +692,6 @@ public sealed partial class ModLoader
                 $"{package.VirtualRoot}/fonts", package.Errors);
         }
         catch (Exception exception) { package.Errors.Add($"sound: {exception.Message}"); }
-    }
-
-    /// <summary>
-    /// A mod's own political map. It lists only the provinces it moves, layered over the
-    /// base game's in load order, so redrawing one border is one line rather than a fork
-    /// of the whole world.
-    /// </summary>
-    private void ApplyProvinceOwnership(ModPackage package)
-    {
-        try { ProvinceOwnership.LoadDirectory(Path.Combine(package.PhysicalRoot, "history", "provinces"), package.Errors, MapCatalog.ActiveMapId); }
-        catch (Exception exception) { package.Errors.Add($"history/provinces: {exception.Message}"); }
-    }
-
-    private void ApplyHistory(ModPackage package, Campaign campaign)
-    {
-        foreach (var path in DataFiles(package, "common", "states"))
-        ReadFile(package, path, _ =>
-        {
-            using var document = JsonDocument.Parse(ReadPatchedModJson(package, "common/states", path), GameDataLoader.ForgivingJson);
-            StateDefinitions.Apply(campaign, document.RootElement);
-        });
-
-        foreach (var path in BookmarkDataFiles(package, "countries", campaign))
-            ReadFile(package, path, errors => HistoryDataLoader.ApplyCountries(campaign, ReadPatchedModJson(package, "history/countries", path), errors));
-        foreach (var path in BookmarkDataFiles(package, "states", campaign))
-            ReadFile(package, path, errors => HistoryDataLoader.ApplyStates(campaign, ReadPatchedModJson(package, "history/states", path), errors));
-        foreach (var path in BookmarkDataFiles(package, "diplomacy", campaign))
-            ReadFile(package, path, errors => HistoryDataLoader.ApplyDiplomacy(campaign, ReadPatchedModJson(package, "history/diplomacy", path), errors));
-        foreach (var path in BookmarkDataFiles(package, "conflicts", campaign))
-            ReadFile(package, path, errors => ConflictHistory.Apply(campaign, ReadPatchedModJson(package, "history/conflicts", path), errors));
-
-        var mergedFactions = false;
-        foreach (var path in BookmarkDataFiles(package, "factions", campaign))
-        ReadFile(package, path, errors =>
-        {
-            using var document = JsonDocument.Parse(ReadPatchedModJson(package, "history/factions", path), GameDataLoader.ForgivingJson);
-            Factions.Merge(document.RootElement, errors);
-            mergedFactions = true;
-        });
-        if (mergedFactions) Factions.Found(campaign);
-
-        // The order of battle: how many soldiers a country keeps, and the ships it starts
-        // the bookmark with. Both were readable only from the base game's own folder, so a
-        // total conversion could redraw the whole map and still be fought by the armies and
-        // navies of 2024.
-        var orderOfBattle = Path.Combine(package.PhysicalRoot, "history", "units");
-        try { MilitaryBootstrap.MergePersonnel(orderOfBattle, package.Errors); }
-        catch (Exception exception) { package.Errors.Add($"history/units: {exception.Message}"); }
-        try { FleetHistory.ApplyDirectory(campaign, orderOfBattle, package.Errors); }
-        catch (Exception exception) { package.Errors.Add($"history/units: {exception.Message}"); }
     }
 
     private void ApplyUnits(ModPackage package)
@@ -1391,27 +1361,6 @@ public sealed partial class ModLoader
             if (ModOverlayPolicy.IsActive && !string.IsNullOrWhiteSpace(ModOverlayPolicy.ContentSignature))
                 campaign.ScenarioMeta.ContentSignature = ModOverlayPolicy.ContentSignature;
         }
-    }
-
-    private static IEnumerable<string> BookmarkDataFiles(ModPackage package, string folder, Campaign campaign)
-    {
-        var directory = Path.Combine(package.PhysicalRoot, "history", folder);
-        var scenarioId = string.IsNullOrWhiteSpace(campaign?.ScenarioId) ? ScenarioHistory.BaseScenarioId : campaign.ScenarioId;
-        var yearFolder = campaign is not null ? campaign.Date.Year.ToString(CultureInfo.InvariantCulture) : ScenarioHistory.BaseFolder;
-        if (campaign is { OwnWorld: true })
-        {
-            // A scenario that brought its own world read its own package's history as it was built.
-            if (ScenarioHistory.Root.Length > 0 && string.Equals(Path.GetFullPath(package.PhysicalRoot).TrimEnd(Path.DirectorySeparatorChar),
-                    Path.GetFullPath(ScenarioHistory.Root).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
-                return Array.Empty<string>();
-            return GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors,
-                new[] { campaign.HistoryFolder, scenarioId, yearFolder }.Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
-        }
-        if (string.Equals(scenarioId, ScenarioHistory.BaseScenarioId, StringComparison.OrdinalIgnoreCase))
-            return GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, ScenarioHistory.BaseFolder);
-        return string.Equals(scenarioId, yearFolder, StringComparison.OrdinalIgnoreCase)
-            ? GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, scenarioId)
-            : GameDataLoader.TopLevelDataFiles(directory, $"history/{folder}", package.Errors, scenarioId, yearFolder);
     }
 
     private static string SafePath(ModPackage package, string relative)

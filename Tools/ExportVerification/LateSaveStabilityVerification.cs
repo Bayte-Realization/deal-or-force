@@ -72,9 +72,7 @@ public partial class ExportVerification
     {
         var fp = CampaignFingerprint.ForNetwork(world);
         await Wait(5);
-        var until = Time.GetTicksMsec() + 20000;
-        while (!game.VerificationCountryLabelReady && Time.GetTicksMsec() < until) await Wait(.1);
-        Check(game.VerificationCountryLabelReady, "restored country names settle before measuring the map");
+        Check(await CountryLabelsReady(game, TimeSpan.FromSeconds(20)), "restored country names settle before measuring the map");
         var globe = game.VerificationGlobe;
         var names = globe.VerificationCountrySignature();
         var words = globe.VerificationCountryWords();

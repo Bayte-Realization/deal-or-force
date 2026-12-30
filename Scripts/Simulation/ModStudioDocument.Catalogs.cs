@@ -31,9 +31,9 @@ public sealed partial class ModStudioDocument
         ScriptLibrary.ResetCatalog();
         foreach (var root in roots) ScriptLibrary.LoadDirectories(root, errors);
 
+        ModifierCatalog.ResetCatalog();
         EventCatalog.ResetCatalog();
         DecisionCatalog.ResetCatalog();
-        ModifierCatalog.ResetCatalog();
         StrategicDoctrineCatalog.ResetCatalog();
         DiseaseCatalog.ResetCatalog(errors);
         DisasterCatalog.ResetCatalog(errors);
@@ -47,17 +47,17 @@ public sealed partial class ModStudioDocument
         var reloaded = 0;
         foreach (var root in roots)
         {
-            foreach (var file in DataFiles(root, "events"))
-            {
-                reloaded++;
-                try { EventCatalog.Load(StructuredData.ToJson(file, File.ReadAllText(file)), errors); }
-                catch (Exception ex) { errors.Add($"events/{Path.GetFileName(file)}: {ex.Message}"); }
-            }
             foreach (var file in DataFiles(root, "common", "modifiers"))
             {
                 reloaded++;
                 try { ModifierCatalog.Load(StructuredData.ToJson(file, File.ReadAllText(file)), errors); }
                 catch (Exception ex) { errors.Add($"common/modifiers/{Path.GetFileName(file)}: {ex.Message}"); }
+            }
+            foreach (var file in DataFiles(root, "events"))
+            {
+                reloaded++;
+                try { EventCatalog.Load(StructuredData.ToJson(file, File.ReadAllText(file)), errors); }
+                catch (Exception ex) { errors.Add($"events/{Path.GetFileName(file)}: {ex.Message}"); }
             }
             foreach (var file in DataFiles(root, "common", "decisions"))
             {

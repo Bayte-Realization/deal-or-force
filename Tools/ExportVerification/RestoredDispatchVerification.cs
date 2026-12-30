@@ -46,6 +46,9 @@ public partial class ExportVerification
             Loc.Language = language;
             game.Call("RefreshLocalisedText");
             await Wait(.4);
+            Check(await CountryLabelsReady(game), "country labels ready for stored dispatch " + language);
+            var errors = game.VerificationGlobe.VerificationCaptionErrors(game.VerificationWorld, checkRendered: true);
+            Check(errors.Length == 0, "country labels follow the paused dispatch " + language);
             var text = DispatchText.Present(game.VerificationWorld, row);
             Check(ReadableDispatch(text) && text != previous, "readable stored dispatch " + language);
             GD.Print($"DISPATCH_CARD lang={language} visible={card.Visible} onScreen={card.IsVisibleInTree()} content={card.AccessibilityName.Contains(text)}");

@@ -1449,6 +1449,18 @@ public static class MilitaryBootstrap
         _opening = null;
     }
 
+    internal static Action CapturePersonnel()
+    {
+        var saved = (_personnel, _personnelKey, _opening);
+        return () => (_personnel, _personnelKey, _opening) = saved;
+    }
+
+    internal static void MergeOpening(System.Text.Json.JsonElement document)
+    {
+        Personnel();
+        MergeUnits(document);
+    }
+
     /// <summary>The standing armies of the world being built or played: read again when that world changes.</summary>
     private static Dictionary<string, float> Personnel()
     {
@@ -1513,7 +1525,7 @@ public static class MilitaryBootstrap
     {
         _opening = HistoricalOpeningForces.Read();
         var data = _opening?.Numbers ?? ScenarioHistory.NumberMap("units");
-        if (data.Count > 0 || !ScenarioHistory.ReadsBaseFolder) return data;
+        if (data.Count > 0 || !OpeningUnitHistory.BaseFallback("00_active_personnel.json")) return data;
 
         // Compiled fallback keeps headless tests and incomplete mod workspaces bootable. It is
         // 2024's, so only the base world falls back to it: another world without a table of its
