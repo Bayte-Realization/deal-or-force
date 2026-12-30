@@ -58,9 +58,9 @@ public partial class DealOrForceGame
             ResetArrangementReview();
         }
         var options = menu.Options().ToList();
-        if (region.NationMapIndex != player.MapIndex && region.HeldById == player.Id && HeldRegions.Administered(_campaign, region))
-            options.Add(new("Hold a referendum", "held_referendum",
-                Loc.Get("A vote on joining us in the region our troops hold, in the middle of the war. Its owner will not recognise it and the world will count it against us; the region becomes ours in law."),
+        if (HeldRegions.HasOccupationMandate(_campaign, player, region))
+            options.Add(new(OccupationBallot.Label(_campaign), "held_referendum",
+                OccupationBallot.Explain(_campaign, "A vote on joining us in the region our troops hold, in the middle of the war. Its owner will not recognise it and the world will count it against us; the region becomes ours in law."),
                 HeldRegions.ReferendumRefusal(_campaign, player, region)));
         var pending = options.FirstOrDefault(o => o.Confirm && menu.Key(o) == _arrangementPending);
         _arrangementStatus.Text = menu.ReviewText(pending);

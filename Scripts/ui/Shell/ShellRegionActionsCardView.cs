@@ -77,12 +77,12 @@ internal static class ShellRegionActionsCardView
         var flow = CreateButtonFlow(ctx);
 
         // 1. Held-ground Referendum (annex held ground during war)
-        if (world.FeatureEnabled("land_arrangements") && state.HeldById == player.Id && HeldRegions.Administered(world, state))
+        if (world.FeatureEnabled("land_arrangements") && HeldRegions.HasOccupationMandate(world, player, state))
         {
             var refusal = HeldRegions.ReferendumRefusal(world, player, state);
             var key = $"held_referendum:{state.MapIndex}";
-            var explain = Loc.Get("A vote on joining us in the region our troops hold, in the middle of the war. Its owner will not recognise it and the world will count it against us; the region becomes ours in law.");
-            flow.AddChild(MakeActionButton(ctx, Loc.Get("Hold a referendum"), refusal, explain, isTouch, btnH,
+            var explain = OccupationBallot.Explain(world, "A vote on joining us in the region our troops hold, in the middle of the war. Its owner will not recognise it and the world will count it against us; the region becomes ours in law.");
+            flow.AddChild(MakeActionButton(ctx, Loc.Get(OccupationBallot.Label(world)), refusal, explain, isTouch, btnH,
                 confirmKey: key, primary: true, onClick: () =>
                 {
                     var cmd = new LandArrangementCommand

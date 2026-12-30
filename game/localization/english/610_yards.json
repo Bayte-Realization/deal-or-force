@@ -5,10 +5,10 @@
   "yards.steel": "Steam fleet",
   "yards.modern": "Naval construction",
   "yards.hulls": "Ships",
-  "yards.capacity": "Slipways {0:0.#} · {1} per ship · {2:0} days on one slip",
+  "yards.capacity": "Slipways {0:0.#} · {1} per ship · ≈{2:0} days on one slip",
   "yards.summary": "Ready now {0} · To build {1} · Estimated total {2}",
   "yards.start": "Order · Pay {0} now",
-  "yards.left": "Due during construction {0} · Up to {1} a day at today's rates",
+  "yards.left": "Due during construction {0} · ≈{1} per day at full capacity",
   "yards.paid": "Paid now {0} · No further yard payments",
   "yards.short": "Short by {0} for the first payment",
   "yards.approval": "Price changed. Review the new total before ordering.",
@@ -21,5 +21,6 @@
   "yards.next": "Next ship in about {0} days",
   "yards.one": "Order one ship",
   "yards.stock": "Stores for this order",
-  "yards.stop": "Empty coffers halt construction. Ships already in service stay with the fleet."
+  "yards.prepaid": "Prepaid at yards {0} · After ordering {1}",
+  "yards.stop": "Yards use prepaid funds first. If the remaining balance and treasury cannot cover today’s work, construction pauses. Completed ships stay with the fleet."
 }

@@ -1,6 +1,6 @@
 {
   "yards.balance": "畀完訂金仲有 {0} · 照現價計，要付清仲差 {1}",
-  "yards.deposit": "照現價計，國庫夠錢付清呢張單。其他開支可能會拖慢造船進度。",
+  "yards.deposit": "照預算計，國庫夠錢。記得留返啲錢，應付每日付款四捨五入嘅差額同其他開支。",
   "yards.harbour": "母港",
   "yards.noport": "境內冇我哋控制嘅港口",
   "yards.capacity_merchant": "沿海造船師傅",

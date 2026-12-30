@@ -17,7 +17,7 @@ public sealed partial class Defines
 
 public enum SituationPriority { Critical, Warning, Awaiting, Opportunity }
 public enum SituationArea { Foreign, Society, Economy, Forces, Development }
-public enum SituationRoute { Inbox, PeaceOffer, Organization, Crises, Finance, Market, Army, Conflict, Construction, Assistance }
+public enum SituationRoute { Inbox, PeaceOffer, Organization, Crises, Finance, Market, Army, Conflict, Construction, Assistance, Presence }
 public sealed record SituationFact(string Label, string Value);
 public sealed record SituationItem(string Id, SituationPriority Priority, SituationArea Area,
     string Title, string Summary, string[] Causes, string[] Consequences, SituationFact[] Facts,
@@ -40,6 +40,7 @@ public static class SituationReport
 
         if (!observer)
         {
+            PresenceAlerts.Append(c, n, items);
             foreach (var request in c.AssistanceRequests.Where(r => r.State == ForeignAssistanceState.Pending &&
                          r.DonorId == n.Id && r.ExpiresDay > c.ElapsedDays).OrderBy(r => r.ExpiresDay).ThenBy(r => r.Id).Take(8))
             {

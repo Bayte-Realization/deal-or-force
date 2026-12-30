@@ -42,8 +42,9 @@ public static partial class SaveSystem
             ShareLoadedNationKeys(payload.Nations);
             using var catalogs = new ScenarioCatalogScope();
             ActivateMap(map);
-            var campaign = RestoreFromDisk(payload);
-            var warning = SameMods(payload, activeModFingerprint) ? "" : Loc.Get("save.load.different_mods");
+            var samePackages = SameMods(payload, activeModFingerprint);
+            var campaign = RestoreFromDisk(payload, samePackages);
+            var warning = samePackages ? "" : Loc.Get("save.load.different_mods");
             catalogs.Commit();
             return new(campaign, metadata, warning);
         }
@@ -77,7 +78,7 @@ public static partial class SaveSystem
             throw new InvalidDataException(Loc.Get("save.load.checksum"));
     }
 
-    private static Campaign RestoreFromDisk(CampaignSave payload)
+    private static Campaign RestoreFromDisk(CampaignSave payload, bool samePackages)
     {
         // Keep the saved score and reasons. The map and diplomacy panels ask
         // Explain for the pair they show, after migrations and in the current language.
@@ -85,6 +86,8 @@ public static partial class SaveSystem
         ScenarioWorldBuilder.ReapplyDemography(campaign);
         SecessionColours.MigrateLegacy(campaign);
         NationNaming.MigrateSaved(campaign, payload.GameVersion);
+        if (samePackages && payload.ScenarioRules is not null)
+            HistoricalServiceFees.Restore(campaign, payload.ModFingerprint);
         WorldResourceMigration.Apply(campaign);
         foreach (var n in campaign.Nations) TacticalDoctrines.EnsureShelves(n);
         campaign.RequestDiskMigrations(payload.GameVersion);

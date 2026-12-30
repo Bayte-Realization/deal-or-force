@@ -37,8 +37,11 @@ internal static class NavalReserveTests
         var n = c.Nations[0];
         var quote = FleetQuote.For(c, n, order);
         var cash = n.Treasury;
+        var debit = quote.CashNow;
+        var funds = cash + n.YardPrepaid;
         order.Apply(c);
-        Require(order.Refusal == "" && n.Treasury == cash - quote.Advance, "first payment");
+        Require(order.Refusal == "" && n.Treasury == cash - debit, "first payment");
+        Require(n.Treasury + n.YardPrepaid == funds - quote.Advance, "charter price after change");
         var f = c.Fleets[^1];
         Require(f.Hulls == quote.Ready && f.HullsOrdered == quote.Ordered, "terms honoured");
         return f;

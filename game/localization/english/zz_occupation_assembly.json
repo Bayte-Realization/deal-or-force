@@ -1,0 +1,7 @@
+{
+  "presence.assembly": "Summon the estates",
+  "presence.assembly_info": "Our troops oversee the assembly. It will pledge allegiance and we will take the occupied land. The former ruler can still contest our claim.",
+  "presence.assembly_result": "{0} · Our officers report that {1} of the delegates swore allegiance.",
+  "chronicle.assembly_accession": "{0} takes {3} from {1}. With troops present, {2} of the delegates are said to have sworn allegiance.",
+  "presence.entry_lapsed": "The grounds for entry have lapsed. Our troops will withdraw at the next review."
+}

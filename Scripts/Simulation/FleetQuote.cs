@@ -12,9 +12,14 @@ public readonly record struct FleetQuote
     public int Ordered { get; init; }
     public YardRate Rate { get; init; }
     public float Advance { get; init; }
-    public float Remaining => Rate.UnitCost * Ordered;
-    public float Total => Advance + Remaining;
-    public float Shortfall(Nation n) => MathF.Max(0, Advance - n.Treasury);
+    private double WorkPrice => (double)Rate.UnitCost * Ordered;
+    public float Remaining => YardSettlement.Funds(WorkPrice);
+    public float Total => YardSettlement.Funds(Advance + WorkPrice);
+    public float CashNow { get; init; }
+    public float DueLater(Nation n) => YardSettlement.Funds(WorkPrice - YardSettlement.For(n, Advance).Change);
+    public float Funding(Nation n) => YardSettlement.Funds(Advance + WorkPrice - n.YardPrepaid);
+    private float Required(Nation n) => YardSettlement.Funds(Advance - n.YardPrepaid);
+    public float Shortfall(Nation n) => MathF.Max(0, Required(n) - n.Treasury);
     public float DailyLimit() => Rate.Daily(Ordered);
     public float StabilityCost { get; init; }
     internal CharterOffer Charter { get; init; }
@@ -33,7 +38,7 @@ public readonly record struct FleetQuote
         if (Ordered > 0 && Rate.Slipways <= 0)
             return Loc.Get("Your country has no naval yards. Build a shipyard on the coast first.");
         return Shortfall(nation) > 0
-            ? Loc.Format("Requires {0} in treasury to commission a new squadron.", Fmt.Money(Advance))
+            ? Loc.Format("Requires {0} in treasury to commission a new squadron.", Fmt.Money(Required(nation)))
             : NavalMobilisation.Refusal(nation, StabilityCost);
     }
 
@@ -42,6 +47,7 @@ public readonly record struct FleetQuote
         var emergency = order.Mode == MobilisationMode.TotalMobilisation;
         var charter = CharterOffer.For(c, n, emergency ? Math.Max(1, order.Hulls / 2) : 1);
         var ready = charter.Ready;
+        float advance = ShipPrices.HullCost(c) * ready * (emergency ? 1.5f : 1.15f);
         return new FleetQuote
         {
             Harbour = HarbourFor(c, n, order.ProvinceId),
@@ -49,7 +55,8 @@ public readonly record struct FleetQuote
             FirstHullPending = ready == 0 && CharterOffer.Waiting(c, n),
             Ready = ready, Ordered = order.Hulls - ready,
             Rate = YardRate.Today(c, n, order.Mode, ready),
-            Advance = ShipPrices.HullCost(c) * ready * (emergency ? 1.5f : 1.15f),
+            Advance = advance,
+            CashNow = YardSettlement.For(n, advance).Cash,
             StabilityCost = NavalMobilisation.Cost(order.Mode, order.Hulls)
         };
     }
@@ -83,7 +90,7 @@ public readonly record struct FleetQuote
 internal struct YardShift
 {
     private float _used;
-    public float Cost { get; private set; }
+    public double Cost { get; private set; }
 
     internal float Reserve(Campaign c, Nation n, Fleet fleet)
     {
@@ -96,19 +103,18 @@ internal struct YardShift
         if (_used >= 1f || rate.Slipways <= 0f) return 0f;
         var work = MathF.Min(fleet.HullsOrdered, rate.Slipways * (1f - _used));
         _used += work / rate.Slipways;
-        var progress = work / rate.Days;
-        // A final fraction of a hull is charged once. Don't charge an entire day for it.
-        var left = MathF.Max(0f, fleet.HullsOrdered - fleet.HullProgress);
-        if (progress >= left)
-        {
-            Cost += left * rate.UnitCost;
-            return left;
-        }
-        Cost += work * rate.UnitCost / rate.Days;
-        return progress;
+        var daily = work / rate.Days;
+        var progress = YardCompletion.BillableWork(fleet.HullProgress, daily);
+        // Bill precisely the change in stored progress, including the last fraction
+        // and any work carried forward across a launch. Today's unit price still applies.
+        float built = fleet.HullProgress;
+        float step = MathF.Min(progress, MathF.Max(0f, fleet.HullsOrdered - built));
+        float end = MathF.Min(fleet.HullsOrdered, built + step);
+        Cost += Math.Max(0d, (double)end - built) * rate.UnitCost;
+        return step;
     }
 
-    internal static (float Cost, float Progress) Forecast(Campaign c, Nation n, List<Fleet> queue, Fleet until = null)
+    internal static (double Cost, float Progress) Forecast(Campaign c, Nation n, List<Fleet> queue, Fleet until = null)
     {
         var shift = new YardShift();
         foreach (var fleet in queue)

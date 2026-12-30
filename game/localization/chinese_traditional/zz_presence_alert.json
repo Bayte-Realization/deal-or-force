@@ -1,0 +1,11 @@
+{
+  "presence.alert_title": "外國駐軍 · {0}",
+  "presence.alert_wait": "{0} 天內不得投票 · {1}",
+  "presence.alert_elapsed": "等待期已滿 · {0}",
+  "presence.alert_capital": "首都不得投票併入 · {0}",
+  "presence.alert_holder": "駐軍所屬國",
+  "presence.alert_earliest": "最早可投票日期",
+  "presence.alert_owner": "兩國之間沒有戰爭。雖有外國軍隊駐紮，該地區仍屬於我國。",
+  "presence.alert_conditions": "就併入對方國家舉行投票仍須另行決定，並滿足其他條件。等待期屆滿本身不會改變邊界。",
+  "presence.alert_capital_rule": "只要相關領土包含我國首都，就不得就併入對方國家舉行投票。"
+}

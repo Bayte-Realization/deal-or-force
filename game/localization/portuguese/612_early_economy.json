@@ -1,6 +1,6 @@
 {
   "yards.balance": "Após a entrada, sobram {0} · Faltam {1} para quitar a encomenda aos preços atuais",
-  "yards.deposit": "O Tesouro cobre a encomenda aos preços atuais. Outros gastos podem atrasar a construção.",
+  "yards.deposit": "O Tesouro cobre a estimativa. Deixe uma margem para arredondamentos e outras despesas.",
   "yards.harbour": "Porto de origem",
   "yards.noport": "Não controlamos nenhum porto em nosso território",
   "yards.capacity_merchant": "Construtores navais do litoral",

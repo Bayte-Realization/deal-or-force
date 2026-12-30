@@ -24,6 +24,12 @@ public static partial class CampaignFingerprint
         var d = campaign.Defines;
         if (HistoricalMarkets.UsesHistoricalUnits(campaign)) MixHistoricalSiteScale(d, ref hash);
         if (HouseholdEconomy.FamilyWorkActive(campaign)) MixFamilyWork(d, ref hash);
+        if (ProductionChains.RuralPurchasesEnabled(campaign))
+        {
+            MixText(ref hash, "rural_purchases");
+            MixFloat(ref hash, d.RuralHouseholdPurchaseShare);
+            MixFloat(ref hash, d.RuralHouseholdTextileShare);
+        }
         MixFiscalRules(d, ref hash);
         MixSupplyHedges(d, ref hash);
     }

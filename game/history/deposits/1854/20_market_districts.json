@@ -1,0 +1,21 @@
+{
+  "market_potential": {
+    "at_6": {"Graphite": 2.079719},
+    "br_ba": {"Silica": 0.815182},
+    "br_mg": {"Silica": 0.815182},
+    "ca_on": {"Cobalt": 0.291798},
+    "ca_qc": {"Lithium": 0.745706, "Titanium": 2.311389},
+    "cd_ka": {"Cobalt": 0.291798},
+    "co_cho": {"PlatinumMetals": 4.314338},
+    "fr_30": {"Gallium": 2.421693},
+    "fr_78": {"NobleGases": 1.033249},
+    "gb_dev": {"Tungsten": 2.335728},
+    "gb_sry": {"NobleGases": 1.033249},
+    "hu_ve": {"Gallium": 2.421693},
+    "lk_91": {"Graphite": 2.079719},
+    "no_11": {"Titanium": 2.311389},
+    "pt_18": {"Tungsten": 2.335728},
+    "ru_sve": {"PlatinumMetals": 4.314338},
+    "us_nc": {"Lithium": 0.745706, "Silica": 0.815182}
+  }
+}

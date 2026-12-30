@@ -216,10 +216,17 @@ public static class HeldRegions
         return into;
     }
 
+    // Economic administration can coexist with a presence. Annexation uses
+    // exactly one mandate, so the two screens must never offer parallel votes.
+    internal static bool HasOccupationMandate(Campaign c, Nation holder, ScenarioState state) =>
+        holder is not null && state is not null && state.HeldById == holder.Id &&
+        state.NationMapIndex != holder.MapIndex && Administered(c, state) &&
+        LandArrangementSystem.Covering(c, state.MapIndex) is null;
+
     /// <summary>Why this country may not hold a vote on joining in a region it holds, or empty.</summary>
     public static string ReferendumRefusal(Campaign c, Nation holder, ScenarioState state)
     {
-        if (holder is null || state is null || state.HeldById != holder.Id || !Administered(c, state))
+        if (!HasOccupationMandate(c, holder, state))
             return Loc.Get("We do not administer this region.");
         if (c.NationByMapIndex(state.NationMapIndex) is { } owner && owner.CapitalStateMapIndex == state.MapIndex)
             return Loc.Get("A capital is not annexed by a vote.");
@@ -243,17 +250,11 @@ public static class HeldRegions
         var owner = c.NationByMapIndex(state.NationMapIndex);
         var map = c.ProvinceMap;
         if (owner is null || map is null) return false;
-        var kin = WarAims.CultureShare(state, WarAims.Cultures(holder));
-        var declared = M.Clamp(kin + 0.4f + c.Random.NextFloat() * 0.08f, 0.6f, 0.99f);
-        var provinces = VotingProvinces(c, holder, state);
-        StatePartition.Annex(c, provinces, holder, asConquest: true);
+        var support = LandArrangementSystem.ProtectedShare(state, holder, owner);
+        var ballot = new OccupationBallot(holder, owner, support);
+        result = ballot.Annex(c, VotingProvinces(c, holder, state), state.DisplayName);
         holder.Notoriety += c.Defines.PresenceNotoriety;
-        OpinionSystem.Remember(c, CampaignDiplomacy.Get(c, holder.Id, owner.Id), "annexed_by_referendum");
         state.HeldById = -1;
-        var share = $"{declared * 100f:0.0} %";
-        c.Chronicle.Record(c, "annexed_by_referendum", holder.Id, owner.Id, subject: share, place: state.DisplayName);
-        c.MarkMapChanged();
-        result = Loc.Format("{0} votes to join us: {1} in favour, by our count.", state.DisplayName, share);
         return true;
     }
 
@@ -287,11 +288,15 @@ public static class HeldRegions
         {
             if (state.HeldById < 0 || c.ElapsedDays - state.HeldSinceDay < d.HeldReferendumDays) continue;
             var holder = c.NationById(state.HeldById);
-            if (holder is null || holder.IsHuman || AiStatecraft.Restraint(c, holder) > d.AiPresenceRestraintMax) continue;
+            if (!MayScheduleVote(c, holder, state)) continue;
             if (c.Random.NextFloat() >= d.AiHeldReferendumChance) continue;
             HoldReferendum(c, holder, state, out _);
         }
     }
+
+    private static bool MayScheduleVote(Campaign c, Nation holder, ScenarioState state) =>
+        holder is { IsHuman: false } && HasOccupationMandate(c, holder, state) &&
+        AiStatecraft.Restraint(c, holder) <= c.Defines.AiPresenceRestraintMax;
 
     /// <summary>The factor a region's output is worked at for this country: one for its own, the administration's for one it holds.</summary>
     public static float WorkedAt(Campaign c, Nation nation, ScenarioState state)

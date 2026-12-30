@@ -5,10 +5,10 @@
   "yards.steel": "Flotte à vapeur",
   "yards.modern": "Construction navale",
   "yards.hulls": "Navires",
-  "yards.capacity": "Cales {0:0.#} · {1} par navire · {2:0} j sur une cale",
+  "yards.capacity": "Cales {0:0.#} · {1} par navire · ≈{2:0} j sur une cale",
   "yards.summary": "Prêts {0} · À construire {1} · Total estimé {2}",
   "yards.start": "Commander · {0} maintenant",
-  "yards.left": "Reste à payer en cours de construction {0} · Jusqu’à {1}/j au tarif actuel",
+  "yards.left": "Reste à payer pendant la construction {0} · ≈{1}/j à pleine capacité",
   "yards.paid": "{0} maintenant · Plus rien à payer au chantier",
   "yards.short": "Il manque {0} pour le premier versement",
   "yards.approval": "Le prix a changé. Vérifie le total avant de commander.",
@@ -21,5 +21,6 @@
   "yards.next": "Prochain navire dans environ {0} j",
   "yards.one": "Commander un navire",
   "yards.stock": "Stocks pour cette commande",
-  "yards.stop": "Si le trésor est vide, la construction s’arrête. Les navires en service restent dans la flotte."
+  "yards.prepaid": "Avance aux chantiers {0} · Après commande {1}",
+  "yards.stop": "Les chantiers utilisent d’abord l’avance. Si l’avance et le Trésor ne couvrent pas les travaux du jour, la construction s’arrête. Les navires achevés restent dans la flotte."
 }

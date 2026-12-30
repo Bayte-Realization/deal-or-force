@@ -1,0 +1,11 @@
+{
+  "presence.alert_title": "Truppe straniere · {0}",
+  "presence.alert_wait": "Niente voto per {0} g · {1}",
+  "presence.alert_elapsed": "Attesa conclusa · {0}",
+  "presence.alert_capital": "Niente voto sulla capitale · {0}",
+  "presence.alert_holder": "Paese delle truppe",
+  "presence.alert_earliest": "Primo voto possibile dal",
+  "presence.alert_owner": "I nostri paesi sono in pace. La regione ci appartiene ancora, anche se vi sono stanziate truppe straniere.",
+  "presence.alert_conditions": "Per votare sull’adesione all’altro paese occorre una decisione separata e devono essere soddisfatte le altre condizioni. La sola scadenza del termine non modifica i confini.",
+  "presence.alert_capital_rule": "Finché il territorio interessato comprende la nostra capitale, è vietato votare sull’adesione all’altro paese."
+}

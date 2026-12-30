@@ -26,6 +26,7 @@ public sealed partial class LateModernEra
     };
 
     internal EraClock Clock { get; private set; }
+    internal HistoricalResourceGround.Districts Districts { get; set; }
     private Gate[] Ladder => Continuous ? HistoricalStages : Stages;
     public bool Continuous { get; }
     // Per world, including the three-stage 1986 pilot. Only the upper date limit
@@ -89,7 +90,9 @@ public sealed partial class LateModernEra
             throw new InvalidDataException("Invalid historical era state.");
         if (freeProgression && clock.Forced != 0)
             throw new InvalidDataException("A free-progression campaign cannot have calendar-forced eras.");
-        return new LateModernEra(clock, world.ElapsedDays, full) { FreeProgression = freeProgression };
+        var era = new LateModernEra(clock, world.ElapsedDays, full) { FreeProgression = freeProgression };
+        era.Districts = HistoricalResourceGround.Prepare(world, era);
+        return era;
     }
 
     private LateModernEra(EraClock clock, int day, bool continuous = false)
@@ -113,7 +116,9 @@ public sealed partial class LateModernEra
             if (era.Continuous && previous.Index != era.Clock.Index) PartyPolitics.ResumeHistoricalParties(world);
         }
         // Keep blending after the final gate, even though no more observations are needed.
+        var previousShare = era.Transition;
         era.UpdateRates(day);
+        era.Districts?.Advance(world, previousShare);
     }
 
     private void UpdateRates(int day)

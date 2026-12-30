@@ -1,0 +1,28 @@
+{
+  "market_potential": {
+    "at_6": {"Graphite": 0.193215},
+    "br_am": {"Rubber": 0.861162},
+    "br_ba": {"Silica": 0.076088},
+    "br_mg": {"Silica": 0.076088},
+    "by_hr": {"Potash": 3.488723},
+    "ca_on": {"Cobalt": 0.027236, "Potash": 3.488723},
+    "ca_qc": {"Lithium": 0.069603, "Potash": 3.488723, "Titanium": 0.450826},
+    "cd_ka": {"Cobalt": 0.027236},
+    "co_cho": {"PlatinumMetals": 2.438324},
+    "fr_30": {"Gallium": 0.563173},
+    "fr_78": {"NobleGases": 0.110976},
+    "gb_dev": {"Manganese": 0.371897, "Tungsten": 0.489537},
+    "gb_nfk": {"Phosphates": 3.406425},
+    "gb_sry": {"NobleGases": 0.110976},
+    "hu_ve": {"Gallium": 0.563173},
+    "lk_91": {"Graphite": 0.193215},
+    "no_05": {"Nickel": 0.196433},
+    "no_11": {"Titanium": 0.450826},
+    "pe_ica": {"Phosphates": 3.406425},
+    "pl_pd": {"Potash": 3.488723},
+    "pt_18": {"Tungsten": 0.489537},
+    "ru_sve": {"PlatinumMetals": 2.438324},
+    "tr_16": {"Chromium": 0.767125},
+    "us_nc": {"Lithium": 0.069603, "Silica": 0.076088}
+  }
+}

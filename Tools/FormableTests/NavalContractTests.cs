@@ -12,6 +12,8 @@ internal static class NavalContractTests
         foreach (var year in new[] {1619, 1622, 1854, 1914, 1945, 1986, 2024})
         foreach (var mode in Enum.GetValues<MobilisationMode>())
             PayForLaunch(year, mode);
+        CalendarAndPayment();
+        LongContract();
         OldHarbour();
         CoastalCapacity();
         OrdinaryShore();
@@ -51,13 +53,15 @@ internal static class NavalContractTests
         Check(quote.Rate.Slipways > 0, "test shore has working slips");
         n.Treasury = quote.Total * 2;
         var before = n.Treasury;
+        var debit = FleetQuote.For(c, n, order).CashNow;
         var stability = n.Stability;
         c.Commands.Enqueue(order);
         c.Commands.ApplyAll(c);
         Check(order.Refusal == "" && c.Fleets.Count == 1, "accept commission");
         var fleet = c.Fleets.Single();
         Check(fleet.Hulls == quote.Ready && fleet.HullsOrdered == quote.Ordered, "commissioned and on order");
-        Check(n.Treasury == before - quote.Advance, "first payment");
+        Check(n.Treasury == before - debit, "first payment");
+        Check(n.Treasury + n.YardPrepaid == (double)before - quote.Advance, "charter price after change");
         Check(n.Stability == MathF.Max(0, stability - quote.StabilityCost), "stability");
         var (paid, day, deadline) = Settle(c, fleet, quote);
         Check(fleet.Hulls == 5 && fleet.HullsOrdered == 0 && fleet.HullProgress == 0f, "complete programme");
@@ -73,7 +77,7 @@ internal static class NavalContractTests
         var deadline = Shipbuilding.DaysToNextHull(c, fleet);
         Check(deadline > 0, "first completion forecast");
         int day = 0;
-        double paid = quote.Advance;
+        double paid = quote.Advance + n.YardPrepaid;
         while (day++ < 2500 && fleet.HullsOrdered > 0)
         {
             var cash = n.Treasury;
@@ -81,10 +85,73 @@ internal static class NavalContractTests
             Shipbuilding.Tick(c);
             paid += daily;
             Check(n.Treasury == cash - daily, "today's quote matches the actual debit");
-            if (day < deadline - 1) Check(fleet.Hulls == quote.Ready, "no early hulls");
-            if (day > deadline + 1) Check(fleet.Hulls > quote.Ready, "first hull arrives on schedule");
+            if (day < deadline) Check(fleet.Hulls == quote.Ready, "no early hulls");
+            if (day >= deadline) Check(fleet.Hulls > quote.Ready, "first hull arrives on schedule");
         }
-        return (paid, day, deadline);
+        return (paid - n.YardPrepaid, day, deadline);
+    }
+
+    private static void CalendarAndPayment()
+    {
+        foreach (var (year, days, cash) in new[] { (1619, 270, .0023f), (1854, 360, .0728f), (2024, 1543, 67.1f) })
+        {
+            var c = Coast(year);
+            c.States[0].Buildings.Clear();
+            var n = c.Nations[0];
+            n.Treasury = cash;
+            var order = Request(MobilisationMode.Standard);
+            var quote = FleetQuote.For(c, n, order);
+            order.Apply(c);
+            var fleet = c.Fleets.Single();
+            Check(fleet is { Hulls: 1, HullsOrdered: 4 }, "one charter and four future deliveries");
+            PayToEve(c, fleet, days);
+            double change = year == 1854 ? CheckFinalDebit(c, fleet, quote) : 0;
+            Shipbuilding.Tick(c);
+            Check(fleet is { Hulls: 2, HullsOrdered: 3 }, $"first delivery on day {days} in {year}");
+            if (year == 1854) Check(n.Treasury + n.YardPrepaid == change && fleet.HullProgress == 0, "paid the exact remaining work");
+        }
+    }
+
+    private static void PayToEve(Campaign c, Fleet fleet, int days)
+    {
+        var n = c.Nations[0];
+        for (int day = 0; day < days - 1; day++)
+        {
+            if (day % 30 == 0) Check(Shipbuilding.DaysToNextHull(c, fleet) == days - day, "monthly countdown");
+            var expected = n.Treasury - Shipbuilding.DailyCost(c, n);
+            Shipbuilding.Tick(c);
+            Check(fleet.Hulls == 1 && n.Treasury == expected, "daily charge and no early delivery");
+        }
+        Check(Shipbuilding.DaysToNextHull(c, fleet) == 1, "one more paid day");
+    }
+
+    private static double CheckFinalDebit(Campaign c, Fleet fleet, FleetQuote quote)
+    {
+        var n = c.Nations[0];
+        var built = fleet.HullProgress;
+        var price = YardShift.Forecast(c, n, c.Fleets).Cost;
+        Check(price > quote.DailyLimit() && price == (1d - built) * quote.Rate.UnitCost, "the rounding remainder costs money");
+        double prepaid = n.YardPrepaid;
+        float due = YardSettlement.Funds(price - prepaid);
+        n.Treasury = MathF.BitDecrement(due);
+        Shipbuilding.Tick(c);
+        Check(n.Treasury == MathF.BitDecrement(due) && fleet.HullProgress == built && fleet.Hulls == 1, "no free credit");
+        Check(n.YardPrepaid == prepaid, "no change consumed while paused");
+        n.Treasury = due;
+        return due + prepaid - price;
+    }
+
+    private static void LongContract()
+    {
+        const float slow = .0001f;
+        const float almost = .9998996f;
+        Check(YardCompletion.BillableWork(almost, slow) == slow, "no acceleration beyond the daily limit");
+        Check(YardCompletion.Days(almost, slow) == 2, "slow mod retains its last payment");
+        Check(YardCompletion.BillableWork(.99499f, .005f) == .005f, "a real shortfall remains");
+        Check(YardCompletion.Days(.99499f, .005f) == 2, "no whole-hull shortcut");
+        const float batch = 79.99999f;
+        Check(YardCompletion.BillableWork(.0000031f, batch) == batch, "a large batch cannot round beyond the cap");
+        Check(YardCompletion.Days(.5f, 0) < 0, "idle shipyard");
     }
 
     private static void OldHarbour()
@@ -138,7 +205,7 @@ internal static class NavalContractTests
             order.Apply(c);
             var fleet = c.Fleets.Single();
             Check(quote.Rate.Slipways == Shipbuilding.Slipways(c, n, mode), "no surprise after the advance");
-            Check(quote.DailyLimit() == Shipbuilding.DailyCost(c, n), "first day rate matches the offer");
+            Check(quote.DailyLimit() == (float)YardShift.Forecast(c, n, c.Fleets).Cost, "first day rate matches the offer");
             Check(Shipbuilding.DaysToNextHull(c, fleet) > 0, "yard is working");
         }
     }

@@ -78,6 +78,8 @@ public partial class DealOrForceGame
 
         _globe.EmptyMapClicked -= OnEmptyMapClicked;
         _globe.EmptyMapClicked += OnEmptyMapClicked;
+        _globe.IslandInspectionAllowed = IslandInspectionIdle;
+        _globe.InspectIsland = OpenIslandForInspection;
 
         _globe.AltProvinceSplitCommanded -= OnAltProvinceSplitCommanded;
         _globe.AltProvinceSplitCommanded += OnAltProvinceSplitCommanded;

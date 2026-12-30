@@ -1,0 +1,7 @@
+{
+  "presence.assembly": "Stände einberufen",
+  "presence.assembly_info": "Unter Aufsicht unserer Truppen leistet die Versammlung den Treueid. Das besetzte Land fällt uns zu. Der alte Landesherr kann unseren Anspruch anfechten.",
+  "presence.assembly_result": "{0} · Laut unseren Offizieren haben {1} der Abgesandten den Treueid geleistet.",
+  "chronicle.assembly_accession": "{0} übernimmt {3} von {1}. Laut den anwesenden Truppen haben {2} der Abgesandten den Treueid geleistet.",
+  "presence.entry_lapsed": "Der Einmarsch hat seine Grundlage verloren. Unsere Truppen ziehen bei der nächsten Überprüfung ab."
+}

@@ -1,0 +1,7 @@
+{
+  "presence.assembly": "Convocar a los estamentos",
+  "presence.assembly_info": "La asamblea jurará lealtad bajo la vigilancia de nuestras tropas. Anexionaremos las tierras ocupadas. Su antiguo soberano podrá impugnarlo.",
+  "presence.assembly_result": "{0} · Según nuestros oficiales, el {1} de los delegados juró lealtad.",
+  "chronicle.assembly_accession": "{3} pasa de {1} a {0}. Según las tropas presentes, el {2} de los delegados juró lealtad.",
+  "presence.entry_lapsed": "Ya no hay motivos para la intervención. Las tropas se retirarán en la próxima revisión."
+}

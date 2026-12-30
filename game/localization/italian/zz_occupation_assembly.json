@@ -1,0 +1,7 @@
+{
+  "presence.assembly": "Convoca i rappresentanti",
+  "presence.assembly_info": "Sotto la sorveglianza delle nostre truppe, l’assemblea giurerà fedeltà. Le terre occupate passeranno a noi. Il vecchio sovrano potrà contestare i nostri diritti.",
+  "presence.assembly_result": "{0} · Secondo i nostri ufficiali, il {1} dei delegati ha giurato fedeltà.",
+  "chronicle.assembly_accession": "{3} passa da {1} a {0}. Le truppe presenti riferiscono che il {2} dei delegati ha giurato fedeltà.",
+  "presence.entry_lapsed": "Il motivo dell’intervento è venuto meno. Le nostre truppe si ritireranno alla prossima verifica."
+}

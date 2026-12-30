@@ -1,0 +1,11 @@
+{
+  "presence.alert_title": "Tropas extranjeras · {0}",
+  "presence.alert_wait": "Sin votación por {0} d · {1}",
+  "presence.alert_elapsed": "Espera cumplida · {0}",
+  "presence.alert_capital": "Sin voto sobre la capital · {0}",
+  "presence.alert_holder": "País de las tropas",
+  "presence.alert_earliest": "Votación a partir del",
+  "presence.alert_owner": "Nuestros países están en paz. La región sigue siendo nuestra pese a la presencia de tropas extranjeras.",
+  "presence.alert_conditions": "Votar sobre la unión al otro país exige una decisión aparte y el cumplimiento de los demás requisitos. El fin del plazo por sí solo no cambia las fronteras.",
+  "presence.alert_capital_rule": "Mientras el territorio afectado incluya nuestra capital, queda prohibido votar sobre la unión al otro país."
+}

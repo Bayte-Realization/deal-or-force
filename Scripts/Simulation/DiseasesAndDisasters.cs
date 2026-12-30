@@ -454,6 +454,71 @@ public static class DisasterCatalog
     }
 }
 
+// Response prices follow the campaign's currency throughout its life.
+// The names follow the current stage and national research independently.
+internal readonly struct HealthResponsePolicy
+{
+    // Same $1,000 denomination as other early state services.
+    private const float EarlyMinimum = .000001f;
+    private readonly Campaign _world;
+    private readonly Nation _nation;
+    internal bool Historical { get; }
+
+    internal HealthResponsePolicy(Campaign world, Nation nation)
+    {
+        _world = world;
+        _nation = nation;
+        Historical = HistoricalMarkets.UsesHistoricalUnits(world) && StockHistory(world);
+    }
+
+    private static bool StockHistory(Campaign c) =>
+        c is { OwnWorld: true, ScenarioMeta.TotalConversion: false } &&
+        c.HistoryFolder == c.ScenarioId && string.IsNullOrEmpty(c.InheritedIdentity);
+
+    internal float IncomeBase => Historical ? _nation.Gdp : MathF.Max(1f, _nation.Gdp);
+
+    internal float Price(float minimum, float assessed) =>
+        MathF.Max(Historical ? EarlyMinimum : minimum, assessed);
+
+    internal float MedicalDiscount()
+    {
+        // An unopened supply with no demand is reported as fully satisfied.
+        if (Historical && !HasMedicineMarket()) return 1f;
+        return HouseholdEconomy.MedicineSupply(_nation) >= .85f ? .75f : 1f;
+    }
+
+    private bool HasMedicineMarket() =>
+        HistoricalMarkets.Traded(_world.HistoricalEra, Commodity.Pharmaceuticals) &&
+        _nation.Market.GetValueOrDefault(Commodity.Pharmaceuticals)?.Demand > 0f;
+
+    internal bool ShortOfFunds(float price) =>
+        Historical ? _nation.Treasury < price : _nation.Treasury + .0005f < price;
+
+    // Called after the cash check. A $100m divisor hides the cost for small treasuries.
+    internal float TreasuryShare(float price) =>
+        price / MathF.Max(Historical ? price : .1f, _nation.Treasury);
+
+    internal string ResponseKey(HealthResponseAction action)
+    {
+        if (!Historical) return null;
+        if (action == HealthResponseAction.MassVaccinationAndMedicalDrive)
+            return MedicalKey();
+        return HistoricalFinance.UsesEarlyBudget(_world) ? ReliefKey(action) : null;
+    }
+
+    private string MedicalKey() =>
+        HistoricalFinance.UsesEarlyBudget(_world) || _nation?.HasTechnology("vaccine_eradication_drives") != true
+            ? "health_disaster.historical.care" : null;
+
+    private static string ReliefKey(HealthResponseAction action) => action switch
+    {
+        HealthResponseAction.TargetedQuarantine => "health_disaster.historical.quarantine",
+        HealthResponseAction.EmergencyHealthSubsidies => "health_disaster.historical.family_relief",
+        HealthResponseAction.InternationalMedicalCooperation => "health_disaster.historical.foreign_doctors",
+        _ => null
+    };
+}
+
 /// <summary>
 /// Data-driven Diseases (6) and Natural Disasters (8) system (Wave 6H).
 /// Computes regional/climate triggers, severity tiers, economic/demographic/stability impacts,
@@ -525,6 +590,9 @@ public static class DiseasesAndDisasters
         CrisisSeverityTier.Moderate => "health_disaster.tier.moderate",
         _ => "health_disaster.tier.minor"
     };
+
+    public static string ActionLocalizationKey(Campaign c, Nation n, HealthResponseAction action) =>
+        new HealthResponsePolicy(c, n).ResponseKey(action) ?? ActionLocalizationKey(action);
 
     public static string ActionLocalizationKey(HealthResponseAction action) => action switch
     {
@@ -621,7 +689,7 @@ public static class DiseasesAndDisasters
             elapsed,
             remaining,
             inst.Response,
-            Loc.Get(ActionLocalizationKey(inst.Response)),
+            Loc.Get(ActionLocalizationKey(c, n, inst.Response)),
             spreadRisk,
             inst.TotalDeaths,
             inst.TotalCostBillions,
@@ -685,27 +753,27 @@ public static class DiseasesAndDisasters
         treasuryCost = 0f;
         ppCost = 0f;
         if (n is null || action == HealthResponseAction.None) return;
-        var gdp = MathF.Max(1f, n.Gdp);
+        var policy = new HealthResponsePolicy(c, n);
+        var gdp = policy.IncomeBase;
         var inst = FindHealthCrisis(n, crisisId);
         var sevScale = inst is not null ? 0.75f + 0.5f * M.Clamp01(inst.Severity / 100f) : 1f;
-        var medicine = HouseholdEconomy.MedicineSupply(n);
         switch (action)
         {
             case HealthResponseAction.TargetedQuarantine:
-                treasuryCost = MathF.Max(0.05f, gdp * 0.0008f * sevScale);
+                treasuryCost = policy.Price(0.05f, gdp * 0.0008f * sevScale);
                 ppCost = 12f;
                 break;
             case HealthResponseAction.MassVaccinationAndMedicalDrive:
-                var medDiscount = medicine >= 0.85f ? 0.75f : 1.0f;
-                treasuryCost = MathF.Max(0.25f, gdp * 0.0030f * sevScale * medDiscount);
+                var medDiscount = policy.MedicalDiscount();
+                treasuryCost = policy.Price(0.25f, gdp * 0.0030f * sevScale * medDiscount);
                 ppCost = 10f;
                 break;
             case HealthResponseAction.EmergencyHealthSubsidies:
-                treasuryCost = MathF.Max(0.12f, gdp * 0.0018f * sevScale);
+                treasuryCost = policy.Price(0.12f, gdp * 0.0018f * sevScale);
                 ppCost = 6f;
                 break;
             case HealthResponseAction.InternationalMedicalCooperation:
-                treasuryCost = MathF.Max(0.04f, gdp * 0.0006f);
+                treasuryCost = policy.Price(0.04f, gdp * 0.0006f);
                 ppCost = 14f;
                 break;
         }
@@ -742,6 +810,10 @@ public static class DiseasesAndDisasters
         }
     }
 
+    private static string HealthShortage(HealthResponsePolicy policy, Nation n, float price) =>
+        policy.Historical ? Loc.Format("Costs {0}; treasury holds {1}.", Fmt.ContractMoney(price), Fmt.ContractMoney(n.Treasury))
+            : Loc.Format("health_disaster.refuse.low_treasury", FmtMoney(price));
+
     public static bool CanRespondHealth(Campaign c, Nation n, int crisisId, HealthResponseAction action, out string reason)
     {
         reason = "";
@@ -765,9 +837,10 @@ public static class DiseasesAndDisasters
             return false;
         }
         HealthActionCost(c, n, crisisId, action, out var cashCost, out var ppCost);
-        if (n.Treasury + 0.0005f < cashCost)
+        var policy = new HealthResponsePolicy(c, n);
+        if (policy.ShortOfFunds(cashCost))
         {
-            reason = Loc.Format("health_disaster.refuse.low_treasury", FmtMoney(cashCost));
+            reason = HealthShortage(policy, n, cashCost);
             return false;
         }
         if (n.PoliticalPoints + 0.001f < ppCost)
@@ -1672,7 +1745,7 @@ public static class DiseasesAndDisasters
             var act = AllHealthActions[i];
             if (!CanRespondHealth(c, n, hc.Id, act, out _)) continue;
             HealthActionCost(c, n, hc.Id, act, out var cash, out _);
-            var cashRatio = cash / MathF.Max(0.1f, n.Treasury);
+            var cashRatio = new HealthResponsePolicy(c, n).TreasuryShare(cash);
             var score = act switch
             {
                 HealthResponseAction.MassVaccinationAndMedicalDrive => 40f + hc.Severity * 0.45f + HouseholdEconomy.MedicineSupply(n) * 18f,

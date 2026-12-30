@@ -1,0 +1,7 @@
+{
+  "presence.assembly": "Convoquer les états",
+  "presence.assembly_info": "Sous la garde de nos troupes, les états prêteront serment. Les terres occupées nous reviendront. Leur ancien souverain pourra contester nos droits.",
+  "presence.assembly_result": "{0} · D’après nos officiers, {1} des délégués ont prêté serment.",
+  "chronicle.assembly_accession": "{3} passe de {1} à {0}. Selon les troupes présentes, {2} des délégués ont prêté serment.",
+  "presence.entry_lapsed": "L’intervention a perdu sa justification. Nos troupes repartiront lors du prochain examen."
+}

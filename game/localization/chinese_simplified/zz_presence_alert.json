@@ -1,0 +1,11 @@
+{
+  "presence.alert_title": "外国驻军 · {0}",
+  "presence.alert_wait": "{0} 天内不得投票 · {1}",
+  "presence.alert_elapsed": "等待期已满 · {0}",
+  "presence.alert_capital": "首都不得投票并入 · {0}",
+  "presence.alert_holder": "驻军所属国",
+  "presence.alert_earliest": "最早可投票日期",
+  "presence.alert_owner": "两国之间没有战争。尽管有外国军队驻扎，该地区仍属于我国。",
+  "presence.alert_conditions": "就并入对方国家举行投票还需另行决定，并满足其他条件。等待期届满本身不会改变边界。",
+  "presence.alert_capital_rule": "只要相关领土包含我国首都，就不得就并入对方国家举行投票。"
+}

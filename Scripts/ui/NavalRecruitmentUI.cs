@@ -146,8 +146,15 @@ public partial class DealOrForceGame
         ShowShipyardOffer(player, _yardOffer);
         var fleets = _campaign.Fleets.Where(f => f.NationId == player.Id && (f.Hulls > 0 || f.HullsOrdered > 0)).ToList();
         var daily = Shipbuilding.DailyCost(_campaign, player);
-        _yardNavy.Text = Loc.Format("yards.current", fleets.Sum(f => f.Hulls), fleets.Sum(f => f.HullsOrdered), Fmt.Money(daily));
+        _yardNavy.Text = Loc.Format("yards.current", fleets.Sum(f => f.Hulls), fleets.Sum(f => f.HullsOrdered), YardPayment(daily));
         RefreshYardQueues(fleets, player.Treasury < daily);
+    }
+
+    // A daily payment in the early starts may be only a few hundred currency units.
+    private static string YardPayment(float billions)
+    {
+        if (billions <= 0f || billions >= .00001f) return Fmt.Money(billions);
+        return billions < .0000000005f ? "<" + Fmt.ContractMoney(.000000001f) : Fmt.ContractMoney(billions);
     }
 
     private void ShowShipyardOffer(Nation player, FleetQuote quote)
@@ -158,7 +165,7 @@ public partial class DealOrForceGame
             < 1820 => "yards.sail", < 1880 => "yards.steam", < 1945 => "yards.steel", _ => "yards.modern"
         };
         _yardRates.Text = Loc.Get(phase) + "  ·  " + Loc.Format("yards.capacity",
-            rate.Slipways.ToString("0.#", Loc.Culture), Fmt.Money(rate.UnitCost), rate.Days);
+            rate.Slipways.ToString("0.##", Loc.Culture), Fmt.Money(rate.UnitCost), rate.Days);
         _yardDrawing.Present(phase, quote);
         foreach (var (count, button) in _yardSizes)
         {
@@ -166,20 +173,31 @@ public partial class DealOrForceGame
             StyleButton(button, count == _commissionSize);
         }
         DescribePlan(quote);
-        _yardDue.Text = quote.Ordered == 0 ? Loc.Format("yards.paid", Fmt.Money(quote.Advance)) :
-            Loc.Format("yards.left", Fmt.Money(quote.Remaining), Fmt.Money(quote.DailyLimit()));
+        _yardDue.Text = quote.Ordered == 0 ? Loc.Format("yards.paid", Fmt.Money(quote.CashNow)) :
+            Loc.Format("yards.left", Fmt.Money(quote.DueLater(player)), YardPayment(quote.DailyLimit()));
         DescribeStores(player, quote);
         PriceOrder(player, quote);
         ShowOrderBalance(player, quote);
+        ShowYardChange(player, quote);
+    }
+
+    private void ShowYardChange(Nation player, FleetQuote quote)
+    {
+        if (_yardPay.Disabled) return;
+        var change = YardSettlement.For(player, quote.Advance).Change;
+        // Don't add another line for less than a single currency unit.
+        if (Math.Max(player.YardPrepaid, change) < .000000001) return;
+        _yardDue.Text += " · " + Loc.Format("yards.prepaid",
+            YardPayment((float)player.YardPrepaid), YardPayment((float)change));
     }
 
     private void ShowOrderBalance(Nation player, FleetQuote quote)
     {
         _yardBalance.Visible = !_yardPay.Disabled && quote.Ordered > 0;
         if (!_yardBalance.Visible) return;
-        float shortfall = quote.Total - player.Treasury;
+        float shortfall = quote.Funding(player) - player.Treasury;
         _yardBalance.Text = shortfall > 0f ? Loc.Format("yards.balance",
-            Fmt.Money(player.Treasury - quote.Advance), Fmt.ContractMoney(shortfall)) : Loc.Get("yards.deposit");
+            Fmt.Money(player.Treasury - quote.CashNow), Fmt.ContractMoney(shortfall)) : Loc.Get("yards.deposit");
         _yardBalance.AddThemeColorOverride("font_color", Ui.Colour(shortfall > 0 ? "state.warning" : "state.positive"));
     }
 
@@ -210,7 +228,7 @@ public partial class DealOrForceGame
 
     private void PriceOrder(Nation player, FleetQuote quote)
     {
-        _yardPay.Text = Loc.Format("yards.start", Fmt.Money(quote.Advance));
+        _yardPay.Text = Loc.Format("yards.start", Fmt.Money(quote.CashNow));
         var reason = quote.Refusal(player);
         _yardPay.Disabled = reason.Length > 0;
         _yardPay.TooltipText = Ui.Tip(_yardPay.Disabled ? reason : Loc.Get("yards.stop"));

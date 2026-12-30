@@ -426,6 +426,11 @@ public static partial class LandArrangementSystem
 
     private static void PresenceWeek(Campaign c, LandArrangement presence, Nation owner, Nation holder)
     {
+        if (DisputedEntry(c, presence, holder))
+        {
+            Withdraw(c, presence);
+            return;
+        }
         // The owner's people in the region do not take it quietly, and its government loses face.
         foreach (var region in presence.Regions)
             if (c.States.Find(s => s.MapIndex == region) is { } state)
@@ -596,10 +601,8 @@ public static partial class LandArrangementSystem
     internal static bool WouldStay(Campaign c, Nation holder, Nation owner, LandArrangement lease)
     {
         var defines = c.Defines;
-        var ours = WarAims.Cultures(holder);
-        var kin = lease.Regions.Select(r => c.States.Find(s => s.MapIndex == r)).Where(r => r is not null)
-            .Select(r => WarAims.CultureShare(r, ours)).DefaultIfEmpty(0f).Max();
-        if (kin < defines.PresenceKinShare) return false;
+        if (!lease.Regions.Any(id => c.StateByMapIndex(id) is { } state &&
+                CanProtect(c, state, ProtectedShare(state, holder, owner)))) return false;
         return OwnerSide(c, owner, holder) < AiStatecraft.StrengthOf(c, holder) * defines.AiPresenceDeterrence &&
                AiStatecraft.Restraint(c, holder) <= defines.AiPresenceRestraintMax;
     }
@@ -656,13 +659,13 @@ public static partial class LandArrangementSystem
     {
         var owner = c.NationByMapIndex(region.NationMapIndex);
         if (owner is null || owner.Id == holder.Id) return "";
-        if (Covering(c, region.MapIndex, holder.Id) is { Kind: Lease }) return "lease";
+        if (ActiveLease(c, holder, region)) return "lease";
         var touches = TerritorialCoherence.TouchesOwnedGround(c, holder, region.MapIndex);
         if (!touches) return "";
-        var title = TerritorialClaims.TitleOf(c, holder, region);
+        var title = EntryTitle(c, holder, region);
         if (title == TerritorialTitle.Homeland) return "homeland";
-        if (WarAims.CultureShare(region, WarAims.Cultures(holder)) >= c.Defines.PresenceKinShare) return "compatriots";
         if (title == TerritorialTitle.Claim) return "claim";
+        if (CanProtect(c, region, ProtectedShare(region, holder, owner))) return "compatriots";
         if (owner.Stability < c.Defines.PresenceCollapseStability) return "collapse";
         return "";
     }
@@ -685,11 +688,9 @@ public static partial class LandArrangementSystem
     {
         if (CampaignDiplomacy.Peek(c, holder.Id, owner.Id)?.Stance == DiplomaticStance.Allied) return Loc.Get("Not against an ally.");
         if (owner.AnswersTo(holder.Id) || holder.AnswersTo(owner.Id)) return Loc.Get("Not between an overlord and its subject.");
-        var divisions = c.Armies.Where(a => a.NationId == holder.Id).Sum(a => a.Divisions);
-        if (divisions < c.Defines.PresenceMinimumDivisions) return Loc.Get("We have too few troops to spare.");
-        if (PresenceClaim(c, holder, region).Length == 0)
-            return Loc.Format("We need a title to the region, our people to be {0:P0} of it, a lease there, or a collapsing state - and a border.", c.Defines.PresenceKinShare);
-        return "";
+        var claim = PresenceClaim(c, holder, region);
+        if (claim.Length == 0) return Loc.Format("presence.entry_basis", c.Defines.PresenceKinShare);
+        return new EntryForce(c, holder, region).Refusal(claim == "lease");
     }
 
     /// <summary>Send troops in without a war. Crimea, 27 February 2014: the soldiers without insignia.</summary>
@@ -756,6 +757,7 @@ public static partial class LandArrangementSystem
             if (refuge <= 0) continue;
             army.ProvinceId = refuge;
             army.StateMapIndex = map.ProvinceToState[refuge];
+            (army.Latitude, army.Longitude) = map.CenterOf(refuge);
             army.Route.Clear();
             army.PlannedRoute.Clear();
             army.MoveProgress = 0;
@@ -781,7 +783,19 @@ public static partial class LandArrangementSystem
         return owner.CapitalProvinceId;
     }
 
-    /// <summary>Why the holder may not hold a vote on joining it, or empty.</summary>
+    /// <summary>Whether the region has lost every basis for a unilateral entry.</summary>
+    private static bool DisputedEntry(Campaign c, LandArrangement presence, Nation holder)
+    {
+        // Only a unilateral entry made on these grounds must keep a live basis.
+        // Authored presences, armistices and expiring leases have separate rules.
+        if (presence.Origin is not ("compatriots" or "homeland" or "claim")) return false;
+        foreach (var id in presence.Regions)
+            if (c.StateByMapIndex(id) is not { } region || PresenceClaim(c, holder, region).Length == 0)
+                return true;
+        return false;
+    }
+
+    /// <summary>Why the holder may not annex or release the whole agreement.</summary>
     public static string ReferendumRefusal(Campaign c, Nation holder, LandArrangement presence)
     {
         if (presence is not { Kind: Presence } || holder?.Id != presence.HolderId)
@@ -789,11 +803,18 @@ public static partial class LandArrangementSystem
         var days = c.ElapsedDays - presence.StartDay;
         if (days < c.Defines.PresenceReferendumDays)
             return Loc.Format("Too soon: a vote can be held in {0} days.", c.Defines.PresenceReferendumDays - days);
-        // Both a vote and a republic transfer the entire package. Neither can
-        // take a province still controlled by a third army.
-        if (c.ProvinceMap is not { } map || c.ProvinceController is not { } controls)
-            return Loc.Get("Our troops are not there.");
         if (c.NationById(presence.OwnerId) is not { } owner || !InForce(c, presence))
+            return Loc.Get("Our troops are not there.");
+        if (presence.Regions.Contains(owner.CapitalStateMapIndex))
+            return Loc.Get("A capital is not annexed by a vote.");
+        if (DisputedEntry(c, presence, holder)) return Loc.Get("presence.entry_lapsed");
+        return CheckGround(c, presence, owner, holder);
+    }
+
+    // Neither a vote nor a new republic may take a province controlled by a third army.
+    private static string CheckGround(Campaign c, LandArrangement presence, Nation owner, Nation holder)
+    {
+        if (c.ProvinceMap is not { } map || c.ProvinceController is not { } controls)
             return Loc.Get("Our troops are not there.");
         var ground = Provinces(c, presence);
         if (ground.IsEmpty) return Loc.Get("Our troops are not there.");
@@ -812,24 +833,14 @@ public static partial class LandArrangementSystem
     {
         result = ReferendumRefusal(c, holder, presence);
         if (result.Length > 0) return false;
-        var owner = c.NationById(presence.OwnerId);
-        if (owner is null) return false;
-        var regions = presence.Regions.Select(r => c.States.Find(s => s.MapIndex == r)).Where(r => r is not null).ToList();
-        var ours = WarAims.Cultures(holder);
-        var kin = regions.Sum(r => WarAims.CultureShare(r, ours) * r.Population) / MathF.Max(1f, regions.Sum(r => (float)r.Population));
-        var declared = M.Clamp(kin + 0.35f + c.Random.NextFloat() * 0.08f, 0.55f, 0.97f);
+        var ballot = OccupationBallot.For(c, presence);
+        var place = RegionNames(c, presence);
         var provinces = Provinces(c, presence).ToArray();
         c.LandArrangements.Remove(presence);
-        StatePartition.Annex(c, provinces, holder, asConquest: true);
-        // A vote the world does not believe costs as much again.
-        if (kin < c.Defines.PresenceReferendumKinShare) holder.Notoriety += c.Defines.PresenceNotoriety;
-        OpinionSystem.Remember(c, CampaignDiplomacy.Get(c, holder.Id, owner.Id), "annexed_by_referendum");
+        result = ballot.Annex(c, provinces, place);
+        if (ballot.Support < c.Defines.PresenceReferendumKinShare)
+            holder.Notoriety += c.Defines.PresenceNotoriety;
         Annexed++;
-        var share = $"{declared * 100f:0.0} %";
-        c.Chronicle.Record(c, "annexed_by_referendum", holder.Id, owner.Id, subject: share,
-            place: string.Join(", ", regions.Select(r => r.DisplayName)));
-        c.MarkMapChanged();
-        result = Loc.Format("{0} votes to join us: {1} in favour, by our count.", string.Join(", ", regions.Select(r => r.DisplayName)), share);
         return true;
     }
 

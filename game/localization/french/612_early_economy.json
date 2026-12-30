@@ -1,6 +1,6 @@
 {
   "yards.balance": "Après l’acompte, il restera {0} · Il manque {1} pour tout payer au prix actuel",
-  "yards.deposit": "Le Trésor peut couvrir la commande au prix actuel. D’autres dépenses peuvent retarder la construction.",
+  "yards.deposit": "Le Trésor couvre le devis. Prévois une marge pour les arrondis des paiements et les autres dépenses.",
   "yards.harbour": "Port d’attache",
   "yards.noport": "Aucun port du pays sous notre contrôle",
   "yards.capacity_merchant": "Charpentiers de marine du littoral",

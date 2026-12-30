@@ -1,0 +1,5 @@
+{
+  "presence.entry_basis": "Kiralık bir üs ya da ortak sınırla birlikte toprak hakkı, devletin çöküşü veya yalnızca bizim temsil ettiğimiz en az {0:P0} nüfus gerekir. Azınlıklar için huzursuzluk da olmalıdır.",
+  "presence.entry_access": "En az {0:0.##} hazır tümenin kara yolu açık olmalı veya tümenler kiraladığımız üste bulunmalıdır.",
+  "presence.entry_defence": "Yerel garnizon çatışıyor veya savaşmadan uzaklaştırılamayacak kadar güçlü."
+}

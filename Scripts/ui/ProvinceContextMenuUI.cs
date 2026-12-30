@@ -363,7 +363,8 @@ public partial class DealOrForceGame
                 Action("search", Simulation.Loc.Format("Recall the network ({0})", Fmt.Percent(IntelNetworks.Strength(_campaign, player.Id, foreign.Id))),
                     () => { IntelFromMenu(foreign, recall: true); CloseProvinceCard(); });
             else
-                Action("search", "Found an intelligence network", () => { IntelFromMenu(foreign, recall: false); CloseProvinceCard(); },
+                Action("search", Tr("Found an intelligence network") + " · " + Fmt.Money(IntelNetworks.Cost(_campaign, player)),
+                    () => { IntelFromMenu(foreign, recall: false); CloseProvinceCard(); },
                     IntelNetworks.Refusal(_campaign, player, foreign),
                     Simulation.Loc.Format("Agents in their country, for {0}. It grows week by week and shows more as it grows.", Fmt.Money(IntelNetworks.Cost(_campaign, player))));
             var atWar = CampaignDiplomacy.AtWar(_campaign, player.Id, foreign.Id);

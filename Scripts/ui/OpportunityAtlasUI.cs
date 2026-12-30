@@ -159,7 +159,7 @@ public partial class DealOrForceGame
                     DiseasesAndDisasters.HealthActionCost(_campaign, nation, brief.Id, act, out var cashCost, out var ppCost);
                     var refusal = "";
                     var canAct = MayIssueAgendaOrder(nation) && DiseasesAndDisasters.CanRespondHealth(_campaign, nation, brief.Id, act, out refusal);
-                    var actLabel = Loc.Get(DiseasesAndDisasters.ActionLocalizationKey(act));
+                    var actLabel = Loc.Get(DiseasesAndDisasters.ActionLocalizationKey(_campaign, nation, act));
                     var btnText = Loc.Format("wave6.ui.crisis.action_cost_fmt", actLabel, Fmt.Money(cashCost), ppCost);
 
                     var capturedId = brief.Id;

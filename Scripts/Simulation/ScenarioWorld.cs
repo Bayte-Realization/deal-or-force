@@ -39,6 +39,7 @@ public sealed class ScenarioWorld
     public const string MigratesResources = "migrates_resources";
     public const string AuthoritativeProvinces = "authoritative_provinces";
     public const string InheritPopulationWeights = "inherit_population_weights";
+    public const string OpensResourceDistricts = "opens_resource_districts";
 
     /// <summary>
     /// The base world's opening rules and whether an own world takes each by default: it founds the
@@ -53,7 +54,8 @@ public sealed class ScenarioWorld
         [RepairsTerritories] = true,
         [MigratesResources] = false,
         [AuthoritativeProvinces] = false,
-        [InheritPopulationWeights] = false
+        [InheritPopulationWeights] = false,
+        [OpensResourceDistricts] = false
     };
 
     public string Id = "";

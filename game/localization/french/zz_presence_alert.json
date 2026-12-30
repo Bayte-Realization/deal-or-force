@@ -1,0 +1,11 @@
+{
+  "presence.alert_title": "Troupes étrangères · {0}",
+  "presence.alert_wait": "Pas de vote avant {0} j · {1}",
+  "presence.alert_elapsed": "Délai écoulé · {0}",
+  "presence.alert_capital": "Pas de vote sur la capitale · {0}",
+  "presence.alert_holder": "Pays des troupes",
+  "presence.alert_earliest": "Vote au plus tôt le",
+  "presence.alert_owner": "Nos pays sont en paix. Malgré la présence de troupes étrangères, la région reste à nous.",
+  "presence.alert_conditions": "Un vote sur le rattachement à l’autre pays exige une décision distincte et le respect des autres conditions. À lui seul, l’écoulement du délai ne change aucune frontière.",
+  "presence.alert_capital_rule": "Tant que notre capitale fait partie du territoire concerné, aucun vote sur le rattachement à l’autre pays n’est permis."
+}

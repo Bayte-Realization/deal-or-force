@@ -103,7 +103,7 @@ public sealed partial class GlobePresentation
         };
         // Two-finger pinch must never orbit-drag lat/lon sideways on this 2-axis orbit rig
         // (there is no camera roll axis, so feeding twist/tilt into _yaw/_pitch drifts the globe).
-        _touchAdapter.TapRequested += DispatchPrimaryClick;
+        _touchAdapter.TapRequested += position => DispatchPrimaryClick(position, fromTouch: true);
         _touchAdapter.LongPressContextRequested += pos =>
         {
             if (PlanEraseMode || CountrySelectionOnly || !TryBeginPriorityActionRead(out var campaign, 120)) return;
@@ -173,7 +173,7 @@ public sealed partial class GlobePresentation
         else _touchAdapter.Tick(delta);
     }
 
-    private bool TryDispatchPrimaryClick(Vector2 position, int timeoutMs, bool priority = false, PendingMapSelection? queued = null)
+    private bool TryDispatchPrimaryClick(Vector2 position, int timeoutMs, bool priority = false, PrimaryOrigin origin = default)
     {
         Simulation.Campaign campaign;
         if (priority ? !TryBeginPriorityActionRead(out campaign, timeoutMs) : !TryBeginActionRead(out campaign, timeoutMs))
@@ -197,13 +197,13 @@ public sealed partial class GlobePresentation
         Simulation.SupportFormation pickedSupport = null;
         Simulation.ScenarioState pickedUnclaimed = null;
         int pickedUnclaimedProvince = -1;
-        bool clickedEmpty = false;
+        PrimaryMiss? miss = null;
         bool changedOwner = false;
         try
         {
             try
             {
-                if (queued is { } pending && SelectionOwnerChanged(campaign, pending))
+                if (origin.Queued is { } pending && SelectionOwnerChanged(campaign, pending))
                     changedOwner = true;
                 else if (!CountrySelectionOnly && _movementLayer is not null && _movementLayer.TryPickAt(position, out movement))
                 { }
@@ -222,7 +222,7 @@ public sealed partial class GlobePresentation
                 else if (TryPickSupport(position, out pickedSupport)) { }
                 else if (TryPick(position, out var pick)) pickedCountry = pick;
                 else if (TryPickUnclaimed(position, out pickedUnclaimed, out pickedUnclaimedProvince)) { }
-                else clickedEmpty = true;
+                else miss = CheckPrimaryMiss(origin, position);
             }
             finally
             {
@@ -241,7 +241,7 @@ public sealed partial class GlobePresentation
             else if (pickedFleet is not null) FleetPicked?.Invoke(pickedFleet);
             else if (pickedSupport is not null) SupportPicked?.Invoke(pickedSupport);
             else if (pickedUnclaimed is not null) UnclaimedPicked?.Invoke(pickedUnclaimed, pickedUnclaimedProvince);
-            else if (clickedEmpty) EmptyMapClicked?.Invoke();
+            else if (miss.HasValue) FinishPrimaryMiss(miss.Value);
             return true;
         }
         finally

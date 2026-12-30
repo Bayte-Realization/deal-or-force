@@ -1,6 +1,6 @@
 {
   "yards.balance": "Nach der Anzahlung bleiben {0} · Zu heutigen Preisen fehlen noch {1}",
-  "yards.deposit": "Die Staatskasse deckt den Auftrag zu heutigen Preisen. Andere Ausgaben können den Bau verzögern.",
+  "yards.deposit": "Die Staatskasse deckt die geschätzten Kosten. Plane eine Reserve für Rundungen und andere Ausgaben ein.",
   "yards.harbour": "Heimathafen",
   "yards.noport": "Auf eigenem Gebiet kontrollieren wir keinen Hafen",
   "yards.capacity_merchant": "Schiffbauer an der Küste",

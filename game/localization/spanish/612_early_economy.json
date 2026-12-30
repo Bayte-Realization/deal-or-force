@@ -1,6 +1,6 @@
 {
   "yards.balance": "Tras el anticipo quedan {0} · Faltan {1} para pagar el pedido a precios actuales",
-  "yards.deposit": "El Tesoro cubre el pedido a precios actuales. Otros gastos pueden retrasar la construcción.",
+  "yards.deposit": "El Tesoro cubre el presupuesto estimado. Deja margen para el redondeo de los pagos y otros gastos.",
   "yards.harbour": "Puerto base",
   "yards.noport": "No controlamos ningún puerto en nuestro territorio",
   "yards.capacity_merchant": "Carpinteros de ribera",

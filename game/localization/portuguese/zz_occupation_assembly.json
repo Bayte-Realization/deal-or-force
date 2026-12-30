@@ -1,0 +1,7 @@
+{
+  "presence.assembly": "Convocar as cortes",
+  "presence.assembly_info": "Sob a vigilância das nossas tropas, a assembleia jurará fidelidade. Ficaremos com as terras ocupadas. O antigo soberano poderá contestar a posse.",
+  "presence.assembly_result": "{0} · Segundo os nossos oficiais, {1} dos delegados juraram fidelidade.",
+  "chronicle.assembly_accession": "{3} passa de {1} para {0}. Segundo as tropas presentes, {2} dos delegados juraram fidelidade.",
+  "presence.entry_lapsed": "A intervenção perdeu a sua justificação. As tropas vão retirar-se na próxima revisão."
+}

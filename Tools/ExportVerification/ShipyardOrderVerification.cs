@@ -31,7 +31,8 @@ public partial class ExportVerification
         await CheckYardSizes(game, quote);
         Check(world.Fleets.Count == count && owner.Treasury == cash, "selecting a size only changes the quote");
         quote = await PickAnotherHomePort(game, world, owner, quote);
-        CheckYardPrice(game, quote);
+        CheckYardPrice(game, quote, owner);
+        var credit = owner.YardPrepaid;
         await Capture("shipyard-quote");
         await ClickRecruitmentControl(game, "ShipyardCommission", "commission a squadron");
         Check(world.Fleets.Count == count + 1, "one press buys one squadron");
@@ -39,8 +40,10 @@ public partial class ExportVerification
         var fleet = world.Fleets.Last();
         Check(fleet.NationId == owner.Id, "squadron belongs to the buyer");
         CheckYardDelivery(fleet, quote);
-        Check(owner.Treasury == cash - quote.Advance, "only the advance is paid");
-        GD.Print(FormattableString.Invariant($"YARD_RECEIPT year={world.Date.Year} cash={cash:R} ready={quote.Ready} ordered={quote.Ordered} now={quote.Advance:R} total={quote.Total:R} slips={quote.Rate.Slipways:R}"));
+        Check(owner.Treasury == cash - quote.CashNow, "only the quoted cash leaves the treasury");
+        Check(Math.Abs((double)cash - owner.Treasury + credit - owner.YardPrepaid - quote.Advance) < 1e-12,
+            "the first payment and the retained change reconcile with the advance");
+        GD.Print(FormattableString.Invariant($"YARD_RECEIPT year={world.Date.Year} cash={cash:R} ready={quote.Ready} ordered={quote.Ordered} now={quote.CashNow:R} advance={quote.Advance:R} credit={owner.YardPrepaid:R} total={quote.Total:R} slips={quote.Rate.Slipways:R}"));
         await Capture("shipyard-fleet");
         CheckYardLaunch(game, owner, fleet);
     }
@@ -106,15 +109,15 @@ public partial class ExportVerification
         Check(fleet.HomeProvinceId == quote.Harbour, "the selected port receives the squadron");
     }
 
-    private void CheckYardPrice(DealOrForceGame game, FleetQuote quote)
+    private void CheckYardPrice(DealOrForceGame game, FleetQuote quote, Nation owner)
     {
         var order = VisibleYardControl<Button>(game, "ShipyardCommission");
         var plan = VisibleYardControl<Label>(game, "ShipyardSummary");
         var due = VisibleYardControl<Label>(game, "ShipyardRemaining");
         Check(!order.Disabled, "order is affordable");
-        Check(order.Text.Contains(Fmt.Money(quote.Advance)), "first payment is visible");
+        Check(order.Text.Contains(Fmt.Money(quote.CashNow)), "first payment is visible");
         Check(plan.Text.Contains(Fmt.Money(quote.Total)), "total is visible before purchase");
-        Check(due.Text.Contains(Fmt.Money(quote.Remaining)), "remaining bill is visible before purchase");
+        Check(due.Text.Contains(Fmt.Money(quote.DueLater(owner))), "remaining bill is visible before purchase");
     }
 
     private void CheckYardLaunch(DealOrForceGame game, Nation owner, Fleet fleet)

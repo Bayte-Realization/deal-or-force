@@ -77,7 +77,8 @@ public static class IntelNetworks
         if (owner.IntelNetworks.ContainsKey(target.Id)) return Loc.Get("A network is already working there.");
         if (owner.IntelNetworks.Count >= Math.Max(1, c.Defines.IntelNetworkLimit))
             return Loc.Format("The service already runs {0} networks.", owner.IntelNetworks.Count);
-        if (owner.Treasury < Cost(c, owner)) return Loc.Format("It costs {0}.", Fmt.Money(Cost(c, owner)));
+        var price = Cost(c, owner);
+        if (owner.Treasury < price) return HistoricalServiceFees.Shortage(price, owner.Treasury);
         return "";
     }
 
@@ -137,6 +138,24 @@ public static class IntelNetworks
         c.MarkStrategicChange();
     }
 
+    // Once per 28-day service review. An early economy uses a smaller unit,
+    // carried forward as it develops. Never raise the existing $10bn threshold.
+    internal static double AiMinimumGdp(Campaign c)
+    {
+        const double modern = 10d;
+        if (!HistoricalMarkets.UsesHistoricalUnits(c)) return modern;
+        double world = 0d;
+        foreach (var n in c.Nations)
+            if (IsEconomy(n)) world += n.Gdp;
+        return world > 0d ? Math.Min(modern, world * .005d) : modern;
+    }
+
+    private static bool IsEconomy(Nation n) =>
+        n is { Landless: false, Movement: null, Population: > 0, Gdp: > 0f } && float.IsFinite(n.Gdp);
+
+    private static bool CanRunService(Nation n, double minimum) =>
+        IsEconomy(n) && n.Gdp >= minimum && Delegation.ComputerRuns(n, Delegation.Intelligence);
+
     /// <summary>
     /// Governments build networks where they most need to know: the countries they are at war
     /// with first, then rivals and the most hostile of their neighbours - one at a time, while
@@ -144,11 +163,13 @@ public static class IntelNetworks
     /// </summary>
     private static IEnumerable<int> AiStages(Campaign c)
     {
+        if (c.Defines.IntelNetworkLimit <= 0) yield break;
+        var minimum = AiMinimumGdp(c);
         var scanned = 0;
         foreach (var owner in c.Nations)
         {
             if (++scanned % 4 == 0 || Campaign.StageOverdue()) yield return 0;
-            if (!Delegation.ComputerRuns(owner, Delegation.Intelligence) || owner.Movement is not null || owner.Population <= 0 || owner.Gdp < 10f) continue;
+            if (!CanRunService(owner, minimum)) continue;
             // A service grows with the state that pays for it: one network for a small country,
             // the full complement only for the largest economies.
             var room = Math.Clamp(1 + (int)(owner.Gdp / 400f), 1, Math.Max(1, c.Defines.IntelNetworkLimit));

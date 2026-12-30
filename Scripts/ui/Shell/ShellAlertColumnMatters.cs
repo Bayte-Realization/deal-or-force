@@ -233,7 +233,8 @@ internal sealed partial class ShellAlertColumnView
         var title = MakeLabel(item.Title, face, metrics.TitleSize,
             item.IsViewed ? "shell.paper_muted" : "shell.paper", clip: true, expand: true);
         // The 44px touch overflow can show the danger or holder without a hover.
-        var showReason = withWhy || item.Capital.Active && MattersTouch;
+        var showReason = withWhy || MattersTouch &&
+            (item.Capital.Active || item.Id.StartsWith("presence:", StringComparison.Ordinal));
         var reason = showReason && !string.IsNullOrEmpty(why)
             ? MakeLabel(why, "shell.sans", metrics.DetailSize, "shell.paper_muted", clip: true, expand: true)
             : null;

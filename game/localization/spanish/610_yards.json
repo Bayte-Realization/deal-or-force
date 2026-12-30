@@ -5,10 +5,10 @@
   "yards.steel": "Flota de vapor",
   "yards.modern": "Construcción naval",
   "yards.hulls": "Buques",
-  "yards.capacity": "Gradas {0:0.#} · {1} por buque · {2:0} días en una grada",
+  "yards.capacity": "Gradas {0:0.#} · {1} por buque · ≈{2:0} días en una grada",
   "yards.summary": "Listos ya {0} · Por construir {1} · Total estimado {2}",
   "yards.start": "Encargar · Ahora {0}",
-  "yards.left": "Quedan {0} por pagar durante la obra · Hasta {1} al día a precios actuales",
+  "yards.left": "Quedan {0} por pagar durante la obra · ≈{1} al día a plena capacidad",
   "yards.paid": "Ahora {0} · Sin más pagos al astillero",
   "yards.short": "Faltan {0} para el primer pago",
   "yards.approval": "El precio ha cambiado. Revisa el total antes de hacer el pedido.",
@@ -21,5 +21,6 @@
   "yards.next": "Próximo buque en unos {0} días",
   "yards.one": "Encargar un buque",
   "yards.stock": "Reservas para este pedido",
-  "yards.stop": "Si se vacía el tesoro, la construcción se detiene. Los buques en servicio siguen en la flota."
+  "yards.prepaid": "Saldo en los astilleros {0} · Tras el pedido {1}",
+  "yards.stop": "Los astilleros usan primero el anticipo. Si este y el tesoro no cubren la jornada, la construcción se detiene. Los barcos terminados siguen en la flota."
 }

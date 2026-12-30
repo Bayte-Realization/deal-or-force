@@ -22,7 +22,7 @@ public sealed partial class GlobePresentation
     private readonly record struct PendingMapSelection(
         Campaign World, int PlayerId, Rect2 ScreenArea, bool IsBox, bool IsFlat, bool CountryOnly,
         Transform3D CameraTransform, Projection CameraProjection, Vector2I Viewport, ulong QueuedAt,
-        int Province, int ShownOwner, int ShownRevision);
+        int Province, int ShownOwner, int ShownRevision, bool TouchInspection);
 
     internal Func<bool> HasMapPlacementTool { get; set; }
     internal Func<bool> IsMapCovered { get; set; }
@@ -39,6 +39,7 @@ public sealed partial class GlobePresentation
 
     internal void CancelPendingMapSelection()
     {
+        DismissIslandOffer();
         _pendingMapSelection = null;
         ReleasePendingPriorityRead();
         HideSelectionFeedback();
@@ -46,6 +47,7 @@ public sealed partial class GlobePresentation
 
     internal bool CancelPendingMapInput(InputEvent input)
     {
+        if (CancelIslandOfferInput(input)) return true;
         if (!_pendingMapSelection.HasValue)
         {
             if (_selectionNoticeUntil != 0) HideSelectionFeedback();
@@ -75,7 +77,7 @@ public sealed partial class GlobePresentation
         world?.AccessGate.ClearPriorityRead();
     }
 
-    private void DispatchPrimaryClick(Vector2 position)
+    private void DispatchPrimaryClick(Vector2 position, bool fromTouch = false)
     {
         CancelPendingMapSelection();
         if (IsDesktopArmyPointOrderArmed?.Invoke() == true)
@@ -94,8 +96,10 @@ public sealed partial class GlobePresentation
         // Placement uses each click to issue an order. A selection can instead be
         // superseded by a newer gesture while the simulation is still stepping.
         var placing = SupportRebaseArmed || HasMapPlacementTool?.Invoke() == true;
-        if (!TryDispatchPrimaryClick(position, placing ? 150 : 0, priority: placing) && !placing)
-            RememberMapSelection(new Rect2(position, Vector2.Zero), isBox: false);
+        var inspect = fromTouch && !placing && CanInspectIslands();
+        if (!TryDispatchPrimaryClick(position, placing ? 150 : 0, priority: placing,
+                origin: new PrimaryOrigin(inspect)) && !placing)
+            RememberMapSelection(new Rect2(position, Vector2.Zero), isBox: false, touchInspection: inspect);
     }
 
     private void DispatchBoxUnitSelection(Rect2 rect)
@@ -110,7 +114,7 @@ public sealed partial class GlobePresentation
         IsDesktopArmyPointOrderArmed?.Invoke() != true &&
         HasMapPlacementTool?.Invoke() != true && IsMapCovered?.Invoke() != true;
 
-    private void RememberMapSelection(Rect2 rect, bool isBox)
+    private void RememberMapSelection(Rect2 rect, bool isBox, bool touchInspection = false)
     {
         if (_campaign is not { } world || !MayRetryMapSelection()) return;
         var province = -1;
@@ -118,7 +122,7 @@ public sealed partial class GlobePresentation
         _pendingMapSelection = new PendingMapSelection(world, world.Player?.Id ?? -1,
             rect, isBox, _flatMap, CountrySelectionOnly,
             _camera.GetCameraTransform(), _camera.GetCameraProjection(), ViewportSize(), Time.GetTicksMsec(),
-            province, PresentedProvinceOwner(province), _controlRevision);
+            province, PresentedProvinceOwner(province), _controlRevision, touchInspection && province == 0);
         ShowSelectionFeedback(rect, isBox);
         if (_priorityReadHeld && ReferenceEquals(_priorityWorld, world)) return;
         ReleasePendingPriorityRead();
@@ -172,6 +176,7 @@ public sealed partial class GlobePresentation
 
     private void RetryMapSelection(bool inputBlocked)
     {
+        UpdateIslandOffer(inputBlocked);
         if (_pendingMapSelection is not { } pending)
         {
             if (_selectionNoticeUntil != 0 && (inputBlocked || Time.GetTicksMsec() >= _selectionNoticeUntil ||
@@ -209,7 +214,8 @@ public sealed partial class GlobePresentation
         {
             var dispatched = pending.IsBox
                 ? TryDispatchBoxUnitSelection(pending.ScreenArea, timeoutMs: 0, priority: true)
-                : TryDispatchPrimaryClick(pending.ScreenArea.Position, timeoutMs: 0, priority: true, queued: pending);
+                : TryDispatchPrimaryClick(pending.ScreenArea.Position, timeoutMs: 0, priority: true,
+                    origin: new PrimaryOrigin(pending.TouchInspection, pending));
             if (!dispatched && _pendingMapSelection is null && _priorityReadHeld && token == _priorityReadToken)
             {
                 _pendingMapSelection = pending;

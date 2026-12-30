@@ -1,6 +1,6 @@
 {
   "yards.balance": "Peşinattan sonra {0} kalır · Bugünkü fiyatlarla ödemeyi tamamlamak için {1} eksik",
-  "yards.deposit": "Mevcut fiyatlarla hazine bu siparişi karşılar. Diğer harcamalar inşayı geciktirebilir.",
+  "yards.deposit": "Hazine tahmini maliyeti karşılıyor. Ödemelerdeki yuvarlamalar ve diğer giderler için pay bırak.",
   "yards.harbour": "Ana liman",
   "yards.noport": "Topraklarımızda denetlediğimiz bir liman yok",
   "yards.capacity_merchant": "Kıyıdaki gemi ustaları",

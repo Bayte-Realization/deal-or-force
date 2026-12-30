@@ -778,6 +778,7 @@ public static partial class MarketSystem
 
         // Every sale is a named route. Stocks cover the remaining shortage after trade.
         foreach (var _ in TradeNetwork.RouteStages(campaign)) yield return 0;
+        ProductionChains.RuralPurchasesAfterTrade(campaign, week.Active, week.Administrations);
 
         if (week.TrySettleWeek()) yield break;
 

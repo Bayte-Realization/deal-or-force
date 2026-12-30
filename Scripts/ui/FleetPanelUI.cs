@@ -278,7 +278,7 @@ public partial class DealOrForceGame
                     : Simulation.Loc.Format(Simulation.Plural.Key("{0:N0} hull on order, the next in {1:N0} days.", fleet.HullsOrdered),
                         fleet.HullsOrdered, next);
                 if (mine)
-                    yards += "\n" + Simulation.Loc.Format("The yards cost {0} a day.", Fmt.Money(Shipbuilding.DailyCost(_campaign, owner)));
+                    yards += "\n" + Simulation.Loc.Format("The yards cost {0} a day.", YardPayment(Shipbuilding.DailyCost(_campaign, owner)));
             }
             else
                 yards = slipways <= 0f

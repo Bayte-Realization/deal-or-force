@@ -1,0 +1,7 @@
+{
+  "presence.assembly": "Meclisi topla",
+  "presence.assembly_info": "Meclis birliklerimizin gözetiminde bağlılık yemini edecek. İşgal ettiğimiz topraklar bize katılacak. Eski hükümdar bu karara itiraz edebilir.",
+  "presence.assembly_result": "{0} · Subaylarımıza göre delegelerin {1} kadarı bağlılık yemini etti.",
+  "chronicle.assembly_accession": "{3} el değiştirdi. Önceki yönetim {1}, yeni yönetim {0}. Askerlere göre delegelerin {2} kadarı bağlılık yemini etti.",
+  "presence.entry_lapsed": "Müdahale gerekçesi ortadan kalktı. Birlikler bir sonraki incelemede çekilecek."
+}

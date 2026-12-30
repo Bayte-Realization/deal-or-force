@@ -53,6 +53,9 @@ public partial class DealOrForceGame
         public int Rank;
         public bool World, Calm;
         public CampaignAlert Alert;
+        // The narrow rail clips each line. Keep the voting condition ahead of any long country name.
+        public string DetailLine => Alert?.Situation?.Route == SituationRoute.Presence
+            ? "\n" + Alert.Summary : "";
     }
 
     private static float AlertRowHeight => Mathf.Clamp(Ui.Metric("hud.alerts.row_height", 28f), 22f, 44f);
@@ -389,7 +392,7 @@ public partial class DealOrForceGame
     {
         if (next is not null)
         {
-            _alertNext.Text = Loc.Format("Next: {0}  →", next.Caption);
+            _alertNext.Text = Loc.Format("Next: {0}  →", next.Caption) + next.DetailLine;
             _alertNext.TooltipText = Ui.Tip(AlertTip(next, lead: true));
             _alertNext.AccessibilityName = next.Caption + ". " + next.Body;
             _alertNext.Present(CampaignHintArt.Of(next.Glyph), Ui.Colour("button.primary_border"));
@@ -490,7 +493,7 @@ public partial class DealOrForceGame
                 _alertListButtons[id] = button;
                 _alertListRows.AddChild(button);
             }
-            button.Text = line.Caption;
+            button.Text = line.Caption + line.DetailLine;
             button.TooltipText = Ui.Tip(AlertTip(line));
             button.AccessibilityName = line.Caption + ". " + line.Body;
             button.Present(CampaignHintArt.Of(line.Glyph), Ui.Colour(line.Dot));
@@ -648,7 +651,7 @@ public partial class DealOrForceGame
                 };
                 _campaignAlertRows.Add(id, button); _campaignAlertList.AddChild(button);
             }
-            button.Text = line.Caption; button.AccessibilityName = line.Caption + ". " + line.Body;
+            button.Text = line.Caption + line.DetailLine; button.AccessibilityName = line.Caption + ". " + line.Body;
             button.TooltipText = Ui.Tip(AlertTip(line));
             button.Present(CampaignHintArt.Of(line.Glyph), Ui.Colour(line.Dot));
             button.Mark(Ui.Colour(line.Dot));

@@ -613,7 +613,12 @@ public static class Rulers
     }
 
     public static bool CanAppointMinister(Campaign campaign, Nation nation, string portfolioId, string optionId, out string refusal,
-        bool allowSameOption = false)
+        bool allowSameOption = false) =>
+        MayFillPortfolio(campaign, nation, portfolioId, optionId, out refusal, allowSameOption) &&
+        PoliticalAppointments.CanPay(nation, CabinetAppointmentCost(campaign, nation), out refusal);
+
+    internal static bool MayFillPortfolio(Campaign campaign, Nation nation, string portfolioId, string optionId,
+        out string refusal, bool allowSameOption)
     {
         refusal = "";
         if (campaign is null || nation is null) { refusal = "No country selected."; return false; }
@@ -632,12 +637,6 @@ public static class Rulers
         if (wait > 0)
         {
             refusal = Loc.Format("The cabinet was reshuffled recently ({0} day(s) left).", wait);
-            return false;
-        }
-        var cost = CabinetAppointmentCost(campaign, nation);
-        if (nation.Treasury < cost)
-        {
-            refusal = Loc.Format("Costs {0}; treasury holds {1}.", $"{cost:0.00}B", $"{nation.Treasury:0.00}B");
             return false;
         }
         return true;
@@ -1304,11 +1303,10 @@ public sealed class RecruitPoliticianCommand : ICampaignCommand
         if (campaign is null || !campaign.Defines.RulersEnabled || !campaign.FeatureEnabled("rulers")) return;
         var nation = campaign?.NationById(IssuerId);
         if (nation is null) return;
-        var baseCost = Rulers.CabinetAppointmentCost(campaign, nation);
         if (RefreshPool)
         {
-            var refreshPrice = baseCost * 0.5f;
-            if (nation.Treasury < refreshPrice) return;
+            var refreshPrice = PoliticalAppointments.ScoutCost(campaign, nation);
+            if (!PoliticalAppointments.CanPay(nation, refreshPrice, out _)) return;
             { var ledgerBefore = nation.Treasury; nation.Treasury -= refreshPrice; MoneyLedger.Book(nation, MoneyFlow.EventsAndDecisions, nation.Treasury - ledgerBefore); }
             nation.RulerGeneration++;
             campaign.MarkStrategicChange();

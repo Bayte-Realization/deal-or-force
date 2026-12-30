@@ -19,6 +19,7 @@
     "seeds_factions": false,
     "repairs_territories": true,
     "authoritative_provinces": true,
+    "opens_resource_districts": true,
     "uses_ownership_table": false
   },
   "defines": {

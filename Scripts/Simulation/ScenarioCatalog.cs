@@ -326,6 +326,7 @@ public static class ScenarioCatalog
         SeedHistoryAndMilitary(campaign, playerTag, Phase, pendingPolitics, neutral);
         CalibrateAndCaptureEconomy(campaign, Phase);
         campaign.Population.BindAndImportFromStates(campaign.States);
+        EconomySystem.DiscardProvisionalIncome(campaign);
         return campaign;
     }
 
@@ -351,6 +352,7 @@ public static class ScenarioCatalog
             campaign.ScenarioMeta.EraSet = world.Manifest.EraSet;
             campaign.ScenarioMeta.Era = world.Manifest.Era;
             LateModernEra.Start(campaign);
+            HistoricalServiceFees.Open(campaign);
         }
         DefinesLayers.SetScenarioPatches(campaign, world.DefinesPatches(errors), errors);
         if (world.Manifest.TryResolveStartDate(out var start, out _))

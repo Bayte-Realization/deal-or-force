@@ -1,6 +1,8 @@
 {
   "HouseholdDynamicsEnabled": true,
   "HouseholdFamilyWorkEnabled": true,
+  "RuralHouseholdPurchaseShare": 0.30,
+  "RuralHouseholdTextileShare": 0.25,
   "FamilyWorkRecoveryAnnual": 0.12,
   "FamilyWorkRecessionShare": 0.75,
   "FamilyWorkFarmers": ["subsistence_farmers", "farmers"],

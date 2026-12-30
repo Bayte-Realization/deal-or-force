@@ -1,0 +1,7 @@
+{
+  "presence.assembly": "召集各階層代表",
+  "presence.assembly_info": "代表將在我軍監督下宣誓效忠。占領區將歸我方所有，原統治者仍可提出異議。",
+  "presence.assembly_result": "{0} · 據我軍軍官回報，{1} 的代表已宣誓效忠。",
+  "chronicle.assembly_accession": "{3} 的統治權由{1}轉至{0}。據駐軍回報，{2} 的代表已在集會上宣誓效忠。",
+  "presence.entry_lapsed": "出兵的依據已不復存在。下次複核時，我軍將撤離。"
+}

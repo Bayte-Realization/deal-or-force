@@ -1,0 +1,7 @@
+{
+  "presence.assembly": "召集各界代表",
+  "presence.assembly_info": "代表會喺我軍監督下宣誓效忠。佔領區將會歸我哋管，原本嘅統治者仍然可以提出異議。",
+  "presence.assembly_result": "{0} · 據我軍軍官報告，{1} 嘅代表已經宣誓效忠。",
+  "chronicle.assembly_accession": "{3} 由{1}轉交畀{0}管治。據駐軍報告，{2} 嘅代表喺大會上宣誓效忠。",
+  "presence.entry_lapsed": "出兵嘅理由已經唔成立。下次覆核時，我軍就會撤走。"
+}

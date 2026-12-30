@@ -13,6 +13,7 @@ public partial class ExportVerification
     // These checks need the loaded map but no camera movement or layer tour.
     private IEnumerable<Probe> BeforeMapChecks(DealOrForceGame game, string[] args)
     {
+        yield return new(IslandInspectionOption, () => VerifyIslandInspection(game, args), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-named-loans-ui-only", () => VerifyNamedLoansUi(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-map-scaling-only", () => VerifyMapScaling(game), CheckAccess.Isolated);
         yield return new("--verify-geographic-picker-only", () => VerifyGeographicPicker(game), CheckAccess.IsolatedDevelopment);

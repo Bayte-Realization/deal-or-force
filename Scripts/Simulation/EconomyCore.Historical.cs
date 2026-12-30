@@ -5,6 +5,20 @@ namespace DealOrForce.Simulation;
 
 public static partial class EconomySystem
 {
+    // Called only when generating a new scenario, never by restore, seat
+    // changes or the weekly economy. The first prime on the final ground
+    // will record output per head using the actual regions and staffing.
+    internal static void DiscardProvisionalIncome(Campaign c)
+    {
+        if (!HistoricalMarkets.UsesHistoricalUnits(c) || c.ProvinceMap is not null) return;
+        foreach (var n in c.Nations)
+        {
+            if (n.Movement is not null || n.Population <= 0) continue;
+            n.IncomeBaseline = 0f;
+            n.IncomeFactor = 1f;
+        }
+    }
+
     // At bootstrap only the modern administrative mesh exists. A full historical
     // partition can move every single region of a country. Its population belongs
     // to the final borders, so perform the allocation once those borders exist.
@@ -33,6 +47,7 @@ public static partial class EconomySystem
     private static void SeedHistoricalResources(Campaign c, IReadOnlyDictionary<int, HistoryDataLoader.RegionFigures> written)
     {
         if (HistoricalMarkets.UsesHistoricalUnits(c)) HistoricalResourceGround.Seed(c, written);
+        if (c.HistoricalEra is { } era) era.Districts ??= HistoricalResourceGround.Prepare(c, era, written);
     }
 
     private static long[] HistoricalCounts(Nation nation, ScenarioState[] regions,

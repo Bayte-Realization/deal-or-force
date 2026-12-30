@@ -35,7 +35,7 @@ public partial class DealOrForceGame
             return;
         }
         var refusal = IntelNetworks.Refusal(_campaign, player, nation);
-        _diplomacyIntelButton.Text = Tr("Found an intelligence network");
+        _diplomacyIntelButton.Text = Tr("Found an intelligence network") + " · " + Fmt.Money(IntelNetworks.Cost(_campaign, player));
         _diplomacyIntelButton.Disabled = refusal.Length > 0;
         _diplomacyIntelButton.TooltipText = Ui.Tip(refusal.Length > 0 ? refusal : Simulation.Loc.Format(
             "Agents in their country, for {0}. The network grows a week at a time - slower against a state " +

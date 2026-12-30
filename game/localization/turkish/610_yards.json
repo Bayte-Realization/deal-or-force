@@ -5,10 +5,10 @@
   "yards.steel": "Buharlı donanma",
   "yards.modern": "Gemi inşası",
   "yards.hulls": "Gemiler",
-  "yards.capacity": "Kızaklar {0:0.#} · Gemi başına {1} · Tek kızakta {2:0} gün",
+  "yards.capacity": "Kızaklar {0:0.#} · Gemi başına {1} · Tek kızakta ≈{2:0} gün",
   "yards.summary": "Hemen hazır {0} · İnşa edilecek {1} · Tahmini toplam {2}",
   "yards.start": "Sipariş ver · Şimdi {0}",
-  "yards.left": "İnşa süresince kalan ödeme {0} · Bugünkü fiyatlarla günde en fazla {1}",
+  "yards.left": "İnşa süresince kalan ödeme {0} · Tam kapasitede günde ≈{1}",
   "yards.paid": "Şimdi {0} · Tersaneye başka ödeme yok",
   "yards.short": "İlk ödeme için {0} eksik",
   "yards.approval": "Fiyat değişti. Sipariş vermeden önce toplamı kontrol et.",
@@ -21,5 +21,6 @@
   "yards.next": "Sonraki gemi yaklaşık {0} gün sonra hazır",
   "yards.one": "Bir gemi sipariş et",
   "yards.stock": "Bu sipariş için stoklar",
-  "yards.stop": "Hazine boşalırsa inşaat durur. Hizmetteki gemiler donanmada kalır."
+  "yards.prepaid": "Tersane avansı {0} · Siparişten sonra {1}",
+  "yards.stop": "Tersaneler önce avansı kullanır. Avans ve hazine günlük masrafı karşılamazsa inşa durur. Tamamlanan gemiler filoda kalır."
 }

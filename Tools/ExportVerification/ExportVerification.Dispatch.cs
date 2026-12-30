@@ -63,6 +63,7 @@ public partial class ExportVerification
     // Validate before touching a preference or loading a different world.
     private static void PrepareVerificationSettings(string[] args)
     {
+        PrepareIslandInspection(args);
         string[] styles = {
             "--verify-map-styles", "--verify-player-feedback-only", "--verify-scenario-peer",
             "--verify-decision-documents-only", "--verify-nuclear-target-only", "--verify-construction-placement-only",

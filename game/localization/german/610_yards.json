@@ -5,10 +5,10 @@
   "yards.steel": "Dampfflotte",
   "yards.modern": "Schiffbau",
   "yards.hulls": "Schiffe",
-  "yards.capacity": "Hellinge {0:0.#} · {1} je Schiff · {2:0} Tage auf einer Helling",
+  "yards.capacity": "Hellinge {0:0.#} · {1} je Schiff · ≈{2:0} Tage auf einer Helling",
   "yards.summary": "Sofort bereit {0} · Zu bauen {1} · Gesamtkosten ca. {2}",
   "yards.start": "Bestellen · Jetzt {0}",
-  "yards.left": "Während des Baus noch {0} · Zu heutigen Preisen bis zu {1} pro Tag",
+  "yards.left": "Während des Baus noch {0} · Bei voller Auslastung ≈{1} pro Tag",
   "yards.paid": "Jetzt {0} · Keine weiteren Zahlungen an die Werft",
   "yards.short": "Für die erste Zahlung fehlen {0}",
   "yards.approval": "Der Preis hat sich geändert. Prüfe vor der Bestellung die Gesamtkosten.",
@@ -21,5 +21,6 @@
   "yards.next": "Nächstes Schiff in etwa {0} Tagen",
   "yards.one": "Ein Schiff bestellen",
   "yards.stock": "Vorräte für diesen Auftrag",
-  "yards.stop": "Bei leerer Staatskasse ruht der Bau. Schiffe im Dienst bleiben in der Flotte."
+  "yards.prepaid": "Guthaben bei den Werften {0} · Nach Auftrag {1}",
+  "yards.stop": "Die Werften nutzen zuerst das Guthaben. Reichen Guthaben und Staatskasse nicht für die Tagesarbeit, pausiert der Bau. Fertige Schiffe bleiben bei der Flotte."
 }

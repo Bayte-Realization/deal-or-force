@@ -1,0 +1,5 @@
+{
+  "presence.entry_basis": "Hace falta una base arrendada o una frontera común y un derecho territorial, el colapso del Estado o al menos un {0:P0} de habitantes representados solo por nosotros. En el caso de una minoría debe haber disturbios.",
+  "presence.entry_access": "Se necesitan al menos {0:0.##} divisiones listas con acceso por tierra o en nuestra base arrendada.",
+  "presence.entry_defence": "La guarnición local está en combate o es demasiado fuerte para expulsarla sin una guerra."
+}

@@ -5,10 +5,10 @@
   "yards.steel": "Frota a vapor",
   "yards.modern": "Construção naval",
   "yards.hulls": "Navios",
-  "yards.capacity": "Carreiras {0:0.#} · {1} por navio · {2:0} dias em uma carreira",
+  "yards.capacity": "Carreiras {0:0.#} · {1} por navio · ≈{2:0} dias em uma carreira",
   "yards.summary": "Prontos agora {0} · A construir {1} · Total estimado {2}",
   "yards.start": "Encomendar · Agora {0}",
-  "yards.left": "Falta pagar {0} durante a construção · Até {1} por dia aos preços atuais",
+  "yards.left": "Falta pagar {0} durante a construção · ≈{1} por dia a plena capacidade",
   "yards.paid": "Agora {0} · Sem mais pagamentos ao estaleiro",
   "yards.short": "Faltam {0} para o primeiro pagamento",
   "yards.approval": "O preço mudou. Confira o total antes de encomendar.",
@@ -21,5 +21,6 @@
   "yards.next": "Próximo navio em cerca de {0} dias",
   "yards.one": "Encomendar um navio",
   "yards.stock": "Estoques para esta encomenda",
-  "yards.stop": "Se o tesouro ficar vazio, a construção para. Os navios em serviço continuam na frota."
+  "yards.prepaid": "Saldo nos estaleiros {0} · Após o pedido {1}",
+  "yards.stop": "Os estaleiros usam primeiro o adiantamento. Se ele e o tesouro não cobrirem o trabalho do dia, a construção fica suspensa. Os navios prontos continuam na frota."
 }

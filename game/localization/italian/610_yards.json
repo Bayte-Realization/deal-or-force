@@ -5,10 +5,10 @@
   "yards.steel": "Flotta a vapore",
   "yards.modern": "Costruzioni navali",
   "yards.hulls": "Navi",
-  "yards.capacity": "Scali {0:0.#} · {1} per nave · {2:0} giorni su uno scalo",
+  "yards.capacity": "Scali {0:0.#} · {1} per nave · ≈{2:0} giorni su uno scalo",
   "yards.summary": "Pronte subito {0} · Da costruire {1} · Totale stimato {2}",
   "yards.start": "Ordina · Ora {0}",
-  "yards.left": "Da pagare durante i lavori {0} · Fino a {1} al giorno ai prezzi attuali",
+  "yards.left": "Da pagare durante i lavori {0} · ≈{1} al giorno a pieno regime",
   "yards.paid": "Ora {0} · Nessun altro pagamento al cantiere",
   "yards.short": "Mancano {0} per la prima rata",
   "yards.approval": "Il prezzo è cambiato. Controlla il totale prima di ordinare.",
@@ -21,5 +21,6 @@
   "yards.next": "Prossima nave fra circa {0} giorni",
   "yards.one": "Ordina una nave",
   "yards.stock": "Scorte per questo ordine",
-  "yards.stop": "Se la tesoreria è vuota, i lavori si fermano. Le navi in servizio restano nella flotta."
+  "yards.prepaid": "Anticipo ai cantieri {0} · Dopo l’ordine {1}",
+  "yards.stop": "I cantieri usano prima l’anticipo. Se l’anticipo e le casse dello Stato non coprono i lavori del giorno, la costruzione si ferma. Le navi già pronte restano nella flotta."
 }

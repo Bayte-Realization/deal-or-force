@@ -1,0 +1,11 @@
+{
+  "presence.alert_title": "Fremde Truppen · {0}",
+  "presence.alert_wait": "Keine Abstimmung für {0} T. · {1}",
+  "presence.alert_elapsed": "Wartezeit vorbei · {0}",
+  "presence.alert_capital": "Kein Votum zur Hauptstadt · {0}",
+  "presence.alert_holder": "Herkunft der Truppen",
+  "presence.alert_earliest": "Abstimmung frühestens am",
+  "presence.alert_owner": "Zwischen unseren Ländern herrscht Frieden. Trotz der fremden Truppen gehört die Region weiterhin uns.",
+  "presence.alert_conditions": "Eine Abstimmung über den Anschluss an das andere Land erfordert einen eigenen Beschluss und weitere Voraussetzungen. Der Ablauf der Wartezeit allein verschiebt keine Grenze.",
+  "presence.alert_capital_rule": "Solange unsere Hauptstadt zum betroffenen Gebiet gehört, ist eine Abstimmung über den Anschluss an das andere Land ausgeschlossen."
+}

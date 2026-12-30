@@ -1,0 +1,5 @@
+{
+  "presence.entry_basis": "Il faut une base louée ou une frontière commune et un droit territorial, un État en faillite ou au moins {0:P0} d’habitants que nous seuls représentons. Une minorité doit faire face à des troubles.",
+  "presence.entry_access": "Il faut au moins {0:0.##} divisions prêtes disposant d’une voie terrestre ouverte ou stationnées sur notre base louée.",
+  "presence.entry_defence": "La garnison locale combat ou est trop forte pour être délogée sans guerre."
+}

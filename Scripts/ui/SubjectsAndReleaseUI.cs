@@ -799,6 +799,36 @@ public partial class DealOrForceGame
         rows.AddChild(_rulersCabinetFeedback);
     }
 
+    private void BuildCandidateSearch(Nation nation)
+    {
+        var candHeader = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        candHeader.AddThemeConstantOverride("separation", 8);
+        _rulersCabinetHost.AddChild(candHeader);
+        var candTitle = RowLabel("RISING POLITICIANS & CANDIDATE POOL", 11, Ui.Colour("text.caption"));
+        candTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        candHeader.AddChild(candTitle);
+        var scoutCost = PoliticalAppointments.ScoutCost(_campaign, nation);
+        var scoutLabel = Tr("Scout new candidates") + " · " + (scoutCost < .001f ? Fmt.ContractMoney(scoutCost) : Fmt.Money(scoutCost));
+        var refreshPoolBtn = ActionButton(scoutLabel, () =>
+        {
+            var generation = nation.RulerGeneration;
+            _campaign.Commands.Enqueue(new RecruitPoliticianCommand
+            {
+                IssuerId = nation.Id,
+                RefreshPool = true
+            });
+            _campaign.Commands.ApplyAll(_campaign);
+            _rulersCabinetFeedback.Text = nation.RulerGeneration != generation
+                ? Tr("Scouted a new slate of rising politicians.") : Tr("Insufficient treasury for this appointment.");
+            RefreshStateAffairs();
+            Refresh();
+        }, 168, 26);
+        refreshPoolBtn.Disabled = !PoliticalAppointments.CanPay(nation, scoutCost, out var scoutReason);
+        refreshPoolBtn.TooltipText = Ui.Tip(refreshPoolBtn.Disabled ? scoutReason :
+            Tr("Generate a fresh set of politician candidates from your country's cultural name pool."));
+        candHeader.AddChild(refreshPoolBtn);
+    }
+
     private void RefreshRulersAndCabinetSection(Nation nation)
     {
         if (_rulersCabinetHost is null || nation is null) return;
@@ -821,6 +851,9 @@ public partial class DealOrForceGame
         // 2. Cabinet Ministers
         BuildElectionSection(_rulersCabinetHost, nation);
         _rulersCabinetHost.AddChild(RowLabel("CABINET MINISTERS", 11, Ui.Colour("text.caption")));
+        var appointment = Rulers.CabinetAppointmentCost(_campaign, nation);
+        _rulersCabinetHost.AddChild(Title(Loc.Format("Appointment cost: {0}", Fmt.Money(appointment)),
+            12, Ui.Colour("text.bright")));
         var grid = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         grid.AddThemeConstantOverride("h_separation", 10);
         grid.AddThemeConstantOverride("v_separation", 8);
@@ -896,7 +929,7 @@ public partial class DealOrForceGame
             {
                 var pId = portfolio.Id;
                 var mayPromote = PoliticalAppointments.MayPromoteMinister(_campaign, nation, pId, out var promoteCost, out var promoteRefusal);
-                var promoteBtn = ActionButton(Tr("Back as national leader"), () =>
+                var promoteBtn = ActionButton(Tr("Back as national leader") + " · " + Fmt.Money(promoteCost), () =>
                 {
                     _campaign.Commands.Enqueue(new AppointMinisterCommand
                     {
@@ -916,27 +949,7 @@ public partial class DealOrForceGame
         }
 
         // 2b. Dynamically Generated Politician Candidates Pool
-        var candHeader = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        candHeader.AddThemeConstantOverride("separation", 8);
-        _rulersCabinetHost.AddChild(candHeader);
-        var candTitle = RowLabel("RISING POLITICIANS & CANDIDATE POOL", 11, Ui.Colour("text.caption"));
-        candTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        candHeader.AddChild(candTitle);
-        var refreshPoolBtn = ActionButton(Tr("Scout new candidates"), () =>
-        {
-            _campaign.Commands.Enqueue(new RecruitPoliticianCommand
-            {
-                IssuerId = nation.Id,
-                RefreshPool = true
-            });
-            _campaign.Commands.ApplyAll(_campaign);
-            _rulersCabinetFeedback.Text = Tr("Scouted a new slate of rising politicians.");
-            RefreshStateAffairs();
-            Refresh();
-        }, 168, 26);
-        refreshPoolBtn.TooltipText = Ui.Tip(Tr("Generate a fresh set of politician candidates from your country's cultural name pool."));
-        candHeader.AddChild(refreshPoolBtn);
-
+        BuildCandidateSearch(nation);
         var candGrid = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         candGrid.AddThemeConstantOverride("h_separation", 10);
         candGrid.AddThemeConstantOverride("v_separation", 8);
@@ -974,7 +987,7 @@ public partial class DealOrForceGame
                 out _, out var recruitPrice, out var cWhy);
             var canInstall = PoliticalAppointments.MayRecruit(_campaign, nation, captured.SlotIndex, true,
                 out _, out var leaderPrice, out var leadWhy);
-            var appointCandBtn = ActionButton(Tr("Appoint to cabinet"), () =>
+            var appointCandBtn = ActionButton(Tr("Appoint to cabinet") + " · " + Fmt.Money(recruitPrice), () =>
             {
                 _campaign.Commands.Enqueue(new RecruitPoliticianCommand
                 {
@@ -993,7 +1006,7 @@ public partial class DealOrForceGame
             appointCandBtn.TooltipText = Ui.Tip(canRecruit ? Loc.Format("Appointment cost: {0}", Fmt.Money(recruitPrice)) : cWhy);
             cBtns.AddChild(appointCandBtn);
 
-            var leadCandBtn = ActionButton(Tr("Install as leader"), () =>
+            var leadCandBtn = ActionButton(Tr("Install as leader") + " · " + Fmt.Money(leaderPrice), () =>
             {
                 _campaign.Commands.Enqueue(new RecruitPoliticianCommand
                 {

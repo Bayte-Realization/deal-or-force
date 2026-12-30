@@ -1,6 +1,6 @@
 {
   "yards.balance": "{0} left after the advance · Another {1} needed to finish at today’s prices",
-  "yards.deposit": "The treasury covers this order at today’s prices. Other spending can delay construction.",
+  "yards.deposit": "Your treasury covers the estimate. Allow for rounding of daily payments and other spending.",
   "yards.harbour": "Home port",
   "yards.noport": "No home port under our control",
   "yards.capacity_merchant": "Coastal shipwrights",

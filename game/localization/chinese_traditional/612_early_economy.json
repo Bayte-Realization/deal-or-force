@@ -1,6 +1,6 @@
 {
   "yards.balance": "預付後剩餘 {0} · 按現價付清還差 {1}",
-  "yards.deposit": "按現價計算，國庫足以支付整筆訂單。其他開銷可能拖慢建造進度。",
+  "yards.deposit": "國庫足以支付預估費用。請為每日付款的四捨五入差額及其他開銷預留資金。",
   "yards.harbour": "母港",
   "yards.noport": "本國領土內沒有我方控制的港口",
   "yards.capacity_merchant": "沿海造船工匠",

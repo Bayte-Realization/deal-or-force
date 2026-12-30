@@ -32,6 +32,18 @@ public sealed partial class Nation
 
 public static class PoliticalAppointments
 {
+    public static float ScoutCost(Campaign c, Nation n) => Rulers.CabinetAppointmentCost(c, n) * .5f;
+
+    public static float LeaderCost(Campaign c, Nation n) => Rulers.CabinetAppointmentCost(c, n) * 1.5f;
+
+    internal static bool CanPay(Nation n, float price, out string refusal)
+    {
+        if (!float.IsFinite(price) || price < 0f || !float.IsFinite(n.Treasury))
+        { refusal = "Insufficient treasury for this appointment."; return false; }
+        refusal = n.Treasury < price ? HistoricalServiceFees.Shortage(price, n.Treasury) : "";
+        return n.Treasury >= price;
+    }
+
     public static bool MayPromoteMinister(Campaign c, Nation n, string portfolio, out float price, out string refusal)
     {
         price = 0;
@@ -40,11 +52,9 @@ public static class PoliticalAppointments
         { refusal = "This mechanic is disabled in this scenario."; return false; }
         if (!n.Cabinet.TryGetValue(portfolio, out var option) || Rulers.ActiveMinister(n, portfolio) is null)
         { refusal = "Unknown minister candidate."; return false; }
-        if (!Rulers.CanAppointMinister(c, n, portfolio, option, out refusal, allowSameOption: true)) return false;
-        price = Rulers.CabinetAppointmentCost(c, n) * 1.5f;
-        if (!float.IsFinite(price) || !float.IsFinite(n.Treasury) || price < 0 || n.Treasury < price)
-        { refusal = "Insufficient treasury for this appointment."; return false; }
-        refusal = ""; return true;
+        price = LeaderCost(c, n);
+        return Rulers.MayFillPortfolio(c, n, portfolio, option, out refusal, allowSameOption: true) &&
+            CanPay(n, price, out refusal);
     }
 
     public static bool MayRecruit(Campaign c, Nation n, int slot, bool asLeader,
@@ -58,11 +68,9 @@ public static class PoliticalAppointments
         var pool = Rulers.CandidatePool(c, n, Math.Max(4, slot + 1));
         if (slot >= pool.Count) { refusal = "Unknown minister candidate."; return false; }
         candidate = pool[slot];
-        if (!Rulers.CanAppointMinister(c, n, candidate.PortfolioId, candidate.OptionId, out refusal, allowSameOption: asLeader)) return false;
-        price = Rulers.CabinetAppointmentCost(c, n) * (asLeader ? 1.5f : 1f);
-        if (!float.IsFinite(price) || !float.IsFinite(n.Treasury) || price < 0 || n.Treasury < price)
-        { refusal = "Insufficient treasury for this appointment."; return false; }
-        refusal = ""; return true;
+        price = asLeader ? LeaderCost(c, n) : Rulers.CabinetAppointmentCost(c, n);
+        return Rulers.MayFillPortfolio(c, n, candidate.PortfolioId, candidate.OptionId, out refusal, allowSameOption: asLeader) &&
+            CanPay(n, price, out refusal);
     }
 
     /// <summary>Called only by the existing political tick, never while drawing an officeholder.</summary>

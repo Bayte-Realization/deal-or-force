@@ -76,6 +76,7 @@ public static class ScenarioHistory
     // A cold save load can precede the scenario chooser. Scope the roots to
     // that synchronous read, ignoring stale entries from previous workspaces.
     [ThreadStatic] private static string[] _loadRoots;
+    internal static IReadOnlyList<string> LoadingRoots => _loadRoots ?? Array.Empty<string>();
     internal static T ReadWithRoots<T>(string[] roots, Func<T> read)
     {
         var previous = _loadRoots;

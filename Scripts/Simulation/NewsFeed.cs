@@ -182,8 +182,15 @@ public static class NewsFeed
         var target = Country(entry.TargetId, entry.TargetName);
         var subject = CampaignChronicle.ShownSubject(campaign, entry);
         var key = ChronicleParticipants.Bind(entry, "chronicle." + entry.Kind, target, ref subject);
-        if (SituationStory.IsSituation(entry)) key = SituationEra.Key(entry.Date.Year, key);
+        key = DatedKey(entry, key);
         return DispatchText.Render(key, Country(entry.ActorId, entry.ActorName), target, (subject, CountryNames.Recorded(entry.Place)));
+    }
+
+    private static string DatedKey(ChronicleEntry entry, string key)
+    {
+        if (SituationStory.IsSituation(entry)) return SituationEra.Key(entry.Date.Year, key);
+        return entry.Kind == "annexed_by_referendum" && OccupationBallot.Assembly(entry.Date.Year)
+            ? "chronicle.assembly_accession" : key;
     }
 
     private static string IntegratedName(Campaign c, int id, string recorded, string marker)

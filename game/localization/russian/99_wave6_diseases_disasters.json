@@ -53,6 +53,10 @@
   "health_disaster.health_action.mass_vaccination": "Массовая вакцинация",
   "health_disaster.health_action.emergency_subsidies": "Экстренные медсубсидии",
   "health_disaster.health_action.international_cooperation": "Международный медпакт",
+  "health_disaster.historical.quarantine": "Местный карантин",
+  "health_disaster.historical.care": "Уход за больными",
+  "health_disaster.historical.family_relief": "Помощь семьям",
+  "health_disaster.historical.foreign_doctors": "Врачи из-за рубежа",
 
   "health_disaster.disaster_action.none": "Местные силы",
   "health_disaster.disaster_action.emergency_evacuation": "Эвакуация и спасение",

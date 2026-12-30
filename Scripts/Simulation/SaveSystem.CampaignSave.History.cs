@@ -77,6 +77,7 @@ public static partial class SaveSystem
                 RestoreSubjectReview(campaign.Defines);
                 campaign.Defines.AiBuildExportMines = ExportMinesActive == true;
                 campaign.Defines.SecondaryIndustryEnabled = SecondaryIndustryActive == true;
+                campaign.Defines.RuralHouseholdPurchaseShare = 0f;
                 campaign.Defines.ServicePoolEnabled = ServicePoolActive == true;
                 // The legacy path also uses the growth and mobilisation coefficients.
                 ServicePoolRules?.Restore(campaign.Defines);

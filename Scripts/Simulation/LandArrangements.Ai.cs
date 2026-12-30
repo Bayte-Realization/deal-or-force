@@ -71,7 +71,7 @@ public static partial class LandArrangementSystem
         if (c.IsHumanControlled(holder) || ReferendumRefusal(c, holder, presence).Length != 0) return;
         if (c.Random.NextFloat() < defines.AiPresenceReferendumChance)
         {
-            var kin = AverageKinShare(c, holder, presence);
+            var kin = OccupationBallot.For(c, presence).Support;
             if (kin >= defines.PresenceReferendumKinShare || !ProclaimRepublic(c, holder, presence, out _))
                 HoldReferendum(c, holder, presence, out _);
         }
@@ -83,21 +83,6 @@ public static partial class LandArrangementSystem
         return c.Random.NextFloat() < defines.AiPresenceWarChance &&
             OwnerSide(c, owner, holder) >= AiStatecraft.StrengthOf(c, holder) * defines.AiPresenceWarRatio &&
             CampaignDiplomacy.DeclareWar(c, owner.Id, holder.Id, presence.Regions[0], "reconquest") is not null;
-    }
-
-    private static float AverageKinShare(Campaign c, Nation holder, LandArrangement presence)
-    {
-        var ours = WarAims.Cultures(holder);
-        var sum = 0f;
-        var count = 0;
-        foreach (var region in presence.Regions)
-        {
-            var state = c.StateByMapIndex(region);
-            if (state is null) continue;
-            sum += WarAims.CultureShare(state, ours);
-            count++;
-        }
-        return count > 0 ? sum / count : 0f;
     }
 
     private static bool ConsiderDeployment(Campaign c, Defines defines, Nation holder)
@@ -142,13 +127,12 @@ public static partial class LandArrangementSystem
         var own = AiStatecraft.StrengthOf(c, holder);
         ScenarioState best = null;
         var bestScore = 0f;
-        var ours = WarAims.Cultures(holder);
         foreach (var mine in c.StatesOf(holder))
             foreach (var index in TerritorialCoherence.AdjacentRegions(c, mine.MapIndex))
             {
                 var region = c.StateByMapIndex(index);
                 if (region is null || region.NationMapIndex == holder.MapIndex) continue;
-                var score = PresenceScore(c, holder, region, ours, own);
+                var score = PresenceScore(c, holder, region, own);
                 if (score is null || score.Value <= bestScore) continue;
                 bestScore = score.Value;
                 best = region;
@@ -156,15 +140,14 @@ public static partial class LandArrangementSystem
         return best;
     }
 
-    private static float? PresenceScore(Campaign c, Nation holder, ScenarioState region,
-        IReadOnlySet<string> cultures, float own)
+    private static float? PresenceScore(Campaign c, Nation holder, ScenarioState region, float own)
     {
-        // The government needs a title or a clear local majority.
-        var kin = WarAims.CultureShare(region, cultures);
-        var title = TerritorialClaims.TitleOf(c, holder, region);
-        if (title == TerritorialTitle.None && kin < c.Defines.AiPresenceKinMajority) return null;
         var owner = c.NationByMapIndex(region.NationMapIndex);
-        if (owner is null || !CanChallenge(c, holder, owner, region, own)) return null;
+        if (owner is null) return null;
+        var kin = ProtectedShare(region, holder, owner);
+        var title = EntryTitle(c, holder, region);
+        if (title == TerritorialTitle.None && kin < c.Defines.AiPresenceKinMajority) return null;
+        if (!CanChallenge(c, holder, owner, region, own)) return null;
 
         Pass("candidate");
         PassedPairs[$"{holder.Tag}>{owner.Tag}"] = $"candidate {region.Name} kin {kin:0.00} title {title}";

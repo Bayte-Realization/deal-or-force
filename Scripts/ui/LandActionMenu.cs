@@ -86,8 +86,8 @@ internal sealed class LandActionMenu
         }
         yield return new("Withdraw the troops", "withdraw", Loc.Get("Our soldiers come home and the region goes back to its owner."));
         var refusal = LandArrangementSystem.ReferendumRefusal(_world, _player, _agreement);
-        yield return new("Hold a referendum", "referendum",
-            Loc.Get("A vote on joining us, counted by our soldiers, and the region is ours. Who lives there decides how much of the world believes it."), refusal);
+        yield return new(OccupationBallot.Label(_world), "referendum",
+            OccupationBallot.Explain(_world, "A vote on joining us, counted by our soldiers, and the region is ours. Who lives there decides how much of the world believes it."), refusal);
         yield return new("Proclaim a republic", "republic",
             Loc.Get("The region declares itself a state, under our protection: theirs on paper, ours in practice. Its old country will call it a breakaway and may come back for it."), refusal);
     }

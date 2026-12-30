@@ -427,8 +427,8 @@ public partial class DealOrForceGame
         _situationLayer.Visible = false; _situationReturn = "";
         switch (item.Route)
         {
-            case SituationRoute.Inbox: _assistanceInboxSelected = -1; ClearArmsInboxSelection(); _dealInboxSelected = item.TargetId; OpenDealInbox(); _situationReturn = "Inbox"; break;
-            case SituationRoute.Assistance: _dealInboxSelected = -1; ClearArmsInboxSelection(); _assistanceInboxSelected = item.TargetId; OpenDealInbox(); _situationReturn = "Inbox"; break;
+            case SituationRoute.Inbox or SituationRoute.Assistance or SituationRoute.Presence:
+                OpenDiplomaticSituation(item); break;
             case SituationRoute.PeaceOffer: OpenPeaceOffer(item.TargetId); break;
             case SituationRoute.Organization:
                 _selectedOrganization = item.TargetId; _conflictTab = 4; OpenScreen("Conflicts"); _situationReturn = "Conflicts"; break;
@@ -452,11 +452,26 @@ public partial class DealOrForceGame
         UpdateScreenButtons();
     }
 
+    private void OpenDiplomaticSituation(SituationItem item)
+    {
+        if (item.Route == SituationRoute.Presence)
+        {
+            OpenDiplomacyScreenFor(_campaign.NationById(item.TargetId));
+            _situationReturn = "Diplomacy";
+            return;
+        }
+        _dealInboxSelected = item.Route == SituationRoute.Inbox ? item.TargetId : -1;
+        _assistanceInboxSelected = item.Route == SituationRoute.Assistance ? item.TargetId : -1;
+        ClearArmsInboxSelection();
+        OpenDealInbox();
+        _situationReturn = "Inbox";
+    }
+
     private bool SituationDestinationEnabled(SituationItem item)
     {
         var screen = item.Route switch
         {
-            SituationRoute.Inbox or SituationRoute.Assistance => "Diplomacy", SituationRoute.PeaceOffer => "Wars",
+            SituationRoute.Inbox or SituationRoute.Assistance or SituationRoute.Presence => "Diplomacy", SituationRoute.PeaceOffer => "Wars",
             SituationRoute.Organization or SituationRoute.Conflict => "Conflicts", SituationRoute.Crises => "Laws",
             SituationRoute.Finance or SituationRoute.Market or SituationRoute.Construction => "Economy", _ => "Military"
         };
@@ -480,6 +495,7 @@ public partial class DealOrForceGame
         if (_situationLayer is { Visible: true }) { CloseSituationRoom(); GetViewport().SetInputAsHandled(); return true; }
         var childOpen = _situationReturn switch
         {
+            "Diplomacy" => _diplomacyLayer is { Visible: true },
             "Inbox" => IsInstanceValid(_dealComposer), "Wars" => _warLedgerLayer is { Visible: true },
             "Conflicts" => _conflictsLayer is { Visible: true }, "Laws" => _policyLayer is { Visible: true },
             "Finance" => _sovereignFinanceLayer is { Visible: true }, "Economy" => _sidePanel is { Visible: true } && _openScreen == "Economy",

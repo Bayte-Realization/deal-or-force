@@ -480,7 +480,7 @@ public static class CapitalCore
         if (wait > 0) return Loc.Format("The government moved recently; it can move again in {0} day(s).", wait);
         var cost = Cost(campaign, nation);
         if (nation.Treasury < cost)
-            return Loc.Format("Moving the government costs {0:0.00}; the treasury holds {1:0.00}.", cost, nation.Treasury);
+            return HistoricalServiceFees.Shortage(cost, nation.Treasury);
         return "";
     }
 

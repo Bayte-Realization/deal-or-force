@@ -56,7 +56,7 @@ internal static class ShipPrices
 /// <summary>What one yard can do today. A rush accelerates only the fleet that ordered it.</summary>
 public readonly record struct YardRate(float Slipways, float Days, float UnitCost)
 {
-    public float Daily(int ordered) => MathF.Min(Slipways, ordered) * UnitCost / Days;
+    public float Daily(int ordered) => MathF.Min(Slipways, ordered) / Days * UnitCost;
 
     internal static YardRate Today(Campaign c, Nation n, MobilisationMode mode, int arriving = 0)
     {

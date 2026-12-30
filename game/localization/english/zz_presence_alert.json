@@ -1,0 +1,11 @@
+{
+  "presence.alert_title": "Foreign troops · {0}",
+  "presence.alert_wait": "No vote for {0}d · {1}",
+  "presence.alert_elapsed": "Waiting period over · {0}",
+  "presence.alert_capital": "Capital vote barred · {0}",
+  "presence.alert_holder": "Foreign troops from",
+  "presence.alert_earliest": "Earliest possible vote",
+  "presence.alert_owner": "Our countries are at peace. The region remains ours while foreign troops are stationed there.",
+  "presence.alert_conditions": "A vote on joining the other country requires a separate decision and must meet the other conditions. The waiting period alone changes no borders.",
+  "presence.alert_capital_rule": "The territory includes our capital. A vote on joining the other country is barred while the capital is included."
+}

@@ -1,0 +1,11 @@
+{
+  "presence.alert_title": "Yabancı birlikler · {0}",
+  "presence.alert_wait": "{0} gün oylama yok · {1}",
+  "presence.alert_elapsed": "Bekleme süresi doldu · {0}",
+  "presence.alert_capital": "Başkent için oylama yok · {0}",
+  "presence.alert_holder": "Birliklerin ülkesi",
+  "presence.alert_earliest": "En erken oylama tarihi",
+  "presence.alert_owner": "Ülkelerimiz savaşta değil. Bölgede yabancı birlikler konuşlanmış olsa da bölge hâlâ bize ait.",
+  "presence.alert_conditions": "Diğer ülkeye katılım için oylama yapılması ayrı bir karar alınmasına ve diğer koşulların sağlanmasına bağlıdır. Sürenin dolması tek başına sınırları değiştirmez.",
+  "presence.alert_capital_rule": "Başkentimiz söz konusu bölgelere dâhil olduğu sürece diğer ülkeye katılım konusunda oylama yapılamaz."
+}

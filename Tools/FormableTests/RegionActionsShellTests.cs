@@ -162,6 +162,12 @@ static class RegionActionsShellTests
         Check(detectedHolder == ally && humanRefusal.Length > 0, "RequestRefusal refuses when allied holder is human");
     }
 
+    private static void RequireActions(string source, params string[] actions)
+    {
+        foreach (var action in actions)
+            Check(source.Contains(action, StringComparison.Ordinal), "regional action wired " + action);
+    }
+
     private static void RunSourceAndLocalizationContractTests()
     {
         var dataRoot = GameDataLoader.DataFolder();
@@ -182,31 +188,18 @@ static class RegionActionsShellTests
 
         // 2. ShellRegionActionsCardView contracts: zero raw Color, all restored regional actions present
         var viewSrc = File.ReadAllText(viewPath);
+        var menuSrc = ReadRel("Scripts/ui/LandActionMenu.cs");
         Check(!viewSrc.Contains("new Color(", StringComparison.Ordinal), "ShellRegionActionsCardView has zero raw new Color(");
-        Check(viewSrc.Contains("HeldRegions.ReferendumRefusal", StringComparison.Ordinal) &&
-              viewSrc.Contains("\"held_referendum\"", StringComparison.Ordinal) &&
-              viewSrc.Contains("RequestOccupationCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("TransferOccupationCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("OccupationTransfer.WarAlliesForTransfer", StringComparison.Ordinal) &&
-              viewSrc.Contains("LandArrangementCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("\"request_lease\"", StringComparison.Ordinal) &&
-              viewSrc.Contains("\"send_troops\"", StringComparison.Ordinal) &&
-              viewSrc.Contains("\"end_lease\"", StringComparison.Ordinal) &&
-              viewSrc.Contains("\"withdraw\"", StringComparison.Ordinal) &&
-              viewSrc.Contains("KinStatecraft.Kinds", StringComparison.Ordinal) &&
-              viewSrc.Contains("KinStatecraftCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("ColonisationCore.IsUnclaimed", StringComparison.Ordinal) &&
-              viewSrc.Contains("ColoniseCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("AbandonColonyCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("RebuildRegionCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("GrantRegionalAutonomyCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("RevokeRegionalAutonomyCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("ConciliateRegionCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("OpenCapitalChooserForState", StringComparison.Ordinal) &&
-              viewSrc.Contains("MovementDealingCommand", StringComparison.Ordinal) &&
-              viewSrc.Contains("OpenRegionalLawsForState", StringComparison.Ordinal) &&
-              viewSrc.Contains("shell.reg_act.confirm_touch", StringComparison.Ordinal),
-            "ShellRegionActionsCardView exposes every restored regional action and touch-safe confirm hint");
+        RequireActions(menuSrc, "\"request_lease\"", "\"send_troops\"", "\"end_lease\"", "\"withdraw\"");
+        RequireActions(viewSrc,
+            "new LandActionMenu(world, state)", "menu.Options()", "menu.Order(item)",
+            "HeldRegions.ReferendumRefusal", "\"held_referendum\"", "RequestOccupationCommand",
+            "TransferOccupationCommand", "OccupationTransfer.WarAlliesForTransfer", "LandArrangementCommand",
+            "KinStatecraft.Kinds", "KinStatecraftCommand", "ColonisationCore.IsUnclaimed",
+            "ColoniseCommand", "AbandonColonyCommand", "RebuildRegionCommand",
+            "GrantRegionalAutonomyCommand", "RevokeRegionalAutonomyCommand", "ConciliateRegionCommand",
+            "OpenCapitalChooserForState", "MovementDealingCommand", "OpenRegionalLawsForState",
+            "shell.reg_act.confirm_touch");
 
         // 3. Wiring in ShellRegionVisualsView, ShellContext, NewShellConstructionUI, NewShellUI
         var visSrc = ReadRel("Scripts/ui/Shell/ShellRegionVisualsView.cs");

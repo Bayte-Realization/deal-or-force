@@ -1,6 +1,6 @@
 {
   "yards.balance": "支付预付款后剩余 {0} · 按现价付清还差 {1}",
-  "yards.deposit": "按现价计算，国库足以支付整笔订单。其他开支可能拖慢建造进度。",
+  "yards.deposit": "国库足以支付预计费用。请为每日付款的舍入差额和其他开支预留资金。",
   "yards.harbour": "母港",
   "yards.noport": "本国领土内没有我方控制的港口",
   "yards.capacity_merchant": "沿海造船工匠",

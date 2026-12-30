@@ -120,8 +120,7 @@ public static class Shipbuilding
     private static void Build(Campaign c, Nation n, List<Fleet> queue)
     {
         var cost = YardShift.Forecast(c, n, queue).Cost;
-        if (n.Treasury < cost) return;
-        Debit(n, cost);
+        if (!YardSettlement.Pay(n, cost)) return;
         var shift = new YardShift();
         foreach (var fleet in queue)
             Advance(c, n, fleet, shift.Reserve(c, n, fleet));
@@ -138,13 +137,6 @@ public static class Shipbuilding
             Commission(fleet);
         }
         if (fleet.HullsOrdered == 0) ClearOrder(fleet);
-    }
-
-    internal static void Debit(Nation nation, float cost)
-    {
-        var before = nation.Treasury;
-        nation.Treasury -= cost;
-        MoneyLedger.Book(nation, MoneyFlow.Military, nation.Treasury - before);
     }
 
     internal static void ClearOrder(Fleet fleet)
@@ -172,9 +164,9 @@ public static class Shipbuilding
     public static float Slipways(Campaign campaign, Nation nation, MobilisationMode mode = MobilisationMode.Standard) =>
         YardCapacity.Read(campaign, nation, mode);
 
-    /// <summary>What the yards are costing a country a day, at the hulls it has on them now.</summary>
+    /// <summary>Today's cash withdrawal after applying prepaid change, or the funds needed to resume.</summary>
     public static float DailyCost(Campaign campaign, Nation nation) =>
-        YardShift.Forecast(campaign, nation, campaign.Fleets).Cost;
+        YardSettlement.For(nation, YardShift.Forecast(campaign, nation, campaign.Fleets).Cost).Cash;
 
     /// <summary>At today's funding and priority. A negative result means there is no active slip.</summary>
     public static int DaysToNextHull(Campaign campaign, Fleet fleet)
@@ -183,7 +175,7 @@ public static class Shipbuilding
         var nation = campaign.NationById(fleet.NationId);
         if (nation is null) return -1;
         var speed = YardShift.Forecast(campaign, nation, campaign.Fleets, fleet).Progress;
-        return speed > 0f ? Math.Max(1, (int)MathF.Ceiling((1f - fleet.HullProgress) / speed)) : -1;
+        return YardCompletion.Days(fleet.HullProgress, speed);
     }
 
     public static int Ambition(Campaign campaign, Nation nation) =>
@@ -437,6 +429,7 @@ public sealed class CommissionNewFleetCommand : ICampaignCommand
     public int Hulls { get; init; } = 5;
     public MobilisationMode Mode { get; init; } = MobilisationMode.RapidCallUp;
     public string CustomName { get; init; } = "";
+    private bool ValidOrder => Hulls is >= 1 and <= Shipbuilding.OrderLimit && Enum.IsDefined(Mode);
     public string Refusal { get; private set; } = "";
 
     public void Apply(Campaign campaign)
@@ -444,7 +437,7 @@ public sealed class CommissionNewFleetCommand : ICampaignCommand
         Refusal = "";
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var nation = campaign.NationById(IssuerId);
-        if (nation is null || Hulls is < 1 or > 2000 || !Enum.IsDefined(Mode))
+        if (nation is null || !ValidOrder)
         {
             Refusal = Loc.Get("Invalid naval order.");
             return;
@@ -458,7 +451,11 @@ public sealed class CommissionNewFleetCommand : ICampaignCommand
             Refusal = Loc.Get("No controlled coastal harbour available to commission a new fleet.");
             return;
         }
-        Shipbuilding.Debit(nation, quote.Advance);
+        if (!YardSettlement.Pay(nation, quote.Advance))
+        {
+            Refusal = quote.Refusal(nation);
+            return;
+        }
         StrategicStockpiles.ConsumeBill(campaign, nation, StrategicStockpiles.HullMaterialBill(Hulls, Mode, campaign));
         nation.Stability -= quote.StabilityCost;
 
