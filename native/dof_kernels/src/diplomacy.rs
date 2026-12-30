@@ -48,109 +48,31 @@ pub fn pair_score_batch(
     out_fear: &mut [f32],
 ) -> Result<(), i32> {
     let n = left_econ.len();
-    if left_auth.len() < n
-        || right_econ.len() < n
-        || right_auth.len() < n
-        || esteem_ab.len() < n
-        || esteem_ba.len() < n
-        || claim_left.len() < n
-        || claim_right.len() < n
-        || claim_bonus.len() < n
-        || bloc_bias.len() < n
-        || base_reason_sum.len() < n
-        || witness_against.len() < n
-        || witness_for.len() < n
-        || identity_affinity.len() < n
-        || strength_ratio.len() < n
-        || fear_reach.len() < n
-        || pair_flags.len() < n
-    {
+    let inputs = [
+        left_auth, right_econ, right_auth, esteem_ab, esteem_ba, claim_left, claim_right,
+        claim_bonus, bloc_bias, base_reason_sum, witness_against, witness_for, identity_affinity,
+        strength_ratio, fear_reach,
+    ];
+    if inputs.iter().any(|column| column.len() < n) || pair_flags.len() < n {
         return Err(-2);
     }
-    if out_politics.len() < n
-        || out_social.len() < n
-        || out_claims.len() < n
-        || out_geopolitics.len() < n
-        || out_opinion.len() < n
-        || out_fear.len() < n
-    {
+    let capacities = [
+        out_politics.len(), out_social.len(), out_claims.len(), out_geopolitics.len(),
+        out_opinion.len(), out_fear.len(),
+    ];
+    if capacities.into_iter().any(|len| len < n) {
         return Err(-3);
     }
     if n == 0 {
         return Ok(());
     }
 
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    {
-        if std::arch::is_x86_feature_detected!("avx2") {
-            let done = unsafe {
-                pair_score_batch_avx2(
-                    left_econ,
-                    left_auth,
-                    right_econ,
-                    right_auth,
-                    esteem_ab,
-                    esteem_ba,
-                    claim_left,
-                    claim_right,
-                    claim_bonus,
-                    bloc_bias,
-                    base_reason_sum,
-                    witness_against,
-                    witness_for,
-                    identity_affinity,
-                    strength_ratio,
-                    fear_reach,
-                    pair_flags,
-                    ideology_weight,
-                    social_weight,
-                    geopolitics_ramp,
-                    third_party_floor,
-                    third_party_ceiling,
-                    out_politics,
-                    out_social,
-                    out_claims,
-                    out_geopolitics,
-                    out_opinion,
-                    out_fear,
-                )
-            };
-            pair_score_batch_scalar(
-                done,
-                n,
-                left_econ,
-                left_auth,
-                right_econ,
-                right_auth,
-                esteem_ab,
-                esteem_ba,
-                claim_left,
-                claim_right,
-                claim_bonus,
-                bloc_bias,
-                base_reason_sum,
-                witness_against,
-                witness_for,
-                identity_affinity,
-                strength_ratio,
-                fear_reach,
-                pair_flags,
-                ideology_weight,
-                social_weight,
-                geopolitics_ramp,
-                third_party_floor,
-                third_party_ceiling,
-                out_politics,
-                out_social,
-                out_claims,
-                out_geopolitics,
-                out_opinion,
-                out_fear,
-            );
-            return Ok(());
-        }
-        let done = unsafe {
-            pair_score_batch_sse2(
+    // Every backend accepts the same columns. Only the scalar tail needs bounds.
+    // Keep direct calls so the feature checks stay next to their unsafe blocks.
+    macro_rules! score_pairs {
+        ($kernel:ident $(, $start:expr, $end:expr)?) => {
+            $kernel(
+                $($start, $end,)?
                 left_econ,
                 left_auth,
                 right_econ,
@@ -181,150 +103,25 @@ pub fn pair_score_batch(
                 out_fear,
             )
         };
-        pair_score_batch_scalar(
-            done,
-            n,
-            left_econ,
-            left_auth,
-            right_econ,
-            right_auth,
-            esteem_ab,
-            esteem_ba,
-            claim_left,
-            claim_right,
-            claim_bonus,
-            bloc_bias,
-            base_reason_sum,
-            witness_against,
-            witness_for,
-            identity_affinity,
-            strength_ratio,
-            fear_reach,
-            pair_flags,
-            ideology_weight,
-            social_weight,
-            geopolitics_ramp,
-            third_party_floor,
-            third_party_ceiling,
-            out_politics,
-            out_social,
-            out_claims,
-            out_geopolitics,
-            out_opinion,
-            out_fear,
-        );
-        Ok(())
     }
 
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    let done = if std::arch::is_x86_feature_detected!("avx2") {
+        unsafe { score_pairs!(pair_score_batch_avx2) }
+    } else {
+        unsafe { score_pairs!(pair_score_batch_sse2) }
+    };
     #[cfg(target_arch = "aarch64")]
-    {
-        let done = if std::arch::is_aarch64_feature_detected!("neon") {
-            unsafe {
-                pair_score_batch_neon(
-                    left_econ,
-                    left_auth,
-                    right_econ,
-                    right_auth,
-                    esteem_ab,
-                    esteem_ba,
-                    claim_left,
-                    claim_right,
-                    claim_bonus,
-                    bloc_bias,
-                    base_reason_sum,
-                    witness_against,
-                    witness_for,
-                    identity_affinity,
-                    strength_ratio,
-                    fear_reach,
-                    pair_flags,
-                    ideology_weight,
-                    social_weight,
-                    geopolitics_ramp,
-                    third_party_floor,
-                    third_party_ceiling,
-                    out_politics,
-                    out_social,
-                    out_claims,
-                    out_geopolitics,
-                    out_opinion,
-                    out_fear,
-                )
-            }
-        } else {
-            0
-        };
-        pair_score_batch_scalar(
-            done,
-            n,
-            left_econ,
-            left_auth,
-            right_econ,
-            right_auth,
-            esteem_ab,
-            esteem_ba,
-            claim_left,
-            claim_right,
-            claim_bonus,
-            bloc_bias,
-            base_reason_sum,
-            witness_against,
-            witness_for,
-            identity_affinity,
-            strength_ratio,
-            fear_reach,
-            pair_flags,
-            ideology_weight,
-            social_weight,
-            geopolitics_ramp,
-            third_party_floor,
-            third_party_ceiling,
-            out_politics,
-            out_social,
-            out_claims,
-            out_geopolitics,
-            out_opinion,
-            out_fear,
-        );
-        Ok(())
-    }
-
+    let done = if std::arch::is_aarch64_feature_detected!("neon") {
+        unsafe { score_pairs!(pair_score_batch_neon) }
+    } else {
+        0
+    };
     #[cfg(not(any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64")))]
-    {
-        pair_score_batch_scalar(
-            0,
-            n,
-            left_econ,
-            left_auth,
-            right_econ,
-            right_auth,
-            esteem_ab,
-            esteem_ba,
-            claim_left,
-            claim_right,
-            claim_bonus,
-            bloc_bias,
-            base_reason_sum,
-            witness_against,
-            witness_for,
-            identity_affinity,
-            strength_ratio,
-            fear_reach,
-            pair_flags,
-            ideology_weight,
-            social_weight,
-            geopolitics_ramp,
-            third_party_floor,
-            third_party_ceiling,
-            out_politics,
-            out_social,
-            out_claims,
-            out_geopolitics,
-            out_opinion,
-            out_fear,
-        );
-        Ok(())
-    }
+    let done = 0;
+
+    score_pairs!(pair_score_batch_scalar, done, n);
+    Ok(())
 }
 
 #[inline(always)]
@@ -1398,6 +1195,62 @@ unsafe fn ai_pair_score_neon(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const GUARD: f32 = -12345.0;
+
+    fn run_pairs(c: [&[f32]; 16], flags: &[u8], out: &mut [Vec<f32>; 6]) -> Result<(), i32> {
+        let [politics, social, claims, geo, opinion, fear] = out;
+        pair_score_batch(
+            c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9],
+            c[10], c[11], c[12], c[13], c[14], c[15], flags, 18.0, 8.0, 0.75, -0.5, 1.25,
+            politics, social, claims, geo, opinion, fear,
+        )
+    }
+
+    #[test]
+    fn pair_scores_match_scalar_across_vector_boundaries() {
+        for n in (0..=17).chain([257]) {
+            let input: [Vec<f32>; 16] = std::array::from_fn(|col| {
+                (0..=n).map(|i| ((31 * i + 17 * col + 13 * i * col) % 79) as f32 / 16.0 - 1.25).collect()
+            });
+            let flags: Vec<u8> = (0..=n).map(|i| i as u8).collect();
+            let mut columns = input.each_ref().map(Vec::as_slice);
+            columns[0] = &columns[0][..n]; // Only the first column sets the batch length.
+            let mut out = std::array::from_fn(|_| vec![GUARD; n + 1]);
+            run_pairs(columns, &flags, &mut out).unwrap();
+            for i in 0..n {
+                let v = columns.map(|column| column[i]);
+                let (p, s, c, g, o) = score_one(
+                    flags[i], v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8],
+                    v[9], v[10], v[11], v[12], v[13], 18.0, 8.0, 0.75, -0.5, 1.25,
+                );
+                let fear = clamp_f32(v[14] - 1.0, 0.0, 2.0) * v[15];
+                let bits = out.each_ref().map(|column| column[i].to_bits());
+                assert_eq!(bits, [p, s, c, g, o, fear].map(f32::to_bits), "row {i} of {n}");
+            }
+            assert_eq!(out.each_ref().map(|column| column[n]), [GUARD; 6]);
+        }
+    }
+
+    #[test]
+    fn pair_scores_reject_short_columns_before_writing() {
+        let columns = [&[1.0; 9][..]; 16];
+        let flags = [7; 9];
+        let mut out = std::array::from_fn(|_| vec![GUARD; 9]);
+        for i in 1..16 {
+            let mut short = columns;
+            short[i] = &columns[i][..8];
+            assert_eq!(run_pairs(short, &flags, &mut out), Err(-2), "input {i}");
+        }
+        assert_eq!(run_pairs(columns, &flags[..8], &mut out), Err(-2));
+        for i in 0..6 {
+            out[i].pop();
+            assert_eq!(run_pairs(columns, &flags, &mut out), Err(-3), "output {i}");
+            assert_eq!(run_pairs(columns, &flags[..8], &mut out), Err(-2));
+            assert!(out.iter().flatten().all(|&value| value == GUARD));
+            out[i].push(GUARD);
+        }
+    }
 
     #[test]
     fn ai_pair_score_simd_matches_scalar_bit_exact() {
