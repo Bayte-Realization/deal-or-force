@@ -1,0 +1,6 @@
+{
+  "session.recovery.title": "O jogo foi encerrado inesperadamente",
+  "session.recovery.latest": "Último jogo salvo",
+  "session.recovery.empty": "Nenhum jogo salvo encontrado.",
+  "session.recovery.archive": "Abrir arquivo"
+}

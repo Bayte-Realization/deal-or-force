@@ -10,6 +10,18 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.Contains("--watch-game")) return Observe(args);
+        return Open(args);
+    }
+
+    private static int Observe(string[] args)
+    {
+        try { return DirectWatch.Run(args) ? Open(["--language", L.Language]) : 0; }
+        catch (Exception) { return 1; } // A detached watcher must never open the launcher's error box.
+    }
+
+    private static int Open(string[] args)
+    {
         string? Option(string name)
         {
             var index = Array.IndexOf(args, name);
@@ -17,6 +29,8 @@ internal static class Program
         }
         try
         {
+            if (args.Contains("--preview-crash"))
+                return PreviewCrash(Option("--language"), Option("--snapshot"), args.Contains("--preview-oom"));
             var launch = LaunchSession.Create(Option("--root"), Option("--profile"), args.Contains("--verify-launcher"));
             var profile = launch.Profile;
             // Before anything can be said to the player: the language the game was last set to.
@@ -30,8 +44,10 @@ internal static class Program
             // One settings editor per user session prevents two launchers overwriting each other.
             using var mutex = new Mutex(snapshot is null, snapshot is null && !launch.Check ? launch.MutexName : null, out var first);
             if (!first) { MessageBox.Show(L.T("The launcher is already open. Switch to its window."), "Deal or Force"); return 0; }
-            var app = new Application();
+            var app = Application.Current ?? new Application();
             var window = new MainWindow(new LauncherCatalog(root, profile), Option("--godot"), launch);
+            app.MainWindow = window;
+            app.ShutdownMode = ShutdownMode.OnLastWindowClose;
             // --tab news|mods|dlc|options|help: open on that tab (and photograph it with --snapshot).
             if (Option("--tab") is { } tab) window.ShowTab(tab);
             if (launch.Check)
@@ -73,6 +89,25 @@ internal static class Program
         }
         catch (Exception ex) when (args.Contains("--snapshot") || args.Contains("--verify-launcher")) { Console.Error.WriteLine(ex); return 1; }
         catch (Exception ex) { MessageBox.Show(ex.Message, L.T("Deal or Force — cannot start"), MessageBoxButton.OK, MessageBoxImage.Error); return 1; }
+    }
+
+    // Synthetic QA does not construct the catalogue, discover packages,
+    // read a settings file, open folders or start another application.
+    private static int PreviewCrash(string? language, string? snapshot, bool memory)
+    {
+        L.Use(language ?? "english");
+        var app = new Application();
+        var window = CrashWindow.Preview(memory);
+        if (snapshot != null)
+        {
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = -30000;
+            window.Top = 0;
+            window.ShowActivated = false;
+            window.ShowInTaskbar = false;
+            window.ContentRendered += (_, _) => { Save(window, snapshot); app.Shutdown(); };
+        }
+        return app.Run(window);
     }
 
     private static void Save(Window window, string path)

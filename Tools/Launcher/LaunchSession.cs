@@ -16,6 +16,17 @@ internal sealed record LaunchSession(string Root, string Profile, string? Sandbo
 
     internal string MutexName => Personal ? @"Local\DealOrForcePersonalLauncher" : @"Local\DealOrForceLauncher";
 
+    // Observation itself must not create directories or test write access.
+    internal static LaunchSession? WatcherProfile()
+    {
+        var install = AppContext.BaseDirectory;
+        var sandbox = Personal ? Path.Combine(install, "TestProfile") : null;
+        var documents = sandbox is null ? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+            : Path.Combine(sandbox, "Documents");
+        var profile = GameFolders.For(documents);
+        return profile == null ? null : new(install, profile.Root, sandbox, false);
+    }
+
     internal static LaunchSession Create(string? root, string? profile, bool check)
     {
         if (!Personal && !check)

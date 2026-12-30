@@ -188,8 +188,8 @@ public partial class MainMenuScene : Control
             // Phones with <= 6 GB: compact map and mobile tempo on first launch, never over a saved choice.
             GodotPlatformBridge.ApplyCompactFastFirstLaunchPresetIfUnset();
             GraphicsPresets.ApplyOnFirstBoot(DealOrForceGame.IsMobilePlatform, PresetRows.PhysicalMemory());
-            var chosen = SettingsCatalog.Chosen("language");
-            if (chosen.Length > 0) Loc.Language = chosen;
+            if (SettingsCatalog.Chosen("language") is { Length: > 0 } chosen) Loc.Language = chosen;
+            GameExitWatcher.Attach(Loc.Language);
             // Numbers, dates, the engine's text locale and the language's typefaces, here as in
             // the campaign: the menu is the first screen a Chinese player reads.
             InterfaceLanguage.Follow();
@@ -267,14 +267,11 @@ public partial class MainMenuScene : Control
         rows.AddChild(MenuChromeTheme.CreateEngravedRule("CommandHeaderRule", 3f));
 
         var hasSaves = false;
+        SaveMetadata latestSave = null;
         try
         {
-            var saveRoot = DealOrForceGame.ResolveSaveRoot();
-            var saves = System.IO.Directory.Exists(saveRoot)
-                ? SaveSystem.List(saveRoot)
-                : new List<SaveMetadata>();
-            hasSaves = saves.Count > 0;
-            var latestSave = hasSaves ? saves[0] : null;
+            latestSave = LatestMenuSave();
+            hasSaves = latestSave is not null;
 
             if (latestSave is not null)
             {
@@ -335,6 +332,7 @@ public partial class MainMenuScene : Control
         catch (Exception ex)
         {
             hasSaves = false;
+            latestSave = null;
             GD.PushWarning($"[menu] Save scan failed: {ex.Message}");
         }
 
@@ -459,6 +457,7 @@ public partial class MainMenuScene : Control
             _recoverySlot = null;
             ShowArchive(slot);
         }
+        OfferSessionRecovery(latestSave);
         StartupIntro.AttachIfNeeded(this);
         ExportVerification.AttachIfRequested(this);
         TryStartCompatShaderPrewarm();
@@ -1095,6 +1094,7 @@ public partial class MainMenuScene : Control
         else if (_settings is { Visible: true }) HideSettings();
         else if (_archive is { Visible: true }) HideArchive();
         else if (_creditsView is { IsVisible: true }) HideCredits();
+        else if (_sessionNotice is not null) DismissSessionNotice();
         else return;
         GetViewport().SetInputAsHandled();
     }

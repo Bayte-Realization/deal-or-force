@@ -1,0 +1,6 @@
+{
+  "session.recovery.title": "Le jeu s’est fermé de façon inattendue",
+  "session.recovery.latest": "Dernière sauvegarde",
+  "session.recovery.empty": "Aucune sauvegarde actuelle trouvée.",
+  "session.recovery.archive": "Ouvrir les archives"
+}

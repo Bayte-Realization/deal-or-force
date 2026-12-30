@@ -1,0 +1,6 @@
+{
+  "session.recovery.title": "Das Spiel wurde unerwartet beendet",
+  "session.recovery.latest": "Letzter Spielstand",
+  "session.recovery.empty": "Kein aktueller Spielstand gefunden.",
+  "session.recovery.archive": "Archiv öffnen"
+}

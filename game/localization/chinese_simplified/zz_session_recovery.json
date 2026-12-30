@@ -1,0 +1,6 @@
+{
+  "session.recovery.title": "游戏意外退出",
+  "session.recovery.latest": "最近的存档",
+  "session.recovery.empty": "找不到当前存档。",
+  "session.recovery.archive": "打开存档库"
+}

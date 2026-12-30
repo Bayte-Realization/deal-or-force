@@ -487,7 +487,7 @@ public partial class MainWindow : Window
 
     private async void PlayClick(object sender, RoutedEventArgs e)
     {
-        if (_game is { HasExited: false }) return;
+        if (_game is not null) return;
         _catalog.Resolve();
         if (_catalog.Packages.Any(p => p.Enabled && p.Owned && !p.Active))
         {
@@ -500,22 +500,38 @@ public partial class MainWindow : Window
         if (!Save()) return;
         try
         {
-            var info = _catalog.LaunchInfo(_godot, _options);
-            _launch.Configure(info);
-            _game = Process.Start(info) ?? throw new InvalidOperationException(L.T("Could not start the game process."));
-            Log($"Started {info.FileName} {string.Join(' ', info.ArgumentList)}; PID {_game.Id}; profile {_catalog.SelectionPath}");
-            Play.IsEnabled = false; Play.Content = L.T("Game running");
-            Status.Text = L.T("The game is starting. Wait for the main menu; a second launch is blocked.");
-            await _game.WaitForExitAsync();
-            var code = _game.ExitCode;
-            _game.Dispose(); _game = null;
-            Play.IsEnabled = true; Play.Content = L.T("Play");
-            Status.Text = code == 0 ? L.T("The game has closed. You can change the content for the next campaign.")
-                : L.F("The game exited with code {0}. If it keeps happening, write a report on the Help tab.", code);
-            Log("Game exited: " + code);
-            if (_launch.Check) Application.Current.Shutdown(code);
+            Play.IsEnabled = false;
+            var retry = GameWatch.SafeOnce(_options);
+            if (await PlayOnce(_options, !_options.SafeMap && !_catalog.IsProject))
+                await PlayOnce(retry, allowRetry: false);
         }
-        catch (Exception ex) { Play.IsEnabled = true; Play.Content = L.T("Play"); Report(ex); }
+        catch (Exception ex) { Report(ex); }
+        finally { Play.IsEnabled = true; Play.Content = L.T("Play"); }
+    }
+
+    private async Task<bool> PlayOnce(StartOptions options, bool allowRetry)
+    {
+        var info = _catalog.LaunchInfo(_godot, options);
+        _launch.Configure(info);
+        GameWatch.Mark(info);
+        var started = DateTime.UtcNow;
+        using var game = Process.Start(info) ?? throw new InvalidOperationException(L.T("Could not start the game process."));
+        _game = game;
+        try
+        {
+            Log($"Started {info.FileName} {string.Join(' ', info.ArgumentList)}; PID {game.Id}; profile {_catalog.SelectionPath}");
+            Play.Content = L.T("Game running");
+            Status.Text = L.T("The game is starting. Wait for the main menu; a second launch is blocked.");
+            await game.WaitForExitAsync();
+            var exit = new GameExit(game.Id, started, game.ExitTime.ToUniversalTime(), game.ExitCode);
+            Log("Game exited: " + exit.Code);
+            if (_launch.Check) { Application.Current.Shutdown(exit.Code); return false; }
+            Status.Text = !exit.Unexpected ? L.T("The game has closed. You can change the content for the next campaign.")
+                : L.F("The game exited with code {0}. If it keeps happening, write a report on the Help tab.", exit.Code);
+            return exit.Unexpected && IsLoaded &&
+                CrashWindow.Ask(exit, _launch, this, allowRetry) == CrashAction.SafeMap;
+        }
+        finally { _game = null; }
     }
     private void Report(Exception ex)
     {

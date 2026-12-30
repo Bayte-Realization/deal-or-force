@@ -1048,20 +1048,6 @@ public sealed class ProvinceTopology
         return ((long)first << 32) | (uint)second;
     }
 
-    /// <summary>Shortest land route constrained to one political controller.</summary>
-    // Route scratch. A breadth-first search over the province graph needs one entry per
-    // province to remember where it came from - and every search was allocating that array
-    // fresh, a hundred and fifty kilobytes of it, and then filling all thirty-eight
-    // thousand entries with -1 before touching a few dozen. Front reassignment issues one
-    // search per formation it re-tasks, so on a day when fifty wars redrew their fronts
-    // this alone was the better part of a gigabyte over a campaign.
-    //
-    // The buffer is kept, and a generation stamp marks which entries belong to the search
-    // running now, so nothing has to be cleared and nothing has to be allocated. Per
-    // topology rather than static, because a second campaign has its own map.
-    private int[] _routePrevious = Array.Empty<int>();
-    private int[] _routeStamp = Array.Empty<int>();
-
     // Only during one synchronous planner pass with fixed borders and access rights.
     // A failed BFS has exhausted every path from its origin. From any visited cell
     // a destination outside that closed set is also unreachable, even on a directed
@@ -1100,12 +1086,12 @@ public sealed class ProvinceTopology
 
         internal bool Contains(int id) => (uint)id < (uint)_length && _visited[id] == _generation;
 
-        internal void Save(int[] stamp, int generation)
+        internal void Save(int[] stamp, int generation, int length)
         {
-            _visited ??= ArrayPool<int>.Shared.Rent(stamp.Length);
-            _length = stamp.Length;
+            _visited ??= ArrayPool<int>.Shared.Rent(length);
+            _length = length;
             _generation = generation;
-            Array.Copy(stamp, _visited, stamp.Length);
+            Array.Copy(stamp, _visited, length);
         }
 
         internal void Release()
@@ -1118,222 +1104,102 @@ public sealed class ProvinceTopology
         _activeBatch is { } batch && ReferenceEquals(batch.Map, this) && ReferenceEquals(batch.Controllers, controllers)
             ? batch : null;
 
-    private int _routeGeneration;
-    private readonly Queue<int> _routeFrontier = new();
-    private readonly List<int> _routeBuffer = new();
-
-    private int BeginRouteSearch()
-    {
-        if (_routePrevious.Length < Neighbors.Length)
-        {
-            _routePrevious = new int[Neighbors.Length];
-            _routeStamp = new int[Neighbors.Length];
-            _routeGeneration = 0;
-        }
-        _routeFrontier.Clear();
-        return ++_routeGeneration;
-    }
-
+    /// <summary>Shortest land route constrained to one political controller.</summary>
     public int[] FindRoute(int startProvince, int targetProvince, ushort nationMapIndex)
         => FindRoute(startProvince, targetProvince, nationMapIndex, ProvinceToNation);
 
-    /// <summary>Shortest route through the supplied live controller layer.</summary>
     public int[] FindRoute(int startProvince, int targetProvince, ushort nationMapIndex, ushort[] controllers,
         bool allowUncontrolledStart = false)
-    {
-        if (startProvince <= 0 || targetProvince <= 0 ||
-            startProvince >= Neighbors.Length || targetProvince >= Neighbors.Length ||
-            controllers is null || controllers.Length < Neighbors.Length ||
-            (!allowUncontrolledStart && controllers[startProvince] != nationMapIndex) ||
-            controllers[targetProvince] != nationMapIndex)
-            return Array.Empty<int>();
-        if (startProvince == targetProvince) return Array.Empty<int>();
-        // Nowhere to march to, and nothing to march through.
-        if (IsWater(startProvince) || IsWater(targetProvince)) return Array.Empty<int>();
+        => SearchLand(startProvince, targetProvince, new(controllers, nationMapIndex, nationMapIndex, null, allowUncontrolledStart));
 
-        var generation = BeginRouteSearch();
-        var previous = _routePrevious;
-        var stamp = _routeStamp;
-        var queue = _routeFrontier;
-        stamp[startProvince] = generation;
-        previous[startProvince] = startProvince;
-        queue.Enqueue(startProvince);
-
-        while (queue.Count > 0 && stamp[targetProvince] != generation)
-        {
-            var current = queue.Dequeue();
-            foreach (var next in Neighbors[current])
-            {
-                if (stamp[next] == generation || controllers[next] != nationMapIndex || IsWater(next)) continue;
-                stamp[next] = generation;
-                previous[next] = current;
-                queue.Enqueue(next);
-            }
-        }
-
-        if (stamp[targetProvince] != generation) return Array.Empty<int>();
-        var route = _routeBuffer;
-        route.Clear();
-        for (var cursor = targetProvince; cursor != startProvince; cursor = previous[cursor])
-            route.Add(cursor);
-        route.Reverse();
-        return route.ToArray();
-    }
-
-    /// <summary>
-    /// Shortest land corridor for an offensive order. Only the two belligerents' ground
-    /// may be crossed, so a drawn arrow cannot cut through an unrelated neutral country.
-    /// Unlike <see cref="FindRoute(int,int,ushort,ushort[],bool)"/>, hostile provinces are
-    /// deliberately legal: this is the route the formation intends to fight through.
-    /// </summary>
+    /// <summary>Only the two belligerents' ground may be crossed.</summary>
     public int[] FindOperationalRoute(int startProvince, int targetProvince, ushort friendlyMapIndex,
         ushort hostileMapIndex, ushort[] controllers)
-        => FindOperationalRoute(startProvince, targetProvince, friendlyMapIndex, hostileMapIndex, null, controllers);
+        => SearchLand(startProvince, targetProvince, new(controllers, friendlyMapIndex, hostileMapIndex));
 
-    /// <summary>Coalition corridor through an explicit live set of belligerent controllers.</summary>
     public int[] FindOperationalRoute(int startProvince, int targetProvince,
         IReadOnlySet<ushort> allowedControllers, ushort[] controllers)
-        => allowedControllers is null ? Array.Empty<int>()
-            : FindOperationalRoute(startProvince, targetProvince, 0, 0, allowedControllers, controllers);
+        => allowedControllers == null ? Array.Empty<int>()
+            : SearchLand(startProvince, targetProvince, new(controllers, 0, 0, allowedControllers));
 
     public void FillOperationalRoute(int startProvince, int targetProvince,
         IReadOnlySet<ushort> allowedControllers, ushort[] controllers, List<int> destination)
     {
-        if (destination is null) return;
+        if (destination == null) return;
         destination.Clear();
-        if (allowedControllers is null) return;
-        if (!PopulateOperationalRoute(startProvince, targetProvince, 0, 0, allowedControllers, controllers)) return;
-        for (var i = 0; i < _routeBuffer.Count; i++)
-            destination.Add(_routeBuffer[i]);
+        if (allowedControllers != null)
+            SearchLand(startProvince, targetProvince, new(controllers, 0, 0, allowedControllers), destination);
     }
 
-    private int[] FindOperationalRoute(int startProvince, int targetProvince, ushort friendlyMapIndex,
-        ushort hostileMapIndex, IReadOnlySet<ushort> allowedControllers, ushort[] controllers)
-        => PopulateOperationalRoute(startProvince, targetProvince, friendlyMapIndex, hostileMapIndex, allowedControllers, controllers)
-            ? _routeBuffer.ToArray()
-            : Array.Empty<int>();
+    public int[] FindRouteToAny(int startProvince, IReadOnlySet<int> targets, ushort nationMapIndex,
+        ushort[] controllers, bool allowUncontrolledStart = false)
+        => targets is not { Count: > 0 } ? Array.Empty<int>()
+            : SearchLand(startProvince, 0, new(controllers, nationMapIndex, nationMapIndex, null, allowUncontrolledStart, targets));
 
-    private bool PopulateOperationalRoute(int startProvince, int targetProvince, ushort friendlyMapIndex,
-        ushort hostileMapIndex, IReadOnlySet<ushort> allowedControllers, ushort[] controllers)
+    private readonly record struct Passage(ushort[] Control, ushort Friendly, ushort Hostile,
+        IReadOnlySet<ushort> Coalition = null, bool FreeStart = false, IReadOnlySet<int> Goals = null)
     {
-        if (startProvince <= 0 || targetProvince <= 0 ||
-            startProvince >= Neighbors.Length || targetProvince >= Neighbors.Length ||
-            controllers is null || controllers.Length < Neighbors.Length ||
-            IsWater(startProvince) || IsWater(targetProvince))
-            return false;
-        if (startProvince == targetProvince) return false;
-
-        static bool Allowed(ushort controller, ushort friendly, ushort hostile, IReadOnlySet<ushort> coalition) =>
-            coalition is null ? controller == friendly || controller == hostile : coalition.Contains(controller);
-        if (!Allowed(controllers[startProvince], friendlyMapIndex, hostileMapIndex, allowedControllers) ||
-            !Allowed(controllers[targetProvince], friendlyMapIndex, hostileMapIndex, allowedControllers))
-            return false;
-
-        var batch = allowedControllers is null ? null : BatchFor(controllers);
-        if (batch is not null && ReferenceEquals(batch.Allowed, allowedControllers) &&
-            batch.Coalition.Contains(startProvince) && !batch.Coalition.Contains(targetProvince))
-            return false;
-
-        var generation = BeginRouteSearch();
-        var previous = _routePrevious;
-        var stamp = _routeStamp;
-        var queue = _routeFrontier;
-        stamp[startProvince] = generation;
-        previous[startProvince] = startProvince;
-        queue.Enqueue(startProvince);
-
-        while (queue.Count > 0 && stamp[targetProvince] != generation)
+        internal bool Permits(int province)
         {
-            var current = queue.Dequeue();
-            foreach (var next in Neighbors[current])
-            {
-                if (stamp[next] == generation || IsWater(next) ||
-                    !Allowed(controllers[next], friendlyMapIndex, hostileMapIndex, allowedControllers)) continue;
-                stamp[next] = generation;
-                previous[next] = current;
-                queue.Enqueue(next);
-            }
+            var owner = Control[province];
+            return Coalition?.Contains(owner) ?? (owner == Friendly || owner == Hostile);
         }
 
-        if (stamp[targetProvince] != generation)
+        internal bool Reachable(RouteBatch batch, int start, int end)
         {
-            if (batch is not null)
-            {
-                batch.Allowed = allowedControllers;
-                batch.Coalition.Save(stamp, generation);
-            }
+            if (batch == null) return true;
+            if (Coalition != null)
+                return !ReferenceEquals(batch.Allowed, Coalition) || !batch.Coalition.Contains(start) || batch.Coalition.Contains(end);
+            if (batch.Nation != Friendly || !batch.Domestic.Contains(start)) return true;
+            foreach (var goal in Goals)
+                if (batch.Domestic.Contains(goal)) return true;
             return false;
         }
-        var route = _routeBuffer;
-        route.Clear();
-        for (var cursor = targetProvince; cursor != startProvince; cursor = previous[cursor])
-            route.Add(cursor);
-        route.Reverse();
-        return true;
+
+        internal void RememberFailure(RouteBatch batch, ProvinceRouteSearch search)
+        {
+            if (batch == null) return;
+            if (Coalition != null)
+            {
+                batch.Allowed = Coalition;
+                search.Remember(batch.Coalition);
+                return;
+            }
+            batch.Nation = Friendly;
+            search.Remember(batch.Domestic);
+        }
     }
 
-    public int[] FindRouteToAny(
-        int startProvince,
-        IReadOnlySet<int> targets,
-        ushort nationMapIndex,
-        ushort[] controllers,
-        bool allowUncontrolledStart = false)
+    private bool Land(int p) => p > 0 && p < Neighbors.Length && !IsWater(p);
+
+    private bool CanStartRoute(int start, int end, in Passage passage)
     {
-        if (startProvince <= 0 || startProvince >= Neighbors.Length || targets.Count == 0 ||
-            controllers is null || controllers.Length < Neighbors.Length ||
-            (!allowUncontrolledStart && controllers[startProvince] != nationMapIndex))
-            return Array.Empty<int>();
-        if (IsWater(startProvince)) return Array.Empty<int>();
-        if (targets.Contains(startProvince)) return Array.Empty<int>();
+        if (passage.Control == null || passage.Control.Length < Neighbors.Length || !Land(start)) return false;
+        if (!passage.FreeStart && !passage.Permits(start)) return false;
+        if (passage.Goals != null) return !passage.Goals.Contains(start);
+        return start != end && Land(end) && passage.Permits(end);
+    }
 
-        var batch = allowUncontrolledStart ? null : BatchFor(controllers);
-        if (batch is not null && batch.Nation == nationMapIndex && batch.Domestic.Contains(startProvince))
+    private int[] SearchLand(int start, int end, in Passage passage, List<int> destination = null)
+    {
+        if (!CanStartRoute(start, end, passage)) return Array.Empty<int>();
+        var cacheable = passage.Coalition != null || (passage.Goals != null && !passage.FreeStart);
+        var batch = cacheable ? BatchFor(passage.Control) : null;
+        if (!passage.Reachable(batch, start, end)) return Array.Empty<int>();
+
+        using var search = ProvinceRouteSearch.Start(new(start, Neighbors.Length));
+        while (search.Take(out var current))
         {
-            var overlaps = false;
-            foreach (var target in targets)
-                if (batch.Domestic.Contains(target)) { overlaps = true; break; }
-            if (!overlaps) return Array.Empty<int>();
-        }
-
-        var generation = BeginRouteSearch();
-        var previous = _routePrevious;
-        var stamp = _routeStamp;
-        var queue = _routeFrontier;
-        stamp[startProvince] = generation;
-        previous[startProvince] = startProvince;
-        queue.Enqueue(startProvince);
-        var found = -1;
-
-        while (queue.Count > 0 && found < 0)
-        {
-            var current = queue.Dequeue();
             foreach (var next in Neighbors[current])
             {
-                if (stamp[next] == generation || controllers[next] != nationMapIndex || IsWater(next)) continue;
-                stamp[next] = generation;
-                previous[next] = current;
-                if (targets.Contains(next))
-                {
-                    found = next;
-                    break;
-                }
-                queue.Enqueue(next);
+                if (!Land(next) || search.Seen(next) || !passage.Permits(next)) continue;
+                search.Visit(new(current, next));
+                if (passage.Goals?.Contains(next) ?? next == end)
+                    return search.Finish(next, destination);
             }
         }
-        if (found < 0)
-        {
-            if (batch is not null)
-            {
-                batch.Nation = nationMapIndex;
-                batch.Domestic.Save(stamp, generation);
-            }
-            return Array.Empty<int>();
-        }
-        var route = _routeBuffer;
-        route.Clear();
-        for (var cursor = found; cursor != startProvince; cursor = previous[cursor]) route.Add(cursor);
-        route.Reverse();
-        return route.ToArray();
+        passage.RememberFailure(batch, search);
+        return Array.Empty<int>();
     }
 
     private static void BuildGraph(

@@ -566,6 +566,12 @@ public partial class DealOrForceGame
     private void RefreshArmyPanel()
     {
         if (_armyPanel is null || _campaign is null) return;
+        if (ArmyReadNeeded) { RequestArmyRead(roster: true); return; }
+        PaintArmyPanel();
+    }
+
+    private void PaintArmyPanel()
+    {
         var timing = ArmyPickSample.Current;
         if (timing is not null) timing.PanelStart = Time.GetTicksUsec();
         var player = _campaign.Player;

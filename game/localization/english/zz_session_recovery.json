@@ -1,0 +1,6 @@
+{
+  "session.recovery.title": "The game closed unexpectedly",
+  "session.recovery.latest": "Latest save",
+  "session.recovery.empty": "No current save was found.",
+  "session.recovery.archive": "Open archive"
+}

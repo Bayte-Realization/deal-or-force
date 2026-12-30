@@ -716,6 +716,13 @@ public partial class DealOrForceGame
 
     private void OnRosterRowPressed(Army army)
     {
+        var additive = Input.IsKeyPressed(Key.Ctrl);
+        var when = Time.GetTicksMsec();
+        NavigateWorkspace(_armyPanel, () => SelectRosterRow(army, additive, when));
+    }
+
+    private void SelectRosterRow(Army army, bool additive, ulong now)
+    {
         if (_rosterChoiceSource is not null)
         {
             if (!RosterChoiceCurrent() || !ArmyInteraction.CanSelect(_campaign, army) ||
@@ -730,7 +737,6 @@ public partial class DealOrForceGame
             return;
         }
         if (!ArmyInteraction.CanSelect(_campaign, army) || !_campaign.Armies.Contains(army)) return;
-        var now = Time.GetTicksMsec();
         var doubleClick = _lastRosterClickId == army.Id && now - _lastRosterClickMsec < 400;
         _lastRosterClickId = army.Id;
         _lastRosterClickMsec = now;
@@ -746,7 +752,7 @@ public partial class DealOrForceGame
                 Simulation.Plural.Key("{0:N0} division of {1} selected.", _selectedArmies.Count),
                 _selectedArmies.Count, Simulation.Loc.Get(UnitTypeCatalog.Get(template).Name)));
         }
-        else if (Input.IsKeyPressed(Key.Ctrl))
+        else if (additive)
         {
             if (_selectedArmies.Contains(army)) _selectedArmies.Remove(army);
             else _selectedArmies.Add(army);

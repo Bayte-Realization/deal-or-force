@@ -39,6 +39,8 @@ public static class BootCrashDiagnostics
     private static int _sessionStarted;
     private static int _hooksInstalled;
     private static int _crashRecordedInSession;
+    private static SessionRecovery _sessionRecovery;
+    internal static bool TakeRecoveryNotice() => _sessionRecovery?.TakeNotice() == true;
     private static long _bootTraceWrittenBytes;
     private static string _accessibleLogDirectory = "";
     private static string _internalLogDirectory = "";
@@ -87,6 +89,8 @@ public static class BootCrashDiagnostics
             isFirstStart = Interlocked.Exchange(ref _sessionStarted, 1) == 0;
             if (isFirstStart)
             {
+                _sessionRecovery = SessionRecovery.Begin(_internalLogDirectory,
+                    System.Environment.GetEnvironmentVariable("DOF_CRASH_WATCHER"));
                 _crashRecordedInSession = 0;
                 _bootTraceWrittenBytes = 0;
                 RotateAndStartBootTraceLocked(entryStage, detail);
@@ -106,6 +110,7 @@ public static class BootCrashDiagnostics
         {
             try
             {
+                _sessionRecovery?.OnUnhandled(args.IsTerminating, GameExitWatcher.Attached);
                 var ex = args.ExceptionObject as Exception;
                 if (ex is not null)
                 {

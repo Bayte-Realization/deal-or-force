@@ -400,6 +400,12 @@ public partial class DealOrForceGame
             ShowAssaultPreview(pick.ProvinceId);
             return;
         }
+        // A live order and the roster it updates must see the same map.
+        CommitImmediateCampaignWrite(_ => ApplyProvinceOrder(pick, intent), refreshHud: false);
+    }
+
+    private void ApplyProvinceOrder(GlobePick pick, PointIntent intent)
+    {
         if (StripPointArmed)
         {
             var allowed = CanSetArmyPointTarget() && _stripRecipients.TrueForAll(a => _campaign.Armies.Contains(a));

@@ -1,0 +1,6 @@
+{
+  "session.recovery.title": "El juego se cerró inesperadamente",
+  "session.recovery.latest": "Última partida guardada",
+  "session.recovery.empty": "No se encontró ninguna partida actual.",
+  "session.recovery.archive": "Abrir archivo"
+}

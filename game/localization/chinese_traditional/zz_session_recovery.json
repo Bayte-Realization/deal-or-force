@@ -1,0 +1,6 @@
+{
+  "session.recovery.title": "遊戲意外關閉",
+  "session.recovery.latest": "最近的存檔",
+  "session.recovery.empty": "找不到目前的存檔。",
+  "session.recovery.archive": "開啟存檔庫"
+}

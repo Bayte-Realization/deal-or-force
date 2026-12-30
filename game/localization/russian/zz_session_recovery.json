@@ -1,0 +1,6 @@
+{
+  "session.recovery.title": "Игра завершилась с ошибкой",
+  "session.recovery.latest": "Последнее сохранение",
+  "session.recovery.empty": "Текущее сохранение не найдено.",
+  "session.recovery.archive": "Открыть архив"
+}

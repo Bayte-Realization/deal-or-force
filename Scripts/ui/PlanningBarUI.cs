@@ -180,6 +180,7 @@ public partial class DealOrForceGame
     private void RefreshPlanningBar()
     {
         if (_planningBar is null) return;
+        if (ArmyReadNeeded) { RequestArmyRead(roster: false); return; }
         if (_campaign?.Player is not { IsHuman: true } || ObserverUiRules.IsObserving(_campaign, _observerMode) ||
             _hudLayer is not { Visible: true } || (!_armyRosterCollapsed && _armyPanel is not { Visible: true }))
         {
