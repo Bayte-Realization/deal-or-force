@@ -509,15 +509,16 @@ public static class SituationReport
         if (settling is not { ConciliationUntilDay: >= 0 } || settling.ConciliationUntilDay <= c.ElapsedDays)
             return null;
         var place = c.States.Find(state => state.MapIndex == settling.ConciliationRegion);
+        var label = RegionPartCaption.For(c, place) ?? place?.DisplayName;
         var left = settling.ConciliationUntilDay - c.ElapsedDays;
         return new("conciliation", SituationPriority.Awaiting, SituationArea.Society,
             T("A region is being settled"),
             place is null
                 ? Loc.Format("The payment has {0} days left.", left)
-                : Loc.Format("{0} is being settled. {1} days of it are left.", place.DisplayName, left),
+                : Loc.Format("{0} is being settled. {1} days of it are left.", label, left),
             new[] { T("The pull to leave, the anger, and the political distance cool while the money lasts. A border is not redrawn.") },
             new[] { T("When the season ends, the region's own life decides whether the quiet holds.") },
-            new[] { F("Region", place?.DisplayName ?? "—"), F("Days left", left.ToString()) },
+            new[] { F("Region", label ?? "—"), F("Days left", left.ToString()) },
             SituationRoute.Crises, T("Open the political pressure"));
     }
 

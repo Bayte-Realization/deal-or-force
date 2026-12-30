@@ -66,7 +66,7 @@ foreach ($file in @('CHANGELOG.md','CHANGELOG.ru.md')) {
     Copy-PlayerChangelogs $project $testRoot
 }
 $history = Join-Path $testRoot 'changelogs'
-foreach ($edition in @('0.10.2.0','0.10.2.1','0.10.2.2','0.11.0.0','0.11.8.4',$version)) {
+foreach ($edition in @('0.10.2.0','0.10.2.1','0.10.2.2','0.11.0.0','0.11.8.4','0.11.8.10','0.11.11.5','0.12.2.1',$version)) {
     foreach ($lang in @('EN','RU')) {
         $leaf = "CHANGELOG_${edition}_$lang.md"
         $from = Join-Path $project "docs/$leaf"
@@ -74,7 +74,28 @@ foreach ($edition in @('0.10.2.0','0.10.2.1','0.10.2.2','0.11.0.0','0.11.8.4',$v
         Assert-Notice ((Get-FileHash -LiteralPath $from).Hash -eq (Get-FileHash -LiteralPath $to).Hash) "whole archive entry $leaf"
     }
 }
+foreach ($lang in @('EN','RU')) {
+    $readme = if ($lang -eq 'EN') { 'README.md' } else { 'README.ru.md' }
+    $text = [IO.File]::ReadAllText((Join-Path $testRoot $readme))
+    Assert-Notice ($text.Contains("](changelogs/CHANGELOG_${version}_$lang.md)")) "$lang readme opens packaged notes"
+    $previous = [IO.File]::ReadAllLines((Join-Path $history "CHANGELOG_0.12.2.1_$lang.md"))
+    $body = ($previous | Select-Object -Skip 1) -join "`n"
+    $complete = [IO.File]::ReadAllLines((Join-Path $history "CHANGELOG_0.12.4.4_$lang.md")) -join "`n"
+    Assert-Notice ($complete.Contains($body)) "$lang retains all 0.12.2.1 entries under the new title"
+}
 Assert-Notice (-not (Test-Path -LiteralPath (Join-Path $testRoot 'docs'))) 'release history excludes developer docs'
+$draft = Join-Path $testRoot 'mismatch-fixture'
+New-Item -ItemType Directory -Path (Join-Path $draft 'docs'),(Join-Path $draft 'game/changelogs') | Out-Null
+$leaf = "CHANGELOG_${version}_EN.md"
+Copy-Item -LiteralPath (Join-Path $history $leaf) -Destination (Join-Path $draft 'docs')
+[IO.File]::WriteAllText((Join-Path $draft "game/changelogs/$leaf"), "Older text")
+$blocked = $false
+try { Get-PlayerReleaseNotesFile $draft $version 'EN' | Out-Null }
+catch {
+    if ($_.Exception.Message -notlike 'In-game and launcher release notes must match*') { throw }
+    $blocked = $true
+}
+Assert-Notice $blocked 'stale in-game copy blocks the build'
 $ruPath = Join-Path $testRoot 'CHANGELOG.ru.md'
 $otherRelease = [IO.File]::ReadAllText($ruPath).Replace("PortAlpha $version", "PortAlpha $version-preview")
 [IO.File]::WriteAllText($ruPath, $otherRelease)

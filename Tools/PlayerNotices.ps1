@@ -24,9 +24,25 @@ function Write-PlayerNotices([string]$ProjectRoot, [string]$OutputDirectory) {
         $copy = Join-Path $OutputDirectory $notice
         if (Test-Path -LiteralPath $copy -PathType Leaf) {
             $text = [IO.File]::ReadAllText($copy).Replace('docs/THIRD_PARTY_MEDIA.md', 'THIRD_PARTY_NOTICES.md')
+            $text = $text -creplace '\]\(docs/(CHANGELOG_0\.(?:10|11|12)\.\d+\.\d+_(?:EN|RU)\.md)\)', '](changelogs/$1)'
             [IO.File]::WriteAllText($copy, $text, [Text.UTF8Encoding]::new($false))
         }
     }
+}
+
+function Get-PlayerReleaseNotesFile([string]$ProjectRoot, [string]$Version, [string]$Language) {
+    $leaf = "CHANGELOG_${Version}_$Language.md"
+    $source = Join-Path $ProjectRoot "docs/$leaf"
+    $inGame = Join-Path $ProjectRoot "game/changelogs/$leaf"
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf) -or
+        [string]::IsNullOrWhiteSpace([IO.File]::ReadAllText($source))) {
+        throw "Missing or empty release notes: $source"
+    }
+    if (-not (Test-Path -LiteralPath $inGame -PathType Leaf) -or
+        (Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $inGame).Hash) {
+        throw "In-game and launcher release notes must match for $Language."
+    }
+    return $source
 }
 
 # The launcher's "What's new" tab looks for these two names beside the executable.
@@ -36,17 +52,12 @@ function Copy-PlayerChangelogs([string]$ProjectRoot, [string]$OutputDirectory) {
     $names = [ordered]@{ EN = 'CHANGELOG.md'; RU = 'CHANGELOG.ru.md' }
     $sources = @{}
     foreach ($language in $names.Keys) {
-        $source = Join-Path $ProjectRoot "docs/CHANGELOG_${version}_$language.md"
-        if (-not (Test-Path -LiteralPath $source -PathType Leaf) -or
-            [string]::IsNullOrWhiteSpace([IO.File]::ReadAllText($source))) {
-            throw "Missing or empty release notes: $source"
-        }
-        $sources[$language] = $source
+        $sources[$language] = Get-PlayerReleaseNotesFile $ProjectRoot $version $language
     }
     # Export only the bilingual player archive, never the development docs directory.
     $archive = Join-Path $OutputDirectory 'changelogs'
     $notes = @(Get-ChildItem -LiteralPath (Join-Path $ProjectRoot 'docs') -File -Filter 'CHANGELOG_*.md' |
-        Where-Object { $_.Name -cmatch '^CHANGELOG_0\.(?:10|11)\.\d+\.\d+_(?:EN|RU)\.md$' })
+        Where-Object { $_.Name -cmatch '^CHANGELOG_0\.(?:10|11|12)\.\d+\.\d+_(?:EN|RU)\.md$' })
     foreach ($note in $notes) {
         $other = if ($note.Name.EndsWith('_RU.md')) { '_EN.md' } else { '_RU.md' }
         $peer = $note.Name -replace '_(?:EN|RU)\.md$', $other

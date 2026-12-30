@@ -488,20 +488,7 @@ public partial class MainMenuScene : Control
             MouseFilter = MouseFilterEnum.Ignore
         };
         MenuChromeTheme.StyleExistingLabel(mark, 12, MenuChromeTheme.PaperFaint, tabular: true);
-        if (IsMobileOrTouchPlatform)
-        {
-            // On a phone the command column runs to the bottom edge and the mark sat across its
-            // frame; it stands over the version in the right corner instead.
-            mark.HorizontalAlignment = HorizontalAlignment.Right;
-            mark.SetAnchorsPreset(LayoutPreset.BottomRight);
-            mark.GrowHorizontal = GrowDirection.Begin;
-            mark.GrowVertical = GrowDirection.Begin;
-            mark.OffsetLeft = -360;
-            mark.OffsetRight = -24;
-            mark.OffsetTop = -58;
-            mark.OffsetBottom = -36;
-        }
-        else
+        if (!IsMobileOrTouchPlatform)
         {
             mark.SetAnchorsPreset(LayoutPreset.BottomLeft);
             mark.GrowHorizontal = GrowDirection.End;
@@ -510,16 +497,9 @@ public partial class MainMenuScene : Control
             mark.OffsetRight = 360;
             mark.OffsetTop = -34;
             mark.OffsetBottom = -12;
+            AddChild(mark);
         }
-        AddChild(mark);
-        var version = MenuCaption(GameBuildInfo.VersionLabel, 12, MenuChromeTheme.PaperFaint);
-        MenuChromeTheme.StyleExistingLabel(version, 12, MenuChromeTheme.PaperFaint, tabular: true);
-        version.Name = "GameVersion"; version.HorizontalAlignment = HorizontalAlignment.Right;
-        version.MouseFilter = MouseFilterEnum.Ignore; version.ClipText = true;
-        version.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
-        version.OffsetLeft = 390; version.OffsetRight = -24;
-        version.OffsetTop = -34; version.OffsetBottom = -12;
-        AddChild(version);
+        BuildReleaseFooter(mark);
     }
 
     /// <summary>
@@ -1093,6 +1073,7 @@ public partial class MainMenuScene : Control
         else if (_scenarioChooser is not null) HideScenarioChooser();
         else if (_settings is { Visible: true }) HideSettings();
         else if (_archive is { Visible: true }) HideArchive();
+        else if (_releaseNotes is not null) CloseReleaseNotes();
         else if (_creditsView is { IsVisible: true }) HideCredits();
         else if (_sessionNotice is not null) DismissSessionNotice();
         else return;

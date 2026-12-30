@@ -6,6 +6,9 @@
 
 В пределах одной версии собирайте изменения по темам в двух файлах
 `docs/CHANGELOG_<версия>_RU.md` и `docs/CHANGELOG_<версия>_EN.md`.
+Положите точные копии в `game/changelogs/`. Оттуда игра читает оба текста на всех платформах.
+В 0.12.4.4 после новых разделов сохранены все записи 0.12.2.1.
+Оригиналы прежних выпусков в `docs/` нужны для настольного архива.
 У каждой локализации один заголовок выпуска. Для повторной упаковки используйте
 `Copy-PlayerChangelogs` из `Tools/PlayerNotices.ps1`. Она целиком заменяет оба
 текста у исполняемого файла, даже если исходная папка осталась от прошлой проверки.
@@ -17,10 +20,10 @@
 
 ## Один раз: шаблоны экспорта
 
-Актуальный выпуск игры: **PortAlpha 0.12.2.1**. Перед экспортом
+Актуальный выпуск игры: **PortAlpha 0.12.4.4**. Перед экспортом
 `Tools/Test-ReleaseVersion.ps1` сверяет версии игры, лаунчера и библиотеки правил,
 параметры экспорта и документацию. Сборки, настройки проекта, метаданные экспорта
-и `SaveSystem.GameVersion` используют числовую версию `0.11.8.10`. В меню игры и
+и `SaveSystem.GameVersion` используют числовую версию из `GameVersion.props`. В меню игры и
 лаунчере к ней добавляется `GameBuildInfo.VersionSuffix`. Формат сохранений
 и сетевой протокол имеют собственные версии.
 Windows-поля `product_name` и `file_description` должны содержать **Deal or Force**.
@@ -47,7 +50,7 @@ Godot умеет запускать проект в редакторе без в
 будет невнятной.
 
 Проверить, что встали: папка
-`C:\Users\<имя>\AppData\Roaming\Godot\export_templates\4.8.stable.mono\` должна появиться и
+`%APPDATA%\Godot\export_templates\4.8.stable.mono\` должна появиться и
 быть непустой.
 
 ## Каждый раз: собрать
@@ -74,8 +77,8 @@ pwsh -File Tools\build.ps1 -Godot "C:\GodotEngineNet 4.8-stable\Godot_v4.8-stabl
 
 ```powershell
 & "C:\GodotEngineNet 4.8-stable\Godot_v4.8-stable_mono_win64.exe" --headless `
-    --path "D:\Godot Projects\deal-or-force-godot-4-8\build\<staging-копия>" `
-    --export-release "Windows Desktop" "D:\Godot Projects\deal-or-force-godot-4-8\build\<новый-билд>\Deal or Force\Deal or Force.exe"
+    --path "$PWD\build\<staging-копия>" `
+    --export-release "Windows Desktop" "$PWD\build\<новый-билд>\Deal or Force\Deal or Force.exe"
 ```
 
 ## Проверка GPU перед выпуском (PowerShell 7.4+)

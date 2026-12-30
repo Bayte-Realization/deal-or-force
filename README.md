@@ -2,13 +2,13 @@
 
 # Deal or Force
 
-**A grand strategy game about the whole world, from the morning of 1 January 2024.**
-Every country on the map is yours to play, and the computer runs the others with the same
-commands for most actions; the [differences that remain](docs/PLAYER_AI_PARITY_2026_11_18_RU.md)
-are being closed one at a time, peace first. A second world opens on 1 January 1986, in the last years of
-the Cold War. Version **PortAlpha 0.12.2.1**.
+**Choose a country and start a campaign in 1619, 1854, 1986 or 2024.**
+Commission a fleet, negotiate with your neighbours and decide what the country can afford to spend on war.
+Both early campaigns continue across eras. The 1986 and 2024 scenarios also have neutral starts.
+You and the AI use the same commands for most actions. Read about the [remaining differences](docs/PLAYER_AI_PARITY_2026_11_18_RU.md).
+Version **PortAlpha 0.12.4.4**.
 
-[![PortAlpha 0.12.2.1](https://img.shields.io/badge/PortAlpha-0.12.2.1-2f6fb3)](docs/CHANGELOG_0.12.2.1_EN.md)
+[![PortAlpha 0.12.4.4](https://img.shields.io/badge/PortAlpha-0.12.4.4-2f6fb3)](docs/CHANGELOG_0.12.4.4_EN.md)
 [![Engine](https://img.shields.io/badge/Godot-4.8%20.NET-478cbf?logo=godotengine&logoColor=white)](docs/GETTING_STARTED.md)
 [![.NET](https://img.shields.io/badge/.NET-10-512bd4?logo=dotnet&logoColor=white)](docs/GETTING_STARTED.md)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-3a7f3a)](LICENSE)
@@ -28,15 +28,16 @@ the Cold War. Version **PortAlpha 0.12.2.1**.
 
 ## Play it
 
-- **Published Windows builds** (64-bit, English and Russian) are on
-  [itch.io](https://bayte-realization.itch.io/deal-or-force).
-  Extract the whole archive and run `Deal or Force Launcher.exe`.
-- **From source** — see [Building and running](#building-and-running) below.
-- **Android**: there is no store build yet. The phone build project is
-  [deal-or-force-android](https://github.com/Bayte-Realization/deal-or-force-android); on phones the
-  game runs on CoreCLR.
-- [PortAlpha 0.11.8.4](docs/CHANGELOG_0.11.8.4_EN.md) introduces playable 1619 and 1854 previews,
-  regional political agreements, historical flags and a new typeface for the map and launcher.
+- Find available **Windows and Android** builds on [itch.io](https://bayte-realization.itch.io/deal-or-force).
+  On Windows, extract the whole archive and start `Deal or Force Launcher.exe`.
+- For **Linux x86_64** see [the Linux guide](docs/LINUX.md) for running an archive or compiling a build.
+- **Building from source**. See [Building and running](#building-and-running) for desktop builds.
+  ARM64 phones also use the [Android project](https://github.com/Bayte-Realization/deal-or-force-android/tree/13c4e8ca4b4a9ffcf6ed25ffa86b85c7df45d8bd)
+  and CoreCLR. Source versions may be ahead of store builds.
+- [Changes in 0.12.4.4](docs/CHANGELOG_0.12.4.4_EN.md) cover period shipyards, governing regions,
+  army orders and the revenue editor. [Previous changes](docs/CHANGELOG_0.12.2.1_EN.md).
+- [PortAlpha 0.11.8.4](docs/CHANGELOG_0.11.8.4_EN.md) introduced 1619 and 1854 previews,
+  regional political agreements and historical flags.
 - Earlier releases include the [PortAlpha 0.11.0.0 changelog](docs/CHANGELOG_0.11.0.0_EN.md) (Godot 4.8 stable, an economy
   that counts value added and services, nuclear strikes aimed at any army or region, a lighter and faster game on
   phones, worlds of a thousand countries, Lebanon at war from the first day of 1986), the

@@ -11,6 +11,8 @@ $checks = @{
     'Tools/FormableTests/VersionLabelTests.cs' = 'string\.Equals\(version, "' + $expected + '"'
     "docs/CHANGELOG_${version}_EN.md" = '(?m)^# Deal or Force — PortAlpha ' + $expectedDisplay + '\s*$'
     "docs/CHANGELOG_${version}_RU.md" = '(?m)^# Deal or Force — PortAlpha ' + $expectedDisplay + '\s*$'
+    "game/changelogs/CHANGELOG_${version}_EN.md" = '(?m)^# Deal or Force — PortAlpha ' + $expectedDisplay + '\s*$'
+    "game/changelogs/CHANGELOG_${version}_RU.md" = '(?m)^# Deal or Force — PortAlpha ' + $expectedDisplay + '\s*$'
     'Scripts/Simulation/GameBuildInfo.cs' = 'public const string Version = "' + $expected + '";'
     'Scripts/Simulation/SaveSystem.cs' = 'public const string GameVersion = GameBuildInfo\.Version;'
     'project.godot' = 'config/version="' + $expected + '"'
@@ -31,6 +33,10 @@ if ([IO.File]::ReadAllText((Join-Path $ProjectRoot 'export_presets.cfg')) -notma
     throw 'Windows product version differs from the release version.'
 }
 Write-Host 'PASS Windows product version'
+if ([IO.File]::ReadAllText((Join-Path $ProjectRoot 'export_presets.cfg')) -notmatch ('(?m)^version/name="' + $expected + '"\s*$')) {
+    throw 'Android version name differs from the release version.'
+}
+Write-Host 'PASS Android version name'
 # Task Manager uses the native executable description, not the window title.
 # Guard the export inputs too: a correct config/name alone cannot fix that label.
 $exportPreset = [IO.File]::ReadAllText((Join-Path $ProjectRoot 'export_presets.cfg'))

@@ -113,6 +113,9 @@ public partial class ExportVerification
             { ProfileError = "Mechanics navigation test requires an isolated documents profile." };
         yield return new("--verify-campaign-archive-only", () => VerifyArchive(menu))
             { ProfileError = "The archive check requires an isolated documents profile." };
+        yield return new("--verify-release-notes-only", () => VerifyReleaseNotes(menu))
+            { ProfileError = "Release notes require an isolated documents profile.",
+              RenderingError = "Release notes require a rendered window." };
         yield return new("--verify-restore-path-only", () => VerifyRestorePath(menu))
             { ProfileError = "Restore path verification requires an isolated documents profile." };
         yield return new("--verify-campaign-buttons-only", () => VerifyCampaignButtons(menu))

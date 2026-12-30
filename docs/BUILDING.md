@@ -4,10 +4,10 @@
 
 For handing the game to somebody who has neither Godot nor the sources.
 
-Current game release: **PortAlpha 0.12.2.1**. `Tools/Test-ReleaseVersion.ps1`
+Current game release: **PortAlpha 0.12.4.4**. `Tools/Test-ReleaseVersion.ps1`
 checks the shared game, launcher and rules metadata, export settings and release
 documentation before export. Assemblies, project settings, export metadata and
-`SaveSystem.GameVersion` use the numeric version `0.11.8.10`. The game and launcher
+`SaveSystem.GameVersion` use the numeric version from `GameVersion.props`. The game and launcher
 append `GameBuildInfo.VersionSuffix` to the displayed version. The save format
 and network protocol are versioned separately.
 
@@ -15,6 +15,9 @@ and network protocol are versioned separately.
 
 Group changes by topic under one release title in each of
 `docs/CHANGELOG_<version>_EN.md` and `docs/CHANGELOG_<version>_RU.md`.
+Place matching copies under `game/changelogs/` for the main menu on every platform.
+The 0.12.4.4 notes include the complete 0.12.2.1 text below the new entries.
+Keep the original dated files under `docs/` for the desktop archive.
 When repacking a previous build, run `Copy-PlayerChangelogs` from
 `Tools/PlayerNotices.ps1` to replace both files beside the executable.
 
@@ -45,7 +48,7 @@ The separate 4.7 checkout needs its own matching templates. Templates from a pla
 error when they do not will be unhelpful.
 
 To check they arrived: the folder
-`C:\Users\<name>\AppData\Roaming\Godot\export_templates\4.8.stable.mono\` should exist and
+`%APPDATA%\Godot\export_templates\4.8.stable.mono\` should exist and
 not be empty.
 
 ## Every time: build
@@ -71,8 +74,8 @@ The same thing by hand, if the script does not suit for some reason:
 
 ```powershell
 & "C:\GodotEngineNet 4.8-stable\Godot_v4.8-stable_mono_win64.exe" --headless `
-    --path "D:\Godot Projects\deal-or-force-godot-4-8\build\<staging-copy>" `
-    --export-release "Windows Desktop" "D:\Godot Projects\deal-or-force-godot-4-8\build\<new-build>\Deal or Force\Deal or Force.exe"
+    --path "$PWD\build\<staging-copy>" `
+    --export-release "Windows Desktop" "$PWD\build\<new-build>\Deal or Force\Deal or Force.exe"
 ```
 
 ### Export preset and loose mod templates
