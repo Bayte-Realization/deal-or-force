@@ -72,7 +72,13 @@ internal struct YardShift
     private float _used;
     public float Cost { get; private set; }
 
-    internal float Reserve(Fleet fleet, YardRate rate)
+    internal float Reserve(Campaign c, Nation n, Fleet fleet)
+    {
+        if (!FleetRebuilding.CanWork(c, n, fleet)) return 0f;
+        return Reserve(fleet, YardRate.Today(c, n, fleet.HullOrderMode));
+    }
+
+    private float Reserve(Fleet fleet, YardRate rate)
     {
         if (_used >= 1f || rate.Slipways <= 0f) return 0f;
         var work = MathF.Min(fleet.HullsOrdered, rate.Slipways * (1f - _used));
@@ -95,12 +101,12 @@ internal struct YardShift
         foreach (var fleet in queue)
         {
             if (!HasWork(fleet, n)) continue;
-            var progress = shift.Reserve(fleet, YardRate.Today(c, n, fleet.HullOrderMode));
+            var progress = shift.Reserve(c, n, fleet);
             if (fleet == until) return (shift.Cost, progress);
         }
         return (shift.Cost, 0f);
     }
 
     private static bool HasWork(Fleet fleet, Nation n) =>
-        fleet.NationId == n.Id && fleet.Hulls > 0 && fleet.HullsOrdered > 0;
+        fleet.NationId == n.Id && fleet.HullsOrdered > 0;
 }

@@ -67,6 +67,7 @@ public partial class DealOrForceGame
                 Fill(_debt, values.PublicDebt?.ToString("R", Loc.Culture));
                 Fill(_tax, values.TaxRate is { } tax ? (tax * 100f).ToString("0.#####", Loc.Culture) : "");
                 Fill(_army, values.Personnel?.ToString(Loc.Culture));
+                FillRevenue(ordinary ? tag : null);
                 _seat.Disabled = _draft.PlayerCountry == tag;
                 _seat.Text = _seat.Disabled ? Sheet("player") : Sheet("make_player");
             }
@@ -77,14 +78,16 @@ public partial class DealOrForceGame
 
         private bool FieldsDirty() => _sheet.Visible && _initial.Any(field => field.Key.Text != field.Value);
 
-        private float? Number(LineEdit item, string problem)
+        private float? Number(LineEdit item, string problem) => ParseNumber(item, Sheet(problem));
+
+        private float? ParseNumber(LineEdit item, string message)
         {
             if (item.Text == _initial[item]) return null;
             var raw = item.Text.Trim().Replace(',', '.');
             if (float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && float.IsFinite(value))
                 return value;
             item.GrabFocus();
-            throw new InvalidDataException(Sheet(problem));
+            throw new InvalidDataException(message);
         }
 
         private int? Troops()
@@ -102,7 +105,7 @@ public partial class DealOrForceGame
             {
                 var values = new ScenarioHistoryDraft.Figures(Number(_cash, "bad_treasury"),
                     Number(_tax, "bad_tax") / 100f, Troops(), Number(_debt, "bad_debt"));
-                _draft.EditCountry(_tag, values, player);
+                _draft.EditCountry(_tag, values with { RevenueEdits = RevenueEdits() }, player);
                 LoadFigures(_tag);
                 RefreshDetails();
                 Refresh();

@@ -12,8 +12,17 @@ internal static class HistoricalFinance
     public static bool UsesMint(Campaign campaign) => campaign?.HistoricalEra is
         { Continuous: true, Id: "confessional" or "absolutism" or "revolutions" };
 
-    public static bool UsesEarlyBudget(Campaign campaign) => campaign?.HistoricalEra is
-        { Continuous: true, Id: "confessional" or "absolutism" or "revolutions" or "industrial" or "imperialism" or "total_war" };
+    public static bool UsesEarlyBudget(Campaign campaign) =>
+        campaign?.HistoricalEra is { Continuous: true } era && EarlyBudgetStage(era.Id);
+
+    // The history editor has a manifest, no running world. Match HistoricalStart
+    // without constructing a campaign or advancing the active campaign's clock.
+    internal static bool OpensWithEarlyBudget(ScenarioManifest source) =>
+        source.EraSet == EraSets.DefaultSetId && source.Flags.GetValueOrDefault(ScenarioWorld.AuthoritativeProvinces)
+        && EarlyBudgetStage(source.Era);
+
+    private static bool EarlyBudgetStage(string id) =>
+        id is "confessional" or "absolutism" or "revolutions" or "industrial" or "imperialism" or "total_war";
 
     public static string BankTab(Campaign campaign) => UsesMint(campaign) ? "mint.title" : "shell.tab_cbank";
 }

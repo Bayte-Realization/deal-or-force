@@ -286,11 +286,18 @@ public partial class DealOrForceGame
         FitRecruitmentWorkbench();
     }
 
+    private static string DepotToken(float have, float fill, float net) =>
+        have <= 0.1f ? "state.negative" : fill < 0.25f || net < -0.05f ? "state.warning" : "state.positive";
+
     private void RefreshRecruitmentDepots(Nation player)
     {
         if (_recruitmentDepotLabels.Count == 0) BuildRecruitmentDepotRows();
         foreach (var goodId in StrategicStockpiles.TrackedGoods)
         {
+            var (caption, value) = _recruitmentDepotLabels[goodId];
+            var card = (Control)caption.GetParent();
+            card.Visible = StrategicStockpiles.DepotAvailable(_campaign, goodId);
+            if (!card.Visible) continue;
             var have = StrategicStockpiles.Peek(_campaign, player, goodId);
             var cap = StrategicStockpiles.Capacity(_campaign, player, goodId);
             var gain = player.DailyStockpileGain.GetValueOrDefault(goodId);
@@ -298,16 +305,15 @@ public partial class DealOrForceGame
             var replacements = player.DailyEquipmentReplacement.GetValueOrDefault(goodId);
             var net = gain - burn;
             var fill = cap <= 0f ? 0f : have / cap;
-            var token = have <= 0.1f ? "state.negative" : fill < 0.25f || net < -0.05f ? "state.warning" : "state.positive";
+            var token = DepotToken(have, fill, net);
             var valText = $"{have:0.0}/{cap:0} ({net:+0.00;-0.00;0.00}/d)";
             var tip = Simulation.Loc.Format(
                 "{0} strategic depot: {1:0.0} of {2:0.0} capacity ({3:P0})\nDaily refill from industry & imports: +{4:0.00}\nDaily operations: -{5:0.00}\nDaily durable equipment replacements: -{6:0.00}\nPersonnel losses, durable equipment and ammunition are separate. Deliveries spend real depot materials.",
                 RecruitmentDepotName(goodId), have, cap, fill, gain, Math.Max(0f, burn - replacements), replacements);
-            var (caption, value) = _recruitmentDepotLabels[goodId];
             caption.Text = RecruitmentDepotName(goodId);
             value.Text = valText;
             value.AddThemeColorOverride("font_color", Ui.Colour(token));
-            ((Control)caption.GetParent()).TooltipText = Ui.Tip(tip);
+            card.TooltipText = Ui.Tip(tip);
         }
     }
 

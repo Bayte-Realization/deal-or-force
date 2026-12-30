@@ -20,7 +20,7 @@ public static class FleetGroups
 
     /// <summary>Whether two fleets lie together: the same berth, or within reach at sea.</summary>
     public static bool Together(Fleet left, Fleet right) =>
-        left is not null && right is not null &&
+        left is { Hulls: > 0 } && right is { Hulls: > 0 } &&
         ((left.BerthProvinceId > 0 && left.BerthProvinceId == right.BerthProvinceId) ||
          NavalOperations.Distance(left.Latitude, left.Longitude, right.Latitude, right.Longitude) <= JoinReachDegrees);
 
@@ -28,32 +28,62 @@ public static class FleetGroups
     /// Fold the others into the first. Condition is averaged over the hulls, so a fresh
     /// squadron joined to a battered one makes a half-battered fleet rather than a fresh one.
     /// </summary>
-    public static int Merge(Campaign campaign, Fleet into, IEnumerable<Fleet> others)
+    public static int Merge(Campaign campaign, Fleet into, IEnumerable<Fleet> others) =>
+        Merge(campaign, into, others, out _);
+
+    internal static int Merge(Campaign campaign, Fleet into, IEnumerable<Fleet> others, out bool incompatible)
     {
-        if (campaign is null || into is null || others is null) return 0;
+        incompatible = false;
+        if (!ValidTarget(campaign, into) || others is null) return 0;
         var merged = 0;
         foreach (var other in others.ToList())
         {
-            if (other is null || ReferenceEquals(other, into) || other.NationId != into.NationId || !Together(into, other)) continue;
-            var total = Math.Max(1, into.Hulls + other.Hulls);
-            float Mix(float mine, float theirs) => (mine * into.Hulls + theirs * other.Hulls) / total;
-            into.Strength = Mix(into.Strength, other.Strength);
-            into.Organisation = Mix(into.Organisation, other.Organisation);
-            into.Supply = Mix(into.Supply, other.Supply);
-            into.Experience = Mix(into.Experience, other.Experience);
-            into.Readiness = Mix(into.Readiness, other.Readiness);
-            into.Hulls += other.Hulls;
-            into.Establishment += other.Establishment;
-            into.HullsOrdered += other.HullsOrdered;
-            into.HullsLost += other.HullsLost;
-            into.ReadyDay = Math.Max(into.ReadyDay, other.ReadyDay);
-            foreach (var carried in other.Carried)
-                if (!into.Carried.Contains(carried)) into.Carried.Add(carried);
-            campaign.Fleets.Remove(other);
+            if (!CanJoin(into, other)) continue;
+            if (!CanShareQueue(into, other))
+            {
+                incompatible = true;
+                continue;
+            }
+            // A repeated id or a stale reference cannot contribute a second time.
+            if (!campaign.Fleets.Remove(other)) continue;
+            Absorb(into, other);
             merged++;
         }
-        if (merged > 0) campaign.MarkStrategicChange();
+        if (merged == 0) return 0;
+        campaign.Caches.ShipbuildingSlipways.Day = -1;
+        campaign.MarkStrategicChange();
         return merged;
+    }
+
+    private static bool ValidTarget(Campaign c, Fleet into) =>
+        c is not null && into is not null && c.Fleets.Contains(into);
+
+    private static bool CanJoin(Fleet into, Fleet other) =>
+        other is not null && other != into && other.NationId == into.NationId && Together(into, other);
+
+    private static bool CanShareQueue(Fleet into, Fleet other)
+    {
+        if (other.HullsOrdered > Shipbuilding.OrderLimit - into.HullsOrdered) return false;
+        if (into.HullsOrdered == 0 || other.HullsOrdered == 0) return true;
+        return into.HullOrderMode == other.HullOrderMode;
+    }
+
+    private static void Absorb(Fleet into, Fleet other)
+    {
+        var total = Math.Max(1, into.Hulls + other.Hulls);
+        float Mix(float mine, float theirs) => (mine * into.Hulls + theirs * other.Hulls) / total;
+        into.Strength = Mix(into.Strength, other.Strength);
+        into.Organisation = Mix(into.Organisation, other.Organisation);
+        into.Supply = Mix(into.Supply, other.Supply);
+        into.Experience = Mix(into.Experience, other.Experience);
+        into.Readiness = Mix(into.Readiness, other.Readiness);
+        into.Hulls += other.Hulls;
+        into.Establishment += other.Establishment;
+        Shipbuilding.JoinWork(into, other);
+        into.HullsLost += other.HullsLost;
+        into.ReadyDay = Math.Max(into.ReadyDay, other.ReadyDay);
+        foreach (var carried in other.Carried)
+            if (!into.Carried.Contains(carried)) into.Carried.Add(carried);
     }
 
     /// <summary>
@@ -115,13 +145,17 @@ public sealed class MergeFleetsCommand : ICampaignCommand
     public void Apply(Campaign campaign)
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
-        var fleets = FleetIds.Select(id => campaign.Fleets.Find(fleet => fleet.Id == id))
+        Merged = 0;
+        Refusal = "";
+        var fleets = FleetIds.Distinct().Select(id => campaign.Fleets.Find(fleet => fleet.Id == id))
             .Where(fleet => fleet is not null && fleet.NationId == IssuerId).ToList();
         if (fleets.Count < 2) { Refusal = Loc.Get("Select at least two of your fleets to join."); return; }
         // Into the largest: it keeps its name, its orders and its place in the line.
         var into = fleets.OrderByDescending(fleet => fleet.Hulls).ThenBy(fleet => fleet.Id).First();
-        Merged = FleetGroups.Merge(campaign, into, fleets);
-        if (Merged == 0) Refusal = Loc.Get("Fleets join only in the same port or within a day's sail of each other.");
+        Merged = FleetGroups.Merge(campaign, into, fleets, out var incompatible);
+        if (Merged == 0)
+            Refusal = incompatible ? Loc.Get("Invalid naval order.")
+                : Loc.Get("Fleets join only in the same port or within a day's sail of each other.");
     }
 }
 

@@ -164,7 +164,7 @@ public static partial class StrategicStockpiles
         SetIfMissing(nation, "MotorVehicles", baseScale * OpeningFactors["MotorVehicles"]);
         SetIfMissing(nation, "Electronics", baseScale * OpeningFactors["Electronics"]);
         SetIfMissing(nation, "Food", baseScale * OpeningFactors["Food"]);
-        SeedArsenal(nation, baseScale);
+        SeedArsenal(campaign, nation, baseScale);
     }
 
     /// <summary>
@@ -174,16 +174,7 @@ public static partial class StrategicStockpiles
     private static void EnsureArsenal(Campaign campaign, Nation nation)
     {
         if (!nation.Stockpiles.ContainsKey(Arsenal[0].Good) || !nation.Stockpiles.ContainsKey(Arsenal[^1].Good))
-            SeedArsenal(nation, SeedScale(campaign, nation));
-    }
-
-    private static void SeedArsenal(Nation nation, float baseScale)
-    {
-        SetIfMissing(nation, "Tanks", baseScale * OpeningFactors["Tanks"]);
-        SetIfMissing(nation, "Artillery", baseScale * OpeningFactors["Artillery"]);
-        SetIfMissing(nation, "Drones", baseScale * OpeningFactors["Drones"]);
-        SetIfMissing(nation, "CombatAircraft", baseScale * OpeningFactors["CombatAircraft"]);
-        SetIfMissing(nation, "Missiles", baseScale * OpeningFactors["Missiles"]);
+            SeedArsenal(campaign, nation, SeedScale(campaign, nation));
     }
 
     private static readonly Dictionary<string, float> OpeningFactors = new(StringComparer.OrdinalIgnoreCase)
@@ -198,6 +189,7 @@ public static partial class StrategicStockpiles
     public static float Peek(Campaign campaign, Nation nation, string goodId)
     {
         if (nation is null || string.IsNullOrEmpty(goodId)) return 0f;
+        if (!DepotAvailable(campaign, goodId)) return 0f;
         if (nation.Stockpiles.TryGetValue(goodId, out var stored)) return MathF.Max(0, stored);
         if (nation.StockpilesSeeded || campaign is null || !OpeningFactors.TryGetValue(goodId, out var factor)) return 0f;
         return MathF.Max(0, StableMath.Round(SeedScale(campaign, nation) * factor, 2));
@@ -223,12 +215,13 @@ public static partial class StrategicStockpiles
     public static float Get(Campaign campaign, Nation nation, string goodId)
     {
         if (nation is null || string.IsNullOrEmpty(goodId)) return 0f;
+        if (!DepotAvailable(campaign, goodId)) return 0f;
         if (!nation.StockpilesSeeded && campaign is not null) EnsureSeeded(campaign, nation);
-        return MathF.Max(0f, nation.Stockpiles.GetValueOrDefault(goodId));
+        return OnHand(nation, goodId);
     }
 
     public static float Capacity(Campaign campaign, Nation nation, string goodId) =>
-        nation is null ? 10f : Capacity(BaseCapacity(campaign, nation), goodId);
+        !DepotAvailable(campaign, goodId) ? 0f : nation is null ? 10f : Capacity(BaseCapacity(campaign, nation), goodId);
 
     /// <summary>
     /// What the country's depots hold before the good is named: its barracks, arms plants,
@@ -365,20 +358,25 @@ public static partial class StrategicStockpiles
         var surcharge = 0f;
         foreach (var (goodId, needed) in bill)
         {
+            if (!DepotAvailable(campaign, goodId)) continue;
             var have = projection is not null && projection.TryGetValue(goodId, out var remaining)
                 ? remaining : Peek(campaign, nation, goodId);
             if (reserve && projection is not null)
                 projection[goodId] = AfterWithdrawal(have, needed);
             if (have >= needed) continue;
             var missing = needed - have;
-            var price = CommodityCatalog.TryParse(goodId, out var comm) && nation.Market.TryGetValue(comm, out var quote) && quote.Price > 0f
-                ? quote.Price
-                : 0.06f;
+            var price = EmergencyPrice(nation, goodId);
             // Emergency off-market procurement is expensive
             surcharge += missing * price * 2.2f;
             shortages.Add($"{Loc.Get(goodId)}{DealOrForce.Simulation.Loc.Colon}{have:0.#}/{needed:0.#}");
         }
         return StableMath.Round(surcharge, 3);
+    }
+
+    private static float EmergencyPrice(Nation n, string id)
+    {
+        if (!CommodityCatalog.TryParse(id, out var comm)) return 0.06f;
+        return n.Market.TryGetValue(comm, out var quote) && quote.Price > 0f ? quote.Price : 0.06f;
     }
 
     private static float AfterWithdrawal(float have, float needed) =>
@@ -390,6 +388,7 @@ public static partial class StrategicStockpiles
         if (!nation.StockpilesSeeded) EnsureSeeded(campaign, nation);
         foreach (var (goodId, needed) in bill)
         {
+            if (!DepotAvailable(campaign, goodId)) continue;
             var have = Get(campaign, nation, goodId);
             nation.Stockpiles[goodId] = AfterWithdrawal(have, needed);
         }
@@ -415,22 +414,25 @@ public static partial class StrategicStockpiles
         internal Dictionary<int, List<Army>> ArmiesByNationOverflow;
         internal Dictionary<int, List<Fleet>> FleetsByNationOverflow;
         internal StockpilePlanner Planner;
-        internal readonly (bool HasComm, Commodity Comm)[] Goods = new (bool, Commodity)[TrackedGoods.Length];
+        internal readonly (bool HasComm, Commodity Comm, bool Closed)[] Goods = new (bool, Commodity, bool)[TrackedGoods.Length];
         private readonly string[] _keys = new string[TrackedGoods.Length];
         private CommodityCatalog.SnapshotData _catalog;
 
         // A mod can reload the commodity names, or replace a depot key
         // without changing the array's length. Resolve the current spelling
         // through the normal commodity catalogue, including its aliases.
-        internal void BindMarkets()
+        internal void BindMarkets(Campaign campaign)
         {
             var snapshot = CommodityCatalog.Snapshot;
             for (int i = 0; i < TrackedGoods.Length; i++)
             {
                 var name = TrackedGoods[i];
-                if (ReferenceEquals(snapshot, _catalog) && ReferenceEquals(name, _keys[i])) continue;
-                _keys[i] = name;
-                Goods[i] = (CommodityCatalog.TryParse(name, out var commodity), commodity);
+                if (!ReferenceEquals(snapshot, _catalog) || !ReferenceEquals(name, _keys[i]))
+                {
+                    _keys[i] = name;
+                    Goods[i] = (CommodityCatalog.TryParse(name, out var commodity), commodity, false);
+                }
+                Goods[i].Closed = !DepotAvailable(campaign, name);
             }
             _catalog = snapshot;
         }
@@ -570,7 +572,7 @@ public static partial class StrategicStockpiles
         if (Campaign.StageOverdue()) yield return 0;
         var baseMil = MathF.Max(0.01f, defines.BaselineMilitarySpending);
         var rootGdpWeight = MathF.Max(0f, defines.StockpileIndustryPerRootGdp);
-        work.BindMarkets();
+        work.BindMarkets(campaign);
         // Compact only live stores. The full opening roster now benefits from
         // batches too. Small scenarios can still opt in for a parity check.
         var useBatch = activeNations.Count >= 256 || NativeKernelsLoader.StockpilesAllSizes || CheckNativeStockpiles;
@@ -584,7 +586,7 @@ public static partial class StrategicStockpiles
             {
                 yield return 0;
                 end = ni;
-                work.BindMarkets();
+                work.BindMarkets(campaign);
                 if (planner is not null && !StockpilePlanner.Available) planner = null;
                 native = false;
             }
@@ -625,7 +627,7 @@ public static partial class StrategicStockpiles
                 ApplyDailyStores(campaign, nation, defines, baseMil, rootGdpWeight, divs, fighting, marching,
                     afloat, navalCombat, work.Goods);
             }
-            if (native) planner.Apply(nation, ni - start);
+            if (native) planner.Apply(nation, ni - start, work);
             if (!(divs > 0f) && afloat <= 0) continue;
 
             // 2. The field pays for the part of the need that went unmet, in proportion to it.
@@ -688,7 +690,7 @@ public static partial class StrategicStockpiles
 
     private static void ApplyDailyStores(Campaign campaign, Nation nation, Defines defines, float baseMil,
         float rootGdpWeight, float divs, float fighting, float marching, int afloat, int navalCombat,
-        (bool HasComm, Commodity Comm)[] goods)
+        (bool HasComm, Commodity Comm, bool Closed)[] goods)
     {
         // 1. Refill from national production and imports (single walk of owned states' buildings)
         ReadInfrastructure(campaign, nation, out var plants, out var baseCap, includeCapacity: true);
@@ -700,8 +702,9 @@ public static partial class StrategicStockpiles
         {
             var goodId = TrackedGoods[gi];
             var tc = goods[gi];
+            if (Frozen(nation, goodId, tc.Closed)) continue;
             var cap = Capacity(baseCap, goodId);
-            var current = Get(campaign, nation, goodId);
+            var current = OnHand(nation, goodId);
             var gain = IntakePrepared(defines, nation, goodId, plants, tc.HasComm, tc.Comm, spendScale, baseGain, arms);
 
             // Burn calculation
@@ -792,7 +795,7 @@ public static partial class StrategicStockpiles
         if (weight <= 0f) return 1f;
         var lost = 0f;
         foreach (var (good, share) in Arsenal)
-            lost += share * (1f - Coverage(nation, good));
+            if (DepotAvailable(campaign, good)) lost += share * (1f - Coverage(nation, good));
         return MathF.Max(0.3f, 1f - weight * lost);
     }
 

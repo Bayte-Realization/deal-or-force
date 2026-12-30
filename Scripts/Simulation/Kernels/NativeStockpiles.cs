@@ -211,7 +211,20 @@ public static partial class StrategicStockpiles
         internal float Shortage(int index, int item) =>
             1f - M.Clamp01(_result[_indices[index] * Count + item].Coverage);
 
-        internal void Apply(Nation n, int index)
+        private static bool Same(float a, float b) =>
+            BitConverter.SingleToInt32Bits(a) == BitConverter.SingleToInt32Bits(b);
+
+        private static void CheckRow(Nation n, string key, in Supply r)
+        {
+            bool rates = Same(r.Gain, n.DailyStockpileGain[key]) && Same(r.Burn, n.DailyStockpileBurn[key]);
+            bool stock = Same(r.Remaining, n.Stockpiles[key]) &&
+                Same(r.Coverage, n.StockpileCoverage.GetValueOrDefault(key, float.PositiveInfinity));
+            if (!rates || !stock)
+                throw new InvalidOperationException($"Depot differs: {n.Tag} {key} gain={r.Gain:R}/{n.DailyStockpileGain[key]:R} burn={r.Burn:R}/{n.DailyStockpileBurn[key]:R} next={r.Remaining:R}/{n.Stockpiles[key]:R} coverage={r.Coverage:R}/{n.StockpileCoverage.GetValueOrDefault(key,float.PositiveInfinity):R}");
+            CheckedStockpileRows++;
+        }
+
+        internal void Apply(Nation n, int index, SupplyScratch scratch)
         {
             var timer = KernelTelemetry.Begin();
             int offset = _indices[index] * Count;
@@ -219,14 +232,8 @@ public static partial class StrategicStockpiles
             {
                 ref readonly var r = ref _result[offset + i];
                 string key = TrackedGoods[i];
-                if (CheckNativeStockpiles)
-                {
-                    static bool Same(float a, float b) => BitConverter.SingleToInt32Bits(a) == BitConverter.SingleToInt32Bits(b);
-                    if (!Same(r.Gain, n.DailyStockpileGain[key]) || !Same(r.Burn, n.DailyStockpileBurn[key]) ||
-                        !Same(r.Remaining, n.Stockpiles[key]) || !Same(r.Coverage, n.StockpileCoverage.GetValueOrDefault(key, float.PositiveInfinity)))
-                        throw new InvalidOperationException($"Depot differs: {n.Tag} {key} gain={r.Gain:R}/{n.DailyStockpileGain[key]:R} burn={r.Burn:R}/{n.DailyStockpileBurn[key]:R} next={r.Remaining:R}/{n.Stockpiles[key]:R} coverage={r.Coverage:R}/{n.StockpileCoverage.GetValueOrDefault(key,float.PositiveInfinity):R}");
-                    CheckedStockpileRows++;
-                }
+                if (Frozen(n, key, scratch.Goods[i].Closed)) continue;
+                if (CheckNativeStockpiles) CheckRow(n, key, in r);
                 n.DailyStockpileGain[key] = r.Gain;
                 n.DailyStockpileBurn[key] = r.Burn;
                 if (float.IsPositiveInfinity(r.Coverage))

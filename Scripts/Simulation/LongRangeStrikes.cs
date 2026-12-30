@@ -367,7 +367,7 @@ public static class LongRangeStrikes
         var target = ctrl > 0 ? c.NationByMapIndex(ctrl) : null;
         var share = InterceptShare(c, type, launched, plan.Enemy, target);
         var intercepted = launched * share;
-        if (intercepted > 0f && target is not null && d.StrategicStockpilesEnabled)
+        if (CanSpendInterceptors(c, target, intercepted))
         {
             var interceptors = StrategicStockpiles.Get(c, target, "Missiles");
             target.Stockpiles["Missiles"] = StableMath.Round(MathF.Max(0f, interceptors - intercepted * d.StrikeInterceptorCost), 3);
@@ -392,6 +392,12 @@ public static class LongRangeStrikes
         ByTarget[plan.Target] = ByTarget.GetValueOrDefault(plan.Target) + 1;
         if (landed <= 0f) return;
         Land(c, side, plan, landed, target);
+    }
+
+    private static bool CanSpendInterceptors(Campaign c, Nation defender, float intercepted)
+    {
+        if (!(intercepted > 0f) || defender is null) return false;
+        return c.Defines.StrategicStockpilesEnabled && StrategicStockpiles.DepotAvailable(c, "Missiles");
     }
 
     private static readonly string[] DepotDrainGoods = { "Ammunition", "Oil", "Arms" };

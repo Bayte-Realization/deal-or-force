@@ -9,7 +9,11 @@ namespace DealOrForce.Simulation;
 public sealed partial class ScenarioHistoryDraft
 {
     public readonly record struct Country(string Tag, string Name);
-    public readonly record struct Figures(float? Treasury, float? TaxRate, int? Personnel, float? PublicDebt);
+    public readonly record struct Figures(float? Treasury, float? TaxRate, int? Personnel, float? PublicDebt)
+    {
+        // Sparse input only. Omitted lines stay as written, null removes the local override.
+        public IReadOnlyDictionary<string, float?> RevenueEdits { get; init; }
+    }
     public IReadOnlyList<Country> Countries => _countries ??= Roster().OrderBy(c => c.Tag, StringComparer.Ordinal).ToArray();
     private Country[] _countries;
     private readonly List<string> _orderedStock = new();
@@ -105,20 +109,25 @@ public sealed partial class ScenarioHistoryDraft
         var tag = Tag(input);
         ValidateFigures(changes);
         var previous = CountryFigures(tag);
-        var fields = new JsonObject();
-        if (changes.Treasury is { } cash && cash != previous.Treasury) fields["treasury"] = cash;
-        if (changes.TaxRate is { } tax && tax != previous.TaxRate) fields["tax_rate"] = tax;
-        if (changes.PublicDebt is { } debt && debt != previous.PublicDebt) fields["public_debt"] = debt;
         var edits = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (fields.Count > 0) EditFigures("countries", edits, text =>
-            ScenarioJsonFields.EditObject(text, FigureKey(text, "countries", tag),
-                body => ScenarioJsonFields.Set(body, fields)));
+        var fields = ChangedCountryFields(changes, previous);
+        if (fields.Count > 0 || changes.RevenueEdits is { Count: > 0 })
+            EditFigures("countries", edits, text => EditCountryRow(text, tag, fields, changes.RevenueEdits));
         if (changes.Personnel is { } troops && troops != previous.Personnel)
             EditFigures("units", edits, text => ScenarioJsonFields.Set(text,
                 new JsonObject { [FigureKey(text, "units", tag)] = troops }));
         // A bad second file cannot leave a half-applied change or move the player.
-        foreach (var (path, text) in edits) _documents[path] = text;
+        AcceptFigures(edits);
         if (makePlayer) PlayerCountry = tag;
+    }
+
+    private static JsonObject ChangedCountryFields(Figures changes, Figures previous)
+    {
+        var fields = new JsonObject();
+        if (changes.Treasury is { } cash && cash != previous.Treasury) fields["treasury"] = cash;
+        if (changes.TaxRate is { } tax && tax != previous.TaxRate) fields["tax_rate"] = tax;
+        if (changes.PublicDebt is { } debt && debt != previous.PublicDebt) fields["public_debt"] = debt;
+        return fields;
     }
 
     private string FigureKey(string text, string category, string tag)

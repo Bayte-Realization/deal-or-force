@@ -219,8 +219,8 @@ public static class NavalOperations
             var fleet = fleets[i];
             var nation = campaign.NationById(fleet.NationId);
             if (nation is null) continue;
-            // A fleet sunk to its last hull is rebuilt in its home port, so it still needs one.
-            if (fleet.Hulls <= 0) { if (openNewDay) KeepPort(campaign, fleet, nation); continue; }
+            // A pending replacement chooses an owned and held harbour only when it launches.
+            if (fleet.Hulls <= 0) continue;
 
             // Readiness is what the treasury reaches the fleet with, and it moves slowly:
             // a navy is not re-crewed by a budget line in a fortnight. The drift is a day's, and
@@ -263,20 +263,31 @@ public static class NavalOperations
         if (Campaign.StageOverdue()) yield return 0;
         using (SimProfiler.Measure("    sea:actions")) ResolveActions(campaign);
 
-        // A fleet with nothing left afloat is not a fleet. Whoever was aboard went down
-        // with it.
+        SettleLosses(campaign);
+    }
+
+    // Those aboard are lost even when the yards still have a replacement on order.
+    private static void SettleLosses(Campaign campaign)
+    {
         for (var index = campaign.Fleets.Count - 1; index >= 0; index--)
         {
             var fleet = campaign.Fleets[index];
             if (fleet.Hulls > 0) continue;
-            for (var ci = 0; ci < fleet.Carried.Count; ci++)
-            {
-                var army = FindArmyById(campaign, fleet.Carried[ci]);
-                if (army is not null) Attrition.Destroy(campaign, army, "lost at sea");
-            }
-            fleet.Carried.Clear();
+            LosePassengers(campaign, fleet);
+            if (FleetRebuilding.Retain(campaign, fleet)) continue;
             campaign.Fleets.RemoveAt(index);
+            campaign.Caches.ShipbuildingSlipways.Day = -1;
         }
+    }
+
+    private static void LosePassengers(Campaign campaign, Fleet fleet)
+    {
+        for (var ci = 0; ci < fleet.Carried.Count; ci++)
+        {
+            var army = FindArmyById(campaign, fleet.Carried[ci]);
+            if (army is not null) Attrition.Destroy(campaign, army, "lost at sea");
+        }
+        fleet.Carried.Clear();
     }
 
     private static Army FindArmyById(Campaign campaign, int id)
@@ -1342,7 +1353,7 @@ public sealed class SetFleetOrderCommand : ICampaignCommand
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var fleet = campaign.Fleets.Find(candidate => candidate.Id == FleetId);
-        if (fleet is null || fleet.NationId != IssuerId) { Refusal = Loc.Get("That fleet is not yours to order."); return; }
+        if (fleet is not { Hulls: > 0 } || fleet.NationId != IssuerId) { Refusal = Loc.Get("That fleet is not yours to order."); return; }
         if (HasDestination)
         {
             if (!NavalOperations.SendTo(campaign, fleet, M.Clamp(Latitude, -85f, 85f), Longitude))

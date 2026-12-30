@@ -119,6 +119,9 @@ public partial class ExportVerification
             { ProfileError = "Campaign button verification requires an isolated documents profile." };
         yield return new("--verify-scenario-workshop-only", () => VerifyScenarioWorkshop(menu))
             { ProfileError = "Scenario workshop requires an isolated documents profile." };
+        yield return new("--verify-scenario-revenue-only", () => VerifyScenarioRevenue(menu))
+            { ProfileError = "Revenue checks require an isolated documents profile.",
+              RenderingError = "Revenue checks require a rendered window." };
         yield return new("--verify-scenario-source-only", () => VerifyScenarioSourceEditor(menu))
             { ProfileError = "Scenario editor checks require an isolated documents profile." };
         yield return new("--verify-mod-history-only", () => VerifyScenarioHistoryEditor(menu), CheckAccess.Isolated);

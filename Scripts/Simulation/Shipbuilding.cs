@@ -100,7 +100,7 @@ public static class Shipbuilding
         var ordersByNation = new Dictionary<int, List<Fleet>>();
         foreach (var fleet in campaign.Fleets)
         {
-            if (fleet.HullsOrdered <= 0 || fleet.Hulls <= 0) continue;
+            if (fleet.HullsOrdered <= 0) continue;
             if (!ordersByNation.TryGetValue(fleet.NationId, out var list))
                 ordersByNation[fleet.NationId] = list = new List<Fleet>();
             list.Add(fleet);
@@ -124,15 +124,20 @@ public static class Shipbuilding
         Debit(n, cost);
         var shift = new YardShift();
         foreach (var fleet in queue)
+            Advance(c, n, fleet, shift.Reserve(c, n, fleet));
+    }
+
+    private static void Advance(Campaign c, Nation n, Fleet fleet, float advance)
+    {
+        if (advance <= 0f) return;
+        fleet.HullProgress += advance;
+        while (fleet.HullProgress >= 1f && fleet.HullsOrdered > 0)
         {
-            fleet.HullProgress += shift.Reserve(fleet, YardRate.Today(c, n, fleet.HullOrderMode));
-            while (fleet.HullProgress >= 1f && fleet.HullsOrdered > 0)
-            {
-                fleet.HullProgress -= 1f;
-                Commission(fleet);
-            }
-            if (fleet.HullsOrdered == 0) ClearOrder(fleet);
+            fleet.HullProgress -= 1f;
+            if (fleet.Hulls == 0) FleetRebuilding.Dock(c, n, fleet);
+            Commission(fleet);
         }
+        if (fleet.HullsOrdered == 0) ClearOrder(fleet);
     }
 
     internal static void Debit(Nation nation, float cost)
@@ -184,60 +189,82 @@ public static class Shipbuilding
     public static int Ambition(Campaign campaign, Nation nation) =>
         (int)MathF.Round(MathF.Max(0f, campaign.Defines.AiNavalAmbition) * ShipPrices.Read(campaign).Ambition * MathF.Sqrt(MathF.Max(0f, nation.Gdp)));
 
-    /// <summary>
-    /// Once a quarter for each AI country: a country with a coast and an economy but no navy
-    /// founds one in its own harbour - a country born after the campaign began starts with none,
-    /// and the old rule only ever kept the fleets of 2024 - and a navy smaller than its economy
-    /// can carry grows by a hull. The same for everyone; the budget still scales the result.
-    /// </summary>
+    // A mod may want one ship per harbour. The order must fit the
+    // configured squadron as well as the command's queue limit.
+    internal static int SquadronOrder(int growth, int size) =>
+        Math.Min(Math.Max(2, growth), Math.Clamp(size / 2, 1, 2000));
+
     private static void Ambitions(Campaign campaign)
     {
-        var defines = campaign.Defines;
-        if (!campaign.StepOpensNewDay || defines.AiNavalAmbition <= 0f || campaign.ProvinceMap is null) return;
-        var quarter = Math.Max(1, defines.AiNavalReviewDays) * 3;
-        var economy = ShipPrices.Read(campaign);
+        var d = campaign.Defines;
+        if (!campaign.StepOpensNewDay || d.AiNavalAmbition <= 0f || campaign.ProvinceMap is null) return;
+        var quarter = Math.Max(1L, d.AiNavalReviewDays) * 3;
+        var threshold = d.AiNavyFoundingGdp * ShipPrices.Read(campaign).Founding;
         var reserve = ShipPrices.HullCost(campaign) * 2f;
-        foreach (var nation in campaign.Nations)
+        List<Fleet> owned = null;
+        foreach (var n in campaign.Nations)
         {
-            if ((campaign.ElapsedDays + nation.Id * 11) % quarter != 0) continue;
-            if (nation.Movement is not null || nation.Population <= 0 || !Delegation.ComputerRuns(nation, Delegation.Navy) || nation.Gdp < defines.AiNavyFoundingGdp * economy.Founding) continue;
-            var ambition = Ambition(campaign, nation);
-            var fleets = campaign.Fleets.Where(f => f.NationId == nation.Id).ToList();
-            if (fleets.Count == 0)
-            {
-                var hulls = Math.Clamp(ambition / 4, 2, 8);
-                // The first hull is paid for at once and the rest on the slipways.
-                if (nation.Treasury < reserve) continue;
-                var order = new CommissionNewFleetCommand { IssuerId = nation.Id, ProvinceId = -1, Hulls = hulls, Mode = MobilisationMode.Standard };
-                order.Apply(campaign);
-                if (order.Refusal.Length == 0)
-                    DiagnosticLogs.Write("simulation", $"NAVY_FOUNDED {nation.Tag} hulls={hulls} ambition={ambition}");
-                continue;
-            }
-            var establishment = fleets.Sum(f => f.Establishment);
-            if (establishment >= ambition) continue;
-            // An eighth of the gap a quarter, at least a hull: a navy a third of what its economy
-            // can carry grows to it in a few years, not in the century one hull a quarter took.
-            var grow = Math.Max(1, (ambition - establishment) / 8);
-            var largest = fleets.OrderByDescending(f => f.Establishment).ThenBy(f => f.Id).First();
-            // A great navy grows as squadrons, each with a harbour of its own.
-            if (defines.AiSquadronHulls > 0 && largest.Establishment >= defines.AiSquadronHulls &&
-                nation.Treasury >= reserve && NewSquadronHarbour(campaign, nation, fleets) is var harbour and > 0)
-            {
-                var order = new CommissionNewFleetCommand
-                {
-                    IssuerId = nation.Id, ProvinceId = harbour, Hulls = Math.Clamp(grow, 2, defines.AiSquadronHulls / 2),
-                    Mode = MobilisationMode.Standard
-                };
-                order.Apply(campaign);
-                if (order.Refusal.Length == 0)
-                {
-                    DiagnosticLogs.Write("simulation", $"NAVY_SQUADRON {nation.Tag} hulls={order.Hulls} fleets={fleets.Count + 1}");
-                    continue;
-                }
-            }
-            largest.Establishment += grow;
+            if ((campaign.ElapsedDays + n.Id * 11L) % quarter != 0) continue;
+            if (n.Movement is not null || n.Population <= 0 || n.Gdp < threshold) continue;
+            if (!Delegation.ComputerRuns(n, Delegation.Navy)) continue;
+            Expand(campaign, n, owned ??= new List<Fleet>(), n.Treasury >= reserve);
         }
+    }
+
+    private static Fleet Collect(Campaign c, Nation n, List<Fleet> owned, out long strength)
+    {
+        owned.Clear();
+        Fleet largest = null;
+        strength = 0;
+        foreach (var fleet in c.Fleets)
+        {
+            if (fleet.NationId != n.Id) continue;
+            owned.Add(fleet);
+            strength += fleet.Establishment;
+            if (largest is null || Larger(fleet, largest)) largest = fleet;
+        }
+        return largest;
+    }
+
+    private static bool Larger(Fleet a, Fleet b) =>
+        a.Establishment == b.Establishment ? a.Id < b.Id : a.Establishment > b.Establishment;
+
+    private static void Expand(Campaign c, Nation n, List<Fleet> owned, bool canLaunch)
+    {
+        var largest = Collect(c, n, owned, out var strength);
+        var ambition = Ambition(c, n);
+        if (largest is null)
+        {
+            var hulls = Math.Clamp(ambition / 4, 2, 8);
+            if (canLaunch && Launch(c, n, -1, hulls))
+                DiagnosticLogs.Write("simulation", $"NAVY_FOUNDED {n.Tag} hulls={hulls} ambition={ambition}");
+            return;
+        }
+        if (strength >= ambition) return;
+        // An eighth of the gap each quarter. Keep the existing fleet when the
+        // new harbour is ineligible or the founding order cannot be paid.
+        var grow = (int)Math.Clamp((ambition - strength) / 8, 1, int.MaxValue);
+        var size = c.Defines.AiSquadronHulls;
+        var largeEnough = size > 0 && largest.Establishment >= size;
+        if (!canLaunch || !largeEnough || !FormSquadron(c, n, owned, grow))
+            largest.Establishment += grow;
+    }
+
+    private static bool FormSquadron(Campaign c, Nation n, List<Fleet> owned, int grow)
+    {
+        int hulls = SquadronOrder(grow, c.Defines.AiSquadronHulls);
+        int port = NewSquadronHarbour(c, n, owned);
+        if (port <= 0 || !Launch(c, n, port, hulls)) return false;
+        DiagnosticLogs.Write("simulation", $"NAVY_SQUADRON {n.Tag} hulls={hulls} fleets={owned.Count + 1}");
+        return true;
+    }
+
+    private static bool Launch(Campaign c, Nation n, int port, int hulls)
+    {
+        var order = new CommissionNewFleetCommand
+        { IssuerId = n.Id, ProvinceId = port, Hulls = hulls, Mode = MobilisationMode.Standard };
+        order.Apply(c);
+        return order.Refusal.Length == 0;
     }
 
     /// <summary>
@@ -278,7 +305,8 @@ public static class Shipbuilding
     {
         var ordered = 0;
         foreach (var fleet in campaign.Fleets)
-            if (fleet.NationId == nation.Id && fleet.Hulls > 0) ordered += fleet.HullsOrdered;
+            if (FleetRebuilding.HasWork(campaign, nation, fleet))
+                ordered += fleet.HullsOrdered;
         if (ordered <= 0) return false;
         var perYear = Slipways(campaign, nation) * 365f / BuildDays(campaign, nation);
         return ordered > perYear * 1.5f;
@@ -308,15 +336,44 @@ public static class Shipbuilding
             if ((campaign.ElapsedDays + fleet.Id * 7) % interval != 0) continue;
             var nation = campaign.NationById(fleet.NationId);
             if (nation is null || nation.Population <= 0) continue;
-            if (nation.IsHuman && !Delegation.Holds(nation, Delegation.Navy)) continue;
+            if (!Delegation.ComputerRuns(nation, Delegation.Navy)) continue;
 
-            var target = TargetHulls(campaign, nation, fleet);
-            var planned = fleet.Hulls + fleet.HullsOrdered;
-            if (planned < target) fleet.HullsOrdered += target - planned;
-            else if (fleet.HullsOrdered > 0 && planned > target)
-                fleet.HullsOrdered = Math.Max(0, fleet.HullsOrdered - (planned - target));
-            if (fleet.HullsOrdered == 0) ClearOrder(fleet);
+            AdjustOrders(campaign, nation, fleet);
         }
+    }
+
+    internal const int OrderLimit = 2000;
+
+    // Fractions already paid for are work, not a second order. Compatible queues
+    // can finish a hull between them without a new debit or a second depot bill.
+    internal static void JoinWork(Fleet into, Fleet other)
+    {
+        if (other.HullsOrdered <= 0) return;
+        into.HullOrderMode = other.HullOrderMode;
+        into.HullsOrdered += other.HullsOrdered;
+        into.HullProgress += other.HullProgress;
+        while (into.HullProgress >= 1f && into.HullsOrdered > 0)
+        {
+            into.HullProgress -= 1f;
+            Commission(into);
+        }
+        if (into.HullsOrdered == 0) ClearOrder(into);
+    }
+
+    private static void AdjustOrders(Campaign campaign, Nation nation, Fleet fleet)
+    {
+        var target = TargetHulls(campaign, nation, fleet);
+        if (fleet.Hulls == 0)
+        {
+            FleetRebuilding.Order(campaign, nation, fleet, target);
+            return;
+        }
+        var planned = fleet.Hulls + fleet.HullsOrdered;
+        if (planned < target)
+            fleet.HullsOrdered += Math.Min(target - planned, Math.Max(0, OrderLimit - fleet.HullsOrdered));
+        else if (fleet.HullsOrdered > 0 && planned > target)
+            fleet.HullsOrdered = Math.Max(0, fleet.HullsOrdered - (planned - target));
+        if (fleet.HullsOrdered == 0) ClearOrder(fleet);
     }
 }
 
@@ -331,19 +388,25 @@ public sealed class OrderHullsCommand : ICampaignCommand
     /// <summary>Why nothing was ordered, or empty when it was.</summary>
     public string Refusal { get; private set; } = "";
 
+    private string Admission(Campaign c, Nation n, Fleet f)
+    {
+        if (Count < 0) return "";
+        if (!FleetRebuilding.CanWork(c, n, f))
+            return Loc.Get("No controlled coastal harbour available to commission a new fleet.");
+        return Shipbuilding.Slipways(c, n, Mode) <= 0f
+            ? Loc.Get("Your country has no naval yards. Build a shipyard on the coast first.") : "";
+    }
+
     public void Apply(Campaign campaign)
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
         var fleet = campaign.Fleets.Find(candidate => candidate.Id == FleetId);
         var nation = campaign.NationById(IssuerId);
         if (fleet is null || nation is null || fleet.NationId != IssuerId) { Refusal = Loc.Get("That fleet is not yours to order."); return; }
-        if (Count > 2000 - fleet.HullsOrdered || !Enum.IsDefined(Mode)) { Refusal = Loc.Get("Invalid naval order."); return; }
+        if (Count > Math.Max(0, Shipbuilding.OrderLimit - fleet.HullsOrdered) || !Enum.IsDefined(Mode)) { Refusal = Loc.Get("Invalid naval order."); return; }
         if (Count == 0) { Refusal = Loc.Get("Nothing to order."); return; }
-        if (Count > 0 && Shipbuilding.Slipways(campaign, nation, Mode) <= 0f)
-        {
-            Refusal = Loc.Get("Your country has no naval yards. Build a shipyard on the coast first.");
-            return;
-        }
+        Refusal = Admission(campaign, nation, fleet);
+        if (Refusal.Length != 0) return;
         if (Count > 0)
         {
             var bill = StrategicStockpiles.HullMaterialBill(Count, Mode, campaign);
@@ -354,7 +417,7 @@ public sealed class OrderHullsCommand : ICampaignCommand
                 nation.Stability = M.Clamp(nation.Stability - 0.003f * Count, 0f, 1f);
         }
         if (Count > 0 && Mode > fleet.HullOrderMode) fleet.HullOrderMode = Mode;
-        fleet.HullsOrdered = Math.Clamp(fleet.HullsOrdered + Count, 0, 2000);
+        fleet.HullsOrdered = Math.Max(0, fleet.HullsOrdered + Count);
         if (fleet.HullsOrdered == 0) Shipbuilding.ClearOrder(fleet);
         campaign.MarkStrategicChange();
     }

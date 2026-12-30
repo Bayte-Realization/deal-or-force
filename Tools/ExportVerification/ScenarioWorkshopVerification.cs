@@ -11,22 +11,8 @@ public partial class ExportVerification
 {
     private async Task VerifyScenarioWorkshop(MainMenuScene menu)
     {
-        var documents = System.Environment.GetEnvironmentVariable("DOF_VERIFICATION_DOCUMENTS");
-        var root = Path.Combine(GamePaths.Mods, "editor_workspace");
-        var isolated = HasIsolatedDocuments && Path.IsPathFullyQualified(documents) &&
-            Path.GetFullPath(root).StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(documents)) +
-                Path.DirectorySeparatorChar, ScenarioHistorySource.FileComparison);
-        Check(isolated, "scenario workshop verification requires isolated documents");
-        if (!isolated) return;
-        await ConfigureVerificationWindow();
-        var language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE");
-        if (language is "english" or "russian")
-        {
-            SettingsCatalog.Store("language", language);
-            menu.Call("ApplyMenuSetting", "language");
-        }
-
-        var probe = new WorkshopProbe(this, menu);
+        var probe = await PrepareScenarioWorkshop(menu);
+        if (probe is null) return;
         await probe.Open();
         await probe.Patronage();
         await probe.LatePartners();
@@ -35,7 +21,7 @@ public partial class ExportVerification
         await probe.EditTerms();
         await probe.Browse();
         await probe.Translate();
-        await probe.RoundTrip(root);
+        await probe.RoundTrip(WorkshopRoot);
     }
 
     private sealed partial class WorkshopProbe(ExportVerification owner, MainMenuScene menu)
@@ -93,7 +79,7 @@ public partial class ExportVerification
         internal async Task Open()
         {
             Find<Button>("ScenariosEditor").EmitSignal(BaseButton.SignalName.Pressed);
-            (await Card("2024")).EmitSignal(BaseButton.SignalName.Pressed);
+            (await Card(OpeningYear)).EmitSignal(BaseButton.SignalName.Pressed);
             await owner.Wait(.2);
             owner.Check(Find<Button>("EditScenarioHistory").Text == Loc.Get("scenario.sheet.editor"),
                 "the country and history action is translated");

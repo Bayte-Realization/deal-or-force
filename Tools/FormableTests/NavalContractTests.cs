@@ -17,6 +17,7 @@ internal static class NavalContractTests
         OrdinaryShore();
         NoMoney();
         TwoQueues();
+        SmallSquadrons();
         Prices();
     }
 
@@ -178,6 +179,17 @@ internal static class NavalContractTests
         var treasury = n.Treasury;
         Shipbuilding.Tick(c);
         Check(n.Treasury == treasury - cost && first.HullProgress > 0, "mixed queues share one yard");
+    }
+
+    private static void SmallSquadrons()
+    {
+        for (var size = 1; size < 4; size++)
+            Check(Shipbuilding.SquadronOrder(17, size) == 1, $"single-ship squadron at {size}");
+        Check(Shipbuilding.SquadronOrder(1, 4) == 2, "smallest two-ship order");
+        Check(Shipbuilding.SquadronOrder(1, 40) == 2, "minimum conventional order");
+        Check(Shipbuilding.SquadronOrder(9, 40) == 9, "ordinary growth");
+        Check(Shipbuilding.SquadronOrder(99, 40) == 20, "maximum conventional order");
+        Check(Shipbuilding.SquadronOrder(9999, int.MaxValue) == 2000, "queue limit");
     }
 
     private static void Prices()

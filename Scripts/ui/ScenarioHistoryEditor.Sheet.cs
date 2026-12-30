@@ -63,7 +63,12 @@ public partial class DealOrForceGame
             column.AddThemeConstantOverride("separation", 4);
             var label = Title(Sheet(title), 15, Ui.Colour("text.body_soft"));
             column.AddChild(label);
-            var field = Field(column, name, Sheet("automatic"));
+            return NumericInput(column, name);
+        }
+
+        private LineEdit NumericInput(Container parent, string name)
+        {
+            var field = Field(parent, name, Sheet("automatic"));
             field.AddThemeFontSizeOverride("font_size", Math.Max(Ui.Text(15),
                 (int)Math.Ceiling((_touch ? 16f : 14f) / Math.Clamp(Ui.PixelScale(_rows), .5f, 4f))));
             field.VirtualKeyboardType = LineEdit.VirtualKeyboardTypeEnum.NumberDecimal;
@@ -89,6 +94,7 @@ public partial class DealOrForceGame
             var actions = Row(_countryFigures);
             _seat = AddButton(actions, "HistorySheetSeat", Sheet("make_player"), () => ApplyFigures(true));
             if (_draft.CanEditRegions) AddButton(actions, "HistoryRegions", AreaKey("tab"), ShowAreas);
+            BuildRevenue();
         }
 
         private void BuildDiplomacy(VBoxContainer panel)
