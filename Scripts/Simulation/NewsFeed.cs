@@ -145,12 +145,14 @@ public static class NewsFeed
             // Both the ring and restored saves are ordered by sequence.
             if (entry.Sequence <= since) yield break;
             // A covert operation's outcome is private, and news to the one country it names first.
-            var told = !entry.Public && recipient is not null && entry.ActorId == recipient.Id && CovertOperations.TellsActor(entry.Kind);
-            if (!entry.Public && !told) continue;
+            if (!Told(recipient, entry)) continue;
             yield return new Line(entry.Sequence, entry.Day, entry.Kind, TextFor(campaign, entry), entry.ActorId, entry.TargetId);
             if (take > 0 && ++emitted >= take) yield break;
         }
     }
+
+    internal static bool Told(Nation recipient, ChronicleEntry entry) =>
+        entry.Public || recipient is not null && entry.ActorId == recipient.Id && CovertOperations.TellsActor(entry.Kind);
 
     /// <summary>
     /// The sentence for one recorded entry, as the feed would print it.
@@ -172,18 +174,15 @@ public static class NewsFeed
         if (entry.Kind == WorldChronicle.SubjectIntegrated)
             return Loc.Format("chronicle.subject_integrated", CountryNames.Recorded(entry.ActorName),
                 CountryNames.Recorded(entry.TargetName), entry.Subject, entry.Place);
-        string Country(int id, string recorded) => CountryText(campaign, id, recorded);
+        string Country(int id, string recorded) => CountryText(campaign, id, recorded, entry.Day);
         if (entry.Kind is "capital_move_front" or "capital_move_recovery" or "capital_move_growth")
             return Loc.Format("chronicle." + entry.Kind, Country(entry.ActorId, entry.ActorName), "",
                 RecordedCity(entry.Subject), RecordedCity(entry.Place));
-        var subject = entry.Kind is "ultimatum_accepted" or "ultimatum_refused" or
-            "mainland_campaign_launched" or "mainland_bridgehead" or "mainland_rally" or "mainland_defection"
-            ? campaign?.States.FirstOrDefault(state => state.Name == entry.Subject)?.DisplayName ??
-              CountryNames.Recorded(entry.Subject)
-            : CountryNames.Recorded(entry.Subject);
-        return Loc.Format("chronicle." + entry.Kind,
-            Country(entry.ActorId, entry.ActorName), Country(entry.TargetId, entry.TargetName), subject,
-            CountryNames.Recorded(entry.Place));
+        var target = Country(entry.TargetId, entry.TargetName);
+        var subject = CampaignChronicle.ShownSubject(campaign, entry);
+        var key = ChronicleParticipants.Bind(entry, "chronicle." + entry.Kind, target, ref subject);
+        if (SituationStory.IsSituation(entry)) key = SituationEra.Key(entry.Date.Year, key);
+        return DispatchText.Render(key, Country(entry.ActorId, entry.ActorName), target, (subject, CountryNames.Recorded(entry.Place)));
     }
 
     private static string RecordedCity(string text)
@@ -202,10 +201,11 @@ public static class NewsFeed
     /// A country named in a record, for the reader: what it is called today while it still goes by
     /// the recorded name, and the recorded name read back once it has become something else.
     /// </summary>
-    internal static string CountryText(Campaign campaign, int id, string recorded)
+    internal static string CountryText(Campaign campaign, int id, string recorded, int day = int.MaxValue)
     {
         var nation = campaign?.NationById(id);
-        return nation is not null && nation.Name == recorded ? nation.DisplayName : CountryNames.Recorded(recorded);
+        if (nation is null || nation.Name != recorded) return CountryNames.Recorded(recorded);
+        return FormerCrownTitles.BeforeChange(nation, day) ? CountryNames.Recorded(recorded) : nation.DisplayName;
     }
 
     /// <summary>

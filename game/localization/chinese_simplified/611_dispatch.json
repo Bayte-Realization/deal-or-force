@@ -1,0 +1,22 @@
+{
+  "chronicle.world_situation_resolved_consensus": "各方就“{2}”达成协议，将共同行动。",
+  "chronicle.world_situation_resolved_multipolar": "各方未能就“{2}”达成协议，只得各行其是。",
+  "chronicle.world_situation_resolved_escalation": "围绕“{2}”的争端愈演愈烈。",
+  "chronicle.recorded": "来报",
+  "world_situation.energy_chokepoint.name.early": "海峡通航",
+  "world_situation.energy_chokepoint.summary.early": "船只下锚等候，商人清点损失。与其他港口商定如何保障通航，或为本国商人争取优待。",
+  "world_situation.debt_contagion.name.early": "国库欠款",
+  "world_situation.debt_contagion.summary.early": "债主要求先还清旧债，才肯再借一枚钱币。可以商定共同的还款条件，也可以另谈一笔交易。",
+  "world_situation.arms_spiral.name.early": "征兵的代价",
+  "world_situation.arms_spiral.summary.early": "每逢征兵的消息传来，邻国君主也跟着召集军队。邀请使节商议休战，或坚持要求对方让步。",
+  "world_situation.autonomy_wave.name.early": "争取地方特权的请愿",
+  "world_situation.autonomy_wave.summary.early": "各省议会希望参与决定如何征税和征兵。可以承认当地惯例，也可以借这场争端向对手施压。",
+  "world_situation.reconstruction_charter.name.early": "战后重建",
+  "world_situation.reconstruction_charter.summary.early": "田地荒芜，桥梁尽毁。几个省急需种子、木材和贷款。与邻国分担开支，或开出自己的条件。",
+  "world_situation.action.convene_summit.early": "邀请使节",
+  "world_situation.action.fund_stabilization.early": "从国库拨款",
+  "world_situation.action.exploit_leverage.early": "要求让步",
+  "world_situation.action.broker_compromise.early": "提出条件",
+  "chronicle.world_situation_started.early": "使节们提起了“{2}”一事。",
+  "chronicle.world_situation_summit_convened.early": "{0}邀请使节商议“{2}”一事。"
+}

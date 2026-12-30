@@ -33,7 +33,7 @@
   "mobile.override.archive_subtitle": "預設使用壓縮存檔",
   "mobile.override.handbook_subtitle": "每個畫面有咩用、入面啲數字代表乜、可以點樣出手應對。",
   "mobile.override.country_picker_hint": "喺地圖點一個國家，或者打字搜尋國名。",
-  "mobile.override.army_in_battle": "交戰中：撳「停止」撤出戰鬥，或者用指令點按 / 長按當前省份轉為就地防守。",
+  "mobile.override.army_in_battle": "交戰時撳「停低」撤出戰鬥。想守住原位，可以喺「指令」模式撳目前嘅省份，或者長按嗰個省份。",
   "Developer console": "開發者控制台",
   "Open the command console.": "打開指令控制台。",
   "Run": "執行"

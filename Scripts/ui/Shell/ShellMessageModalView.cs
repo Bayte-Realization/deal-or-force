@@ -720,7 +720,7 @@ internal sealed partial class ShellMessageModalView
         var txt = new Label
         {
             Name = "ShellDispatchText",
-            Text = line.Text,
+            Text = DispatchText.Present(world, line),
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };

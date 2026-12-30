@@ -80,19 +80,24 @@ public partial class DealOrForceGame
         !IsSystemModalBlockingCampaignInput() && !EvaluateAnyShellModalOpen() &&
         _campaign?.Player is { IsHuman: true };
 
+    private void HaltOrDetach(InputEventKey key)
+    {
+        LeaveArmyOrderMode();
+        if (Input.IsKeyPressed(Key.Ctrl)) DetachSelectedDivisions();
+        else if (Input.IsKeyPressed(Key.Shift)) ReturnSelectedDivisionsToPlan();
+        else if (key.AltPressed || Input.IsKeyPressed(Key.Alt)) CancelSelectedQueuedOrders();
+        else HaltSelectedDivisions();
+    }
+
     private bool TryArmyHotkey(InputEventKey key)
     {
         switch (Letter(key))
         {
             case Key.H:
-                LeaveArmyOrderMode();
-                if (Input.IsKeyPressed(Key.Ctrl)) DetachSelectedDivisions();
-                else if (Input.IsKeyPressed(Key.Shift)) ReturnSelectedDivisionsToPlan();
-                else if (key.AltPressed || Input.IsKeyPressed(Key.Alt)) CancelSelectedQueuedOrders();
-                else HaltSelectedDivisions();
+                HaltOrDetach(key);
                 return true;
             case Key.B when Input.IsKeyPressed(Key.Ctrl):
-                LeaveArmyOrderMode();
+                if (!_redeploymentArmed) LeaveArmyOrderMode();
                 ToggleStrategicRedeployment();
                 return true;
             case Key.Delete:

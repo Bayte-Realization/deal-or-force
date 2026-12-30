@@ -5,7 +5,7 @@ using DealOrForce.Modding;
 using DealOrForce.Simulation;
 using DealOrForce.Simulation.Eras;
 
-internal static class EraBuildingPresentationTests
+internal static partial class EraBuildingPresentationTests
 {
     private const BuildingKind Works = BuildingKind.CivilianIndustry;
 
@@ -35,7 +35,7 @@ internal static class EraBuildingPresentationTests
         Check(ScenarioWorldCheck.AttachMap(c, out _), year + " map");
         var n = c.NationByTag(year == "1619" ? "PRT" : "FRA");
         c.SetPlayer(n.Id);
-        if (!n.Market.ContainsKey(Commodity.Electronics)) MarketSystem.Seed(c);
+        CheckInitialMarket(c, n, year);
         var region = c.StatesOf(n).Where(s => s.Population > 0 && !LakeRegions.IsWaterState(s))
             .OrderByDescending(s => s.MapIndex == n.CapitalStateMapIndex).First();
         var original = BuildingCatalog.Get(Works);
@@ -141,6 +141,8 @@ internal static class EraBuildingPresentationTests
             c.RestoreRuntimeState(c.Date, day, true, c.Random.State, n.Id, null, 0, 1, 0, true,
                 null, null, null, null);
             c.HistoricalEra = LateModernEra.Restore(c, new EraClock(6, 0, day, 0, 0));
+            MineralOpening(c.HistoricalEra, "Cobalt", .05f);
+            MineralOpening(c.HistoricalEra, "Silica", 0f);
             var modern = Commodity.Electronics;
             var earlier = Commodity.ConsumerGoods;
             var test = new Nation();

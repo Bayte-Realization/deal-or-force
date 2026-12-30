@@ -3,6 +3,7 @@
     "Electronics":  { "era": "cold_war",    "earlier": "ConsumerGoods",       "share": 0.30 },
     "RareEarths":   { "era": "cold_war",    "earlier": "IndustrialMaterials", "share": 0.05 },
     "Lithium":      { "era": "cold_war",    "earlier": "IndustrialMaterials", "share": 0.05 },
+    "Cobalt":       { "era": "cold_war",    "earlier": "IndustrialMaterials", "share": 0.05 },
     "Uranium":      { "era": "total_war",   "earlier": "Energy",              "share": 0.10 },
     "Aluminium":    { "era": "imperialism", "earlier": "IndustrialMaterials", "share": 0.35 },
     "Bauxite":      { "era": "imperialism", "earlier": "IronOre",             "share": 0.12 },
@@ -32,6 +33,7 @@
     "Titanium": {"era": "cold_war", "earlier": "IndustrialMaterials", "share": 0.0},
     "Missiles": {"era": "cold_war", "earlier": "IndustrialMaterials", "share": 0.0},
     "Gallium": {"era": "cold_war", "earlier": "IndustrialMaterials", "share": 0.0},
+    "Silica": {"era": "cold_war", "earlier": "IndustrialMaterials", "share": 0.0},
     "ChipTools": {"era": "late_cold_war", "earlier": "IndustrialMaterials", "share": 0.0},
     "Drones": {"era": "late_cold_war", "earlier": "IndustrialMaterials", "share": 0.0},
     "AdvancedChips": {"era": "globalisation", "earlier": "IndustrialMaterials", "share": 0.0}

@@ -33,7 +33,7 @@
   "mobile.override.archive_subtitle": "Compressed saves by default",
   "mobile.override.handbook_subtitle": "What every screen is for, what its figures mean and what to do about them.",
   "mobile.override.country_picker_hint": "Tap a country on the map, or search for it by name.",
-  "mobile.override.army_in_battle": "In combat: use Halt to leave battle, or Order tap / Hold the current province to hold a defence.",
+  "mobile.override.army_in_battle": "In combat, use Stop to withdraw. To hold your ground, tap your current province in Order mode or press and hold it.",
   "Developer console": "Developer console",
   "Open the command console.": "Open the command console.",
   "Run": "Run"

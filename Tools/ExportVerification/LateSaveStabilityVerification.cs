@@ -28,14 +28,20 @@ public partial class ExportVerification
 
     private async Task InspectLateSave(DealOrForceGame game, Campaign world, string[] args, (string Path, int Days) sample)
     {
-        if (args.Contains("--verify-late-save-yards")) await VerifyLateShipyard(game, world);
-        else if (args.Contains("--verify-late-save-army")) await VerifyRunningArmy(game, world);
-        else if (args.Contains("--verify-late-save-diplomacy")) await VerifyRunningDiplomacy(game, world);
+        if (WantsLateGestureWindow(args)) await InspectLateInterface(game, world, args);
         else if (args.Contains("--verify-late-save-idle-clock")) await VerifyLateClock(game, world);
         else if (args.Contains("--verify-late-save-layers")) await VerifyLateLayers(game, world);
         else if (args.Contains("--verify-late-save-flags")) await VerifyRestoredFlags(game, world);
         else if (args.Contains("--verify-late-save-quicksave")) await VerifyLateQuicksave(game, Path.GetDirectoryName(sample.Path)!);
         else await AdvanceLateFixture(game, sample.Path, sample.Days);
+    }
+
+    private Task InspectLateInterface(DealOrForceGame game, Campaign world, string[] args)
+    {
+        if (args.Contains("--verify-late-save-yards")) return VerifyLateShipyard(game, world);
+        if (args.Contains("--verify-late-save-dispatch")) return VerifyStoredDispatch(game, world);
+        if (args.Contains("--verify-late-save-army")) return VerifyRunningArmy(game, world);
+        return VerifyRunningDiplomacy(game, world);
     }
 
     private async Task AdvanceLateFixture(DealOrForceGame game, string fullPath, int days)

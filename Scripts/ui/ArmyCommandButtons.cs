@@ -37,7 +37,7 @@ public partial class DealOrForceGame
 
     private void AddOrderButton(Container parent, string icon, ArmyOrder order, string name, string help)
     {
-        var button = ActionButton(Tr(name), () =>
+        var button = ActionButton(name, () =>
         {
             if (_armyStripMode != ArmyStripMode.Automatic || !CanOrderFromStrip()) return;
             LeaveArmyOrderMode();

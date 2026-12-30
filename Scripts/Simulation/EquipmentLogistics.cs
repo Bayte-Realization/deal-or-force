@@ -75,23 +75,33 @@ public static class EquipmentLogistics
         return "";
     }
 
-    private static Bill KitOf(Army army)
+    private static Bill KitOf(Campaign c, Army army)
     {
-        // Same template-dependent durable bill as recruitment; ammunition, food and
-        // fuel are consumables, not the percentage of rifles/vehicles in a formation.
         var type = UnitTypeCatalog.Get(army.TemplateId);
-        Bill result = default;
-        if (type is null) return result;
-        if (StandardGoods)
+        if (type is null) return default;
+        if (RecruitmentSystem.UsesHistoricalPrices(c))
         {
-            var rates = StrategicStockpiles.DivisionRates(type);
-            result[0] = StableMath.Round(rates.Arms, 2);
-            result[1] = StableMath.Round(rates.Vehicles, 2);
-            result[2] = StableMath.Round(rates.Steel, 2);
-            result[3] = StableMath.Round(rates.Electronics, 2);
-            return result;
+            // The allocator already multiplies by the formation's saved Divisions.
+            // Apply the current opening to one full kit, without a second headcount adjustment.
+            var bill = StrategicStockpiles.DivisionMaterialBill(type, 1, MobilisationMode.Standard);
+            HistoricalMarkets.AdjustRecruitmentBill(c.HistoricalEra, bill);
+            HistoricalInfantry.SubstituteEarlySteel(c, bill);
+            return DurableGoods(bill);
         }
-        var bill = StrategicStockpiles.DivisionMaterialBill(type, 1, MobilisationMode.Standard);
+        if (!StandardGoods)
+            return DurableGoods(StrategicStockpiles.DivisionMaterialBill(type, 1, MobilisationMode.Standard));
+        var rates = StrategicStockpiles.DivisionRates(type);
+        Bill result = default;
+        result[0] = StableMath.Round(rates.Arms, 2);
+        result[1] = StableMath.Round(rates.Vehicles, 2);
+        result[2] = StableMath.Round(rates.Steel, 2);
+        result[3] = StableMath.Round(rates.Electronics, 2);
+        return result;
+    }
+
+    private static Bill DurableGoods(Dictionary<string, float> bill)
+    {
+        Bill result = default;
         for (var g = 0; g < Goods.Length; g++)
             result[g] = Math.Max(0f, bill.GetValueOrDefault(Goods[g]));
         return result;
@@ -106,10 +116,10 @@ public static class EquipmentLogistics
 
     private static bool StandardGoods => Goods is ["Arms", "MotorVehicles", "Steel", "Electronics"];
 
-    private static bool TryKit(Army army, Dictionary<string, Bill> kits, out Bill kit)
+    private static bool TryKit(Campaign c, Army army, Dictionary<string, Bill> kits, out Bill kit)
     {
         var key = army.TemplateId ?? "";
-        if (!kits.TryGetValue(key, out kit)) kits[key] = kit = KitOf(army);
+        if (!kits.TryGetValue(key, out kit)) kits[key] = kit = KitOf(c, army);
         return AnyPositive(kit);
     }
 
@@ -176,7 +186,7 @@ public static class EquipmentLogistics
             {
                 var army = armies[i];
                 if (army.Equipment >= 1f || army.Divisions <= 0f) continue;
-                if (Blocker(c, army, out var n).Length != 0 || !TryKit(army, kits, out var kit)) continue;
+                if (Blocker(c, army, out var n).Length != 0 || !TryKit(c, army, kits, out var kit)) continue;
                 int owner = OwnerIndex(n);
                 if (owner < 0) return false;
                 Grow(ref _claims, count);
@@ -277,7 +287,7 @@ public static class EquipmentLogistics
                 }
                 continue;
             }
-            if (!TryKit(army, work.Kits, out var kit)) continue;
+            if (!TryKit(c, army, work.Kits, out var kit)) continue;
             if (!work.ByNation.TryGetValue(army.NationId, out var rows))
                 work.ByNation[army.NationId] = rows = new();
             rows.Add(new Request
@@ -398,7 +408,7 @@ public static class EquipmentLogistics
         var blocker = Blocker(c, army, out var n);
         if (blocker.Length > 0) return Loc.Get(blocker);
         var limit = DailyLimit(c, army);
-        var kit = KitOf(army);
+        var kit = KitOf(c, army);
         var missing = new List<string>();
         var cost = new List<string>();
         for (var g = 0; g < Goods.Length; g++)

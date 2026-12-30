@@ -1,0 +1,22 @@
+{
+  "chronicle.world_situation_resolved_consensus": "Le parti hanno raggiunto un accordo su «{2}». Agiranno insieme.",
+  "chronicle.world_situation_resolved_multipolar": "Nessun accordo su «{2}». Ciascuna parte seguirà la propria strada.",
+  "chronicle.world_situation_resolved_escalation": "La disputa su «{2}» si è inasprita.",
+  "chronicle.recorded": "Dispaccio",
+  "world_situation.energy_chokepoint.name.early": "Passaggio per gli stretti",
+  "world_situation.energy_chokepoint.summary.early": "Le navi aspettano all’ancora e i mercanti contano le perdite. Garantisci il passaggio insieme agli altri porti o chiedi privilegi per i tuoi mercanti.",
+  "world_situation.debt_contagion.name.early": "Debiti scaduti dell’erario",
+  "world_situation.debt_contagion.summary.early": "I creditori vogliono il dovuto prima di prestare un’altra moneta. Concorda condizioni comuni o tratta per conto tuo.",
+  "world_situation.arms_spiral.name.early": "Il costo delle leve",
+  "world_situation.arms_spiral.summary.early": "Alla notizia di ogni nuova leva, un altro sovrano raduna le truppe. Convoca gli inviati per discutere una tregua o insisti per ottenere concessioni.",
+  "world_situation.autonomy_wave.name.early": "Suppliche per le libertà locali",
+  "world_situation.autonomy_wave.summary.early": "Le assemblee provinciali vogliono dire la loro sulle imposte e sulle leve. Riconosci le loro consuetudini o sfrutta la disputa per fare pressione sui rivali.",
+  "world_situation.reconstruction_charter.name.early": "Ricostruzione dopo la guerra",
+  "world_situation.reconstruction_charter.summary.early": "I campi sono incolti e i ponti distrutti. Diverse province hanno bisogno di sementi, legname e credito. Dividi le spese o proponi le tue condizioni.",
+  "world_situation.action.convene_summit.early": "Convoca gli inviati",
+  "world_situation.action.fund_stabilization.early": "Attingi all’erario",
+  "world_situation.action.exploit_leverage.early": "Esigi concessioni",
+  "world_situation.action.broker_compromise.early": "Proponi condizioni",
+  "chronicle.world_situation_started.early": "Gli inviati sollevano la questione «{2}».",
+  "chronicle.world_situation_summit_convened.early": "{0} convoca gli inviati per discutere di «{2}»."
+}

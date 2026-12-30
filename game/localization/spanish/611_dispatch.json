@@ -1,0 +1,22 @@
+{
+  "chronicle.world_situation_resolved_consensus": "Las partes han llegado a un acuerdo sobre «{2}». Actuarán juntas.",
+  "chronicle.world_situation_resolved_multipolar": "No hay acuerdo sobre «{2}». Cada parte seguirá su propio rumbo.",
+  "chronicle.world_situation_resolved_escalation": "La disputa por «{2}» se ha agravado.",
+  "chronicle.recorded": "Despacho",
+  "world_situation.energy_chokepoint.name.early": "Paso por los estrechos",
+  "world_situation.energy_chokepoint.summary.early": "Los barcos esperan fondeados y los mercaderes cuentan sus pérdidas. Asegura el paso con los demás puertos o reclama ventajas para tus mercaderes.",
+  "world_situation.debt_contagion.name.early": "Deudas vencidas del Tesoro",
+  "world_situation.debt_contagion.summary.early": "Los acreedores exigen cobrar lo que se les debe antes de prestar una moneda más. Pacta condiciones comunes o negocia por separado.",
+  "world_situation.arms_spiral.name.early": "El coste de las levas",
+  "world_situation.arms_spiral.summary.early": "Cada noticia de una nueva leva mueve a otro soberano a reunir tropas. Invita a los enviados a negociar una tregua o insiste en obtener concesiones.",
+  "world_situation.autonomy_wave.name.early": "Peticiones de fueros locales",
+  "world_situation.autonomy_wave.summary.early": "Las asambleas provinciales quieren intervenir en las decisiones sobre impuestos y levas. Reconoce sus costumbres o aprovecha la disputa para presionar a tus rivales.",
+  "world_situation.reconstruction_charter.name.early": "Reconstrucción tras la guerra",
+  "world_situation.reconstruction_charter.summary.early": "Los campos están abandonados y los puentes, destruidos. Varias provincias necesitan semillas, madera y crédito. Comparte los gastos o propón tus condiciones.",
+  "world_situation.action.convene_summit.early": "Invitar a los enviados",
+  "world_situation.action.fund_stabilization.early": "Aportar fondos del Tesoro",
+  "world_situation.action.exploit_leverage.early": "Exigir concesiones",
+  "world_situation.action.broker_compromise.early": "Proponer condiciones",
+  "chronicle.world_situation_started.early": "Los enviados plantean la cuestión «{2}».",
+  "chronicle.world_situation_summit_convened.early": "{0} invita a los enviados a debatir «{2}»."
+}

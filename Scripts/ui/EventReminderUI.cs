@@ -63,7 +63,7 @@ public partial class DealOrForceGame
         var action = HasEventDeadline(item) ? Loc.Format(Plural.Key("event.fold.due", left), left) : Loc.Get("event.fold.open");
         var colour = HasEventDeadline(item) && left <= 2 ? "shell.state.negative_text" : "text.accent";
         button.AddThemeColorOverride("font_color", Ui.Colour(colour));
-        button.Text = action + "\n" + Loc.Get(item.Title).ReplaceLineEndings(" ");
+        button.Text = _eventHeading.Reminder(world, item, action);
         button.AccessibilityName = button.Text;
         button.TooltipText = Ui.Tip(button.Text + "\n" + Loc.Get("event.fold.tip"));
         PlaceEventReminder(button, shell, view);
@@ -118,6 +118,7 @@ public partial class DealOrForceGame
         _eventLayer?.Hide();
         HideEventReminder();
         _eventDragging = false;
+        _eventHeading.Clear();
         _shownEvent = null;
     }
 

@@ -1,0 +1,22 @@
+{
+  "chronicle.world_situation_resolved_consensus": "Taraflar “{2}” konusunda anlaştı. Birlikte hareket edecekler.",
+  "chronicle.world_situation_resolved_multipolar": "“{2}” konusunda anlaşma sağlanamadı. Her taraf kendi yolunu izleyecek.",
+  "chronicle.world_situation_resolved_escalation": "“{2}” konusundaki anlaşmazlık derinleşti.",
+  "chronicle.recorded": "Haber",
+  "world_situation.energy_chokepoint.name.early": "Boğazlardan geçiş",
+  "world_situation.energy_chokepoint.summary.early": "Gemiler demir atmış bekliyor, tüccarlar zararlarını hesaplıyor. Diğer limanlarla güvenli geçiş için anlaş ya da kendi tüccarlarına ayrıcalık iste.",
+  "world_situation.debt_contagion.name.early": "Hazinenin gecikmiş borçları",
+  "world_situation.debt_contagion.summary.early": "Alacaklılar bir sikke daha vermeden önce borçların ödenmesini istiyor. Ortak şartlar belirle ya da ayrı bir anlaşma yap.",
+  "world_situation.arms_spiral.name.early": "Asker toplamanın bedeli",
+  "world_situation.arms_spiral.summary.early": "Bir hükümdarın asker topladığı duyulunca bir başkası da ordusunu topluyor. Ateşkesi görüşmek için elçileri davet et ya da taviz talebinde ısrar et.",
+  "world_situation.autonomy_wave.name.early": "Yerel ayrıcalık talepleri",
+  "world_situation.autonomy_wave.summary.early": "Eyalet meclisleri vergilerde ve asker alımında söz sahibi olmak istiyor. Geleneklerini tanı ya da bu anlaşmazlığı rakiplerine baskı yapmak için kullan.",
+  "world_situation.reconstruction_charter.name.early": "Savaş sonrası imar",
+  "world_situation.reconstruction_charter.summary.early": "Tarlalar boş kalmış, köprüler yıkılmış. Birkaç eyaletin tohuma, keresteye ve borca ihtiyacı var. Masrafı paylaş ya da kendi şartlarını sun.",
+  "world_situation.action.convene_summit.early": "Elçileri davet et",
+  "world_situation.action.fund_stabilization.early": "Hazineden pay ayır",
+  "world_situation.action.exploit_leverage.early": "Taviz iste",
+  "world_situation.action.broker_compromise.early": "Şartları sun",
+  "chronicle.world_situation_started.early": "Elçiler “{2}” konusunu gündeme getirdi.",
+  "chronicle.world_situation_summit_convened.early": "{0}, “{2}” konusunu görüşmek üzere elçileri davet etti."
+}

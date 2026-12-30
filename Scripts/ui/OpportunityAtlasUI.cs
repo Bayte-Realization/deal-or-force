@@ -342,9 +342,10 @@ public partial class DealOrForceGame
                 WorldSituations.ActionCost(_campaign, nation, inst, kind, out var cashCost, out var ppCost);
                 var refusal = "";
                 var canAct = MayIssueAgendaOrder(nation) && WorldSituations.CanIntervene(_campaign, nation, inst.Id, kind, out refusal);
+                var action = SituationEra.Text(_campaign.Date.Year, locKey);
                 var labelText = cashCost > 0f
-                    ? Loc.Format("wave6.ui.situations.action_cost_cash_pp_fmt", Loc.Get(locKey), Fmt.Money(cashCost), ppCost)
-                    : Loc.Format("wave6.ui.situations.action_cost_pp_fmt", Loc.Get(locKey), ppCost);
+                    ? Loc.Format("wave6.ui.situations.action_cost_cash_pp_fmt", action, Fmt.Money(cashCost), ppCost)
+                    : Loc.Format("wave6.ui.situations.action_cost_pp_fmt", action, ppCost);
 
                 var capturedId = inst.Id;
                 var capturedKind = kind;

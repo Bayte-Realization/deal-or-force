@@ -1,0 +1,22 @@
+{
+  "chronicle.world_situation_resolved_consensus": "“{2}” ends in agreement. The parties will act together.",
+  "chronicle.world_situation_resolved_multipolar": "No common settlement on “{2}”. Each side will pursue its own course.",
+  "chronicle.world_situation_resolved_escalation": "The dispute over “{2}” has deepened.",
+  "chronicle.recorded": "Dispatch",
+  "world_situation.energy_chokepoint.name.early": "Passage through the straits",
+  "world_situation.energy_chokepoint.summary.early": "Ships wait at anchor while merchants count their losses. Secure safe passage with other ports or demand an advantage for your own traders.",
+  "world_situation.debt_contagion.name.early": "Treasuries in arrears",
+  "world_situation.debt_contagion.summary.early": "Lenders want payment before they advance another coin. Arrange common terms or seek a separate bargain.",
+  "world_situation.arms_spiral.name.early": "The cost of mustering troops",
+  "world_situation.arms_spiral.summary.early": "News of each new levy prompts another ruler to call up troops. Invite the envoys to discuss a truce or hold out for concessions.",
+  "world_situation.autonomy_wave.name.early": "Petitions for local privileges",
+  "world_situation.autonomy_wave.summary.early": "Provincial assemblies want a say in taxes and levies. Recognise their customs or use the dispute to press your rivals.",
+  "world_situation.reconstruction_charter.name.early": "Rebuilding after the war",
+  "world_situation.reconstruction_charter.summary.early": "Fields lie fallow and bridges are down. Several provinces need seed, timber and credit. Share the expense or set your own terms.",
+  "world_situation.action.convene_summit.early": "Invite the envoys",
+  "world_situation.action.fund_stabilization.early": "Contribute from the treasury",
+  "world_situation.action.exploit_leverage.early": "Press for concessions",
+  "world_situation.action.broker_compromise.early": "Offer terms",
+  "chronicle.world_situation_started.early": "Envoys raise the question of “{2}”.",
+  "chronicle.world_situation_summit_convened.early": "{0} invites envoys to discuss “{2}”."
+}

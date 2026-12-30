@@ -10,8 +10,8 @@ namespace DealOrForce;
 public partial class ExportVerification
 {
     private static bool WantsLateGestureWindow(string[] args) =>
-        args.Contains("--verify-late-save-diplomacy") || args.Contains("--verify-late-save-army") ||
-        args.Contains("--verify-late-save-yards");
+        args.Any(arg => arg is "--verify-late-save-diplomacy" or "--verify-late-save-army"
+            or "--verify-late-save-yards" or "--verify-late-save-dispatch");
 
     // Only the existing development-only PrivateLateCopy loader may supply this world.
     private Task VerifyRunningArmy(DealOrForceGame game, Campaign world) => new LiveArmyRun(this, game, world).Run();

@@ -55,6 +55,7 @@ internal sealed partial class ShellAlertColumnView
     private double _newsRuleClock;
     private long _newsSeenSeq;
     private long _newsDisplayedSeq = -1;
+    private int _newsLanguage = -1;
     private int _newsDisplayedQueued = -1;
     private bool _newsDisplayedPinned;
     private bool _modalObscured;
@@ -658,14 +659,12 @@ internal sealed partial class ShellAlertColumnView
     private void StepNewsCardVisuals(double delta)
     {
         // Freeze dwell time on both live and snapshot-only ticks. News ingestion and the inbox stay live.
-        var obscured = DispatchFolded || _placementActive || _modalObscured ||
-            _ctx.DossierCoversHeadlines?.Invoke() == true || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
-        if (obscured) { if (_newsCard is { Visible: true }) _newsCard.Visible = false; return; }
+        if (DispatchObscured()) { HideClipping(); return; }
         var hovered = _profile?.TouchMode != true && _newsCard is { Visible: true } &&
                       _newsCard.GetViewport() is { } vp && _newsCard.GetGlobalRect().HasPoint(vp.GetMousePosition());
         var step = _newsPacer.Tick(delta, hovered, _ctx.IsPaused?.Invoke() ?? true);
-        if (step.Current is null) { if (_newsCard is { Visible: true }) _newsCard.Visible = false; _newsDisplayedSeq = -1; return; }
-        if (step.Changed || !_newsCard.Visible || _newsDisplayedSeq != step.Current.Sequence)
+        if (step.Current is null) { HideClipping(); _newsDisplayedSeq = -1; return; }
+        if (step.Changed || NeedsNewHeadline(step.Current))
             PresentActiveNews(step.Current, playAudioCue: step.Changed);
         else
             SyncQueueLabel(step.QueuedCount);
@@ -674,6 +673,17 @@ internal sealed partial class ShellAlertColumnView
             _newsRuleClock += double.IsFinite(delta) && delta > 0.0 ? delta : 0.0;
             if (_newsRuleClock >= 0.10) { _newsRuleClock = 0.0; _newsTimerRule.QueueRedraw(); }
         }
+    }
+
+    private bool DispatchObscured() => DispatchFolded || _placementActive || _modalObscured ||
+        _ctx.DossierCoversHeadlines?.Invoke() == true || _ctx.IsAnyModalOpen?.Invoke() == true;
+
+    private bool NeedsNewHeadline(ShellNewsItem item) =>
+        !_newsCard.Visible || _newsDisplayedSeq != item.Sequence || _newsLanguage != Loc.Revision;
+
+    private void HideClipping()
+    {
+        if (_newsCard is { Visible: true }) _newsCard.Visible = false;
     }
 
     private void PresentActiveNews(ShellNewsItem item, bool playAudioCue)
@@ -690,7 +700,7 @@ internal sealed partial class ShellAlertColumnView
         _newsDateLabel.Visible = dateTxt.Length > 0;
 
         // Split sentence into crisp headline + detail lead when possible
-        var text = line.Text ?? "";
+        var text = DispatchText.Present(world, line, out _newsLanguage) ?? "";
         _newsCard.AccessibilityName = $"{reasonTxt} {dateTxt}\n{text}";
         var splitAt = text.IndexOf(". ", StringComparison.Ordinal);
         if (splitAt > 12 && splitAt < text.Length - 6)

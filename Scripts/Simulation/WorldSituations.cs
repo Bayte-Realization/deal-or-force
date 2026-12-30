@@ -35,6 +35,8 @@ public sealed class WorldSituationDefinition
     public float BaseWeeklyDrift = 1.8f;
     public float StartingIntensity = 34f;
     public int MinStartDay = 30;
+    public int MinYear;
+    public int MaxYear = int.MaxValue;
     public int CooldownDays = 540;
     public int DurationDays = 240;
     public float StabilizeCostGdpShare = 0.0025f;
@@ -44,6 +46,7 @@ public sealed class WorldSituationDefinition
     public float SummitCostPp = 14f;
     public float CompromiseCostPp = 12f;
     public ScriptedEffects.Effect ConsensusEffects = new();
+    public ScriptedEffects.Effect EarlyConsensusEffects;
     public ScriptedEffects.Effect MultipolarEffects = new();
     public ScriptedEffects.Effect EscalationEffects = new();
     public string ConsensusChronicleKey = "world_situation_resolved_consensus";
@@ -178,6 +181,8 @@ public static class WorldSituationCatalog
             def.BaseWeeklyDrift = ReadFloat(obj, "base_weekly_drift", def.BaseWeeklyDrift);
             def.StartingIntensity = M.Clamp(ReadFloat(obj, "starting_intensity", def.StartingIntensity), 5f, 90f);
             def.MinStartDay = Math.Max(0, ReadInt(obj, "min_start_day", def.MinStartDay));
+            def.MinYear = ReadInt(obj, "min_year", def.MinYear);
+            def.MaxYear = ReadInt(obj, "max_year", def.MaxYear);
             def.CooldownDays = Math.Max(30, ReadInt(obj, "cooldown_days", def.CooldownDays));
             def.DurationDays = Math.Max(30, ReadInt(obj, "duration_days", def.DurationDays));
             def.StabilizeCostGdpShare = MathF.Max(0f, ReadFloat(obj, "stabilize_cost_gdp_share", def.StabilizeCostGdpShare));
@@ -190,12 +195,13 @@ public static class WorldSituationCatalog
             def.MultipolarChronicleKey = ReadStr(obj, "multipolar_chronicle", def.MultipolarChronicleKey);
             def.EscalationChronicleKey = ReadStr(obj, "escalation_chronicle", def.EscalationChronicleKey);
 
-            if (obj.TryGetProperty("consensus_effects", out var ce) && ce.ValueKind == JsonValueKind.Object)
-                def.ConsensusEffects = ScriptedEffects.Parse(ce, $"situations:{entry.Name}.consensus_effects", errors);
-            if (obj.TryGetProperty("multipolar_effects", out var me) && me.ValueKind == JsonValueKind.Object)
-                def.MultipolarEffects = ScriptedEffects.Parse(me, $"situations:{entry.Name}.multipolar_effects", errors);
-            if (obj.TryGetProperty("escalation_effects", out var ee) && ee.ValueKind == JsonValueKind.Object)
-                def.EscalationEffects = ScriptedEffects.Parse(ee, $"situations:{entry.Name}.escalation_effects", errors);
+            ScriptedEffects.Effect Effects(string field, ScriptedEffects.Effect fallback) =>
+                obj.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.Object
+                    ? ScriptedEffects.Parse(value, $"situations:{entry.Name}.{field}", errors) : fallback;
+            def.ConsensusEffects = Effects("consensus_effects", def.ConsensusEffects);
+            def.EarlyConsensusEffects = Effects("early_consensus_effects", def.EarlyConsensusEffects);
+            def.MultipolarEffects = Effects("multipolar_effects", def.MultipolarEffects);
+            def.EscalationEffects = Effects("escalation_effects", def.EscalationEffects);
         }
     }
 
@@ -257,8 +263,9 @@ public static class WorldSituations
     {
         if (inst is null) return null;
         var def = WorldSituationCatalog.Find(inst.DefinitionId);
-        var title = Loc.Get(def?.NameKey ?? inst.DefinitionId);
-        var summary = Loc.Get(def?.SummaryKey ?? "");
+        var year = SituationEra.Year(c);
+        var title = SituationEra.Text(year, def?.NameKey ?? inst.DefinitionId);
+        var summary = SituationEra.Text(year, def?.SummaryKey ?? "");
         var category = def?.Category ?? "economy";
         var stabCount = 0;
         var expCount = 0;
@@ -293,15 +300,16 @@ public static class WorldSituations
         ppCost = 0f;
         if (n is null || inst is null) return;
         var def = WorldSituationCatalog.Find(inst.DefinitionId);
-        var gdp = MathF.Max(1f, n.Gdp);
+        var scale = SituationEra.Budget(c);
+        var gdp = MathF.Max(scale, n.Gdp);
         switch (action)
         {
             case SituationActionKind.FundStabilizationPackage:
-                treasuryCost = MathF.Max(def?.StabilizeMinCostBillions ?? 0.4f, gdp * (def?.StabilizeCostGdpShare ?? 0.0025f));
+                treasuryCost = MathF.Max((def?.StabilizeMinCostBillions ?? 0.4f) * scale, gdp * (def?.StabilizeCostGdpShare ?? 0.0025f));
                 ppCost = def?.StabilizeCostPp ?? 10f;
                 break;
             case SituationActionKind.ConveneEmergencySummit:
-                treasuryCost = MathF.Max(0.2f, gdp * 0.001f);
+                treasuryCost = MathF.Max(0.2f * scale, gdp * 0.001f);
                 ppCost = def?.SummitCostPp ?? 14f;
                 break;
             case SituationActionKind.ExploitStrategicLeverage:
@@ -333,7 +341,7 @@ public static class WorldSituations
         }
         ActionCost(c, n, inst, action, out var cashCost, out var ppCost);
         if (n.PoliticalPoints + 0.001f < ppCost) { reason = "world_situation.refuse.low_pp"; return false; }
-        if (cashCost > 0f && n.Treasury + 0.001f < cashCost) { reason = "world_situation.refuse.low_treasury"; return false; }
+        if (cashCost > 0f && n.Treasury < cashCost) { reason = "world_situation.refuse.low_treasury"; return false; }
         return true;
     }
 
@@ -354,7 +362,7 @@ public static class WorldSituations
         }
 
         // Nation's geopolitical weight scales smoothly with log-GDP so both mid-powers and superpowers matter.
-        var powerWeight = M.Clamp(4f + StableMath.Log10(MathF.Max(10f, n.Gdp)) * 3.5f, 5f, 22f);
+        var powerWeight = M.Clamp(4f + StableMath.Log10(MathF.Max(10f, n.Gdp / SituationEra.Budget(c))) * 3.5f, 5f, 22f);
         inst.LastActionDayByNation[n.Id] = c.ElapsedDays;
         inst.LastUpdateDay = c.ElapsedDays;
 
@@ -367,7 +375,7 @@ public static class WorldSituations
                 inst.StabilizerWeight += powerWeight * 1.25f;
                 inst.Intensity = M.Clamp(inst.Intensity - 11f, 0f, 100f);
                 n.Notoriety = MathF.Max(0f, n.Notoriety - 2f);
-                c.Chronicle.Record(c, "world_situation_summit_convened", n.Id, -1, Loc.Get(def?.NameKey ?? inst.DefinitionId));
+                c.Chronicle.Record(c, "world_situation_summit_convened", n.Id, -1, def?.NameKey ?? inst.DefinitionId);
                 break;
 
             case SituationActionKind.FundStabilizationPackage:
@@ -381,7 +389,7 @@ public static class WorldSituations
                 inst.ParticipantStances[n.Id] = SituationStance.Exploiter;
                 inst.ExploiterWeight += powerWeight;
                 inst.Intensity = M.Clamp(inst.Intensity + 10f, 0f, 100f);
-                var windfall = MathF.Max(0.25f, n.Gdp * 0.002f);
+                var windfall = SituationEra.Windfall(c, n);
                 n.Treasury += windfall;
                 MoneyLedger.Book(n, MoneyFlow.EventsAndDecisions, windfall);
                 n.Notoriety = M.Clamp(n.Notoriety + 2.5f, 0f, 100f);
@@ -469,6 +477,7 @@ public static class WorldSituations
                 !string.Equals(def.Id, forcedDefinitionId, StringComparison.OrdinalIgnoreCase))
                 continue;
             if (!bypassMinDay && c.ElapsedDays < def.MinStartDay) continue;
+            if (!SituationEra.Available(c, def)) continue;
             if (IsActiveOrOnCooldown(c, def)) continue;
 
             var score = EvaluateTelemetryScore(c, def.TriggerKind);
@@ -492,7 +501,7 @@ public static class WorldSituations
         };
         c.WorldSituations.Add(inst);
         var leadId = ResolveLeadNationId(c);
-        if (leadId >= 0) c.Chronicle.Record(c, "world_situation_started", leadId, -1, Loc.Get(chosen.NameKey));
+        if (leadId >= 0) c.Chronicle.Record(c, "world_situation_started", leadId, -1, chosen.NameKey);
         return inst;
     }
 
@@ -518,11 +527,12 @@ public static class WorldSituations
             case "debt_contagion":
             {
                 var stressed = 0;
+                var scale = SituationEra.Budget(c);
                 for (var i = 0; i < living.Count; i++)
                 {
                     var n = living[i];
-                    if (n.Movement is not null || n.Gdp <= 0.1f) continue;
-                    if (n.DebtArrears > 0.05f || n.PublicDebt / n.Gdp >= 1.15f || n.CreditConfidence < 0.45f)
+                    if (n.Movement is not null || n.Gdp <= 0.1f * scale) continue;
+                    if (n.DebtArrears > 0.05f * scale || n.PublicDebt / n.Gdp >= 1.15f || n.CreditConfidence < 0.45f)
                         stressed++;
                 }
                 return stressed;
@@ -572,19 +582,20 @@ public static class WorldSituations
         var living = c.ActiveNations;
         var acted = 0;
         var weekBucket = c.ElapsedDays / 7;
+        var scale = SituationEra.Budget(c);
         var playerId = c.Player?.Id ?? -1;
         for (var i = 0; i < living.Count && acted < 2; i++)
         {
             var n = living[i];
             if (n.Id == playerId || n.Movement is not null || n.Population <= 0) continue;
-            if (n.Gdp < 120f || n.PoliticalPoints < 8f) continue;
+            if (n.Gdp < 120f * scale || n.PoliticalPoints < 8f) continue;
 
             // Deterministic stagger so each major power reviews once every ~5 weeks.
             var hash = unchecked((uint)(c.Seed * 397 ^ n.Id * 7919 ^ inst.Id * 104729 ^ weekBucket * 31));
             if (hash % 5 != 0) continue;
 
             SituationActionKind pick;
-            if (!inst.SummitConvened && n.Stability >= 0.62f && n.Notoriety < 20f && n.Gdp >= 500f &&
+            if (!inst.SummitConvened && n.Stability >= 0.62f && n.Notoriety < 20f && n.Gdp >= 500f * scale &&
                 CanIntervene(c, n, inst.Id, SituationActionKind.ConveneEmergencySummit, out _))
             {
                 pick = SituationActionKind.ConveneEmergencySummit;
@@ -593,7 +604,7 @@ public static class WorldSituations
             {
                 pick = SituationActionKind.ExploitStrategicLeverage;
             }
-            else if (n.Treasury > MathF.Max(2f, n.Gdp * 0.01f) &&
+            else if (n.Treasury > MathF.Max(2f * scale, n.Gdp * 0.01f) &&
                      CanIntervene(c, n, inst.Id, SituationActionKind.FundStabilizationPackage, out _))
             {
                 pick = SituationActionKind.FundStabilizationPackage;
@@ -622,7 +633,7 @@ public static class WorldSituations
         {
             var effects = outcome switch
             {
-                SituationOutcome.StabilizedConsensus => def.ConsensusEffects,
+                SituationOutcome.StabilizedConsensus => SituationEra.Consensus(c, def),
                 SituationOutcome.CrisisEscalation => def.EscalationEffects,
                 _ => def.MultipolarEffects
             };
@@ -642,7 +653,7 @@ public static class WorldSituations
                 _ => def.MultipolarChronicleKey
             };
             var actorId = inst.SummitHostId >= 0 ? inst.SummitHostId : ResolveLeadNationId(c);
-            if (actorId >= 0) c.Chronicle.Record(c, chronicleKey, actorId, -1, Loc.Get(def.NameKey));
+            if (actorId >= 0) c.Chronicle.Record(c, chronicleKey, actorId, -1, def.NameKey);
         }
 
         TrimResolvedHistory(c);

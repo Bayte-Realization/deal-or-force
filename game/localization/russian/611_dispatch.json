@@ -1,0 +1,22 @@
+{
+  "chronicle.world_situation_resolved_consensus": "По делу «{2}» достигнуто соглашение. Стороны будут действовать сообща.",
+  "chronicle.world_situation_resolved_multipolar": "«{2}». Договориться не удалось. Каждая сторона будет действовать по-своему.",
+  "chronicle.world_situation_resolved_escalation": "Спор по делу «{2}» обострился.",
+  "chronicle.recorded": "Донесение",
+  "world_situation.energy_chokepoint.name.early": "Проход через проливы",
+  "world_situation.energy_chokepoint.summary.early": "Суда стоят на якоре, купцы подсчитывают убытки. Договорись с другими портами о безопасном проходе или добейся льгот для своих купцов.",
+  "world_situation.debt_contagion.name.early": "Долги казны",
+  "world_situation.debt_contagion.summary.early": "Заимодавцы требуют вернуть долги, прежде чем дать ещё хоть монету. Предложи общие условия или заключи отдельную сделку.",
+  "world_situation.arms_spiral.name.early": "Цена новых наборов",
+  "world_situation.arms_spiral.summary.early": "Вести о каждом новом наборе побуждают соседей собирать войска. Пригласи послов обсудить перемирие или добивайся уступок.",
+  "world_situation.autonomy_wave.name.early": "Прошения о местных вольностях",
+  "world_situation.autonomy_wave.summary.early": "Провинциальные собрания хотят участвовать в решениях о налогах и наборе войск. Признай их обычаи или используй спор для давления на соперников.",
+  "world_situation.reconstruction_charter.name.early": "Восстановление после войны",
+  "world_situation.reconstruction_charter.summary.early": "Поля заброшены, мосты разрушены. Нескольким провинциям нужны семена, лес и займы. Раздели расходы с соседями или предложи свои условия.",
+  "world_situation.action.convene_summit.early": "Пригласить послов",
+  "world_situation.action.fund_stabilization.early": "Выделить средства из казны",
+  "world_situation.action.exploit_leverage.early": "Добиваться уступок",
+  "world_situation.action.broker_compromise.early": "Предложить условия",
+  "chronicle.world_situation_started.early": "Послы подняли вопрос «{2}».",
+  "chronicle.world_situation_summit_convened.early": "{0} приглашает послов обсудить вопрос «{2}»."
+}

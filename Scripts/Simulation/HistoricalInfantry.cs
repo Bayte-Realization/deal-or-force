@@ -69,6 +69,11 @@ public static class HistoricalInfantry
     {
         if (t.HistoricalInfantry)
             Scale(bill, Weight(t, t.RecruitmentPersonnel));
+        SubstituteEarlySteel(c, bill);
+    }
+
+    internal static void SubstituteEarlySteel(Campaign c, Dictionary<string, float> bill)
+    {
         if (c.HistoricalEra.Id is "confessional" or "absolutism" or "revolutions" &&
             bill.Remove("Steel", out var metal))
             bill["Arms"] = bill.GetValueOrDefault("Arms") + metal;

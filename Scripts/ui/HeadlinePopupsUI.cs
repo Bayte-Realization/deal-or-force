@@ -289,9 +289,10 @@ public partial class DealOrForceGame
             _ => "text.caption"
         }));
         text.AddChild(reason);
+        var current = DispatchText.Present(_campaign, line);
         var sentence = next.Count > 1
-            ? Simulation.Loc.Format("{0} (and {1} more like it)", line.Text, next.Count - 1)
-            : line.Text;
+            ? Simulation.Loc.Format("{0} (and {1} more like it)", current, next.Count - 1)
+            : current;
         var headline = Title(sentence, 14, Ui.Colour("text.bright"));
         headline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         text.AddChild(headline);

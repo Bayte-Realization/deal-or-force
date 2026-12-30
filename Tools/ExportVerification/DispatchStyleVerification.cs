@@ -317,6 +317,7 @@ internal sealed partial class ShellAlertColumnView
 {
     internal PanelContainer VerificationDispatchClipping(NewsFeed.Line line)
     {
+        EnsureNewsReader(_ctx.World);
         _newsPacer.Dismiss(clearQueue: true);
         _newsPacer.Offer(line, "Dispatch");
         var item = _newsPacer.Tick(0, false, paused: true).Current;

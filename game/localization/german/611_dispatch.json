@@ -1,0 +1,22 @@
+{
+  "chronicle.world_situation_resolved_consensus": "Die Parteien haben sich in der Frage „{2}“ geeinigt. Sie werden gemeinsam handeln.",
+  "chronicle.world_situation_resolved_multipolar": "Keine Einigung in der Frage „{2}“. Jede Seite geht ihren eigenen Weg.",
+  "chronicle.world_situation_resolved_escalation": "Der Streit um „{2}“ hat sich verschärft.",
+  "chronicle.recorded": "Depesche",
+  "world_situation.energy_chokepoint.name.early": "Passage durch die Meerengen",
+  "world_situation.energy_chokepoint.summary.early": "Die Schiffe liegen vor Anker, die Kaufleute zählen ihre Verluste. Sichere gemeinsam mit den anderen Häfen die Durchfahrt oder fordere Vorrechte für deine Kaufleute.",
+  "world_situation.debt_contagion.name.early": "Überfällige Staatsschulden",
+  "world_situation.debt_contagion.summary.early": "Die Gläubiger verlangen ihr Geld zurück, bevor sie auch nur eine weitere Münze verleihen. Vereinbare gemeinsame Bedingungen oder verhandle für dich allein.",
+  "world_situation.arms_spiral.name.early": "Kosten neuer Aushebungen",
+  "world_situation.arms_spiral.summary.early": "Sobald sich die Nachricht von einer Aushebung verbreitet, sammeln auch die Nachbarn ihre Truppen. Lade die Gesandten zu Gesprächen über eine Waffenruhe ein oder bestehe auf Zugeständnissen.",
+  "world_situation.autonomy_wave.name.early": "Bittschriften um örtliche Vorrechte",
+  "world_situation.autonomy_wave.summary.early": "Die Stände der Provinzen wollen bei Steuern und Aushebungen mitreden. Achte ihre Bräuche oder nutze den Streit, um deine Rivalen unter Druck zu setzen.",
+  "world_situation.reconstruction_charter.name.early": "Wiederaufbau nach dem Krieg",
+  "world_situation.reconstruction_charter.summary.early": "Die Felder liegen brach, die Brücken sind zerstört. Mehrere Provinzen brauchen Saatgut, Holz und Kredite. Teile die Kosten oder stelle eigene Bedingungen.",
+  "world_situation.action.convene_summit.early": "Gesandte einladen",
+  "world_situation.action.fund_stabilization.early": "Aus der Staatskasse zahlen",
+  "world_situation.action.exploit_leverage.early": "Zugeständnisse fordern",
+  "world_situation.action.broker_compromise.early": "Bedingungen anbieten",
+  "chronicle.world_situation_started.early": "Die Gesandten bringen das Thema „{2}“ zur Sprache.",
+  "chronicle.world_situation_summit_convened.early": "{0} lädt Gesandte ein, um über „{2}“ zu beraten."
+}

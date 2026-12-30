@@ -29,6 +29,8 @@ internal static partial class CountryAtlasNames
     {
         if (string.IsNullOrEmpty(title) || !Eligible(n)) return null;
         if (n is { ExplicitCampaignName: true } or { FormedNationId.Length: > 0 }) return null;
+        // A saved tag recipe can still abbreviate to the previous dynasty.
+        if (n.FoundNameKind == "tag" && FormerCrownTitles.Display(n, StateEvolution.Current(n)) is not null) return null;
         return LegacyCaption(n, title) ?? Abbreviate(n, title);
     }
 

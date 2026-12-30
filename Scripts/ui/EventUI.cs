@@ -26,6 +26,7 @@ public partial class DealOrForceGame
     private ColorRect _eventVeil = null!;
     private PanelContainer _eventPanel = null!;
     private PendingCampaignEvent _shownEvent;
+    private readonly PendingEventHeading _eventHeading = new();
     private WorkspaceAppearance _eventAppearance;
     private (int Day, int Revision) _eventPreviewStamp;
     private readonly List<(Button Button, Label Summary)> _eventChoiceViews = new();
@@ -83,7 +84,7 @@ public partial class DealOrForceGame
         _eventGrip.VerticalAlignment = VerticalAlignment.Center;
         _eventGrip.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _eventGrip.MouseFilter = MouseFilterEnum.Stop;
-        _eventGrip.TooltipText = Ui.Tip(Tr("Drag this bar to move the window. The map underneath stays live."));
+        Tip(_eventGrip, "Drag this bar to move the window. The map underneath stays live.");
         _eventGrip.GuiInput += input => DragEventWindow(_eventGrip, input);
         header.AddChild(_eventGrip);
         _eventDeadline = Title("", 16, Ui.Colour("text.body"));
@@ -94,7 +95,7 @@ public partial class DealOrForceGame
         _eventFold = ActionButton("event.fold.hide", FoldEvent, 0, 46);
         _eventFold.Name = "EventFold";
         _eventFold.FocusMode = FocusModeEnum.All;
-        _eventFold.TooltipText = Ui.Tip(Loc.Get("event.fold.tip"));
+        Tip(_eventFold, "event.fold.tip");
         header.AddChild(_eventFold);
     }
 
@@ -302,7 +303,7 @@ public partial class DealOrForceGame
 
     private void PresentEventArticle(Campaign campaign, PendingCampaignEvent pending)
     {
-        _eventTitle.Text = Loc.Get(pending.Title);
+        _eventTitle.Text = _eventHeading.Read(campaign, pending);
         _eventDescription.Text = EventArticle(campaign, pending);
         var source = EventCatalog.Find(pending.EraEventId);
         SetEventPicture(source ?? EventCatalog.All.FirstOrDefault(d => d.Title == pending.Title));

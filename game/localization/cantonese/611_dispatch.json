@@ -1,0 +1,22 @@
+{
+  "chronicle.world_situation_resolved_consensus": "各方就「{2}」達成協議，會一齊行動。",
+  "chronicle.world_situation_resolved_multipolar": "各方就「{2}」傾唔攏，唯有各行各路。",
+  "chronicle.world_situation_resolved_escalation": "「{2}」嘅爭拗愈嚟愈激烈。",
+  "chronicle.recorded": "來報",
+  "world_situation.energy_chokepoint.name.early": "海峽通航",
+  "world_situation.energy_chokepoint.summary.early": "船隻拋咗錨等候，商人就數緊損失。同其他港口商量點樣保障通航，或者幫自己嘅商人爭取優待。",
+  "world_situation.debt_contagion.name.early": "國庫欠債",
+  "world_situation.debt_contagion.summary.early": "債主話舊債未清，一個錢都唔再借。你可以同大家傾好一套條件，亦可以分開傾。",
+  "world_situation.arms_spiral.name.early": "徵兵嘅代價",
+  "world_situation.arms_spiral.summary.early": "每次傳出徵兵嘅消息，鄰國君主亦跟住召兵。請使節嚟商議停戰，或者堅持要對方讓步。",
+  "world_situation.autonomy_wave.name.early": "爭取地方特權嘅請願",
+  "world_situation.autonomy_wave.summary.early": "各省議會想參與決定點樣徵稅同徵兵。你可以尊重當地慣例，亦可以借呢場爭拗向對手施壓。",
+  "world_situation.reconstruction_charter.name.early": "戰後重建",
+  "world_situation.reconstruction_charter.summary.early": "田地荒廢，橋又斷咗。幾個省都缺種子、木材同借款。同鄰國分擔開支，或者開出自己嘅條件。",
+  "world_situation.action.convene_summit.early": "邀請使節",
+  "world_situation.action.fund_stabilization.early": "由國庫出錢",
+  "world_situation.action.exploit_leverage.early": "要求對方讓步",
+  "world_situation.action.broker_compromise.early": "開出條件",
+  "chronicle.world_situation_started.early": "使節提起「{2}」一事。",
+  "chronicle.world_situation_summit_convened.early": "{0} 邀請使節商議「{2}」一事。"
+}

@@ -74,8 +74,8 @@ public static class CampaignChronicle
         if (entry.Handover is { } handover)
             return new Line(entry.Sequence, entry.Kind, handover.Decision, handover.Describe(campaign, entry));
         var stored = entry.Subject ?? "";
-        var kind = KindText(campaign, entry);
-        var text = entry.Date.Display() + " · " + kind;
+        var text = entry.Date.Display() + " · " + NewsFeed.TextFor(campaign, entry);
+        if (SituationStory.IsSituation(entry)) return new Line(entry.Sequence, entry.Kind, stored, text);
         var shown = ShownSubject(campaign, entry);
         if (shown.Length > 0 && text.IndexOf(shown, StringComparison.Ordinal) < 0)
             text += " · " + shown;
@@ -84,14 +84,6 @@ public static class CampaignChronicle
         if (stored.Length > 0 && !Loc.Has(stored) && text.IndexOf(stored, StringComparison.Ordinal) < 0)
             text += " · " + stored;
         return new Line(entry.Sequence, entry.Kind ?? "", stored, text);
-    }
-
-    /// <summary>The chronicle sentence when a translation exists; otherwise the stored kind.</summary>
-    private static string KindText(Campaign campaign, ChronicleEntry entry)
-    {
-        var kind = entry.Kind ?? "";
-        var key = "chronicle." + kind;
-        return Loc.Has(key) ? NewsFeed.TextFor(campaign, entry) : kind;
     }
 
     /// <summary>The kind a closed chapter carries where it is shown among the news (NewsFeed.ChapterLine).</summary>
@@ -252,13 +244,14 @@ public static class CampaignChronicle
         return start.AddDays(Math.Clamp(day, -365000, 3650000)).Year;
     }
 
-    private static string ShownSubject(Campaign campaign, ChronicleEntry entry)
+    internal static string ShownSubject(Campaign campaign, ChronicleEntry entry)
     {
+        if (SituationStory.IsSituation(entry)) return SituationStory.Title(campaign, entry);
         var stored = entry.Subject ?? "";
         if (stored.Length == 0) return "";
         if (entry.Kind is "ultimatum_accepted" or "ultimatum_refused" or
                 "mainland_campaign_launched" or "mainland_bridgehead" or "mainland_rally" or "mainland_defection" &&
-            campaign.States is not null)
+            campaign?.States is not null)
             foreach (var state in campaign.States)
                 if (state is not null && state.Name == stored && !string.IsNullOrEmpty(state.DisplayName))
                     return state.DisplayName;

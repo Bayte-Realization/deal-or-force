@@ -62,11 +62,13 @@ internal static class AtlasCaptionTests
         Caption(c, snap, "JPN", "Japan");
         Caption(c, snap, "KOR", "Joseon Korea");
         Caption(c, snap, "HAB", "Austria");
+        Ottoman(c, snap);
         Check(ReferenceEquals(snap.Nations, Read(c, snap).Nations), "unchanged rows reused");
         Loc.Language = "russian";
         var translated = Read(c, snap);
         Caption(c, translated, "ABK", "Абхазия");
         Caption(c, translated, "JPN", "Япония");
+        Ottoman(c, translated);
         Check(snap.TryGetNation(c.NationByTag("JPN").Id, out var old) && old.AtlasLabel == "Japan",
             "previous immutable language");
         Check(CampaignFingerprint.Of(c) == fingerprint, "atlas reads leave the campaign untouched");
@@ -79,6 +81,7 @@ internal static class AtlasCaptionTests
         var snap = Read(c);
         Caption(c, snap, "AUT", "Austria");
         Caption(c, snap, "ESP", "Spain");
+        Ottoman(c, snap);
         Caption(c, snap, "JPN", "Japan");
         var austria = c.NationByTag("AUT");
         Check(austria.DisplayName == "Austrian Empire", "official title retained");
@@ -86,6 +89,7 @@ internal static class AtlasCaptionTests
         snap = Read(c, snap);
         Caption(c, snap, "AUT", "Австрия");
         Caption(c, snap, "ESP", "Испания");
+        Ottoman(c, snap);
         Caption(c, snap, "JPN", "Япония");
 
         austria.FactionId = "temporary";
@@ -107,12 +111,41 @@ internal static class AtlasCaptionTests
         Loc.Merge("russian", """{"country.AUT.name.1854":"Дунайская корона и её земли"}""", null);
         snap = Read(c, snap);
         Caption(c, snap, "AUT", "Дунайская корона и её земли");
+        OttomanOverrides(c, snap);
         Loc.ResetCatalog();
         Loc.Language = "russian";
         Caption(c, Read(c, snap), "AUT", "Австрия");
+        Caption(c, Read(c, snap), "OTT", "Османы");
         Loc.Language = "english";
         austria.Name = "A different state";
         Check(CountryAtlasNames.Candidate(austria, austria.DisplayName) is null, "same tag, other identity");
+    }
+
+    private static void Ottoman(Campaign c, CampaignRenderSnapshot snap)
+    {
+        var (menu, map) = Loc.Language switch
+        {
+            "english" => ("Ottoman Empire", "Ottomans"),
+            "russian" => ("Османская империя", "Османы"),
+            _ => throw new InvalidOperationException("Unexpected Ottoman caption test language")
+        };
+        var n = c.NationByTag("OTT");
+        Check(n.DisplayName == menu && n.MapName == menu, "full Ottoman picker title");
+        Caption(c, snap, "OTT", map);
+        // Even a long title matching the old roster must not revive the opening dynasty.
+        var republic = n.FlagPoliticsPreview("parliamentary_republic", n.Ideology);
+        var changed = n.FlagPoliticsPreview(n.Government, "liberalism");
+        Check(CountryAtlasNames.Candidate(republic, menu) is null, "Ottoman government changed");
+        Check(CountryAtlasNames.Candidate(changed, menu) is null, "Ottoman ideology changed");
+    }
+
+    private static void OttomanOverrides(Campaign c, CampaignRenderSnapshot snap)
+    {
+        Loc.Merge("russian", """{"country.OTT.map.1854":"Порта"}""", null);
+        var renamed = Read(c, snap);
+        Caption(c, renamed, "OTT", "Порта");
+        Loc.Merge("russian", """{"country.OTT.name.1854":"Морская держава"}""", null);
+        Caption(c, Read(c, renamed), "OTT", "Морская держава");
     }
 
     private static void Collisions()

@@ -305,7 +305,7 @@ public static class CountryNames
         }
         var rule = StateEvolution.Current(nation);
         var charter = ContinuesCrown(nation, rule);
-        if (!charter && rule is not null && Evolved(nation, rule) is { Length: > 0 } display)
+        if (!charter && (FormerCrownTitles.Display(nation, rule) ?? Evolved(nation, rule)) is { Length: > 0 } display)
             return display;
         var folder = ScenarioHistory.IdentityFolder;
         if (folder is not ("1619" or "1854") || string.IsNullOrEmpty(nation.Tag) ||

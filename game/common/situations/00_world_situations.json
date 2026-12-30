@@ -21,6 +21,11 @@
       "market_access": 0.03,
       "stockpile.oil": 15
     },
+    "early_consensus_effects": {
+      "stability": 0.025,
+      "market_access": 0.03,
+      "stockpile.food": 15
+    },
     "multipolar_effects": {
       "productivity": 0.015,
       "inflation": 0.005
@@ -63,6 +68,7 @@
     }
   },
   "semiconductor_supply_race": {
+    "min_year": 1950,
     "name": "world_situation.supply_race.name",
     "summary": "world_situation.supply_race.summary",
     "category": "technology",

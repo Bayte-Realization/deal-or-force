@@ -1,0 +1,22 @@
+{
+  "chronicle.world_situation_resolved_consensus": "“{2}” पर सहमति बन गई है। सभी पक्ष मिलकर काम करेंगे।",
+  "chronicle.world_situation_resolved_multipolar": "“{2}” पर सहमति नहीं बनी। अब हर पक्ष अपनी राह चलेगा।",
+  "chronicle.world_situation_resolved_escalation": "“{2}” को लेकर विवाद और गहरा गया है।",
+  "chronicle.recorded": "संदेश",
+  "world_situation.energy_chokepoint.name.early": "जलडमरूमध्यों से आवाजाही",
+  "world_situation.energy_chokepoint.summary.early": "जहाज़ लंगर डाले खड़े हैं और व्यापारी अपना घाटा गिन रहे हैं। दूसरे बंदरगाहों के साथ मिलकर सुरक्षित रास्ता तय करें या अपने व्यापारियों के लिए रियायतें माँगें।",
+  "world_situation.debt_contagion.name.early": "राजकोष के बकाया कर्ज़",
+  "world_situation.debt_contagion.summary.early": "जब तक पुराना कर्ज़ नहीं चुकता, साहूकार एक सिक्का भी और उधार नहीं देंगे। मिलकर शर्तें तय करें या अलग से सौदा करें।",
+  "world_situation.arms_spiral.name.early": "फ़ौज जुटाने की क़ीमत",
+  "world_situation.arms_spiral.summary.early": "कहीं नई भर्ती की ख़बर आती है तो पड़ोसी शासक भी फ़ौज जुटाने लगते हैं। युद्धविराम पर बात करने के लिए दूतों को बुलाएँ या रियायतों की माँग पर अड़े रहें।",
+  "world_situation.autonomy_wave.name.early": "स्थानीय अधिकारों की अर्ज़ियाँ",
+  "world_situation.autonomy_wave.summary.early": "प्रांतीय सभाएँ कर और सैनिक भर्ती के फ़ैसलों में अपनी बात रखना चाहती हैं। उनकी परंपराएँ मानें या इस विवाद से अपने प्रतिद्वंद्वियों पर दबाव डालें।",
+  "world_situation.reconstruction_charter.name.early": "युद्ध के बाद पुनर्निर्माण",
+  "world_situation.reconstruction_charter.summary.early": "खेत परती पड़े हैं और पुल टूट गए हैं। कई प्रांतों को बीज, लकड़ी और कर्ज़ चाहिए। ख़र्च बाँटें या अपनी शर्तें रखें।",
+  "world_situation.action.convene_summit.early": "दूतों को बुलाएँ",
+  "world_situation.action.fund_stabilization.early": "राजकोष से धन दें",
+  "world_situation.action.exploit_leverage.early": "रियायतों पर ज़ोर दें",
+  "world_situation.action.broker_compromise.early": "शर्तें पेश करें",
+  "chronicle.world_situation_started.early": "दूतों ने “{2}” का सवाल उठाया है।",
+  "chronicle.world_situation_summit_convened.early": "{0} ने “{2}” पर चर्चा के लिए दूतों को बुलाया है।"
+}

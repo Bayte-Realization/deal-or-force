@@ -33,7 +33,7 @@
   "mobile.override.archive_subtitle": "डिफ़ॉल्ट रूप से संपीड़ित सेव",
   "mobile.override.handbook_subtitle": "हर स्क्रीन किस लिए है, उसके आँकड़ों का क्या अर्थ है और उन पर क्या करना है.",
   "mobile.override.country_picker_hint": "मानचित्र पर किसी देश पर टैप करें, या नाम से खोजें.",
-  "mobile.override.army_in_battle": "युद्ध में: लड़ाई से हटने के लिए रोकें उपयोग करें, या बचाव करने के लिए वर्तमान प्रांत पर आदेश टैप / होल्ड करें.",
+  "mobile.override.army_in_battle": "लड़ाई से हटने के लिए “रुकें” दबाएँ। मोर्चा सँभालने के लिए आदेश मोड में मौजूदा प्रांत पर टैप करें या उसे दबाकर रखें।",
   "Developer console": "डेवलपर कंसोल",
   "Open the command console.": "कमांड कंसोल खोलें.",
   "Run": "चलाएँ"
