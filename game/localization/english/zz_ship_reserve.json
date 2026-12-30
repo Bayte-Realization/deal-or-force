@@ -1,0 +1,6 @@
+{
+  "yards.pending": "A squadron is already awaiting its first ship. Add ships to its queue below.",
+  "yards.restock": "Reserve replenishes in {0} days",
+  "yards.in_reserve": "Ships in reserve {0}",
+  "yards.first_build": "First ship under construction"
+}

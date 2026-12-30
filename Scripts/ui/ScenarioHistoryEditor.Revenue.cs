@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using DealOrForce.Simulation;
 using Godot;
 
@@ -11,15 +10,14 @@ public partial class DealOrForceGame
     private sealed partial class SourcePanel
     {
         private readonly Dictionary<BudgetLine, LineEdit> _revenueFields = new();
-        private VBoxContainer _revenue;
+        private VBoxContainer _revenue, _relationsPanel;
         private Button _revenueButton;
 
-        private void BuildRevenue()
+        private void BuildRevenue(VBoxContainer panel)
         {
-            _revenueButton = AddButton(_countryFigures, "HistoryRevenue", "▸ " + Loc.Get("Income"), ToggleRevenue);
-            _revenue = Column(_countryFigures);
+            _revenue = panel;
             _revenue.Visible = false;
-            _revenue.AddChild(Title(Sheet("revenue_hint"), 15, Ui.Colour("text.body_soft")));
+            Heading(_revenue, "HistoryRevenueHeading", Loc.Get("Income"));
             foreach (var line in ScenarioHistoryDraft.RevenueLines)
             {
                 var row = Row(_revenue);
@@ -34,20 +32,28 @@ public partial class DealOrForceGame
                 input.CustomMinimumSize = new Vector2(_touch ? 130 : 114, Height);
                 _revenueFields.Add(line, input);
             }
-            _revenueButton.Visible = _revenueFields.Count > 0;
+            ShowRevenue(false);
         }
 
         private void ToggleRevenue()
         {
             if (_revenue.Visible && !ApplyFigures()) return;
-            _revenue.Visible = !_revenue.Visible;
-            _revenueButton.Text = (_revenue.Visible ? "▾ " : "▸ ") + Loc.Get("Income");
-            if (_revenue.Visible)
-                Callable.From(() => _sheet.EnsureControlVisible(_revenueFields.Values.Last())).CallDeferred();
+            ShowRevenue(!_revenue.Visible);
+            _sheet.ScrollVertical = 0;
+            Refresh();
+        }
+
+        private void ShowRevenue(bool show)
+        {
+            _revenue.Visible = show;
+            _relationsPanel.Visible = !show;
+            _revenueButton.Text = "▸ " + Loc.Get(show ? "Diplomacy" : "Income");
         }
 
         private void FillRevenue(string tag)
         {
+            _revenueButton.Visible = tag is not null && _revenueFields.Count > 0;
+            if (!_revenueButton.Visible) ShowRevenue(false);
             var rates = tag is null ? null : _draft.CountryRevenue(tag);
             foreach (var (line, field) in _revenueFields)
             {

@@ -15,11 +15,7 @@ public partial class ExportVerification
         if (world.Player is not { IsHuman: true } owner || !HasIsolatedDocuments)
             throw new InvalidOperationException("The shipyard requires a private played campaign.");
         using var shell = new UiShellScope(SettingsCatalog.Chosen("ui_shell"));
-        var language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") ?? "english";
-        Loc.Language = language;
-        SettingsCatalog.Store("language", language);
-        game.Call("RefreshLocalisedText");
-        game.ApplySettingChoice("ui_shell", "new");
+        ConfigureYardView(game);
         await CheckFleetMap(game, world);
         game.VerificationOpenRecruitmentCatalogue(-1);
         await Wait(.5);
@@ -38,21 +34,55 @@ public partial class ExportVerification
         CheckYardPrice(game, quote);
         await Capture("shipyard-quote");
         await ClickRecruitmentControl(game, "ShipyardCommission", "commission a squadron");
-        var fleet = world.Fleets.LastOrDefault();
-        Check(world.Fleets.Count == count + 1 && fleet?.NationId == owner.Id, "one press buys one squadron");
+        Check(world.Fleets.Count == count + 1, "one press buys one squadron");
+        if (world.Fleets.Count != count + 1) return;
+        var fleet = world.Fleets.Last();
+        Check(fleet.NationId == owner.Id, "squadron belongs to the buyer");
         CheckYardDelivery(fleet, quote);
         Check(owner.Treasury == cash - quote.Advance, "only the advance is paid");
         GD.Print(FormattableString.Invariant($"YARD_RECEIPT year={world.Date.Year} cash={cash:R} ready={quote.Ready} ordered={quote.Ordered} now={quote.Advance:R} total={quote.Total:R} slips={quote.Rate.Slipways:R}"));
         await Capture("shipyard-fleet");
-        if (world.Fleets.Count == count + 1) CheckYardLaunch(game, owner, fleet);
+        CheckYardLaunch(game, owner, fleet);
+    }
+
+    private static void ConfigureYardView(DealOrForceGame game)
+    {
+        var language = System.Environment.GetEnvironmentVariable("DOF_TOUR_LANGUAGE") ?? "english";
+        Loc.Language = language;
+        SettingsCatalog.Store("language", language);
+        game.Call("RefreshLocalisedText");
+        game.ApplySettingChoice("ui_shell", System.Environment.GetEnvironmentVariable("DOF_ORDER_SHELL") ?? "new");
+    }
+
+    private T VisibleYardControl<T>(DealOrForceGame game, string name) where T : Control
+    {
+        var control = game.FindChild(name, true, false) as T ?? throw new InvalidOperationException(name);
+        Check(VisibleWithoutScroll(control), "visible order information: " + name);
+        return control;
     }
 
     private async Task CheckYardSizes(DealOrForceGame game, FleetQuote quote)
     {
         await ClickRecruitmentControl(game, "ShipyardSize1", "one vessel");
-        Check(game.FindChild("ShipyardSummary", true, false) is Label single &&
-            single.Text == Loc.Format("yards.summary", 1, 0, Fmt.Money(quote.Advance)), "one ship needs no queue");
+        var terms = Loc.Format("yards.summary", 1, 0, Fmt.Money(quote.Advance));
+        var stock = Loc.Format("yards.in_reserve", quote.ReadyInReserve);
+        var single = VisibleYardControl<Label>(game, "ShipyardSummary");
+        Check(quote.ReadyInReserve > 0, "a charter is available");
+        Check(single.Text == terms + " · " + stock, "single ship price, zero queued and reserve count");
+        await CheckPriorityOrder(game, MobilisationMode.RapidCallUp, 15, .0225f);
+        await CheckPriorityOrder(game, MobilisationMode.TotalMobilisation, 30, .09f);
+        await ClickRecruitmentControl(game, "RecruitmentModeStandard", "return to regular yards");
         await ClickRecruitmentControl(game, "ShipyardSize5", "five vessels");
+    }
+
+    private async Task CheckPriorityOrder(DealOrForceGame game, MobilisationMode mode, int count, float cost)
+    {
+        await ClickRecruitmentControl(game, "RecruitmentMode" + mode, mode.ToString());
+        await ClickRecruitmentControl(game, "ShipyardSize" + count, "size " + count);
+        var materials = VisibleYardControl<Label>(game, "ShipyardMaterials");
+        var price = Loc.Format("yards.stability", NavalMobilisation.Percent(cost));
+        Check(materials.Text.Contains(price), $"stability bill visible for {count} ships in {mode}");
+        if (count == 30) await Capture("shipyard-emergency");
     }
 
     private async Task<FleetQuote> PickAnotherHomePort(DealOrForceGame game, Campaign world, Nation owner, FleetQuote quote)
@@ -71,22 +101,20 @@ public partial class ExportVerification
 
     private void CheckYardDelivery(Fleet fleet, FleetQuote quote)
     {
-        Check(fleet != null && fleet.Hulls == quote.Ready && fleet.HullsOrdered == quote.Ordered,
-            "only the ships bought up front go to sea");
-        Check(fleet?.HomeProvinceId == quote.Harbour, "the selected port receives the squadron");
+        Check(fleet.Hulls == quote.Ready, "only the ships bought up front go to sea");
+        Check(fleet.HullsOrdered == quote.Ordered, "the rest enter the construction queue");
+        Check(fleet.HomeProvinceId == quote.Harbour, "the selected port receives the squadron");
     }
 
     private void CheckYardPrice(DealOrForceGame game, FleetQuote quote)
     {
-        var order = game.FindChild("ShipyardCommission", true, false) as Button;
-        var plan = game.FindChild("ShipyardSummary", true, false) as Label;
-        var due = game.FindChild("ShipyardRemaining", true, false) as Label;
-        Check(order is { Disabled: false } && order.Text.Contains(Fmt.Money(quote.Advance)) && VisibleWithoutScroll(order),
-            "first payment is visible and affordable");
-        Check(plan != null && plan.Text.Contains(Fmt.Money(quote.Total)) && VisibleWithoutScroll(plan),
-            "total is visible before purchase");
-        Check(due != null && due.Text.Contains(Fmt.Money(quote.Remaining)) && VisibleWithoutScroll(due),
-            "remaining shipyard bill is visible before purchase");
+        var order = VisibleYardControl<Button>(game, "ShipyardCommission");
+        var plan = VisibleYardControl<Label>(game, "ShipyardSummary");
+        var due = VisibleYardControl<Label>(game, "ShipyardRemaining");
+        Check(!order.Disabled, "order is affordable");
+        Check(order.Text.Contains(Fmt.Money(quote.Advance)), "first payment is visible");
+        Check(plan.Text.Contains(Fmt.Money(quote.Total)), "total is visible before purchase");
+        Check(due.Text.Contains(Fmt.Money(quote.Remaining)), "remaining bill is visible before purchase");
     }
 
     private void CheckYardLaunch(DealOrForceGame game, Nation owner, Fleet fleet)

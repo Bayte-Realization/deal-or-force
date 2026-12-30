@@ -113,6 +113,7 @@ public static partial class CampaignFingerprint
         MixNationLawsAndCourse(nation, ref hash);
         MixNationCrisesAndParliament(nation, ref hash);
         MixNationCommitments(nation, ref hash);
+        MixCharters(nation, ref hash);
         MixNationOutputSummary(nation, ref hash);
         MixNationMovement(nation, ref hash);
         MixNationStabilityAndFailure(nation, ref hash);

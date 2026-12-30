@@ -17,27 +17,40 @@ public readonly record struct FleetQuote
     public float Shortfall(Nation n) => MathF.Max(0, Advance - n.Treasury);
     public float DailyLimit() => Rate.Daily(Ordered);
     public float StabilityCost { get; init; }
+    internal CharterOffer Charter { get; init; }
+    internal int InitialBerth => Ready > 0 ? Harbour : -1;
+    internal bool FirstHullPending { get; init; }
+    public int ReadyInReserve => Charter.Available;
+    public int ReserveWaitDays => Charter.Wait;
+
+    // Only the countdown and bookkeeping can advance without changing the sale.
+    public bool SameTerms(FleetQuote other) => this == (other with { Charter = Charter });
 
     public string Refusal(Nation nation)
     {
         if (Harbour <= 0) return Loc.Get("No controlled coastal harbour available to commission a new fleet.");
+        if (FirstHullPending) return Loc.Get("yards.pending");
         if (Ordered > 0 && Rate.Slipways <= 0)
             return Loc.Get("Your country has no naval yards. Build a shipyard on the coast first.");
         return Shortfall(nation) > 0
-            ? Loc.Format("Requires {0} in treasury to commission a new squadron.", Fmt.Money(Advance)) : "";
+            ? Loc.Format("Requires {0} in treasury to commission a new squadron.", Fmt.Money(Advance))
+            : NavalMobilisation.Refusal(nation, StabilityCost);
     }
 
     public static FleetQuote For(Campaign c, Nation n, CommissionNewFleetCommand order)
     {
         var emergency = order.Mode == MobilisationMode.TotalMobilisation;
-        var ready = emergency ? Math.Max(1, order.Hulls / 2) : 1;
+        var charter = CharterOffer.For(c, n, emergency ? Math.Max(1, order.Hulls / 2) : 1);
+        var ready = charter.Ready;
         return new FleetQuote
         {
             Harbour = HarbourFor(c, n, order.ProvinceId),
+            Charter = charter,
+            FirstHullPending = ready == 0 && CharterOffer.Waiting(c, n),
             Ready = ready, Ordered = order.Hulls - ready,
             Rate = YardRate.Today(c, n, order.Mode, ready),
             Advance = ShipPrices.HullCost(c) * ready * (emergency ? 1.5f : 1.15f),
-            StabilityCost = emergency ? .003f * order.Hulls : 0f
+            StabilityCost = NavalMobilisation.Cost(order.Mode, order.Hulls)
         };
     }
 

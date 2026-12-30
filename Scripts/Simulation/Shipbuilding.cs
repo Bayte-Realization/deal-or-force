@@ -369,7 +369,8 @@ public static class Shipbuilding
             return;
         }
         var planned = fleet.Hulls + fleet.HullsOrdered;
-        if (planned < target)
+        // An automatic standard order must not extend a paid emergency programme.
+        if (planned < target && fleet.HullOrderMode == MobilisationMode.Standard)
             fleet.HullsOrdered += Math.Min(target - planned, Math.Max(0, OrderLimit - fleet.HullsOrdered));
         else if (fleet.HullsOrdered > 0 && planned > target)
             fleet.HullsOrdered = Math.Max(0, fleet.HullsOrdered - (planned - target));
@@ -388,13 +389,21 @@ public sealed class OrderHullsCommand : ICampaignCommand
     /// <summary>Why nothing was ordered, or empty when it was.</summary>
     public string Refusal { get; private set; } = "";
 
+    private static void FinishOrder(Campaign c, Fleet fleet)
+    {
+        Shipbuilding.ClearOrder(fleet);
+        if (fleet is { Hulls: 0, HullsLost: 0 }) c.Fleets.Remove(fleet);
+    }
+
     private string Admission(Campaign c, Nation n, Fleet f)
     {
         if (Count < 0) return "";
+        if (f.HullsOrdered > 0 && f.HullOrderMode != Mode) return Loc.Get("yards.same_mode");
         if (!FleetRebuilding.CanWork(c, n, f))
             return Loc.Get("No controlled coastal harbour available to commission a new fleet.");
         return Shipbuilding.Slipways(c, n, Mode) <= 0f
-            ? Loc.Get("Your country has no naval yards. Build a shipyard on the coast first.") : "";
+            ? Loc.Get("Your country has no naval yards. Build a shipyard on the coast first.")
+            : NavalMobilisation.Refusal(n, NavalMobilisation.Cost(Mode, Count));
     }
 
     public void Apply(Campaign campaign)
@@ -411,14 +420,11 @@ public sealed class OrderHullsCommand : ICampaignCommand
         {
             var bill = StrategicStockpiles.HullMaterialBill(Count, Mode, campaign);
             StrategicStockpiles.ConsumeBill(campaign, nation, bill);
-            if (Mode == MobilisationMode.RapidCallUp)
-                nation.Stability = M.Clamp(nation.Stability - 0.0015f * Count, 0f, 1f);
-            else if (Mode == MobilisationMode.TotalMobilisation)
-                nation.Stability = M.Clamp(nation.Stability - 0.003f * Count, 0f, 1f);
+            nation.Stability -= NavalMobilisation.Cost(Mode, Count);
+            fleet.HullOrderMode = Mode;
         }
-        if (Count > 0 && Mode > fleet.HullOrderMode) fleet.HullOrderMode = Mode;
         fleet.HullsOrdered = Math.Max(0, fleet.HullsOrdered + Count);
-        if (fleet.HullsOrdered == 0) Shipbuilding.ClearOrder(fleet);
+        if (fleet.HullsOrdered == 0) FinishOrder(campaign, fleet);
         campaign.MarkStrategicChange();
     }
 }
@@ -454,7 +460,7 @@ public sealed class CommissionNewFleetCommand : ICampaignCommand
         }
         Shipbuilding.Debit(nation, quote.Advance);
         StrategicStockpiles.ConsumeBill(campaign, nation, StrategicStockpiles.HullMaterialBill(Hulls, Mode, campaign));
-        if (quote.StabilityCost > 0f) nation.Stability = M.Clamp(nation.Stability - quote.StabilityCost, 0f, 1f);
+        nation.Stability -= quote.StabilityCost;
 
         var nextId = campaign.Fleets.Count == 0 ? 1 : campaign.Fleets.Max(f => f.Id) + 1;
         var countOwned = campaign.Fleets.Count(f => f.NationId == nation.Id) + 1;
@@ -468,7 +474,7 @@ public sealed class CommissionNewFleetCommand : ICampaignCommand
             HullOrderMode = quote.Ordered == 0 ? MobilisationMode.Standard : Mode,
             Establishment = Hulls,
             HomeProvinceId = portProvince,
-            BerthProvinceId = portProvince,
+            BerthProvinceId = quote.InitialBerth,
             HomeLatitude = lat,
             HomeLongitude = lon,
             Latitude = lat,
@@ -480,6 +486,7 @@ public sealed class CommissionNewFleetCommand : ICampaignCommand
             Mission = FleetMission.Anchored
         };
         campaign.Fleets.Add(fleet);
+        nation.CharteredHulls = quote.Charter.After;
         campaign.Caches.ShipbuildingSlipways.Day = -1;
         campaign.MarkStrategicChange();
     }

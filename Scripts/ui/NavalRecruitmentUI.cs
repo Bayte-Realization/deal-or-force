@@ -117,7 +117,7 @@ public partial class DealOrForceGame
         var offer = _yardOffer;
         CommitImmediateCampaignWrite(c =>
         {
-            if (c.Player?.Id != order.IssuerId || FleetQuote.For(c, c.Player, order) != offer)
+            if (c.Player?.Id != order.IssuerId || !offer.SameTerms(FleetQuote.For(c, c.Player, order)))
             {
                 _yardMessage = Loc.Get("yards.approval");
                 return;
@@ -144,7 +144,7 @@ public partial class DealOrForceGame
         RefreshHomePorts(player);
         _yardOffer = FleetQuote.For(_campaign, player, SquadronOrder(player.Id));
         ShowShipyardOffer(player, _yardOffer);
-        var fleets = _campaign.Fleets.Where(f => f.NationId == player.Id && f.Hulls > 0).ToList();
+        var fleets = _campaign.Fleets.Where(f => f.NationId == player.Id && (f.Hulls > 0 || f.HullsOrdered > 0)).ToList();
         var daily = Shipbuilding.DailyCost(_campaign, player);
         _yardNavy.Text = Loc.Format("yards.current", fleets.Sum(f => f.Hulls), fleets.Sum(f => f.HullsOrdered), Fmt.Money(daily));
         RefreshYardQueues(fleets, player.Treasury < daily);
@@ -165,7 +165,7 @@ public partial class DealOrForceGame
             button.Text = Loc.Get("yards.hulls") + " ×" + count;
             StyleButton(button, count == _commissionSize);
         }
-        _yardPlan.Text = Loc.Format("yards.summary", quote.Ready, quote.Ordered, Fmt.Money(quote.Total));
+        DescribePlan(quote);
         _yardDue.Text = quote.Ordered == 0 ? Loc.Format("yards.paid", Fmt.Money(quote.Advance)) :
             Loc.Format("yards.left", Fmt.Money(quote.Remaining), Fmt.Money(quote.DailyLimit()));
         DescribeStores(player, quote);
@@ -183,12 +183,21 @@ public partial class DealOrForceGame
         _yardBalance.AddThemeColorOverride("font_color", Ui.Colour(shortfall > 0 ? "state.warning" : "state.positive"));
     }
 
+    private void DescribePlan(FleetQuote quote)
+    {
+        _yardPlan.Text = Loc.Format("yards.summary", quote.Ready, quote.Ordered, Fmt.Money(quote.Total));
+        if (quote.Harbour > 0)
+            _yardPlan.Text += " · " + (quote.ReserveWaitDays > 0
+                ? Loc.Format("yards.restock", quote.ReserveWaitDays)
+                : Loc.Format("yards.in_reserve", quote.ReadyInReserve));
+    }
+
     private void DescribeStores(Nation player, FleetQuote quote)
     {
         var bill = StrategicStockpiles.HullMaterialBill(_commissionSize, _recruitmentMode, _campaign);
         _yardStores.Text = Loc.Get("yards.stock") + "  ·  " + string.Join("  ·  ",
             bill.Select(pair => YardStock(player, pair)));
-        if (quote.StabilityCost > 0) _yardStores.Text += "  ·  " + Loc.Format("yards.stability", Fmt.Percent(quote.StabilityCost));
+        if (quote.StabilityCost > 0) _yardStores.Text += "  ·  " + Loc.Format("yards.stability", NavalMobilisation.Percent(quote.StabilityCost));
     }
 
     private string YardStock(Nation player, KeyValuePair<string, float> line)
@@ -207,9 +216,16 @@ public partial class DealOrForceGame
         _yardPay.TooltipText = Ui.Tip(_yardPay.Disabled ? reason : Loc.Get("yards.stop"));
         if (quote.Harbour > 0 && quote.Shortfall(player) > 0)
             reason = Loc.Format("yards.short", Fmt.ContractMoney(quote.Shortfall(player)));
-        _yardNotice.Text = _yardPay.Disabled ? reason : _yardMessage;
+        _yardNotice.Text = YardNotice(reason);
         _yardNotice.Visible = _yardNotice.Text.Length > 0;
         _yardNotice.AddThemeColorOverride("font_color", Ui.Colour(_yardPay.Disabled ? "state.warning" : "text.bright"));
+    }
+
+    private string YardNotice(string reason)
+    {
+        if (reason.Length == 0) return _yardMessage;
+        if (_yardMessage.Length == 0 || _yardMessage == reason) return reason;
+        return _yardMessage + "\n" + reason;
     }
 
     private void RefreshYardQueues(List<Fleet> fleets, bool waiting)
@@ -243,7 +259,8 @@ public partial class DealOrForceGame
         label.Text = Loc.Format("{0} · {1} hulls afloat · {2} on slipways ({3})",
             SquadronCaption(fleet), fleet.Hulls, fleet.HullsOrdered, posture);
         var status = YardLine(card, "FleetCondition" + fleet.Id);
-        status.Text = Loc.Format("Strength {0:P0} · Supply {1:P0} · Readiness {2:P0}", fleet.Strength, fleet.Supply, fleet.Readiness);
+        status.Text = fleet.Hulls == 0 ? Loc.Get("yards.first_build")
+            : Loc.Format("Strength {0:P0} · Supply {1:P0} · Readiness {2:P0}", fleet.Strength, fleet.Supply, fleet.Readiness);
         if (fleet.HullsOrdered > 0)
         {
             var next = Shipbuilding.DaysToNextHull(_campaign, fleet);
@@ -255,6 +272,11 @@ public partial class DealOrForceGame
 
     private void AddYardOrders(VBoxContainer card, Fleet fleet)
     {
+        if (_recruitmentMode != MobilisationMode.Standard)
+        {
+            var prices = YardSizes.Select(count => "+" + count + " · " + NavalMobilisation.Price(_recruitmentMode, count));
+            YardLine(card, "ShipyardRush" + fleet.Id).Text = string.Join("  /  ", prices);
+        }
         var actions = YardButtons(card);
         foreach (var count in YardSizes)
         {

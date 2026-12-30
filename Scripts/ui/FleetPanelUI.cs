@@ -284,7 +284,7 @@ public partial class DealOrForceGame
                 yards = slipways <= 0f
                     ? Tr("No naval yards: build a shipyard on the coast to lay down hulls.")
                     : Simulation.Loc.Format("Nothing on the slipways. The yards take {0:0.#} hulls at a time.", slipways);
-            _fleetYards.Text = yards;
+            _fleetYards.Text = yards + RushPrices(mine);
             if (IsInstanceValid(_fleetOrderHulls))
             {
                 _fleetOrderHulls.Disabled = !mine || slipways <= 0f;
@@ -319,6 +319,15 @@ public partial class DealOrForceGame
             _fleetAdmiralty.Text = StaffSwitchCaption(_campaign, delegated, StaffPortfolio(Delegation.Navy));
         }
         _globe.ShowFleetRoute(fleet);
+    }
+
+    private string RushPrices(bool mine)
+    {
+        if (!mine) return "";
+        // Keep both costs readable when the fixed-width buttons trim their captions.
+        var rapid = NavalMobilisation.Price(MobilisationMode.RapidCallUp, 15);
+        var emergency = NavalMobilisation.Price(MobilisationMode.TotalMobilisation, 30);
+        return "\n" + Tr("Rapid +15 hulls") + " · " + rapid + "\n" + Tr("Emergency +30 hulls") + " · " + emergency;
     }
 
     private void OnAdmiraltyToggled(bool delegated)

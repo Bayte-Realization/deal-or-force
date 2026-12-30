@@ -1,0 +1,6 @@
+{
+  "yards.pending": "已有一支舰队在等待首艘舰船。可在下方将更多舰船加入其队列。",
+  "yards.restock": "{0} 天后补充一艘预备舰",
+  "yards.in_reserve": "预备舰 {0} 艘",
+  "yards.first_build": "首艘舰船正在建造"
+}

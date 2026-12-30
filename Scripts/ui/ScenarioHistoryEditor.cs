@@ -223,8 +223,19 @@ public partial class DealOrForceGame
             if (_borderBody.Visible) return _draft.NeutralStart ? "scenario.border.neutral" : "scenario.border.layers";
             if (_category == ScenarioHistorySource.Provinces) return "scenario.border.csv";
             if (_areas.Visible) return "scenario.area.hint";
+            if (_sheet.Visible) return SheetHint();
+            return FileHint();
+        }
+
+        private string SheetHint()
+        {
+            if (_revenue.Visible) return "scenario.sheet.revenue_hint";
+            return _draft.NeutralStart ? "scenario.source.neutral_hint" : "scenario.sheet.hint";
+        }
+
+        private string FileHint()
+        {
             if (_draft.NeutralStart) return "scenario.source.neutral_hint";
-            if (_sheet.Visible) return "scenario.sheet.hint";
             if (_draft.IsInherited(_current)) return "scenario.sheet.inherited_hint";
             return _category switch
             {

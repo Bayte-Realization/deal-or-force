@@ -54,7 +54,9 @@ public partial class DealOrForceGame
             body.AddThemeConstantOverride("separation", 18);
             BuildCountry(Column(body));
             body.AddChild(new VSeparator());
-            BuildDiplomacy(Column(body));
+            _relationsPanel = Column(body);
+            BuildDiplomacy(_relationsPanel);
+            BuildRevenue(Column(body));
         }
 
         private LineEdit NumberField(Container row, string name, string title)
@@ -80,7 +82,12 @@ public partial class DealOrForceGame
 
         private void BuildCountry(VBoxContainer panel)
         {
-            _actor = Heading(panel, "HistorySheetActor", Sheet("tab"));
+            var header = Row(panel);
+            _actor = Heading(header, "HistorySheetActor", Sheet("tab"));
+            _actor.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            _actor.SizeFlagsStretchRatio = 1.8f;
+            _actor.VerticalAlignment = VerticalAlignment.Center;
+            _revenueButton = AddButton(header, "HistoryRevenue", "", ToggleRevenue);
             _country = CountryPicker(panel, "Country", ChangeCountry);
             BuildPartyInfo(panel);
             _countryFigures = Column(panel);
@@ -94,7 +101,6 @@ public partial class DealOrForceGame
             var actions = Row(_countryFigures);
             _seat = AddButton(actions, "HistorySheetSeat", Sheet("make_player"), () => ApplyFigures(true));
             if (_draft.CanEditRegions) AddButton(actions, "HistoryRegions", AreaKey("tab"), ShowAreas);
-            BuildRevenue();
         }
 
         private void BuildDiplomacy(VBoxContainer panel)

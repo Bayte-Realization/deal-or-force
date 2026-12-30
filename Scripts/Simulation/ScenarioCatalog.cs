@@ -85,7 +85,12 @@ public sealed partial class ScenarioState
     /// legacy and UI callers see the authoritative list transparently.
     /// </summary>
     [JsonInclude]
-    public List<PopulationGroup> PopulationGroups => GetPopulationGroups();
+    public List<PopulationGroup> PopulationGroups => GetPopulationGroups(expose: true);
+
+    // Hash the same authoritative rows as the list getter, including pending list
+    // edits and JSON suppression. Reading them here must not enroll a clean state for write-back.
+    internal ReadOnlySpan<PopulationGroup> PopulationForFingerprint() =>
+        System.Runtime.InteropServices.CollectionsMarshal.AsSpan(GetPopulationGroups(expose: false));
 
     [JsonIgnore]
     public int PopulationGroupCount =>
@@ -93,7 +98,7 @@ public sealed partial class ScenarioState
             ? _populationSoa.GetStateGroupCount(_populationSoaSlot)
             : _populationGroups.Count;
 
-    private List<PopulationGroup> GetPopulationGroups()
+    private List<PopulationGroup> GetPopulationGroups(bool expose)
     {
         if (SuppressPopulationGroupsJson) return EmptyPopulationGroups;
         var owner = _populationSoa;
@@ -113,7 +118,7 @@ public sealed partial class ScenarioState
                 }
             }
         }
-        owner.MarkStateExposed(slot);
+        if (expose) owner.MarkStateExposed(slot);
         return _populationGroups;
     }
 

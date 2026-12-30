@@ -1,0 +1,6 @@
+{
+  "yards.pending": "Uma esquadra já aguarda seu primeiro navio. Adicione mais navios à fila dela abaixo.",
+  "yards.restock": "Novo navio na reserva em {0} dias",
+  "yards.in_reserve": "Navios na reserva {0}",
+  "yards.first_build": "Primeiro navio em construção"
+}

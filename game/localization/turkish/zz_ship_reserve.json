@@ -1,0 +1,6 @@
+{
+  "yards.pending": "Bir filo zaten ilk gemisini bekliyor. Aşağıdan o filonun sırasına gemi ekle.",
+  "yards.restock": "{0} gün sonra yedeğe bir gemi katılacak",
+  "yards.in_reserve": "Yedekteki gemi sayısı {0}",
+  "yards.first_build": "İlk gemi inşa ediliyor"
+}

@@ -51,17 +51,28 @@ public partial class ExportVerification
             await Open();
             Enter("HistorySheetCountrySearch", tag);
             var sheet = Find<ScrollContainer>("HistorySheetBody");
-            const string button = "HistoryRevenue";
-            const string first = "HistoryRate_corporate_tax";
-            owner.Check(!Find<LineEdit>(first).IsVisibleInTree(), "revenue starts folded");
-            sheet.EnsureControlVisible(Find<Button>(button));
-            await owner.Wait(.15);
-            await Click(button);
+            var field = Find<LineEdit>("HistoryRate_corporate_tax");
+            owner.Check(!field.IsVisibleInTree(), "revenue starts folded");
+            await ToggleIncome(sheet);
+            var actor = Find<Label>("HistorySheetActor");
+            var partner = Find<Label>("HistorySheetPair");
+            owner.Check(!partner.IsVisibleInTree(), "partner selector is hidden");
+            owner.Check(sheet.GetGlobalRect().Grow(1).Encloses(actor.GetGlobalRect()), "country remains visible");
+            owner.Check(actor.GlobalPosition.X < field.GlobalPosition.X, "income opens beside the country");
             await InspectRates(sheet);
-            var field = Find<LineEdit>(first);
             sheet.EnsureControlVisible(field);
             await owner.Wait(.15);
             await ApplyAndReset(field);
+            await ToggleIncome(sheet);
+            owner.Check(!field.IsVisibleInTree() && partner.IsVisibleInTree(), "toggle restores relations");
+        }
+
+        private async Task ToggleIncome(ScrollContainer sheet)
+        {
+            const string button = "HistoryRevenue";
+            sheet.EnsureControlVisible(Find<Button>(button));
+            await owner.Wait(.15);
+            await Click(button);
         }
 
         private async Task ApplyAndReset(LineEdit field)

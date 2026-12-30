@@ -322,7 +322,7 @@ public static partial class CampaignFingerprint
 
     private static void MixStatePopulationAndPolitics(ScenarioState state, ref ulong hash)
     {
-        foreach (var group in state.PopulationGroups)
+        foreach (var group in state.PopulationForFingerprint())
         {
             MixText(ref hash, group.Culture); MixText(ref hash, group.Religion); MixText(ref hash, group.Profession);
             Mix(ref hash, (int)group.Class); Mix(ref hash, (int)group.Sector);
