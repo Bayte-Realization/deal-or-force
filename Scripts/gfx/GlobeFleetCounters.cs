@@ -1,4 +1,5 @@
 using System;
+using DealOrForce.Presentation;
 using Godot;
 
 namespace DealOrForce;
@@ -10,14 +11,49 @@ namespace DealOrForce;
 /// </summary>
 public sealed partial class GlobePresentation
 {
+    private HarborPeriod _fleetPeriod = HarborPeriod.Container;
+    private Texture2D _sailPlate, _steamPlate;
+
+    private static HarborPeriod FleetPeriodOf(Simulation.Campaign world) =>
+        HarborArchitecture.Period(world.HistoricalEra?.Id, world.Date.Year);
+
+    // Reuse every node, including its count and selection glow. Both replacement
+    // images have the same size as the ones to which the current zoom was fitted.
+    private void RefreshFleetPeriod(Simulation.Campaign world)
+    {
+        var period = FleetPeriodOf(world);
+        if (period == _fleetPeriod) return;
+        _fleetPeriod = period;
+        if (_fleetNodes.Count == 0) return;
+        var texture = FleetCounterArt();
+        foreach (var parts in _fleetNodes.Values)
+            if (IsInstanceValid(parts.Plate)) parts.Plate.Texture = texture;
+    }
+
+    private bool IsHistoricalFleetPlate(Texture2D plate) =>
+        ReferenceEquals(plate, _sailPlate) || ReferenceEquals(plate, _steamPlate);
+
+    private Texture2D FleetCounterArt()
+    {
+        var full = _fleetPeriod switch
+        {
+            HarborPeriod.Sail => _sailPlate ??= CreateFleetMarkerTexture(HarborPeriod.Sail),
+            HarborPeriod.Steam => _steamPlate ??= CreateFleetMarkerTexture(HarborPeriod.Steam),
+            _ => _fleetTexture
+        };
+        if (!_flatMap || !_flatStrategicCounters) return full;
+        var deck = _fleetPeriod == HarborPeriod.Container
+            ? new Rect2I(34, 61, 96, 26) : new Rect2I(35, 63, 90, 20);
+        return CompactCounterTexture(full, deck);
+    }
+
     private void SizeFleetCounter((Node3D Node, Label3D Count, Sprite3D Plate) parts)
     {
         var (node, count, plate) = parts;
         if (!IsInstanceValid(node) || !IsInstanceValid(count) || !IsInstanceValid(plate)) return;
         node.Scale = Vector3.One * (_flatMap ? _counterWorldPixel * _flatFleetScale : SurfaceCounterWidth(node, "fleet"));
         OrientSurfaceCounter(node, node.Position.Normalized());
-        plate.Texture = _flatMap && _flatStrategicCounters
-            ? CompactCounterTexture(_fleetTexture, new Rect2I(34, 61, 96, 26)) : _fleetTexture;
+        plate.Texture = FleetCounterArt();
         plate.FixedSize = count.FixedSize = false;
         plate.Billboard = count.Billboard = BaseMaterial3D.BillboardModeEnum.Disabled;
         plate.PixelSize = _flatMap

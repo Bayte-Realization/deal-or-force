@@ -14,9 +14,7 @@ public partial class DealOrForceGame
     private Label _yardRates, _yardPlan, _yardDue, _yardStores, _yardNotice, _yardNavy, _yardBalance;
     private ShipyardPlate _yardDrawing;
     private Button _yardPay;
-    private OptionButton _yardHarbours;
     private int _yardPort = -1;
-    private (int Owner, int Revision, int Language) _yardPorts;
     private readonly Dictionary<int, Button> _yardSizes = new();
     private VBoxContainer _yardQueue;
     private FleetQuote _yardOffer;
@@ -88,30 +86,6 @@ public partial class DealOrForceGame
         return rows;
     }
 
-    private void BuildPortSelector(VBoxContainer rows)
-    {
-        var top = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        top.AddThemeConstantOverride("separation", 14);
-        rows.AddChild(top);
-        _yardRates = Title("", 14, Ui.Colour("shell.brass_hi"));
-        _yardRates.Name = "ShipyardRates";
-        _yardRates.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _yardRates.VerticalAlignment = VerticalAlignment.Center;
-        _yardRates.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        top.AddChild(_yardRates);
-        _yardHarbours = new OptionButton { Name = "ShipyardPort", FitToLongestItem = false, ClipText = true,
-            CustomMinimumSize = new Vector2(220, 36), SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            SizeFlagsStretchRatio = .54f };
-        top.AddChild(_yardHarbours);
-        _yardHarbours.ItemSelected += index =>
-        {
-            _yardPort = _yardHarbours.GetItemId((int)index);
-            _yardMessage = "";
-            UpdateYardAfterClick();
-        };
-        _yardPorts = default;
-    }
-
     private static HFlowContainer YardButtons(VBoxContainer box)
     {
         var row = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -159,7 +133,7 @@ public partial class DealOrForceGame
     {
         if (_recruitmentNavalHost is null) return;
         if (!IsInstanceValid(_yardPay)) BuildShipyard();
-        if (_yardHarbours.GetPopup().Visible || InterfaceInteractionGuard.PressIn(_recruitmentNavalHost)) return;
+        if (YardPickerOpen || InterfaceInteractionGuard.PressIn(_recruitmentNavalHost)) return;
         if (_yardOwner != player.Id)
         {
             _yardMessage = "";
@@ -174,37 +148,6 @@ public partial class DealOrForceGame
         var daily = Shipbuilding.DailyCost(_campaign, player);
         _yardNavy.Text = Loc.Format("yards.current", fleets.Sum(f => f.Hulls), fleets.Sum(f => f.HullsOrdered), Fmt.Money(daily));
         RefreshYardQueues(fleets, player.Treasury < daily);
-    }
-
-    private void RefreshHomePorts(Nation player)
-    {
-        var revision = (player.Id, _campaign.MapRevision, Loc.Revision);
-        if (revision == _yardPorts) return;
-        _yardPorts = revision;
-        var map = _campaign.ProvinceMap;
-        var seen = new HashSet<int>();
-        _yardHarbours.Clear();
-        foreach (var port in FleetQuote.Harbours(_campaign, player))
-        {
-            if (seen.Add(map.ProvinceToState[port]))
-                _yardHarbours.AddItem(Loc.Format("Home port: {0}.", ProvincePlace(port)), port);
-        }
-        _yardHarbours.AccessibilityName = Loc.Get("yards.harbour");
-        _yardHarbours.Disabled = _yardHarbours.ItemCount == 0;
-        if (_yardHarbours.Disabled)
-        {
-            _yardHarbours.AddItem(Loc.Get("yards.noport"));
-            return;
-        }
-        var found = _yardHarbours.GetItemIndex(_yardPort);
-        if (found < 0 && _yardPort > 0)
-        {
-            _yardHarbours.AddItem(Loc.Format("Home port: {0}.", ProvincePlace(_yardPort)), _yardPort);
-            found = _yardHarbours.ItemCount - 1;
-            _yardHarbours.SetItemDisabled(found, true);
-        }
-        _yardHarbours.Select(Math.Max(0, found));
-        _yardPort = _yardHarbours.GetSelectedId();
     }
 
     private void ShowShipyardOffer(Nation player, FleetQuote quote)

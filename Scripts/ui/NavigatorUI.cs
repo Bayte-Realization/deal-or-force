@@ -246,21 +246,23 @@ public partial class DealOrForceGame
                 Loc.Format("{0} · capital {1}", nation.Tag, NavigatorCapital(captured)),
                 () => FocusNation(captured));
         }
-        var cities = 0;
-        foreach (var city in CityCatalog.All
-                     .Where(c => c.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase))
-                     .OrderByDescending(c => c.DisplayName.StartsWith(needle, StringComparison.OrdinalIgnoreCase))
-                     .ThenBy(c => c.DisplayName, StringComparer.CurrentCulture))
+        var names = HistoricalMapLettering.ForMenu(_campaign);
+        foreach (var (city, name) in CityCatalog.All
+                     .Select((c, i) => (City: c, Alias: names?.Caption(i)))
+                     .Where(x => x.City.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
+                                 x.Alias?.Contains(needle, StringComparison.OrdinalIgnoreCase) == true)
+                     .Select(x => (x.City, Name: x.Alias ?? x.City.DisplayName))
+                     .OrderByDescending(x => x.Name.StartsWith(needle, StringComparison.OrdinalIgnoreCase))
+                     .ThenBy(x => x.Name, StringComparer.CurrentCulture).Take(12))
         {
-            if (++cities > 12) break;
             var captured = city;
             // Whose it is now: the holder of the ground under it, and the region it stands in.
             var province = Simulation.CityCatalog.ProvinceUnder(_campaign.ProvinceMap, city.Latitude, city.Longitude);
             var holder = province > 0 && province < _campaign.ProvinceController.Length
                 ? _campaign.NationByMapIndex(_campaign.ProvinceController[province]) : null;
             var region = province > 0 ? _campaign.States.Find(s => s.MapIndex == _campaign.ProvinceMap.ProvinceToState[province]) : null;
-            var country = string.Join(" · ", new[] { region?.DisplayName, holder?.DisplayName }.Where(t => !string.IsNullOrEmpty(t)));
-            yield return new NavigatorEntry("Cities", city.DisplayName, country,
+            var country = string.Join(" · ", new[] { RegionNames.DisplayName(_campaign, region), holder?.DisplayName }.Where(t => !string.IsNullOrEmpty(t)));
+            yield return new NavigatorEntry("Cities", name, country,
                 () => _globe?.FocusOn(captured.Latitude, captured.Longitude, 7f));
         }
     }

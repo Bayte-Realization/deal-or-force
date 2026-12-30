@@ -630,13 +630,13 @@ public partial class DealOrForceGame
         _regionCardFlag.Visible = owner is not null;
         if (owner is not null) SetFlag(_regionCardFlag, owner.Tag, 20);
         DiplomaticBrief.Flag(_regionCardFlag, DiplomaticBrief.For(_campaign, observing ? null : player, owner));
-        _regionCardTitle.Text = state?.DisplayName ?? Tr("Unmapped land");
+        _regionCardTitle.Text = RegionNames.DisplayName(_campaign, state) ?? Tr("Unmapped land");
         var isCapital = owner is not null && state.MapIndex == owner.CapitalStateMapIndex;
         // A capital is a city, so the capital's region says which of its cities that is.
         var capitalCity = isCapital ? CapitalCore.City(owner) : null;
         _regionCardCaption.Text = state is null ? "" :
             RegionOfCaption(state, owner) + (!isCapital ? "" : " · " + (capitalCity is null
-                ? Tr("the capital") : Simulation.Loc.Format("the capital: {0}", CountryNames.CapitalCityName(owner, capitalCity))));
+                ? Tr("the capital") : Simulation.Loc.Format("the capital: {0}", CountryNames.CapitalCityName(owner, capitalCity, _campaign))));
 
         // ---- the region: the same fog rule as the dossier, so the two never disagree.
         var visible = state is not null && (!_campaign.Defines.FogHidesRegionStatistics || owner is null ||
@@ -649,9 +649,9 @@ public partial class DealOrForceGame
             var towns = Simulation.CityCatalog.CitiesOf(_campaign, state);
             if (towns.Count > 0)
                 CardRow(_regionCardRegionRows, "Cities",
-                    string.Join(", ", towns.Take(3).Select(town => town.DisplayName)) +
+                    string.Join(", ", towns.Take(3).Select(town => CityCatalog.DisplayName(_campaign, town))) +
                     (towns.Count > 3 ? Simulation.Loc.Format(" +{0}", towns.Count - 3) : ""),
-                    string.Join("\n", towns.Take(12).Select(town => town.DisplayName)));
+                    string.Join("\n", towns.Take(12).Select(town => CityCatalog.DisplayName(_campaign, town))));
             CardRow(_regionCardRegionRows, "GDP (estimate)", Fmt.Money(RegionalStatistics.EstimatedGdp(_campaign, state)),
                 Tr(RegionalStatistics.GdpExplanation));
             // A half-state: owned by one country, held by another by lease or by troops without a war.

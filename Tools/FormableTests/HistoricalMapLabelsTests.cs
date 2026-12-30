@@ -5,7 +5,7 @@ using DealOrForce.Modding;
 using DealOrForce.Simulation;
 using DealOrForce.Simulation.Eras;
 
-internal static class HistoricalMapLabelsTests
+internal static partial class HistoricalMapLabelsTests
 {
     [TestSuite("--historical-map-labels-only", Order = 3398, IncludeInDefaultRun = false,
         Description = "Historical map text follows the live era, calendar, owners, language and divided territory.")]
@@ -39,6 +39,8 @@ internal static class HistoricalMapLabelsTests
             Check(lettering.Refresh(c, cities, anchors) && lettering.Caption(index) == "Царицын",
                 "the same view changes language while paused");
             CheckSlovakTowns(c, lettering, cities, anchors);
+            CheckBaltic(c, lettering, cities, anchors);
+            CheckBalticRegion(c, lettering, cities, anchors);
             var mod = cities.ToArray();
             mod[index] = new CityDefinition { Id = cities[index].Id, Name = "My own town" };
             Check(lettering.Refresh(c, mod, anchors) && lettering.Caption(index) == null,
@@ -97,13 +99,20 @@ internal static class HistoricalMapLabelsTests
                   lettering.Caption(CityCatalog.IndexOf("samara_rus")) == "Куйбышев" &&
                   lettering.Caption(CityCatalog.IndexOf("tver_rus")) == "Калинин",
                 "the same campaign resolves three bounded names after an era change");
+            Check(CityCatalog.DisplayName(c, cities[index]) == "Сталинград",
+                "a menu honours owner ideology without a globe anchor array");
             c.Date = new GameDate(1962, 1, 1);
             lettering.Refresh(c, cities, anchors);
             Check(lettering.Caption(index) == null, "the calendar closes a rule even inside the same era");
             var industrial = ScenarioLibrary.Create(ScenarioLibrary.Find("1854"), 42);
             CheckSlovakTowns(industrial, lettering, cities, anchors);
+            CheckBaltic(industrial, lettering, cities, anchors);
+            CheckBalticRegion(industrial, lettering, cities, anchors);
+            CheckBalticOverrides(industrial, lettering, cities, anchors);
             var modern = new Campaign(42);
             lettering.Refresh(modern, cities, anchors);
+            Check(CityCatalog.DisplayName(modern, CityCatalog.Find("kaliningrad_rus")) == "Калининград",
+                "a modern campaign ignores the last menu snapshot");
             Check(lettering.Caption(CityCatalog.IndexOf("samara_rus")) == null,
                 "switching to a game without the era clock discards old text");
         }

@@ -39,23 +39,32 @@ public static class Loc
 
     private sealed record LocalizationSource(bool IsFlatFile, string FilePath, bool Overlay);
 
-    // Keep provenance only for country titles supplied by an overlay.
+    // Keep provenance only for country and place names supplied by an overlay.
     // Lazy languages can read base files and several mods in the same parser batch.
-    private static volatile ConcurrentDictionary<(string Language, string Key), byte> _countryNameOverrides;
+    private static volatile ConcurrentDictionary<(string Language, string Key), byte> _nameOverrides;
 
-    private static void RememberCountryNameOverride(string language, string key, string value, bool overlay)
+    private static bool IsTrackedName(string key)
     {
-        if (!key.StartsWith("country.", StringComparison.Ordinal) ||
-            !(key.EndsWith(".name", StringComparison.Ordinal) || key.Contains(".name.", StringComparison.Ordinal))) return;
-        var id = (language.ToLowerInvariant(), key);
-        if (!overlay || value.Length == 0) _countryNameOverrides?.TryRemove(id, out _);
-        else (_countryNameOverrides ??= new()).TryAdd(id, 0);
+        if (key.StartsWith("country.", StringComparison.Ordinal))
+            return key.EndsWith(".name", StringComparison.Ordinal) || key.Contains(".name.", StringComparison.Ordinal);
+        if (!key.EndsWith(".name", StringComparison.Ordinal)) return false;
+        return key.StartsWith("city.", StringComparison.Ordinal) || key.StartsWith("region.", StringComparison.Ordinal);
     }
 
-    internal static bool TryCountryNameOverride(string key, out string text)
+    private static void RememberNameOverride(string language, string key, string value, bool overlay)
+    {
+        if (!IsTrackedName(key)) return;
+        var id = (language.ToLowerInvariant(), key);
+        if (!overlay || value.Length == 0) _nameOverrides?.TryRemove(id, out _);
+        else (_nameOverrides ??= new()).TryAdd(id, 0);
+    }
+
+    internal static bool TryCountryNameOverride(string key, out string text) => TryNameOverride(key, out text);
+
+    internal static bool TryNameOverride(string key, out string text)
     {
         text = "";
-        if (_countryNameOverrides is not { } keys) return false;
+        if (_nameOverrides is not { } keys) return false;
         // The source must belong to the translation TryGet would actually use.
         var language = Language;
         if (!Tables.TryGetValue(language, out var table) || !table.TryGetValue(key, out var own) || own.Length == 0)
@@ -211,12 +220,12 @@ public static class Loc
                 var entries = parsedEntries[i];
                 if (entries is null) continue;
                 var overlay = sources[idx + i].Overlay;
-                var track = overlay || _countryNameOverrides is not null;
+                var track = overlay || _nameOverrides is not null;
                 for (var ei = 0; ei < entries.Count; ei++)
                 {
                     var kv = entries[ei];
                     table[kv.Key] = kv.Value;
-                    if (track) RememberCountryNameOverride(language, kv.Key, kv.Value, overlay);
+                    if (track) RememberNameOverride(language, kv.Key, kv.Value, overlay);
                 }
             }
             Revision++;
@@ -632,7 +641,7 @@ public static class Loc
             DiscoveredLanguages.Clear();
             LoadedLanguages.Clear();
             PendingSourcesByLanguage.Clear();
-            _countryNameOverrides = null;
+            _nameOverrides = null;
             LazyDisplayNameHints.Clear();
             Descriptors.Clear();
             Revision++;
@@ -778,7 +787,7 @@ public static class Loc
             }
             var text = entry.Value.GetString() ?? "";
             table[entry.Name] = text;
-            if (overlay || _countryNameOverrides is not null) RememberCountryNameOverride(language, entry.Name, text, overlay);
+            if (overlay || _nameOverrides is not null) RememberNameOverride(language, entry.Name, text, overlay);
         }
         return true;
     }

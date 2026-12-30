@@ -44,9 +44,9 @@ public partial class DealOrForceGame
     private string CapitalMoveTarget()
     {
         var cities = CapitalCityChoices();
-        return cities.Count == 1 ? cities[0].DisplayName
-            : cities.Count > 1 ? Loc.Format("a city of {0} that you choose", _selectedState.DisplayName)
-            : _selectedState.DisplayName;
+        return cities.Count == 1 ? CityCatalog.DisplayName(_campaign, cities[0])
+            : cities.Count > 1 ? Loc.Format("a city of {0} that you choose", RegionNames.DisplayName(_campaign, _selectedState))
+            : RegionNames.DisplayName(_campaign, _selectedState);
     }
 
     /// <summary>Of the cities the government could move into in a region, the one nearest a province; null when the region has none.</summary>
@@ -99,7 +99,7 @@ public partial class DealOrForceGame
 
         _capitalCityRegion = _selectedState;
         var player = _campaign.Player;
-        var head = Title(Loc.Format("Move the capital to a city of {0}", _selectedState.DisplayName), 13, Ui.Colour("text.bright"));
+        var head = Title(Loc.Format("Move the capital to a city of {0}", RegionNames.DisplayName(_campaign, _selectedState)), 13, Ui.Colour("text.bright"));
         head.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _capitalCityRows.AddChild(head);
         var price = Title(Loc.Format("{0} from the treasury · {1} of stability", Fmt.Money(CapitalCore.Cost(_campaign, player)),
@@ -109,11 +109,12 @@ public partial class DealOrForceGame
         {
             var captured = city;
             var refusal = CapitalCore.Refusal(_campaign, player, _selectedState, city.Id);
-            var row = ActionButton(city.DisplayName, () => OrderCapitalMove(captured), 0, 30);
+            var name = CityCatalog.DisplayName(_campaign, city);
+            var row = ActionButton(name, () => OrderCapitalMove(captured), 0, 30);
             row.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             row.Alignment = HorizontalAlignment.Left;
             row.Disabled = refusal.Length > 0;
-            row.TooltipText = Ui.Tip(refusal.Length > 0 ? Tr(refusal) : Loc.Format("Move the government to {0}.", city.DisplayName));
+            row.TooltipText = Ui.Tip(refusal.Length > 0 ? Tr(refusal) : Loc.Format("Move the government to {0}.", name));
             _capitalCityRows.AddChild(row);
         }
         var cancel = ActionButton("Cancel", CloseCapitalCityChooser, 0, 28);

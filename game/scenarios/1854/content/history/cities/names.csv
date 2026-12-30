@@ -7,3 +7,10 @@ city,name,condition
 bratislava_svk,Pressburg,year_after=1853;year_before=1919;until_era=cold_war
 kosice_svk,Kassa,year_after=1853;year_before=1918;until_era=cold_war
 presov_svk,Eperjes,year_after=1853;year_before=1918;until_era=cold_war
+# https://www.klgd.ru/administration/mayor/history/index.php
+kaliningrad_rus,Königsberg,year_after=1853;year_before=1946
+# https://ome-lexikon.uni-oldenburg.de/en/places/danzig-gdansk
+gdansk_pol,Danzig,year_after=1853;year_before=1945
+# Geographic label, not a reconstruction of administrative boundaries.
+# https://www.hgisg-ekompendium.ieg-mainz.de/Dokumentation_Datensaetze/Multimedia/Provinzen/Provinz_Ostpreussen.php
+region:ru_kgd,East Prussia,year_after=1853;year_before=1946

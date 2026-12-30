@@ -510,7 +510,7 @@ internal sealed partial class ShellWorkPanelView
         var observerMode = ObserverUiRules.IsObserving(world, _ctx.IsObserverMode?.Invoke() ?? false);
         var isOwn = owner is not null && owner.MapIndex == state.NationMapIndex && !observerMode && world.Player?.Id == owner.Id;
 
-        _titleLabel.Text = state.DisplayName;
+        _titleLabel.Text = RegionNames.DisplayName(world, state);
         var provCount = ShellRegionKpiCardsView.CountStateProvinces(world, state.MapIndex);
         _subtitleLabel.Text = $"{owner?.DisplayName ?? "—"} · {provCount} {Loc.Get("shell.provinces_count")}";
 

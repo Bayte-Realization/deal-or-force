@@ -52,6 +52,29 @@ internal static class HistoricalCountryTitles
         Movement: null, SecededFromId: < 0, ReleasedFromId: < 0, RevoltParentId: < 0, FactionId: null or ""
     };
 
+    // A literal in an old report may be the English title stored by the
+    // roster. Never substitute today's form of government or a recycled tag.
+    internal static string Recorded(Campaign c, Nation n, string stored)
+    {
+        var fallback = CountryNames.Recorded(stored);
+        if (!MatchesRoster(c, n, stored)) return fallback;
+        if (string.IsNullOrEmpty(stored) || Loc.Has(stored)) return fallback;
+        var stem = "country." + n.Tag;
+        var key = OpeningKey(stem + ".name", c.IdentityFolder);
+        if (key == stem + ".name" && !HasDatedStem(stem, c.IdentityFolder)) return fallback;
+        return RosterTitle(n, key) is { Length: > 0 } translated ? translated : fallback;
+    }
+
+    private static bool MatchesRoster(Campaign c, Nation n, string stored)
+    {
+        if (c?.IdentityFolder is not ("1619" or "1854") || !IsOriginalCountry(n)) return false;
+        return stored == n.Name && !CountryNames.Variants.ContainsKey(n.Tag);
+    }
+
+    private static bool HasDatedStem(string stem, string year) =>
+        Loc.TextIn(Loc.DefaultLanguage, stem + ".map." + year) is { Length: > 0 } ||
+        Loc.TextIn(Loc.DefaultLanguage, stem + ".style.national.name." + year) is { Length: > 0 };
+
     // Entries on both sides of a reform may share a date and a stored name.
     // Identify the opening once without assigning a title to a particular event.
     internal static string Chronicle(Campaign campaign, Nation n)

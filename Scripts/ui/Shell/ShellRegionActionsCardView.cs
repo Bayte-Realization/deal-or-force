@@ -402,7 +402,7 @@ internal static class ShellRegionActionsCardView
             var capRefusal = cities.Count > 0
                 ? CapitalCore.Refusal(world, player, state, cities[0].Id)
                 : CapitalCore.Refusal(world, player, state);
-            var targetName = cities.Count == 1 ? cities[0].DisplayName : state.DisplayName;
+            var targetName = cities.Count == 1 ? CityCatalog.DisplayName(world, cities[0]) : RegionNames.DisplayName(world, state);
             var capTip = Loc.Format("The government moves here. It costs {0} and a little order while it settles.",
                 Fmt.Money(CapitalCore.Cost(world, player)));
             var btn = MakeActionButton(ctx, Loc.Format("Move the capital to {0}", targetName),

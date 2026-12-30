@@ -142,7 +142,7 @@ public sealed partial class GlobePresentation
                 target = 0f;
                 if (old <= 0f) continue;
             }
-            display ??= item.State.DisplayName;
+            display ??= _historicalLettering.RegionName(item.State);
             var title = string.IsNullOrWhiteSpace(display) ? "" : item.UpperName(display);
             ref var paint = ref batch.Paint[count];
             paint = new RegionPaint(item, position, title);
@@ -159,7 +159,7 @@ public sealed partial class GlobePresentation
         display = null;
         if (_lastLabelNames.TryGetValue(item.State.NationMapIndex, out var owner) &&
             string.Equals(owner, item.State.Name, StringComparison.OrdinalIgnoreCase)) return false;
-        display = item.State.DisplayName;
+        display = _historicalLettering.RegionName(item.State);
         return !string.IsNullOrWhiteSpace(display) &&
             !string.Equals(owner, display, StringComparison.OrdinalIgnoreCase) && !_placedCityNames.Contains(display);
     }

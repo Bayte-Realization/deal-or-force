@@ -219,6 +219,17 @@ public static class CityCatalog
         return index < 0 ? null : All[index];
     }
 
+    /// <summary>Localized map label for a campaign menu. Never use presentation text as a command or save key.</summary>
+    public static string DisplayName(Campaign c, CityDefinition city)
+    {
+        if (city is null) return null;
+        var menu = HistoricalMapLettering.ForMenu(c);
+        if (menu is null) return city.DisplayName;
+        var index = IndexOf(city.Id);
+        if (index < 0 || !ReferenceEquals(All[index], city)) return city.DisplayName;
+        return menu.Caption(index) ?? city.DisplayName;
+    }
+
     /// <summary>The province under a point of the globe, or 0 for none.</summary>
     public static int ProvinceUnder(ProvinceTopology topology, float latitude, float longitude)
     {

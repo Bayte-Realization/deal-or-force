@@ -65,7 +65,8 @@ public sealed partial class GlobePresentation
             using var symbol = source.GetRegion(symbolBounds);
             var scale = Mathf.Min(18f / Math.Max(1, symbol.GetWidth()), 18f / Math.Max(1, symbol.GetHeight()));
             var targetW = Math.Max(1, Mathf.RoundToInt(symbol.GetWidth() * scale));
-            var targetH = Math.Max(1, Mathf.RoundToInt(symbol.GetHeight() * scale));
+            // Unfold the low deck into the badge. Leave room above and below it.
+            var targetH = IsHistoricalFleetPlate(full) ? 14 : Math.Max(1, Mathf.RoundToInt(symbol.GetHeight() * scale));
             symbol.Resize(targetW, targetH, Image.Interpolation.Lanczos);
             card.BlendRect(symbol, new Rect2I(0, 0, targetW, targetH),
                 new Vector2I(4 + (20 - targetW) / 2, 17 + (26 - targetH) / 2));

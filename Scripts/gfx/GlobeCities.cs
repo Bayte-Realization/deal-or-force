@@ -1188,7 +1188,7 @@ public sealed partial class GlobePresentation
                     ToNum(pass.RootBasis * normal), ToNum(pass.CameraNormal), pass.Horizon))
                 continue;
             var name = capName;
-            if (string.IsNullOrWhiteSpace(name) && city >= 0) name = _cities[city].DisplayName;
+            if (string.IsNullOrWhiteSpace(name) && city >= 0) name = _historicalLettering.Caption(city) ?? _cities[city].DisplayName;
             if (string.IsNullOrWhiteSpace(name)) continue;
 
             var tierPixels = pass.CapitalTextPixels;
@@ -1242,7 +1242,7 @@ public sealed partial class GlobePresentation
         // and only for as long as it is one.
         var capital = IsCapitalNow(index);
         var tierPixels = capital ? pass.CapitalTextPixels : pass.TextPixels;
-        var name = capital ? (_seatLabelNames.TryGetValue(index, out var seatName) ? seatName : city.DisplayName)
+        var name = capital && _seatLabelNames.TryGetValue(index, out var seatName) ? seatName
             : _historicalLettering.Caption(index) ?? city.DisplayName;
         var textWidth = CityTextWidth(pass.Font, pass.FontSize, name) * tierPixels / pass.FontSize;
         var dot = capital ? pass.CapitalMarkPixels : pass.DotPixels;

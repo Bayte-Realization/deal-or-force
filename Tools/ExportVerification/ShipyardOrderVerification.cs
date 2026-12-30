@@ -20,6 +20,7 @@ public partial class ExportVerification
         SettingsCatalog.Store("language", language);
         game.Call("RefreshLocalisedText");
         game.ApplySettingChoice("ui_shell", "new");
+        await CheckFleetMap(game, world);
         game.VerificationOpenRecruitmentCatalogue(-1);
         await Wait(.5);
         await ClickRecruitmentControl(game, "RecruitmentTabNavy", "naval shipyards");
@@ -58,12 +59,13 @@ public partial class ExportVerification
     {
         var picker = game.FindChild("ShipyardPort", true, false) as OptionButton;
         Check(picker != null && picker.GetSelectedId() == quote.Harbour, "current home port is shown");
+        if (world.ScenarioId == "1854" && owner.Tag == "PRU") return await ChooseDanzig(game, world, quote);
         if (picker == null || picker.ItemCount < 2) return quote;
         picker.Select(1);
         picker.EmitSignal(OptionButton.SignalName.ItemSelected, 1L);
         await Wait(.25);
         var selected = picker.GetSelectedId();
-        Check(selected != quote.Harbour && FleetQuote.OwnPort(world, owner, selected), "second home region owns the selected port");
+        Check(selected != quote.Harbour && FleetQuote.OwnPort(world, owner, selected), "second port is a controlled home harbour");
         return quote with { Harbour = selected };
     }
 

@@ -57,6 +57,7 @@ public sealed partial class GlobePresentation
             _fleetNodes.Clear();
             _flatFleetOffsets.Clear();
             _fleetsBuiltFor = campaign;
+            _fleetPeriod = FleetPeriodOf(campaign);
         }
         _fleetMarkers.Clear();
         _fleetByMarker.Clear();
@@ -155,6 +156,7 @@ public sealed partial class GlobePresentation
     {
         if (_campaign is null || !IsInstanceValid(_fleetRoot)) return;
 
+        RefreshFleetPeriod(_campaign);
         var fingerprint = HashCode.Combine(_campaign.Fleets.Count, FogOfWarActive, _campaign.Player?.Id, _campaign.Player?.IsHuman, _campaign.FeatureEnabled("navy"));
         foreach (var fleet in _campaign.Fleets) fingerprint = HashCode.Combine(fingerprint, fleet.Id, fleet.NationId);
         if (fingerprint != _fleetRosterFingerprint)
@@ -269,7 +271,7 @@ public sealed partial class GlobePresentation
         return found;
     }
 
-    private static Texture2D CreateFleetMarkerTexture()
+    private static Texture2D CreateFleetMarkerTexture(Presentation.HarborPeriod period = Presentation.HarborPeriod.Container)
     {
         const int width = 160;
         const int height = 96;
@@ -283,8 +285,7 @@ public sealed partial class GlobePresentation
         var bodyTop = new Color(0.09f, 0.17f, 0.24f, 0.96f);
         var bodyBot = new Color(0.05f, 0.10f, 0.15f, 0.96f);
         var bayFill = new Color(0.03f, 0.07f, 0.11f, 0.96f);
-        var shipLight = new Color(0.86f, 0.93f, 0.97f, 1f);
-        var shipMid = new Color(0.58f, 0.74f, 0.82f, 1f);
+        ReadOnlySpan<float> medallions = [27f, 133f];
         var wakeCol = new Color(0.38f, 0.78f, 0.90f, 0.92f);
 
         for (var y = 0; y < h; y++)
@@ -325,7 +326,7 @@ public sealed partial class GlobePresentation
                 }
 
                 // Left & right maritime compass medallions
-                foreach (var medX in new[] { 27f, 133f })
+                foreach (var medX in medallions)
                 {
                     var d = MathF.Sqrt((ux - medX) * (ux - medX) + (uy - 44f) * (uy - 44f));
                     if (d <= 11.5f)
@@ -337,26 +338,7 @@ public sealed partial class GlobePresentation
                 }
             }
 
-            // Sleek modern destroyer silhouette along the lower deck (uy 64..84)
-            // Hull with flared bow on the right and tapered stern on the left
-            if (uy >= 73f && uy <= 82f)
-            {
-                var hullLeft = 26f + (uy - 73f) * 0.7f;
-                var hullRight = 136f - (uy - 73f) * 1.4f;
-                if (ux >= hullLeft && ux <= hullRight)
-                    col = uy < 76f ? shipLight : shipMid;
-            }
-            // Main stealth superstructure & bridge
-            if (uy >= 66f && uy < 73f && ux >= 54f + (73f - uy) * 0.8f && ux <= 102f - (73f - uy) * 0.6f)
-                col = shipLight;
-            // Forward radar mast & aft mast
-            if (uy >= 60f && uy < 66f && ((ux >= 74f && ux <= 82f) || (ux >= 58f && ux <= 63f)))
-                col = shipMid;
-            // Forward naval gun turret
-            if (uy >= 69f && uy < 73f && ux >= 108f && ux <= 118f)
-                col = shipLight;
-            if (uy >= 70f && uy < 71.5f && ux > 118f && ux <= 126f)
-                col = shipLight;
+            if (uy is >= 60f and <= 82f) col = FleetProfile(period, new Vector2(ux, uy)) ?? col;
             // Sea wake waves beneath the hull
             if (uy >= 83.5f && uy <= 85.5f && ux >= 22f && ux <= 138f)
             {
@@ -370,6 +352,67 @@ public sealed partial class GlobePresentation
         image.GenerateMipmaps();
         return ImageTexture.CreateFromImage(image);
     }
+
+    private static readonly Color FleetIvory = new(0.86f, 0.93f, 0.97f, 1f);
+    private static readonly Color FleetSteel = new(0.58f, 0.74f, 0.82f, 1f);
+
+    private static bool AcrossDeck(Vector2 p, float left, float right) => p.X >= left && p.X <= right;
+
+    private static bool Deckhouse(Vector2 p, float roof, Vector2 sides) =>
+        p.Y >= roof && AcrossDeck(p, sides.X, sides.Y);
+
+    private static Color? HullStripe(Vector2 p, Vector2 edges, float waterline)
+    {
+        if (!AcrossDeck(p, edges.X, edges.Y)) return null;
+        return p.Y < waterline ? FleetIvory : FleetSteel;
+    }
+
+    private static Color? FleetProfile(Presentation.HarborPeriod period, Vector2 p)
+    {
+        if (period == Presentation.HarborPeriod.Container) return DestroyerProfile(p);
+        if (p.Y < 63f) return null;
+        if (p.Y < 76f) return period == Presentation.HarborPeriod.Sail ? SailProfile(p) : SteamProfile(p);
+        float keel = p.Y - 76f;
+        return HullStripe(p, new Vector2(37f + keel * 1.4f, 123f - keel * 2.2f), 79f);
+    }
+
+    // Broad gaps between the three sails survive the small, nation-tinted counter.
+    private static Color? SailProfile(Vector2 p)
+    {
+        if (p.Y >= 73f)
+        {
+            bool mast = AcrossDeck(p, 55, 59) || AcrossDeck(p, 74, 78) || AcrossDeck(p, 94, 98);
+            return mast ? FleetSteel : null;
+        }
+        float rise = 73f - p.Y;
+        if (AcrossDeck(p, 39f + rise * 2.2f, 59f)) return FleetIvory;
+        if (AcrossDeck(p, 65f + .3f * rise, 87f - .3f * rise)) return FleetIvory;
+        return AcrossDeck(p, 94f, 121f - rise * 2.6f) ? FleetIvory : null;
+    }
+
+    // Raked funnels above a low forecastle and a short plume blowing aft.
+    private static Color? SteamProfile(Vector2 p)
+    {
+        if (Deckhouse(p, 73f, new Vector2(47, 110))) return FleetIvory;
+        if (Deckhouse(p, 69f, new Vector2(98, 106))) return FleetSteel;
+        float rake = (73f - p.Y) * .28f;
+        if (AcrossDeck(p, 61f - rake, 71f - rake) || AcrossDeck(p, 80f - rake, 90f - rake)) return FleetIvory;
+        return p.Y < 67f && AcrossDeck(p, 39f + (p.Y - 63f) * 2.8f, 55f) ? FleetSteel : null;
+    }
+
+    // Preserve the original destroyer and its two radar masts on modern cards.
+    private static Color? DestroyerProfile(Vector2 p)
+    {
+        float depth = p.Y - 73f;
+        if (depth >= 0f)
+            return HullStripe(p, new Vector2(26f + depth * .7f, 136f - depth * 1.4f), 76f);
+        if (p.Y < 66f) return AcrossDeck(p, 74, 82) || AcrossDeck(p, 58, 63) ? FleetSteel : null;
+        if (AcrossDeck(p, 54f - depth * .8f, 102f + depth * .6f)) return FleetIvory;
+        return Foregun(p) ? FleetIvory : null;
+    }
+
+    private static bool Foregun(Vector2 p) =>
+        Deckhouse(p, 69f, new Vector2(108, 118)) || p.Y is >= 70f and < 71.5f && AcrossDeck(p, 118, 126);
 
     private int _capitalDestroyedCount = -1;
     private readonly Dictionary<int, (Sprite3D Node, float Latitude, float Longitude, Vector3 Normal)> _capitalsShown = new();

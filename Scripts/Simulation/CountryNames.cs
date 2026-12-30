@@ -804,7 +804,10 @@ public static class CountryNames
     /// name always was.
     /// </summary>
     public static string CapitalCityName(Nation nation, CityDefinition city) =>
-        CapitalCore.OwnName(nation) is { } own ? CapitalByName(own) : city?.DisplayName ?? "";
+        CapitalCityName(nation, city, null);
+
+    public static string CapitalCityName(Nation nation, CityDefinition city, Campaign campaign) =>
+        CapitalCore.OwnName(nation) is { } own ? CapitalByName(own) : CityCatalog.DisplayName(campaign, city) ?? "";
 
     /// <summary>
     /// A capital that is not one of the map's cities, in the reader's language: its own row

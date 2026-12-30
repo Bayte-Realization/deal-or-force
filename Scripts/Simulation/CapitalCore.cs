@@ -714,7 +714,9 @@ public static class CapitalCore
         var province = EffectiveProvinceId(campaign, nation);
         if (province <= 0) return "";
         if (SeatCity(campaign, nation) is { } city)
-            return province == nation.CapitalProvinceId ? CountryNames.CapitalCityName(nation, city) : city.DisplayName;
+            return province == nation.CapitalProvinceId
+                ? CountryNames.CapitalCityName(nation, city, campaign)
+                : CityCatalog.DisplayName(campaign, city);
         if (province == nation.CapitalProvinceId && !SeatNameLost(campaign, nation)) return CountryNames.Capital(nation);
         return campaign.StateByMapIndex(campaign.ProvinceMap.ProvinceToState[province])?.DisplayName ?? "";
     }

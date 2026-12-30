@@ -172,8 +172,9 @@ public static class NewsFeed
         // The two names and identifying tags belong to the day of integration.
         // A later government or renamed successor cannot rewrite either label.
         if (entry.Kind == WorldChronicle.SubjectIntegrated)
-            return Loc.Format("chronicle.subject_integrated", CountryNames.Recorded(entry.ActorName),
-                CountryNames.Recorded(entry.TargetName), entry.Subject, entry.Place);
+            return Loc.Format("chronicle.subject_integrated",
+                IntegratedName(campaign, entry.ActorId, entry.ActorName, entry.Place),
+                IntegratedName(campaign, entry.TargetId, entry.TargetName, entry.Subject), entry.Subject, entry.Place);
         string Country(int id, string recorded) => CountryText(campaign, id, recorded, entry.Day);
         if (entry.Kind is "capital_move_front" or "capital_move_recovery" or "capital_move_growth")
             return Loc.Format("chronicle." + entry.Kind, Country(entry.ActorId, entry.ActorName), "",
@@ -183,6 +184,13 @@ public static class NewsFeed
         var key = ChronicleParticipants.Bind(entry, "chronicle." + entry.Kind, target, ref subject);
         if (SituationStory.IsSituation(entry)) key = SituationEra.Key(entry.Date.Year, key);
         return DispatchText.Render(key, Country(entry.ActorId, entry.ActorName), target, (subject, CountryNames.Recorded(entry.Place)));
+    }
+
+    private static string IntegratedName(Campaign c, int id, string recorded, string marker)
+    {
+        var country = c?.NationById(id);
+        if (country is null || marker != $"({country.Tag})") return CountryNames.Recorded(recorded);
+        return HistoricalCountryTitles.Recorded(c, country, recorded);
     }
 
     private static string RecordedCity(string text)
@@ -205,7 +213,8 @@ public static class NewsFeed
     {
         var nation = campaign?.NationById(id);
         if (nation is null || nation.Name != recorded) return CountryNames.Recorded(recorded);
-        return FormerCrownTitles.BeforeChange(nation, day) ? CountryNames.Recorded(recorded) : nation.DisplayName;
+        return FormerCrownTitles.BeforeChange(nation, day)
+            ? HistoricalCountryTitles.Recorded(campaign, nation, recorded) : nation.DisplayName;
     }
 
     /// <summary>

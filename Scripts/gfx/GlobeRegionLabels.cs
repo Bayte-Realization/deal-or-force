@@ -185,6 +185,7 @@ public sealed partial class GlobePresentation
     {
         if (_historicalLettering.Refresh(_campaign, _cities, _cityAnchors))
         {
+            _starNamesBuilt = (-1, -1, 0, -1, "");
             _cityDirty = true;
             _regionVisSettled = false;
         }
