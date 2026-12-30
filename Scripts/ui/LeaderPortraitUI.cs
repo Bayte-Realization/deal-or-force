@@ -192,6 +192,13 @@ public partial class DealOrForceGame
         if (_campaign is null || nation is null) return box;
 
         var stateLeader = Rulers.HeadOfState(_campaign, nation);
+        if (!OpeningAuthority.AddCard(box, _campaign, nation, stateLeader))
+            AddPersonalHeader(box, nation, stateLeader, compact);
+        return box;
+    }
+
+    private void AddPersonalHeader(VBoxContainer box, Nation nation, LeaderProfile stateLeader, bool compact)
+    {
         var dual = Rulers.HasDualExecutive(nation);
         var govLeader = dual ? Rulers.HeadOfGovernment(_campaign, nation) : default;
         var stateTrait = Rulers.TraitOf(stateLeader.TraitId);
@@ -275,8 +282,6 @@ public partial class DealOrForceGame
             govPol.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             info.AddChild(govPol);
         }
-
-        return box;
     }
 
     /// <summary>

@@ -492,14 +492,7 @@ public partial class DealOrForceGame
             ? $"{player.DisplayName} · {Loc.Get("shell.obs.live_card_tag")}"
             : player.DisplayName;
 
-        var ruler = Rulers.HeadOfState(_campaign, player);
-        _pauseLeaderTitleName.Text = $"{Loc.Get(ruler.Title)} {ruler.DisplayName}";
-
-        if (PauseTouch && _pausePortraitFrame is null)
-            ShowPausePortraitAfterOpening(ruler, player.Color, portraitRevision);
-        else
-            ShowPausePortrait(ruler, player.Color);
-
+        UpdatePauseLeader(player, portraitRevision);
         _pauseDateLabel.Text = _campaign.Date.Display();
 
         var rank = CountryRankings.OverallRank(_campaign, player.Id, CountryRankings.Weights.Default) ?? 1;
@@ -511,6 +504,20 @@ public partial class DealOrForceGame
             : Loc.Get("shell.peace_status_badge");
         _pauseWarBadge.AddThemeColorOverride("font_color",
             openWars > 0 ? MenuChromeTheme.Warning : MenuChromeTheme.PaperFaint);
+    }
+
+    private void UpdatePauseLeader(Nation player, int portraitRevision)
+    {
+        var ruler = Rulers.HeadOfState(_campaign, player);
+        var office = new OfficeReadout(_campaign, player, ruler);
+        _pauseLeaderTitleName.Text = office.Caption;
+        _pausePortraitHost.Visible = office.Personal;
+        if (!office.Personal) return;
+
+        if (PauseTouch && _pausePortraitFrame is null)
+            ShowPausePortraitAfterOpening(ruler, player.Color, portraitRevision);
+        else
+            ShowPausePortrait(ruler, player.Color);
     }
 
     private async void ShowPausePortraitAfterOpening(LeaderProfile ruler, string colour, int revision)

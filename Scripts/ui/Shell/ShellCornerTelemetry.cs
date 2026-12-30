@@ -210,7 +210,7 @@ internal static class ShellCornerTelemetry
         sb.Append(Loc.Format("shell.aaa.flag_tip_rank_fmt", player.DisplayName, player.Tag, rankText));
         sb.Append('\n').Append(gov).Append(" · ").Append(ideo);
         if (!string.IsNullOrWhiteSpace(ruler.Name))
-            sb.Append('\n').Append(Loc.Get(ruler.Title)).Append(' ').Append(ruler.DisplayName);
+            sb.Append('\n').Append(new OfficeReadout(world, player, ruler).Caption);
         sb.Append('\n').Append(Loc.Format("shell.aaa.flag_tip_stats_fmt",
             Fmt.People(player.Population), Fmt.Money(player.Gdp)));
         sb.Append('\n').Append(Loc.Format("ui.prestige.flag_tip_fmt",

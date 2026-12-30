@@ -45,7 +45,6 @@ internal static class ShellCountryDossierView
         ShellContext ctx, VBoxContainer parent, Campaign world, Nation nation)
     {
         var ruler = Rulers.HeadOfState(world, nation);
-        var gov = Rulers.HeadOfGovernment(world, nation);
 
         var card = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipContents = true };
         card.AddThemeStyleboxOverride("panel", ChromePlateArt.BuildCardWrapperStyle(8, 7, 8, 7) ?? ctx.BorderedBox(
@@ -56,21 +55,9 @@ internal static class ShellCountryDossierView
         row.AddThemeConstantOverride("separation", 10);
         card.AddChild(row);
 
-        var portrait = ctx.BuildLeaderPortrait?.Invoke(ruler, nation.Color, 54, 66);
-        if (portrait is not null)
-        {
-            portrait.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-            row.AddChild(portrait);
-        }
-
-        var col = new VBoxContainer
-        {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            ClipContents = true
-        };
-        col.AddThemeConstantOverride("separation", 2);
-        row.AddChild(col);
+        if (OpeningAuthority.AddCard(row, world, nation, ruler)) return;
+        var gov = Rulers.HeadOfGovernment(world, nation);
+        var col = PersonalColumn(ctx, row, nation, ruler);
 
         var titleText = string.IsNullOrWhiteSpace(ruler.Title) ? Loc.Get("Head of state") : Loc.Get(ruler.Title);
         var metaTop = ruler.Age > 0 ? $"{titleText} · {Loc.Format("shell.ruler_age_fmt", ruler.Age)}" : titleText;
@@ -91,6 +78,26 @@ internal static class ShellCountryDossierView
             var govLine = $"{Loc.Get(office)}{DealOrForce.Simulation.Loc.Colon}{gov.DisplayName}";
             col.AddChild(MakeLabel(ctx, govLine, "shell.sans", 11, "shell.paper_faint", clip: true));
         }
+    }
+
+    private static VBoxContainer PersonalColumn(ShellContext ctx, HBoxContainer row, Nation nation, LeaderProfile ruler)
+    {
+        var portrait = ctx.BuildLeaderPortrait?.Invoke(ruler, nation.Color, 54, 66);
+        if (portrait is not null)
+        {
+            portrait.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+            row.AddChild(portrait);
+        }
+
+        var col = new VBoxContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            ClipContents = true
+        };
+        col.AddThemeConstantOverride("separation", 2);
+        row.AddChild(col);
+        return col;
     }
 
     public static void PopulateOverview(

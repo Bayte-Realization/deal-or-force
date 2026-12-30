@@ -231,6 +231,41 @@ public partial class DealOrForceGame
         TreeExiting += () => window.SizeChanged -= LayoutCampaignShell;
     }
 
+    private void RefreshIdentityLeader(Nation player)
+    {
+        var leader = Rulers.HeadOfState(_campaign, player);
+        var office = new OfficeReadout(_campaign, player, leader);
+        _identityTag.Text = WatchingWorld
+            ? Tr("Observer mode")
+            : _observerMode
+                ? Loc.Format("Watching · {0}", string.IsNullOrEmpty(leader.Name) ? Tr("run by the computer") : office.Name)
+            : !string.IsNullOrEmpty(leader.Name)
+                ? office.Name
+                : Tr("player nation");
+        if (SettingsCatalog.Flag("show_country_tags")) _identityTag.Text = player.Tag + " · " + _identityTag.Text;
+        _identityTag.TooltipText = _observerMode ? "" : Ui.Tip($"{office.Title}{DealOrForce.Simulation.Loc.Colon}{office.Name}\n{office.TraitSummary}\n" +
+            Loc.Format("Country code (saves and mods): {0}", player.Tag));
+        _identity.TooltipText = Ui.Tip(player.DisplayName + "\n" + Loc.Format("Country code (saves and mods): {0}", player.Tag));
+        SetFlag(_identityFlag, player.Tag, MountFlagHeight(player.Tag));
+        RefreshCountryRankBadges();
+        RefreshIdentityPortrait(player, office);
+    }
+
+    private void RefreshIdentityPortrait(Nation player, OfficeReadout office)
+    {
+        if (_identityPortraitSlot is not { Visible: true }) return;
+        var leader = office.Holder;
+        bool hide = _observerMode || !office.Personal;
+        var key = hide ? "obs" : $"{player.Tag}:{leader.Name}:{leader.Age}:{player.Color}";
+        if (key == _identityPortraitLeaderKey) return;
+        _identityPortraitLeaderKey = key;
+        ClearRuntimeChildren(_identityPortraitSlot);
+        if (hide || string.IsNullOrEmpty(leader.Name)) return;
+        var badge = BuildLeaderPortraitBadge(leader, player.Color, 34, 42);
+        badge.TooltipText = _identityTag.TooltipText;
+        _identityPortraitSlot.AddChild(badge);
+    }
+
     private void RefreshTopBar(Nation player)
     {
         // The week and the half-year behind the figures belong to one country. A hotseat pass or a
@@ -260,35 +295,7 @@ public partial class DealOrForceGame
         _identity.Text = CountryNames.Compact(player);
         _identity.TooltipText = Ui.Tip(player.DisplayName);
         // No tag for nobody: "OBS" read in Russian as "НАБ", a word nobody could place.
-        var leader = Rulers.HeadOfState(_campaign, player);
-        _identityTag.Text = WatchingWorld
-            ? Tr("Observer mode")
-            : _observerMode
-                ? Loc.Format("Watching · {0}", string.IsNullOrEmpty(leader.Name) ? Tr("run by the computer") : leader.DisplayName)
-            : !string.IsNullOrEmpty(leader.Name)
-                ? leader.DisplayName
-                : Tr("player nation");
-        if (SettingsCatalog.Flag("show_country_tags")) _identityTag.Text = player.Tag + " · " + _identityTag.Text;
-        _identityTag.TooltipText = _observerMode ? "" : Ui.Tip($"{Tr(leader.Title)}{DealOrForce.Simulation.Loc.Colon}{leader.DisplayName}\n{Tr("Trait")}: {Tr(leader.TraitName)}\n" +
-            Loc.Format("Country code (saves and mods): {0}", player.Tag));
-        _identity.TooltipText = Ui.Tip(player.DisplayName + "\n" + Loc.Format("Country code (saves and mods): {0}", player.Tag));
-        SetFlag(_identityFlag, player.Tag, MountFlagHeight(player.Tag));
-        RefreshCountryRankBadges();
-        if (_identityPortraitSlot is { Visible: true })
-        {
-            var portraitKey = _observerMode ? "obs" : $"{player.Tag}:{leader.Name}:{leader.Age}:{player.Color}";
-            if (portraitKey != _identityPortraitLeaderKey)
-            {
-                _identityPortraitLeaderKey = portraitKey;
-                ClearRuntimeChildren(_identityPortraitSlot);
-                if (!_observerMode && !string.IsNullOrEmpty(leader.Name))
-                {
-                    var badge = BuildLeaderPortraitBadge(leader, player.Color, 34, 42);
-                    badge.TooltipText = _identityTag.TooltipText;
-                    _identityPortraitSlot.AddChild(badge);
-                }
-            }
-        }
+        RefreshIdentityLeader(player);
         RefreshDatePlate(player);
 
         // The treasury's line is what the week does to it - the weekly balance, the number a player

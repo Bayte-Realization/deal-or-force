@@ -98,6 +98,26 @@ public partial class DealOrForceGame
             _diplomacyDossierOffsets.GetValueOrDefault(page));
     }
 
+    private void RefreshDossierPortrait(Nation nation, OfficeReadout office)
+    {
+        if (_diplomacyLeaderPortraitSlot is null) return;
+        _diplomacyLeaderPortraitSlot.Visible = office.Personal;
+        if (!office.Personal) return;
+        var ruler = office.Holder;
+        // HasRealLeaderPortrait can probe the Android filesystem and imported
+        // resources. Keep the node across tabs. The fallback seal includes a
+        // GDP rank, so update it on the next day even with the same ruler.
+        var key = (nation, ruler.Name, ruler.PortraitId, nation.Color, _campaign.ElapsedDays, DossierGraphics.Revision);
+        if (_diplomacyLeaderKey != key || !IsInstanceValid(_diplomacyLeaderBadge))
+        {
+            ClearRuntimeChildren(_diplomacyLeaderPortraitSlot);
+            _diplomacyLeaderBadge = BuildDiplomacyLeaderBadge(nation, ruler, 48, 58);
+            _diplomacyLeaderPortraitSlot.AddChild(_diplomacyLeaderBadge);
+            _diplomacyLeaderKey = key;
+        }
+        _diplomacyLeaderBadge.TooltipText = Ui.Tip($"{Tr(ruler.Title)}{DealOrForce.Simulation.Loc.Colon}{ruler.DisplayName} ({Simulation.Loc.Format("{0} yrs", ruler.Age)})\n{Tr("Trait")}: {Tr(ruler.TraitName)}");
+    }
+
     private void RefreshDiplomacyDossierChrome(Nation nation, bool canSee)
     {
         SetFlag(_diplomacyDossierFlag, nation.Tag, 44); TintBlankFlag(_diplomacyDossierFlag, nation);
@@ -109,25 +129,12 @@ public partial class DealOrForceGame
             TryAdoptLockFreeRankingSnapshot(_campaign);
         RefreshCountryRankBadges();
         var ruler = Rulers.HeadOfState(_campaign, nation);
-        if (_diplomacyLeaderPortraitSlot is not null)
-        {
-            // HasRealLeaderPortrait can probe the Android filesystem and imported
-            // resources. Keep the node across tabs. The fallback seal includes a
-            // GDP rank, so update it on the next day even with the same ruler.
-            var key = (nation, ruler.Name, ruler.PortraitId, nation.Color, _campaign.ElapsedDays, DossierGraphics.Revision);
-            if (_diplomacyLeaderKey != key || !IsInstanceValid(_diplomacyLeaderBadge))
-            {
-                ClearRuntimeChildren(_diplomacyLeaderPortraitSlot);
-                _diplomacyLeaderBadge = BuildDiplomacyLeaderBadge(nation, ruler, 48, 58);
-                _diplomacyLeaderPortraitSlot.AddChild(_diplomacyLeaderBadge);
-                _diplomacyLeaderKey = key;
-            }
-            _diplomacyLeaderBadge.TooltipText = Ui.Tip($"{Tr(ruler.Title)}{DealOrForce.Simulation.Loc.Colon}{ruler.DisplayName} ({Simulation.Loc.Format("{0} yrs", ruler.Age)})\n{Tr("Trait")}: {Tr(ruler.TraitName)}");
-        }
+        var office = new OfficeReadout(_campaign, nation, ruler);
+        RefreshDossierPortrait(nation, office);
         _diplomacyDossierName.Text = nation.DisplayName;
         _diplomacyDossierIdentity.Text = Loc.Format("{0} · {1} · {2} · {3}: {4}", nation.Tag,
             Tr(PoliticsCore.GovernmentOf(nation).Name), Tr(PoliticsCore.IdeologyOf(nation).Name),
-            Tr(ruler.Title), ruler.DisplayName);
+            office.Title, office.Name);
         _diplomacyDossierFigures.Text = canSee
             ? Loc.Format("{0} people · GDP {1} · stability {2}", Fmt.People(nation.Population), Fmt.Money(nation.Gdp), Fmt.Percent(nation.Stability))
             : Tr("What they have is not known to us.");

@@ -126,6 +126,20 @@ public partial class DealOrForceGame
         if (_subjectsModalLayer is not null) _subjectsModalLayer.Visible = false;
     }
 
+    private void AddSubjectLeadership(HBoxContainer top, Nation subject)
+    {
+        var leader = Rulers.HeadOfState(_campaign, subject);
+        var office = new OfficeReadout(_campaign, subject, leader);
+        if (office.Personal) top.AddChild(BuildLeaderPortraitBadge(leader, subject.Color, 42, 52));
+
+        var titleCol = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        titleCol.AddThemeConstantOverride("separation", 1);
+        top.AddChild(titleCol);
+        var typeDef = SubjectCatalog.Of(subject.SubjectType);
+        titleCol.AddChild(Title($"{subject.DisplayName} ({subject.Tag}) · {Tr(typeDef?.Name ?? subject.SubjectType)}", 16, Ui.Colour("text.bright")));
+        titleCol.AddChild(Title($"{office.Title}{DealOrForce.Simulation.Loc.Colon}{office.Body ?? leader.Name} · {Tr(PoliticsCore.GovernmentOf(subject).Name)} · {Tr(PoliticsCore.IdeologyOf(subject).Name)}", 12, Ui.Colour("text.caption")));
+    }
+
     private void RefreshSubjectsModal()
     {
         if (_subjectsModalLayer is null || !_subjectsModalLayer.Visible || _campaign?.Player is null) return;
@@ -155,15 +169,7 @@ public partial class DealOrForceGame
             stack.AddChild(top);
 
             top.AddChild(FlagBadge(subject.Tag, 34));
-            var leader = Rulers.HeadOfState(_campaign, subject);
-            top.AddChild(BuildLeaderPortraitBadge(leader, subject.Color, 42, 52));
-
-            var titleCol = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            titleCol.AddThemeConstantOverride("separation", 1);
-            top.AddChild(titleCol);
-            var typeDef = SubjectCatalog.Of(subject.SubjectType);
-            titleCol.AddChild(Title($"{subject.DisplayName} ({subject.Tag}) · {Tr(typeDef?.Name ?? subject.SubjectType)}", 16, Ui.Colour("text.bright")));
-            titleCol.AddChild(Title($"{Tr(leader.Title)}{DealOrForce.Simulation.Loc.Colon}{leader.Name} · {Tr(PoliticsCore.GovernmentOf(subject).Name)} · {Tr(PoliticsCore.IdeologyOf(subject).Name)}", 12, Ui.Colour("text.caption")));
+            AddSubjectLeadership(top, subject);
 
             var lib = subject.LibertyDesire;
             var want = SubjectSystem.LibertyDesireOf(_campaign, subject);
@@ -1116,14 +1122,22 @@ public partial class DealOrForceGame
         row.AddThemeConstantOverride("separation", 10);
         card.AddChild(row);
 
-        row.AddChild(BuildLeaderPortraitBadge(leader, nation.Color, 56, 68));
+        var office = new OfficeReadout(_campaign, nation, leader);
+        if (office.Personal) row.AddChild(BuildLeaderPortraitBadge(leader, nation.Color, 56, 68));
         var col = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         col.AddThemeConstantOverride("separation", 2);
         row.AddChild(col);
-        col.AddChild(Title($"{Tr(leader.Title).ToUpperInvariant()} · {Simulation.Loc.Format("{0} YRS", leader.Age)}", 10, Ui.Colour("text.caption")));
-        col.AddChild(Title(leader.Name, 16, Ui.Colour("text.bright")));
+        col.AddChild(Title(office.CabinetHeading, 10, Ui.Colour("text.caption")));
+        col.AddChild(Title(office.Body ?? leader.Name, 16, Ui.Colour("text.bright")));
+        AddExecutiveEffects(col, nation, office);
+        return card;
+    }
+
+    private void AddExecutiveEffects(VBoxContainer col, Nation nation, OfficeReadout office)
+    {
+        var leader = office.Holder;
         var trait = Rulers.TraitOf(leader.TraitId);
-        var caption = Title(Tr(leader.TraitName), 12, Ui.Colour("text.accent"));
+        var caption = Title(office.Trait, 12, Ui.Colour("text.accent"));
         if (trait is not null) caption.TooltipText = Ui.Tip(Tr(trait.DescriptionFor(_campaign)));
         col.AddChild(caption);
         if (leader.IsHeadOfState && Rulers.StateModifierTrait(nation) is { Modifiers.Count: > 0 } source)
@@ -1139,7 +1153,6 @@ public partial class DealOrForceGame
             note.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             col.AddChild(note);
         }
-        return card;
     }
 
     private List<(string Sprite, string Label)> AvailableFlagOverridesFor(Nation nation)

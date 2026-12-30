@@ -71,7 +71,30 @@ public partial class ExportVerification
         if (pick.IsVisibleInTree()) await PressRosterTarget(toggle, "close world formats", touch);
         if (!game.VerificationPickScenarioNation(tag)) throw new InvalidOperationException("Cannot choose " + tag);
         await Wait(.75);
+        CheckOpeningAuthority(game, tag);
         await Capture("1619-picker-" + tag);
+    }
+
+    private void CheckOpeningAuthority(DealOrForceGame game, string tag)
+    {
+        var well = game.FindChild("PickerLeaderWell", true, false) as Control;
+        if (well is null) throw new InvalidOperationException("Missing picker leadership panel");
+        var card = well.FindChild("OpeningAuthority", true, false) as Control;
+        if (tag != "GNV")
+        {
+            Check(card is null, "personal ruler retained for " + tag);
+            return;
+        }
+        var world = game.VerificationWorld;
+        var country = world.NationByTag(tag);
+        var name = Loc.Language == "russian" ? "Синдики Женевы" : Loc.Get("ruler.body.1619.GNV");
+        var politics = Loc.Get(PoliticsCore.GovernmentOf(country).Name) + " · " + Loc.Get(PoliticsCore.IdeologyOf(country).Name);
+        var labels = well.FindChildren("*", "Label", true, false).OfType<Label>().Where(l => l.IsVisibleInTree()).ToArray();
+        Check(card is not null && labels.Select(l => l.Text).SequenceEqual(new[] { Loc.Get("ruler.body.heading"), name, politics }),
+            "Geneva shows its syndics without a personal age, trait or invented deputy");
+        Check(labels.All(l => l.Size.X > 40 && l.Size.Y >= 9), "Geneva leadership text has room");
+        Check(well.FindChildren("*", "TextureRect", true, false).Count == 0, "no individual portrait for the syndics");
+        Check(Rulers.HeadOfState(world, country).Name == "Syndics of Geneva", "localized card preserves the saved name");
     }
 
     private void CheckDistrict(DealOrForceGame game, string family, string tag)

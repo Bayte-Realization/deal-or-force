@@ -136,10 +136,11 @@ public partial class DealOrForceGame
             card.AddChild(row);
             var identity = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             row.AddChild(identity);
-            CareersText(identity, Loc.Get(holder.Title), "text.accent", 16);
-            CareersText(identity, holder.DisplayName, "text.bright", 23).Name = id;
-            CareersText(identity, Loc.Format("careers.age", holder.Age) + "   ·   " + Loc.Get(holder.TraitName));
-            if (ShellOrchestrator.HasRealLeaderPortrait(holder))
+            var office = new OfficeReadout(c, n, holder);
+            CareersText(identity, office.Title, "text.accent", 16);
+            CareersText(identity, office.Name, "text.bright", 23).Name = id;
+            CareersText(identity, office.Career);
+            if (office.Personal && ShellOrchestrator.HasRealLeaderPortrait(holder))
                 row.AddChild(BuildLeaderPortraitBadge(holder, n.Color, 84, 104));
         }
     }

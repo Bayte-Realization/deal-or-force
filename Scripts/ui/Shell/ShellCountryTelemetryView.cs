@@ -615,7 +615,7 @@ internal static class ShellCountryTelemetryView
         if (nation.HeadOfStatePartyId == party.Id) ruler = Rulers.HeadOfState(world, nation);
         else if (nation.HeadOfGovernmentPartyId == party.Id) ruler = Rulers.HeadOfGovernment(world, nation);
         else return "";
-        return string.IsNullOrWhiteSpace(ruler.Name) || ruler.Name == "—" ? "" : Loc.Format("shell.party_leader", Loc.Get(ruler.Title), ruler.DisplayName);
+        return string.IsNullOrWhiteSpace(ruler.Name) || ruler.Name == "—" ? "" : new OfficeReadout(world, nation, ruler).Party;
     }
 
     /// <summary>

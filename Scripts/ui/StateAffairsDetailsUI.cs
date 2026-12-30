@@ -117,7 +117,7 @@ public partial class DealOrForceGame
             (_campaign.Player?.Id == nation.Id || ObserverUiRules.IsObserving(_campaign, _observerMode)))
         {
             var ruler = Rulers.HeadOfState(_campaign, nation);
-            cabinet += $"\n{Loc.Get(ruler.Title)} {ruler.DisplayName}";
+            cabinet += "\n" + new OfficeReadout(_campaign, nation, ruler).Caption;
             var consent = Fmt.Percent(EstateCouncil.Read(nation).Majority);
             var entry = _campaign.Defines.EstateConsentWeight > 0f
                 ? Loc.Format("court.overview", Loc.Get(title), consent)
