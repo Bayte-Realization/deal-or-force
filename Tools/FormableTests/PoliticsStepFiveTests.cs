@@ -692,7 +692,7 @@ public static class PoliticsStepFiveTests
     /// life, and with the mandate switch off it is step 4's world, the fingerprints of seed 1 to the bit.
     /// </summary>
     // Shared with the party-free, four-switch projection in FingerprintPartsTests.
-    internal const ulong StepFourDay30 = 8870565730366217993UL;
+    internal const ulong StepFourDay30 = 3720516864081587162UL;
 
     private static void WorldUntouched()
     {
@@ -730,7 +730,7 @@ public static class PoliticsStepFiveTests
         // Tools/SimBench/reference/archive/2026-12-20-pre-homecoming. Keep the paired test above.
         var step4 = new Dictionary<int, ulong>
         {
-            [30] = StepFourDay30, [60] = 4917415984808297191UL, [90] = 11770566647020447182UL
+            [30] = StepFourDay30, [60] = 15633686537245736132UL, [90] = 7673150781093357536UL
         };
         var before = Mapped(1);
         before.Defines.MandateFromPopularity = false;
@@ -822,10 +822,22 @@ public static class PoliticsStepFiveTests
         PoliticsCore.SetRegime(c2, n2, null, next.Ideology, RegimeCause.Election);
         Check(PartyPolitics.RulingOf(n2) == next && n2.HeadOfGovernmentPartyId == next.Id,
             "a change of course moves the head of government's party with the ruling party");
-        var view = File.ReadAllText(Path.Combine(FindScriptsRoot(), "ui", "Shell", "ShellCountryTelemetryView.cs"));
-        var localization = Path.Combine(Directory.GetParent(FindScriptsRoot())!.FullName, "game", "localization");
-        Check(view.Contains("\"shell.party_leader\"", StringComparison.Ordinal) && view.Contains("HeadOfGovernmentPartyId", StringComparison.Ordinal) &&
-              new[] { "english", "russian" }.All(l => Table(Path.Combine(localization, l, "zz_490_parties.json")).ContainsKey("shell.party_leader")),
+        CheckPartyLeaderReadout(FindScriptsRoot());
+    }
+
+    private static void CheckPartyLeaderReadout(string scripts)
+    {
+        var view = File.ReadAllText(Path.Combine(scripts, "ui", "Shell", "ShellCountryTelemetryView.cs"));
+        var office = File.ReadAllText(Path.Combine(scripts, "ui", "OfficeReadout.cs"));
+        var localization = Path.Combine(Directory.GetParent(scripts)!.FullName, "game", "localization");
+        Check(view.Contains("nation.HeadOfGovernmentPartyId == party.Id", StringComparison.Ordinal) &&
+              view.Contains("new OfficeReadout(world, nation, ruler).Party", StringComparison.Ordinal),
+            "a party's open row uses its own ruler's office");
+        Check(office.Contains("Loc.Format(\"shell.party_leader\", Title, Name)", StringComparison.Ordinal),
+            "a personal office names the ruler and title");
+        Check(office.Contains("Loc.Format(\"shell.party_leader\", Representative, \"· \" + Body)", StringComparison.Ordinal),
+            "a collective office identifies the representative's governing body");
+        Check(new[] { "english", "russian" }.All(l => Table(Path.Combine(localization, l, "zz_490_parties.json")).ContainsKey("shell.party_leader")),
             "a party's open row names the ruler who comes from it (I.1), in both languages");
     }
 

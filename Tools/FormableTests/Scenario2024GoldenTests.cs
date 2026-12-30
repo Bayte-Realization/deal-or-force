@@ -75,8 +75,10 @@ public static class Scenario2024GoldenTests
         // Controls with and without native kernels: Tools/SimBench/reference/archive/2026-12-27-pre-regroup.
         // 29 December 2026. Preview 6 opening support, map, factions and simulation changes.
         // Previous series and paired controls in Tools/SimBench/reference/archive/2026-12-29-pre-support.
-        (1, 3248544473295697734UL, 9527641426992286648UL, 9569038104899987334UL),
-        (42, 5151960280540635315UL, 16939744824143938959UL, 3953636233658113051UL),
+        // 30 December 2026. Owner-approved 0.12.4.4 map and rule changes.
+        // Previous series and rollback checks in Tools/SimBench/reference/archive/2026-12-30-pre-0.12.4.4.
+        (1, 9040860883137105947UL, 2278401713803679587UL, 15720052961558331029UL),
+        (42, 5484823775942257770UL, 18254643577209661093UL, 3874579547979012358UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,
