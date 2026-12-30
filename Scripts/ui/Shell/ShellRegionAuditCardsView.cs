@@ -104,9 +104,9 @@ internal static class ShellRegionAuditCardsView
             var hqPart = top.IsHeadquarters ? $" · {Loc.Get("shell.audit.hq_short")}" : "";
             var text = movements.Count > 1
                 ? Loc.Format("shell.audit.compact_movements_multi_fmt",
-                    movements.Count, top.Name, Fmt.Percent(top.ResidentSupport), hqPart)
+                    movements.Count, top.Name, Fmt.NonzeroPercent(top.ResidentSupport), hqPart)
                 : Loc.Format("shell.audit.compact_movements_one_fmt",
-                    top.Name, Fmt.Percent(top.ResidentSupport), hqPart);
+                    top.Name, Fmt.NonzeroPercent(top.ResidentSupport), hqPart);
             var lbl = new Label
             {
                 Name = "CompactProvinceMovementsBadge",
@@ -181,8 +181,8 @@ internal static class ShellRegionAuditCardsView
         var tipLines = new List<string>(6)
         {
             $"{m.Name} ({m.Tag})",
-            Loc.Format("shell.audit.mov_tip_resident_fmt", Fmt.Percent(m.ResidentSupport)),
-            Loc.Format("shell.audit.mov_tip_people_fmt", Fmt.Percent(m.PeopleSupport))
+            Loc.Format("shell.audit.mov_tip_resident_fmt", Fmt.NonzeroPercent(m.ResidentSupport)),
+            Loc.Format("shell.audit.mov_tip_people_fmt", Fmt.NonzeroPercent(m.PeopleSupport))
         };
         if (m.IsHeadquarters) tipLines.Add(Loc.Get("shell.audit.mov_tip_hq"));
         if (m.ParallelLevy) tipLines.Add(Loc.Get("shell.audit.mov_tip_parallel"));
@@ -244,7 +244,7 @@ internal static class ShellRegionAuditCardsView
 
         var pctTok = m.HighRisingRisk ? "shell.state.negative_text"
             : m.ResidentSupport >= 0.25f ? "shell.state.warning_text" : "shell.paper";
-        var pctLbl = ShellRegionVisualsView.MakeLabel(ctx, Fmt.Percent(m.ResidentSupport), "shell.sans", 11, pctTok, tabular: true);
+        var pctLbl = ShellRegionVisualsView.MakeLabel(ctx, Fmt.NonzeroPercent(m.ResidentSupport), "shell.sans", 11, pctTok, tabular: true);
         pctLbl.HorizontalAlignment = HorizontalAlignment.Right;
         top.AddChild(pctLbl);
 

@@ -11,7 +11,8 @@ public partial class ExportVerification
 {
     private static bool WantsLateGestureWindow(string[] args) =>
         args.Any(arg => arg is "--verify-late-save-diplomacy" or "--verify-late-save-army"
-            or "--verify-late-save-yards" or "--verify-late-save-dispatch" or "--verify-late-save-strain");
+            or "--verify-late-save-yards" or "--verify-late-save-dispatch" or "--verify-late-save-strain"
+            or "--verify-late-save-caption");
 
     // Only the existing development-only PrivateLateCopy loader may supply this world.
     private Task VerifyRunningArmy(DealOrForceGame game, Campaign world) => new LiveArmyRun(this, game, world).Run();

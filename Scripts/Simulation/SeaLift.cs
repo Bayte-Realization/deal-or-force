@@ -5,8 +5,7 @@ using System.Linq;
 namespace DealOrForce.Simulation;
 
 /// <summary>
-/// One sea lift: formations taken across water by one fleet, from a port of their country's
-/// own to the shore nearest where they were sent, and on from there on foot. Saved.
+/// One sea lift, including a return from a host shore. Saved with the voyage in progress.
 /// </summary>
 public sealed class SeaLiftOrder
 {
@@ -14,7 +13,10 @@ public sealed class SeaLiftOrder
     public int NationId;
     public readonly List<int> ArmyIds = new();
     public int FleetId = -1;
-    /// <summary>Where they board: a coastal province of their own country.</summary>
+    /// <summary>Only for a pickup from a country which granted passage. Zero is a valid host.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? PickupHostId;
+    /// <summary>The coast where the formations board.</summary>
     public int PortProvinceId = -1;
     /// <summary>Where they come ashore: the coast nearest the destination.</summary>
     public int LandingProvinceId = -1;
@@ -179,12 +181,15 @@ public static class SeaLift
         var map = campaign.ProvinceMap;
         if (map is null || !SeaLanes.TryHarbourPoint(map, port, out var latitude, out var longitude)) return null;
         var sea = SeaLanes.HarbourBasin(map, port);
+        bool pickup = map.ProvinceToNation[port] != nation.MapIndex;
         Fleet best = null;
         var bestDistance = float.MaxValue;
         foreach (var fleet in campaign.Fleets)
         {
-            if (fleet.NationId != nation.Id || fleet.Hulls <= 0 || fleet.Carried.Count > 0 || Holds(campaign, fleet)) continue;
+            if (fleet.NationId != nation.Id || fleet is not { Hulls: > 0, IsLoaded: false }) continue;
+            if (Holds(campaign, fleet)) continue;
             if (SeaLanes.BasinAt(map, fleet.Latitude, fleet.Longitude) != sea) continue;
+            if (pickup && !CoastalPickup.Available(campaign, fleet, latitude, longitude)) continue;
             var capacity = NavalInvasion.Capacity(campaign, fleet);
             largest = MathF.Max(largest, capacity);
             if (capacity + 0.001f < divisions) continue;
@@ -216,7 +221,7 @@ public static class SeaLift
             var walkable = Walkable(campaign, order.NationId);
             var landingValid = landing > 0 && landing <= map.ProvinceCount && landing < control.Length &&
                                walkable.Contains(control[landing]);
-            if (landingValid) continue;
+            if (landingValid && CoastalPickup.Permitted(campaign, order)) continue;
             CancelOrder(campaign, order);
             campaign.SeaLifts.RemoveAt(i);
             aborted++;
@@ -227,6 +232,11 @@ public static class SeaLift
     private static void CancelOrder(Campaign campaign, SeaLiftOrder order)
     {
         var fleet = campaign.Fleets.Find(candidate => candidate.Id == order.FleetId);
+        if (order.PickupHostId.HasValue)
+        {
+            CoastalPickup.Recall(campaign, order, fleet);
+            return;
+        }
         if (order.Stage == 0)
         {
             foreach (var id in order.ArmyIds)
@@ -269,7 +279,10 @@ public static class SeaLift
         for (var index = campaign.SeaLifts.Count - 1; index >= 0; index--)
         {
             var order = campaign.SeaLifts[index];
-            if (Advance(campaign, order)) continue;
+            bool keep = order.PickupHostId.HasValue
+                ? CoastalPickup.Advance(campaign, order)
+                : Advance(campaign, order);
+            if (keep) continue;
             campaign.SeaLifts.RemoveAt(index);
         }
     }
@@ -405,13 +418,23 @@ public sealed class SeaLiftCommand : ICampaignCommand
             if (SeaLift.Of(campaign, army) is not null) continue;
             armies.Add(army);
         }
-        if (armies.Count == 0) { Refusal = Loc.Get("No formation free to go by sea."); return; }
+        if (armies.TrueForAll(a => a.ProvinceId == TargetProvinceId))
+        {
+            Refusal = Loc.Get("No formation free to go by sea.");
+            return;
+        }
 
         var walkable = SeaLift.Walkable(campaign, nation.Id);
         var landing = SeaLift.LandingFor(campaign, nation.Id, TargetProvinceId, walkable);
-        if (landing < 0) { Refusal = Loc.Get("No coast near there that our formations may land on."); return; }
+        if (landing < 0 || !CanLand(campaign, landing))
+        {
+            Refusal = Loc.Get("No coast near there that our formations may land on.");
+            return;
+        }
         var lead = armies.OrderByDescending(a => a.Divisions).ThenBy(a => a.Id).First();
         var port = SeaLift.PortFor(campaign, nation, lead, landing);
+        int? host = port < 0 ? CoastalPickup.Host(campaign, armies, landing, this) : null;
+        if (host.HasValue) port = lead.ProvinceId;
         if (port < 0) { Refusal = Loc.Get("No port of ours on that sea that these formations can march to."); return; }
         var divisions = armies.Sum(a => a.Divisions);
         var fleet = SeaLift.FleetFor(campaign, nation, port, divisions, out var largest);
@@ -434,8 +457,23 @@ public sealed class SeaLiftCommand : ICampaignCommand
         {
             Id = campaign.SeaLifts.Count == 0 ? 1 : campaign.SeaLifts.Max(o => o.Id) + 1,
             NationId = nation.Id, FleetId = fleet.Id, PortProvinceId = port, LandingProvinceId = landing,
-            TargetProvinceId = TargetProvinceId, OrderedDay = campaign.ElapsedDays
+            TargetProvinceId = TargetProvinceId, OrderedDay = campaign.ElapsedDays, PickupHostId = host
         };
+        if (host.HasValue) CoastalPickup.Reserve(fleet);
+        Gather(campaign, armies, nation, order);
+    }
+
+    private bool CanLand(Campaign campaign, int landing)
+    {
+        // A right of passage can make a coast walkable without permitting a landing there.
+        var holder = NavalOperations.HolderOf(campaign, landing);
+        return holder is null || NavalOperations.Friendly(campaign, IssuerId, holder.Id) ||
+               CampaignDiplomacy.WarBetween(campaign, IssuerId, holder.Id) is not null;
+    }
+
+    private void Gather(Campaign campaign, List<Army> armies, Nation nation, SeaLiftOrder order)
+    {
+        int port = order.PortProvinceId;
         foreach (var army in armies)
         {
             if (army.ProvinceId != port)

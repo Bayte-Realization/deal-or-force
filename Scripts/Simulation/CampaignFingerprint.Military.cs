@@ -116,6 +116,11 @@ public static partial class CampaignFingerprint
             Mix(ref hash, lift.Id); Mix(ref hash, lift.NationId); Mix(ref hash, lift.FleetId);
             Mix(ref hash, lift.PortProvinceId); Mix(ref hash, lift.LandingProvinceId);
             Mix(ref hash, lift.TargetProvinceId); Mix(ref hash, lift.Stage); Mix(ref hash, lift.OrderedDay);
+            if (lift.PickupHostId is int host)
+            {
+                MixText(ref hash, "coastal_pickup");
+                Mix(ref hash, host);
+            }
             foreach (var id in lift.ArmyIds) Mix(ref hash, id);
             Mix(ref hash, -106);
         }

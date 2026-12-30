@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using DealOrForce.Simulation;
@@ -430,17 +429,8 @@ internal static class ShellRegionActionsCardView
         ShellContext ctx, VBoxContainer parent, Label feedbackLabel, Campaign world,
         Nation player, ScenarioState state, bool isOwn, int btnH, Action onRefresh)
     {
-        if (!world.FeatureEnabled("movements")) return 0;
-        var found = new List<(Nation Movement, float Support)>();
-        for (var i = 0; i < world.Nations.Count; i++)
-        {
-            var n = world.Nations[i];
-            if (n.Movement is not { Dissolved: false } mv) continue;
-            var sup = mv.Support.GetValueOrDefault(state.MapIndex);
-            if (sup >= 0.05f) found.Add((n, sup));
-        }
+        var found = CardTelemetryAudit.ReadRegionMovementActions(world, state);
         if (found.Count == 0) return 0;
-        found.Sort((a, b) => b.Support != a.Support ? b.Support.CompareTo(a.Support) : a.Movement.Id.CompareTo(b.Movement.Id));
 
         var flow = CreateButtonFlow(ctx);
         var count = 0;

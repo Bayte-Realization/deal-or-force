@@ -41,6 +41,7 @@ internal static class AtlasCaptionTests
             Captions1854();
             Collisions();
             Generated();
+            PoliticalNames();
             Console.WriteLine("PASS A07 atlas captions in two languages, cache, source titles, old recipes, player and overlays");
         }
         finally
@@ -168,6 +169,29 @@ internal static class AtlasCaptionTests
         choices.Clear();
         choices.Reserve("Federation", "Озёра");
         Check(choices.Choose("Federation", "Озёра") == "Озёра", "former conflict released");
+    }
+
+    private static void PoliticalNames()
+    {
+        Loc.Language = "english";
+        var c = Opening("2024");
+        var n = c.NationByTag("MNG");
+        n.FoundNameKind = "culture_adj";
+        n.FoundNameId = "han";
+        n.FoundNameForm = n.Government = "federation";
+        n.FoundNameBase = "Chinese";
+        n.NameConvention = "auto";
+        n.SecededFromId = c.NationByTag("RUS").Id;
+        var initial = Read(c);
+        Caption(c, initial, n.Tag, "Chinese Federation");
+        Loc.Language = "russian";
+        var translated = Read(c, initial);
+        Caption(c, translated, n.Tag, "Китайская Федерация");
+        Loc.Language = "english";
+        Caption(c, Read(c, translated), n.Tag, "Chinese Federation");
+        n.FoundNameKind = "culture";
+        n.FoundNameForm = "republic";
+        Check(CountryAtlasNames.Candidate(n, n.DisplayName) is null, "people's homeland is not a political name");
     }
 
     private static void Generated()

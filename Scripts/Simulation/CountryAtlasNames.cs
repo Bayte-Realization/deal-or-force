@@ -46,7 +46,9 @@ internal static partial class CountryAtlasNames
     {
         var name = n.FoundNameKind switch
         {
-            "region" or "land" or "culture" or "culture_adj" or "direction" or "tag" => NationNaming.Render(null, n, true),
+            // A people's homeland can belong to a different state. Keep the actual
+            // political name for polities named after a people, even on a small map.
+            "region" or "land" or "direction" or "tag" => NationNaming.Render(null, n, true),
             null or "" => HistoricalCountryTitles.Caption(n, title),
             _ => null
         };

@@ -88,6 +88,7 @@ static class PeopleIndexReuseTests
             "a population change in one campaign leaves the other index in place");
 
         RegionPreviewDuringIndexBuild();
+        LocalMovementPresence();
         CountsReuseStorageAcrossDefinitions();
         Console.WriteLine($"PEOPLE_INDEX_REUSE {_passed} PASS");
     }
@@ -108,6 +109,52 @@ static class PeopleIndexReuseTests
         var counts = MovementRules.PeopleIn(campaign, next);
         Check(ReferenceEquals(oldCounts, counts), "a new definition can reuse the old census storage");
         Check(counts[region] == (0L, 4_010L), "reused storage carries only the new movement's following");
+    }
+
+    static void LocalMovementPresence()
+    {
+        var world = World(16, "other", 100_000);
+        var region = world.States[0];
+        var group = world.Nations[1];
+        var mv = group.Movement = new MovementState { Exile = true, Landless = true, HeadquartersStateMapIndex = -1 };
+        mv.Peoples.Add("kurd");
+        mv.InvitedBy.Add(0);
+        mv.Support[region.MapIndex] = .25f;
+        CheckPresence(world, region, (0, 0), "a stale share alone is not local support");
+        mv.HeadquartersStateMapIndex = region.MapIndex;
+        CheckPresence(world, region, (1, 0), "headquarters remains visible");
+        mv.HeadquartersStateMapIndex = -1;
+        mv.Infiltrated[region.MapIndex] = 50;
+        CheckPresence(world, region, (1, 0), "visible fighters alone do not enable a public shortcut");
+        mv.Infiltrated.Clear();
+        var minority = new PopulationGroup { Culture = "kurd", Size = 25 };
+        region.PopulationGroups.Add(minority);
+        region.PopulationGroups[0].Size -= minority.Size;
+        CheckPresence(world, region, (1, 1), "a small but real audience retains its shortcut");
+        var tiny = CardTelemetryAudit.ReadRegionMovementActions(world, region)[0].Support;
+        Check(Fmt.NonzeroPercent(tiny) == "<" + Fmt.Percent(.001f) && Fmt.NonzeroPercent(0) == Fmt.Percent(0),
+            "a trace of support is different from none");
+        minority.Size = 1_000;
+        region.PopulationGroups[0].Size = 99_000;
+        CheckPresence(world, region, (1, 1), "a visible minority following still counts");
+        var action = CardTelemetryAudit.ReadRegionMovementActions(world, region)[0];
+        Check(action.Movement == group && action.Support == .0025f, "the menu shows residents, not the audience share");
+        mv.Support[region.MapIndex] = .06f;
+        CheckPresence(world, region, (1, 1), "a shortcut also has a public listing");
+        minority.Size = 50_000;
+        region.PopulationGroups[0].Size = 50_000;
+        CheckPresence(world, region, (1, 1), "a substantial resident following counts");
+        mv.Support[region.MapIndex] = .04f;
+        CheckPresence(world, region, (1, 0), "actions keep the audience threshold");
+    }
+
+    static void CheckPresence(Campaign world, ScenarioState state, (int Rows, int Actions) expected, string reason)
+    {
+        var before = CampaignFingerprint.Of(world);
+        var rng = world.Random.State;
+        Check(CardTelemetryAudit.ReadRegionMovements(world, state, canInspectAll: true).Count == expected.Rows &&
+              CardTelemetryAudit.ReadRegionMovementActions(world, state).Count == expected.Actions, reason);
+        Check(CampaignFingerprint.Of(world) == before && world.Random.State == rng, "read-only movement preview");
     }
 
     static void RegionPreviewDuringIndexBuild()

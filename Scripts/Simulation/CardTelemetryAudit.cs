@@ -136,69 +136,101 @@ public static class CardTelemetryAudit
         float Polarization,
         IReadOnlyList<RegionCrisisEntry> ActiveCrises);
 
+    private static bool MovementsShown(Campaign world, ScenarioState state) =>
+        state is { Unclaimed: false } && world?.FeatureEnabled("movements") == true;
+
+    // Audience support can survive migration. Require some actual local
+    // following, even when it rounds below the first tenth of a percent.
+    private static (float Audience, float Residents) LocalFollowing(Campaign world, Nation group, ScenarioState state)
+    {
+        var audience = M.Clamp01(group.Movement.Support.GetValueOrDefault(state.MapIndex));
+        return (audience, MovementReach.ResidentSupport(world, group, state));
+    }
+
+    // Keep the five-percent action threshold among the target population.
+    // Neither a headquarters nor intelligence alone is a public following.
+    public static IReadOnlyList<(Nation Movement, float Support)> ReadRegionMovementActions(
+        Campaign world, ScenarioState state)
+    {
+        if (!MovementsShown(world, state)) return Array.Empty<(Nation, float)>();
+
+        var found = new List<(Nation Movement, float Support)>();
+        foreach (var group in Movements.Active(world))
+        {
+            var (audience, residents) = LocalFollowing(world, group, state);
+            if (residents > 0 && audience >= MovementDealings.PublicFollowing) found.Add((group, residents));
+        }
+        found.Sort(static (a, b) => a.Support != b.Support
+            ? b.Support.CompareTo(a.Support) : a.Movement.Id.CompareTo(b.Movement.Id));
+        return found;
+    }
+
     /// <summary>Collects active movements with meaningful presence or HQ inside <paramref name="state"/>.</summary>
     public static IReadOnlyList<RegionMovementEntry> ReadRegionMovements(
         Campaign world, ScenarioState state, bool canInspectAll = false)
     {
-        if (world is null || state is null || state.Unclaimed || !world.FeatureEnabled("movements"))
-            return Array.Empty<RegionMovementEntry>();
+        if (!MovementsShown(world, state)) return Array.Empty<RegionMovementEntry>();
 
         var result = new List<RegionMovementEntry>(4);
-        var playerId = world.Player?.Id ?? -1;
-        var uprisingThreshold = MathF.Max(0.05f, world.Defines.MovementUprisingSupport);
-        var parallelThreshold = MathF.Max(0.10f, world.Defines.MovementParallelSupport);
-
         foreach (var nation in Movements.Active(world))
         {
-            var mv = nation.Movement;
-            if (mv is null || mv.Dissolved) continue;
+            if (nation.Movement is not { Dissolved: false }) continue;
             var def = Movements.DefinitionOf(nation);
             if (def is null) continue;
-
-            var isHq = mv.HeadquartersStateMapIndex == state.MapIndex;
-            var peopleSupport = M.Clamp01(mv.Support.GetValueOrDefault(state.MapIndex));
-            var residentSupport = MovementReach.ResidentSupport(world, nation, state);
-            var infiltrated = mv.Infiltrated.GetValueOrDefault(state.MapIndex);
-            var canInspect = canInspectAll || nation.Id == playerId || CampaignIntel.PlayerCanInspect(world, nation.Id);
-
-            if (!isHq && residentSupport < 0.01f && peopleSupport < 0.08f && (!canInspect || infiltrated < 50f))
-                continue;
-
-            var isHomeland = MovementReach.IsHomeland(world, def, state);
-            var uprisingChance = state.NationMapIndex != nation.MapIndex
-                ? MovementRules.UprisingChance(world, nation, state)
-                : 0f;
-            var parallelLevy = state.NationMapIndex != nation.MapIndex && peopleSupport >= parallelThreshold;
-            var highRisk = uprisingChance >= 0.22f || (uprisingChance > 0f && peopleSupport >= uprisingThreshold);
-
-            result.Add(new RegionMovementEntry(
-                NationId: nation.Id,
-                Tag: nation.Tag ?? "",
-                Name: nation.DisplayName ?? nation.Name ?? "",
-                ColourHex: string.IsNullOrWhiteSpace(nation.Color) ? def.Colour : nation.Color,
-                ResidentSupport: residentSupport,
-                PeopleSupport: peopleSupport,
-                IsHeadquarters: isHq,
-                IsHomeland: isHomeland,
-                ParallelLevy: parallelLevy,
-                UprisingChance: uprisingChance,
-                HighRisingRisk: highRisk,
-                Heat: M.Clamp01(mv.Heat),
-                Cadres: MathF.Max(0f, mv.Cadres),
-                InfiltratedFighters: MathF.Max(0f, infiltrated),
-                CanInspectDetails: canInspect));
+            var visibility = LocalVisibility(world, nation, state, canInspectAll);
+            if (visibility.Visible)
+                result.Add(RegionMovement(world, nation, state, def, visibility));
         }
-
-        result.Sort(static (a, b) =>
-        {
-            var hq = b.IsHeadquarters.CompareTo(a.IsHeadquarters);
-            if (hq != 0) return hq;
-            var sup = b.ResidentSupport.CompareTo(a.ResidentSupport);
-            if (sup != 0) return sup;
-            var ps = b.PeopleSupport.CompareTo(a.PeopleSupport);
-            return ps != 0 ? ps : a.NationId.CompareTo(b.NationId);
-        });
+        result.Sort(CompareMovements);
         return result;
+    }
+
+    private readonly record struct Visibility(bool Visible, bool Inspect, float People, float Residents);
+
+    private static Visibility LocalVisibility(Campaign world, Nation nation, ScenarioState state, bool canInspectAll)
+    {
+        var mv = nation.Movement;
+        var inspect = canInspectAll || nation.Id == world.Player?.Id || CampaignIntel.PlayerCanInspect(world, nation.Id);
+        var (people, residents) = LocalFollowing(world, nation, state);
+        var fighters = inspect && mv.Infiltrated.GetValueOrDefault(state.MapIndex) >= 50f;
+        var following = residents >= .01f || (residents > 0 && people >= MovementDealings.PublicFollowing);
+        return new(fighters || following || mv.HeadquartersStateMapIndex == state.MapIndex, inspect, people, residents);
+    }
+
+    private static RegionMovementEntry RegionMovement(Campaign world, Nation nation, ScenarioState state,
+        MovementDefinition def, Visibility visibility)
+    {
+        var mv = nation.Movement;
+        var uprisingThreshold = MathF.Max(0.05f, world.Defines.MovementUprisingSupport);
+        var parallelThreshold = MathF.Max(0.10f, world.Defines.MovementParallelSupport);
+        var isForeign = state.NationMapIndex != nation.MapIndex;
+        var chance = isForeign ? MovementRules.UprisingChance(world, nation, state) : 0f;
+        return new RegionMovementEntry(
+            NationId: nation.Id,
+            Tag: nation.Tag ?? "",
+            Name: nation.DisplayName ?? nation.Name ?? "",
+            ColourHex: string.IsNullOrWhiteSpace(nation.Color) ? def.Colour : nation.Color,
+            ResidentSupport: visibility.Residents,
+            PeopleSupport: visibility.People,
+            IsHeadquarters: mv.HeadquartersStateMapIndex == state.MapIndex,
+            IsHomeland: MovementReach.IsHomeland(world, def, state),
+            ParallelLevy: isForeign && visibility.People >= parallelThreshold,
+            UprisingChance: chance,
+            HighRisingRisk: chance >= .22f || (chance > 0 && visibility.People >= uprisingThreshold),
+            Heat: M.Clamp01(mv.Heat),
+            Cadres: MathF.Max(0f, mv.Cadres),
+            InfiltratedFighters: MathF.Max(0f, mv.Infiltrated.GetValueOrDefault(state.MapIndex)),
+            CanInspectDetails: visibility.Inspect);
+    }
+
+    private static int CompareMovements(RegionMovementEntry a, RegionMovementEntry b)
+    {
+        var hq = b.IsHeadquarters.CompareTo(a.IsHeadquarters);
+        if (hq != 0) return hq;
+        var residents = b.ResidentSupport.CompareTo(a.ResidentSupport);
+        if (residents != 0) return residents;
+        var audience = b.PeopleSupport.CompareTo(a.PeopleSupport);
+        return audience != 0 ? audience : a.NationId.CompareTo(b.NationId);
     }
 
     /// <summary>Builds a complete read-only telemetry audit snapshot for a region.</summary>

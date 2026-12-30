@@ -101,7 +101,9 @@ public static class Fmt
     /// <summary>A share of one, as whole percent.</summary>
     public static string Percent(float share) => Unit("fmt.percent", "{0}%", (share * 100f).ToString("0.#", Digits));
 
-    public static string StabilityPercent(float share) =>
+    public static string StabilityPercent(float share) => NonzeroPercent(share);
+
+    public static string NonzeroPercent(float share) =>
         share is > 0 and < .0005f ? "<" + Percent(.001f) : Percent(share);
 
     /// <summary>

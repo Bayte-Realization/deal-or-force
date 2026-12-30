@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using DealOrForce.Simulation;
 using Godot;
@@ -144,9 +143,9 @@ public partial class DealOrForceGame
                         : Simulation.Loc.Format("a new border, {0:0.0} years", region.SettledBorderDays / 365f),
                     region.BorderHabit >= 0.75f ? "text.body_soft" : "state.warning");
         }
-        var movements = region is null ? new List<(Nation Movement, float Support)>() : MovementsIn(region);
+        var movements = CardTelemetryAudit.ReadRegionMovementActions(_campaign, region);
         foreach (var (movement, support) in movements.Take(2))
-            Fact(Simulation.Loc.Format("{0} {1}", movement.DisplayName, Fmt.Percent(support)), "text.body_soft");
+            Fact(Simulation.Loc.Format("{0} {1}", movement.DisplayName, Fmt.NonzeroPercent(support)), "text.body_soft");
 
         // ---- the actions.
         void Section(string caption) => rows.AddChild(Fixed(Caption(caption)));
@@ -468,19 +467,6 @@ public partial class DealOrForceGame
         var x = Math.Clamp(at.X + 16f, 8f, MathF.Max(8f, screen.X - width - 8f));
         var y = Math.Clamp(at.Y + 10f, 8f, MathF.Max(8f, screen.Y - height - 8f));
         _provinceCard.Position = new Vector2(x, y);
-    }
-
-    /// <summary>The movements that have this region's people, the strongest first.</summary>
-    private List<(Nation Movement, float Support)> MovementsIn(ScenarioState region)
-    {
-        var found = new List<(Nation, float)>();
-        foreach (var nation in _campaign.Nations)
-        {
-            if (nation.Movement is not { Dissolved: false } state) continue;
-            var support = state.Support.GetValueOrDefault(region.MapIndex);
-            if (support >= 0.05f) found.Add((nation, support));
-        }
-        return found.OrderByDescending(entry => entry.Item2).ThenBy(entry => entry.Item1.Id).ToList();
     }
 
     private void IntelFromMenu(Nation target, bool recall)

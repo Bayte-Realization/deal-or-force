@@ -38,6 +38,8 @@ public partial class ExportVerification
 
     private Task InspectLateInterface(DealOrForceGame game, Campaign world, string[] args)
     {
+        var index = Array.IndexOf(args, "--verify-late-save-caption");
+        if (index >= 0) return VerifyStoredCaption(game, world, int.Parse(args[index + 1]));
         if (args.Contains("--verify-late-save-strain")) return VerifyStrainForecast(game, world);
         if (args.Contains("--verify-late-save-yards")) return VerifyLateShipyard(game, world);
         if (args.Contains("--verify-late-save-dispatch")) return VerifyStoredDispatch(game, world);
