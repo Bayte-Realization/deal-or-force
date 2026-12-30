@@ -363,7 +363,7 @@ public static class Shipbuilding
         var planned = fleet.Hulls + fleet.HullsOrdered;
         // An automatic standard order must not extend a paid emergency programme.
         if (planned < target && fleet.HullOrderMode == MobilisationMode.Standard)
-            fleet.HullsOrdered += Math.Min(target - planned, Math.Max(0, OrderLimit - fleet.HullsOrdered));
+            OrderHullsCommand.Replenish(campaign, nation, fleet, target - planned);
         else if (fleet.HullsOrdered > 0 && planned > target)
             fleet.HullsOrdered = Math.Max(0, fleet.HullsOrdered - (planned - target));
         if (fleet.HullsOrdered == 0) ClearOrder(fleet);
@@ -377,6 +377,15 @@ public sealed class OrderHullsCommand : ICampaignCommand
     public int FleetId { get; init; }
     public int Count { get; init; }
     public MobilisationMode Mode { get; init; } = MobilisationMode.Standard;
+
+    // Replenishment uses exactly the admission and depot bill of a manual extension.
+    // Charge only the missing hulls that still fit in this queue.
+    internal static void Replenish(Campaign c, Nation n, Fleet f, int missing)
+    {
+        int count = Math.Min(missing, Shipbuilding.OrderLimit - f.HullsOrdered);
+        if (count <= 0) return;
+        new OrderHullsCommand { IssuerId = n.Id, FleetId = f.Id, Count = count, Mode = MobilisationMode.Standard }.Apply(c);
+    }
 
     /// <summary>Why nothing was ordered, or empty when it was.</summary>
     public string Refusal { get; private set; } = "";

@@ -64,7 +64,7 @@ internal static class FleetRebuilding
     {
         if (f.HullsOrdered > 0 || target <= 0) return;
         if (!Automatic(c, n, f)) return;
-        new OrderHullsCommand { IssuerId = n.Id, FleetId = f.Id, Count = Math.Min(Shipbuilding.OrderLimit, target) }.Apply(c);
+        OrderHullsCommand.Replenish(c, n, f, target);
     }
 
     internal static void Dock(Campaign c, Nation n, Fleet f)
