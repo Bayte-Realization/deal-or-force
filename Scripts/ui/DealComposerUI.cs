@@ -582,7 +582,7 @@ public partial class DealOrForceGame
         var target = _campaign.NationById(_dealTarget);
         var terms = Ultimatum.ReviewDeal(_campaign, _campaign.Player, target, ComposedDeal());
         if (!terms.Valid) return;
-        _reviewedOffer = new(terms, _dealCounterParentId, (ulong)Engine.GetFramesDrawn());
+        _reviewedOffer = new(terms, _dealCounterParentId, DealReviewFrame());
         _dealSend.Text = Tr("CONFIRM AND SEND");
     }
 
@@ -595,7 +595,7 @@ public partial class DealOrForceGame
             return;
         }
 
-        if (review.FirstFrame == (ulong)Engine.GetFramesDrawn()) return;
+        if (review.FirstFrame == DealReviewFrame()) return;
         _reviewedOffer = null;
         var deal = ComposedDeal();
         var command = ReviewedProposal(review, deal);

@@ -18,6 +18,11 @@ public partial class DealOrForceGame
     private long _mailSelectionRevision;
     private ulong? _confirmationDraw;
 
+    // The headless display server never draws a frame. Keep the same-frame
+    // guard there too, using the next process frame as its boundary.
+    private static ulong DealReviewFrame() => DisplayServer.GetName() == "headless"
+        ? Engine.GetProcessFrames() : (ulong)Engine.GetFramesDrawn();
+
     private bool? _confirmRequest => _mailApproval?.View.Request == null ? null : _mailApproval.Yes;
 
     private void DisarmMail()
@@ -72,7 +77,7 @@ public partial class DealOrForceGame
             // A second event in the same input batch cannot be consent to
             // a confirmation button the player has not yet seen. A redraw
             // of the same terms must not restart this guard at high speed.
-            _confirmationDraw ??= (ulong)Engine.GetFramesDrawn();
+            _confirmationDraw ??= DealReviewFrame();
             return true;
         }
         _dealInboxMessage = ReviewChanged(_mailApproval.View);
@@ -105,7 +110,7 @@ public partial class DealOrForceGame
     }
 
     private bool CanConfirmMail(MailApproval choice) =>
-        _mailApproval == choice && _confirmationDraw is { } draw && draw != (ulong)Engine.GetFramesDrawn();
+        _mailApproval == choice && _confirmationDraw is { } draw && draw != DealReviewFrame();
 
     private void SubmitMailChoice(MailApproval choice, bool reviewOnly)
     {
