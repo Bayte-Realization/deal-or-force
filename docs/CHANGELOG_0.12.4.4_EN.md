@@ -21,6 +21,7 @@ Order a single ship, see who leads a war at a glance and pick a share of land yo
 - In new early campaigns, further deposits come into production as markets develop. Mods can set deposits and tax rates.
 - Starting forces use the scenario's own figures. We revised seats of government, garrisons, ports and names of countries, regions and cities. We corrected ownership of Alaska in 1854 and Edinburgh on the compact map.
 - The chronicle uses the date of the event. Dispatches on the outcome of world crises now read correctly in older saves too. The semiconductor race can no longer start in the seventeenth century.
+- In 1619 and 1854, 49 councils and other governing bodies now appear under their own names, without a personal age or portrait. In 1619, Geneva is headed by its syndics.
 - Sending troops into a foreign region without declaring war requires ready units, a route and grounds for intervention. A shared culture alone no longer lets a neighbour take a peaceful region. A claim to one part of a divided region does not extend to the next.
 - The owner gets a warning about foreign troops and the time left before a possible vote. An alternative annexation order can no longer bypass an agreement. Local ties and chance affect the result announced after a vote under occupation.
 
@@ -49,8 +50,10 @@ Order a single ship, see who leads a war at a glance and pick a share of land yo
 - Leaving World mechanics returns to the workshop. The neutral 1986 start is below the historical one. Create a scenario in a mod, edit diplomatic relations and set a country’s starting revenue rates.
 - The archive uses the date and country name in the save. Your own titles stay as you wrote them.
 - In the campaign archive on the main menu, choose Export to save a copy of a campaign, including an earlier save. Choose Import to preview the country and date. Once you confirm, the campaign gets a new slot. Your original stays intact.
+- On Android the game checks that the destination file is empty and verifies the copy after writing.
 - Minimise an event and reopen it from the reminder. Minimising leaves the decision pending. The deadline still approaches if time is running. The illustration stays in the article. The separate full-screen viewer has been removed.
 - The division list uses more of the phone screen. Selection by type opens separately. Fire support arrows track their positions as you move the camera.
+- The editor can export scenarios with troops that have no assigned province. In 1854 this keeps all six Moldavian and Wallachian formations.
 - The new Geographic map has 34,000 provinces, larger polar provinces and a more even density. Existing map options remain available.
 - Arabia now uses different names after a change of government. We revised Syria's opening conflicts, passage through straits, capital moves, requests to the player and the rules for ending a lease early.
 

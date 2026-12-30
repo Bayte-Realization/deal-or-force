@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System;
+using System.Collections.Generic;
 using DealOrForce.Simulation;
 using Godot;
 
@@ -16,6 +17,8 @@ internal sealed class ReleaseNotesView
     private readonly ScrollContainer _page;
     private readonly VBoxContainer _links = Column(5);
     private readonly VBoxContainer _text = Column(14);
+    private readonly List<(Label Heading, Button Link)> _sections = new();
+    private ColorRect _bookmark;
 
     internal static Control Open(Control parent, bool touch, Action back)
     {
@@ -79,6 +82,7 @@ internal sealed class ReleaseNotesView
         var content = ReadingArea(safe, frame);
         _index = Pane(content, "ReleaseIndex", _links, 1);
         _page = Pane(content, "ReleasePage", _text, 2.45f);
+        _page.GetVScrollBar().ValueChanged += _ => FollowReading();
     }
 
     private static BoxContainer ReadingArea(Control safe, VBoxContainer frame)
@@ -119,6 +123,8 @@ internal sealed class ReleaseNotesView
         bool russian = tab == _russian;
         MenuChromeTheme.StyleTabButton(_english, !russian, 16);
         MenuChromeTheme.StyleTabButton(_russian, russian, 16);
+        _sections.Clear();
+        _bookmark = null;
         Clear(_links);
         Clear(_text);
         _links.AddChild(Text(Loc.Get("release.contents"), 16, MenuChromeTheme.BrassHi));
@@ -126,6 +132,41 @@ internal sealed class ReleaseNotesView
         if (sections.Count == 0) _text.AddChild(Text(Loc.Get("release.missing"), 17, MenuChromeTheme.Paper));
         for (int i = 0; i < sections.Count; i++) AddSection(sections[i], i);
         _page.ScrollVertical = _index.ScrollVertical = 0;
+        if (_sections.Count > 0) MarkSection(_sections[0].Link);
+    }
+
+    private void FollowReading()
+    {
+        if (_sections.Count == 0 || !_page.IsInsideTree()) return;
+        var bar = _page.GetVScrollBar();
+        double offset = bar.Value;
+        int i = _sections.Count - 1;
+        if (offset <= 0) i = 0;
+        else if (offset + bar.Page < bar.MaxValue - 1)
+            while (i > 0 && _sections[i].Heading.Position.Y > offset + 1) i--;
+        MarkSection(_sections[i].Link);
+    }
+
+    private void MarkSection(Button link)
+    {
+        if (!GodotObject.IsInstanceValid(link) || !link.IsInsideTree()) return;
+        if (_bookmark?.GetParent() == link) return;
+        if (_bookmark is null)
+        {
+            _bookmark = new ColorRect
+            {
+                Name = "ReleaseBookmark", Color = MenuChromeTheme.BrassHi,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            link.AddChild(_bookmark);
+            _bookmark.AnchorBottom = 1;
+            _bookmark.OffsetLeft = 3;
+            _bookmark.OffsetRight = 7;
+            _bookmark.OffsetTop = 6;
+            _bookmark.OffsetBottom = -6;
+        }
+        else _bookmark.Reparent(link, keepGlobalTransform: false);
+        _index.EnsureControlVisible(link);
     }
 
     private void AddSection(ReleaseNotesText.Section section, int number)
@@ -136,8 +177,13 @@ internal sealed class ReleaseNotesView
             var heading = Text(section.Title, major ? 21 : 18, major ? MenuChromeTheme.BrassHi : MenuChromeTheme.Highlight, major);
             heading.Name = "ReleaseHeading" + number;
             _text.AddChild(heading);
-            var link = ActionButton(_links, "ReleaseLink" + number, section.Title,
-                () => _page.ScrollVertical = (int)heading.Position.Y);
+            int entry = _sections.Count;
+            var link = ActionButton(_links, "ReleaseLink" + number, section.Title, () =>
+            {
+                _page.ScrollVertical = (int)heading.Position.Y;
+                MarkSection(_sections[entry].Link);
+            });
+            _sections.Add((heading, link));
             link.Alignment = HorizontalAlignment.Left;
             link.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             MenuChromeTheme.StyleWellButton(link, major, _touch ? 16 : 14);

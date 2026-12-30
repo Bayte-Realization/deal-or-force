@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using DealOrForce.Simulation;
 
 namespace DealOrForce;
@@ -27,7 +28,8 @@ internal static class ReleaseNotesText
         }
     }
 
-    // Only headings and list markers have layout semantics. Keep all other text literal.
+    // Keep literal text, including unmatched punctuation. The launcher also reads
+    // paired inline code spans. A Godot Label needs only the name inside the span.
     internal static List<Section> Parse(string markdown)
     {
         var sections = new List<Section>();
@@ -41,8 +43,9 @@ internal static class ReleaseNotesText
             body.Clear();
         }
         using var reader = new StringReader(markdown);
-        while (reader.ReadLine() is { } line)
+        while (reader.ReadLine() is { } source)
         {
+            string line = source.Contains('`') ? Regex.Replace(source, @"`([^`]+)`", "$1") : source;
             int depth = HeadingLevel(line);
             if (depth > 0)
             {

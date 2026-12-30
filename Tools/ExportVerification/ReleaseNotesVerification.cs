@@ -18,6 +18,7 @@ public partial class ExportVerification
 {
     private async Task VerifyReleaseNotes(MainMenuScene menu)
     {
+        CheckInlineFilenames();
         menu.RefreshReleaseMenuForCheck();
         await Wait(.2);
         var button = menu.FindChild("ReleaseNotesOpen", true, false) as Button;
@@ -68,6 +69,13 @@ public partial class ExportVerification
         }
     }
 
+    private void CheckInlineFilenames()
+    {
+        var sample = ReleaseNotesText.Parse("# Test\n- `world.json`, `history/conflicts`, unmatched `");
+        Check(sample.Count == 1 && sample[0].Body == "• world.json, history/conflicts, unmatched `",
+            "inline filenames read cleanly without removing unmatched punctuation");
+    }
+
     private async Task<bool> CheckReleaseText(MainMenuScene menu, bool russian)
     {
         var lang = russian ? "RU" : "EN";
@@ -81,6 +89,8 @@ public partial class ExportVerification
         Check(links.Length > 1 && links.Select(b => b.Text).SequenceEqual(headings.Select(l => l.Text)),
             lang + " contents match the document");
         Check(page.ScrollVertical == 0, lang + " starts at the top");
+        Check(menu.FindChild("ReleaseBookmark", true, false)?.GetParent() == links.FirstOrDefault(),
+            lang + " contents mark the first section");
         await Capture("release-" + lang);
         return links.Length > 1 && links.Length == headings.Length;
     }
@@ -88,7 +98,7 @@ public partial class ExportVerification
     private static bool ContainsReleaseText(Control page, string file)
     {
         string Clean(string line) => line.TrimStart('#', ' ', '-', '•').TrimEnd();
-        var expected = File.ReadLines(file).Select(Clean).Where(line => line.Length > 0).ToArray();
+        var expected = File.ReadLines(file).Select(t => Clean(t.Replace("`", ""))).Where(line => line.Length > 0).ToArray();
         var actual = page.FindChildren("Release*", "Label", true, false).OfType<Label>()
             .SelectMany(label => label.Text.Split('\n')).Select(Clean).Where(line => line.Length > 0);
         return expected.Length > 0 && expected.SequenceEqual(actual);
@@ -110,11 +120,25 @@ public partial class ExportVerification
         Check(page.ScrollVertical > 0, "body scrolls by wheel or swipe");
         var links = menu.FindChildren("ReleaseLink*", "Button", true, false).OfType<Button>().ToArray();
         var last = page.FindChildren("ReleaseHeading*", "Label", true, false).OfType<Label>().Last();
+        await CheckReleaseBookmark(menu, page, links);
         await PressRelease(links[^1]);
         Check(page.GetGlobalRect().Intersects(last.GetGlobalRect()), "last archived heading is reachable");
+        Check(menu.FindChild("ReleaseBookmark", true, false)?.GetParent() == links[^1], "the bookmark follows the archive");
         await Capture("release-archive");
         await PressRelease(links[0]);
         Check(page.ScrollVertical == 0, "contents return to the first heading");
+        Check(menu.FindChild("ReleaseBookmark", true, false)?.GetParent() == links[0], "the bookmark returns with the reader");
+    }
+
+    private async Task CheckReleaseBookmark(MainMenuScene menu, ScrollContainer page, Button[] links)
+    {
+        var headings = page.FindChildren("ReleaseHeading*", "Label", true, false).OfType<Label>().ToArray();
+        if (headings.Length < 3 || links.Length != headings.Length) return;
+        // A wheel or drag may cross a chapter without pressing a contents button.
+        page.ScrollVertical = Mathf.CeilToInt(headings[1].Position.Y);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        Check(menu.FindChild("ReleaseBookmark", true, false)?.GetParent() == links[1],
+            "scrolling the text updates the highlighted section");
     }
 
     private void SwipeRelease(Vector2 centre)
