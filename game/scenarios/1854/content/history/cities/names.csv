@@ -23,3 +23,29 @@ szczecin_pol,Stettin,year_after=1853;year_before=1945
 koszalin_pol,Köslin,year_after=1853;year_before=1945
 gdynia_pol,Gdingen,year_after=1853;year_before=1920
 chernyakhovsk_rus,Insterburg,year_after=1853;year_before=1946
+# Seats of the shogunate and the Joseon court. Keep the existing city anchors.
+tokyo_jpn,Edo,year_after=1853;year_before=1868
+seoul_kor,Hanseong,year_after=1853;year_before=1910
+wrocaw_pol,Breslau,year_after=1853;year_before=1945
+region:pl_ds,Lower Silesia,year_after=1853;year_before=1945
+sitka_usa,New Archangel,year_after=1853;year_before=1867
+mumbai_ind,Bombay,year_after=1853;year_before=1995
+chennai_ind,Madras,year_after=1853;year_before=1996
+kolkata_ind,Calcutta,year_after=1853;year_before=2001
+# Geographic captions. Province and governorate boundaries do not change.
+region:ru_len,Saint Petersburg Governorate,year_after=1853;year_before=1914
+region:ru_len,Petrograd Governorate,year_after=1913;year_before=1924
+region:ru_len,Leningrad Governorate,year_after=1923;year_before=1927
+region:ru_vgg,Lower Volga,year_after=1853;year_before=1961
+region:ru_sve,Middle Urals,year_after=1853;year_before=1934
+st_petersburg_rus,Petrograd,year_after=1913;year_before=1924
+st_petersburg_rus,Leningrad,year_after=1923;year_before=1991;owner_ideology=communism
+yekaterinburg_rus,Sverdlovsk,year_after=1923;year_before=1991;owner_ideology=communism
+nizhny_novgorod_rus,Gorky,year_after=1931;year_before=1990;owner_ideology=communism
+# Québec was the seat in 1854. These dates affect captions only.
+# https://www.ville.quebec.qc.ca/apropos/portrait/histoire/1756-1867.aspx
+# https://www.canada.ca/en/public-services-procurement/services/infrastructure-buildings/parliamentary-precinct/history.html
+# https://www.canada.ca/en/intergovernmental-affairs/services/federation/federalism-canada.html
+ottawa_can,Bytown,year_after=1853;year_before=1855
+region:ca_qc,Canada East,year_after=1853;year_before=1867
+region:ca_on,Canada West,year_after=1853;year_before=1867

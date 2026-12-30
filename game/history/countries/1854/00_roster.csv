@@ -197,7 +197,7 @@ ZAR,new,country.ZAR,#4f8c4f,pretoria_zaf,afrikaner,protestant,South African Repu
 NMA,new,country.NMA,#7a6d54,windhoek_nam,herero,protestant,Oorlam-Nama Confederation,,,
 LBR,2024,country.LBR,#5e6cc9,monrovia_lbr,kru,protestant,,,,
 USA,2024,country.USA,#4c7fb3,washington_d_c_usa,american,protestant,,,,
-CAN,2024,country.CAN,#b33f4a,ottawa_can,canadian,protestant,British North America,,,can
+CAN,2024,country.CAN,#b33f4a,quebec_can,canadian,protestant,British North America,,,can
 LAK,new,country.LAK,#8c5c42,pierre_usa,native_american,animist,Lakota Sioux,,,
 CMN,new,country.CMN,#9c6638,lubbock_usa,native_american,animist,Comancheria,,,
 APC,new,country.APC,#8a5438,tucson_usa,native_american,animist,Apache Confederacies,,,

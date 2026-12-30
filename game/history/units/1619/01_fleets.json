@@ -2,19 +2,19 @@
   "fleets": {
     "ESP": [
       {
-        "name": "Armada del Mar Oceano",
+        "name": "fleet.opening.1619.ESP.armada_del_mar_oceano",
         "hulls": 56,
         "latitude": 36.4,
         "longitude": -6.5
       },
       {
-        "name": "Armada de la Guardia de Indias",
+        "name": "fleet.opening.1619.ESP.armada_de_la_guardia_de_indias",
         "hulls": 28,
         "latitude": 23.2,
         "longitude": -82.4
       },
       {
-        "name": "Escuadra de Napoles y Sicilia",
+        "name": "fleet.opening.1619.ESP.escuadra_de_napoles_y_sicilia",
         "hulls": 32,
         "latitude": 40.6,
         "longitude": 14.1
@@ -22,7 +22,7 @@
     ],
     "PRT": [
       {
-        "name": "Armada da India",
+        "name": "fleet.opening.1619.PRT.armada_da_india",
         "hulls": 24,
         "latitude": 38.6,
         "longitude": -9.4
@@ -30,7 +30,7 @@
     ],
     "ENG": [
       {
-        "name": "Royal Navy Narrow Seas",
+        "name": "fleet.opening.1619.ENG.royal_navy_narrow_seas",
         "hulls": 42,
         "latitude": 51.4,
         "longitude": 1.5
@@ -38,13 +38,13 @@
     ],
     "NLD": [
       {
-        "name": "Staatse Vloot",
+        "name": "fleet.opening.1619.NLD.staatse_vloot",
         "hulls": 58,
         "latitude": 53,
         "longitude": 4.5
       },
       {
-        "name": "VOC East Indies Squadron",
+        "name": "fleet.opening.1619.NLD.voc_east_indies_squadron",
         "hulls": 28,
         "latitude": -5.9,
         "longitude": 106.8
@@ -52,7 +52,7 @@
     ],
     "FRA": [
       {
-        "name": "Marine Royale Ponant & Levant",
+        "name": "fleet.opening.1619.FRA.marine_royale_ponant_levant",
         "hulls": 28,
         "latitude": 42.8,
         "longitude": 5.9
@@ -60,7 +60,7 @@
     ],
     "OTT": [
       {
-        "name": "Ottoman Imperial Fleet",
+        "name": "fleet.opening.1619.OTT.ottoman_imperial_fleet",
         "hulls": 72,
         "latitude": 40.9,
         "longitude": 28.6
@@ -68,7 +68,7 @@
     ],
     "VNC": [
       {
-        "name": "Armada del Golfo",
+        "name": "fleet.opening.1619.VNC.armada_del_golfo",
         "hulls": 46,
         "latitude": 45.2,
         "longitude": 12.6
@@ -76,7 +76,7 @@
     ],
     "MLT": [
       {
-        "name": "Galley Squadron of Saint John",
+        "name": "fleet.opening.1619.MLT.galley_squadron_of_saint_john",
         "hulls": 10,
         "latitude": 35.9,
         "longitude": 14.6
@@ -84,7 +84,7 @@
     ],
     "DZA": [
       {
-        "name": "Algiers Corsair Fleet",
+        "name": "fleet.opening.1619.DZA.algiers_corsair_fleet",
         "hulls": 26,
         "latitude": 36.8,
         "longitude": 3.1
@@ -92,7 +92,7 @@
     ],
     "TUN": [
       {
-        "name": "Tunis Corsair Squadron",
+        "name": "fleet.opening.1619.TUN.tunis_corsair_squadron",
         "hulls": 14,
         "latitude": 36.9,
         "longitude": 10.4
@@ -100,7 +100,7 @@
     ],
     "DNK": [
       {
-        "name": "Royal Danish-Norwegian Navy",
+        "name": "fleet.opening.1619.DNK.royal_danish_norwegian_navy",
         "hulls": 34,
         "latitude": 55.7,
         "longitude": 12.7
@@ -108,7 +108,7 @@
     ],
     "SWE": [
       {
-        "name": "Royal Swedish Navy",
+        "name": "fleet.opening.1619.SWE.royal_swedish_navy",
         "hulls": 28,
         "latitude": 59.3,
         "longitude": 18.6
@@ -116,7 +116,7 @@
     ],
     "ATJ": [
       {
-        "name": "Aceh Royal Armada",
+        "name": "fleet.opening.1619.ATJ.aceh_royal_armada",
         "hulls": 24,
         "latitude": 5.7,
         "longitude": 95.3
@@ -124,7 +124,7 @@
     ],
     "MAK": [
       {
-        "name": "Gowa Bajau Sea Fleet",
+        "name": "fleet.opening.1619.MAK.gowa_bajau_sea_fleet",
         "hulls": 14,
         "latitude": -5.2,
         "longitude": 119.3
@@ -132,7 +132,7 @@
     ],
     "MIG": [
       {
-        "name": "Ming Coastal Guard",
+        "name": "fleet.opening.1619.MIG.ming_coastal_guard",
         "hulls": 40,
         "latitude": 24.4,
         "longitude": 118.2
@@ -140,7 +140,7 @@
     ],
     "KOR": [
       {
-        "name": "Joseon Samdo Sugun",
+        "name": "fleet.opening.1619.KOR.joseon_samdo_sugun",
         "hulls": 36,
         "latitude": 34.7,
         "longitude": 128.4

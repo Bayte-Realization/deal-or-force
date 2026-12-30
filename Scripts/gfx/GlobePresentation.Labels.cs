@@ -855,7 +855,7 @@ public sealed partial class GlobePresentation
 
         int player = snapPlayerMapIndex ?? _campaign?.Player?.MapIndex ?? -1;
         var eye = _flatMap ? _countryVisCachedCamPos : _camera.GlobalPosition;
-        var view = new CountryView(zoom, CloseViewUnit(zoom), eye, player);
+        var view = new CountryView(zoom, CountryViewUnit(), eye, player);
         if (CountryViewUnchanged(view)) return;
         var projection = ProjectCountries(view, delta);
         _countryGlyphScale = projection.Scale;
@@ -879,9 +879,9 @@ public sealed partial class GlobePresentation
         MapLabelPriority.CountryTargetAlpha(true, _flatMap, zoom, 100000, true, true) > .005f ||
         MapLabelPriority.NearbyCountryAlpha(_flatMap, zoom, 14f, true) > .005f || AnyCountryAlphaVisible();
 
-    private float CloseViewUnit(float zoom)
+    private float CountryViewUnit()
     {
-        if (!_mapLookAtlas || zoom >= (_flatMap ? 2.6f : 10.1f)) return 0f;
+        if (!_mapLookAtlas) return 0f;
         return (_flatMap ? _camera.Size : 2f * Mathf.Tan(Mathf.DegToRad(_camera.Fov * .5f))) / ViewportSize().Y;
     }
 
@@ -939,20 +939,20 @@ public sealed partial class GlobePresentation
         var normal = _flatMap ? Vector3.Zero : frame.Root * label.Normal;
         var horizon = _flatMap || !MapOverlaySyncRules.IsBeyondGlobeHorizon(ToNum(normal), ToNum(frame.Normal), frame.Horizon);
         var priority = id == _highlightedNation || (frame.View.Player > 0 && id == frame.View.Player);
-        var target = MapLabelPriority.CountryTargetAlpha(_mapLookAtlas, _flatMap, frame.View.Zoom, label.Cells, priority, horizon);
-        if (horizon && target < .9f)
-            target = MathF.Max(target, NearCountryAlpha(id, priority, frame, normal));
+        var target = horizon ? CountryCaptionAlpha(label, priority, frame, normal) : 0f;
         var alpha = _mapLookAtlas ? CountryFade(id, horizon, target, frame.Dt) : target;
         PaintVisibleCaption(label, frame, alpha, target);
         return MathF.Abs(alpha - target) <= .002f;
     }
 
-    private float NearCountryAlpha(int id, bool priority, in CaptionProjection frame, Vector3 normal)
+    private float CountryCaptionAlpha(CountryLabel label, bool priority, in CaptionProjection frame, Vector3 normal)
     {
-        if (frame.View.Unit <= 0f || !_countryLabelCache.TryGetValue(id, out var word)) return 0f;
+        var target = MapLabelPriority.CountryTargetAlpha(_mapLookAtlas, _flatMap, frame.View.Zoom, label.Cells, priority, true);
+        if (frame.View.Unit <= 0f || !_countryLabelCache.TryGetValue(label.MapIndex, out var word)) return target;
         var depth = _flatMap ? 1f : MathF.Max(.1f, frame.Distance - normal.Dot(frame.Normal) * SurfaceTextRadius);
         var em = word.PixelSize * word.FontSize * frame.Scale / (frame.View.Unit * depth);
-        return MapLabelPriority.NearbyCountryAlpha(_flatMap, frame.View.Zoom, em, priority);
+        var regional = MapLabelPriority.RegionalCountryInk(target, em, word.Plan.Lines, priority);
+        return MathF.Max(regional, MapLabelPriority.NearbyCountryAlpha(_flatMap, frame.View.Zoom, em, priority));
     }
 
     private float CountryFade(int id, bool horizon, float target, float dt)

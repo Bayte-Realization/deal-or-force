@@ -182,7 +182,21 @@ static class MapLabelPriorityTests
 
     private static void NearbyLabels()
     {
+        RegionalInk();
         foreach (var flat in new[] { false, true }) CheckNearbyProjection(flat);
+    }
+
+    private static void RegionalInk()
+    {
+        float Ink(float em, int lines) => MapLabelPriority.RegionalCountryInk(.9f, em, lines, false);
+        Check(Ink(3f, 1) > .01f && Ink(3f, 1) < Ink(6f, 2) && Ink(6f, 2) < Ink(6f, 1),
+            "tiny country labels remain visible with a softer outline on multiple lines");
+        Check(Ink(8f, 1) == .9f && Ink(9f, 3) == .9f &&
+              MapLabelPriority.RegionalCountryInk(.9f, 2f, 2, true) == .9f,
+            "readable, selected and player country labels keep their full target");
+        Check(MapLabelPriority.RegionalCountryInk(0f, 8f, 2, false) == 0f &&
+              MapLabelPriority.RegionalCountryInk(.011f, 2f, 3, false) == .011f,
+            "regional ink never introduces or hides a name at the visibility threshold");
     }
 
     private static void CheckNearbyProjection(bool flat)

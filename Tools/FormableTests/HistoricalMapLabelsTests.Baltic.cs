@@ -25,6 +25,17 @@ internal static partial class HistoricalMapLabelsTests
         Names("english", industrial ? "Danzig" : "Gdańsk", "Königsberg");
         Names("german", "Danzig", "Königsberg");
         Names("russian", industrial ? "Данциг" : "Гданьск", "Кёнигсберг");
+        Check(CityCatalog.DisplayName(c, CityCatalog.Find("tokyo_jpn")) == "Эдо" &&
+              CityCatalog.DisplayName(c, CityCatalog.Find("seoul_kor")) == "Хансон",
+            "the eastern seats use their opening names");
+        Check(CityCatalog.DisplayName(c, CityCatalog.Find("st_petersburg_rus")) ==
+              (industrial ? "Санкт-Петербург" : "Устье Невы"), "a site before the foundation of the city");
+        Check(CityCatalog.DisplayName(c, CityCatalog.Find("sitka_usa")) ==
+              (industrial ? "Ново-Архангельск" : "Ситка"), "the 1854 port name stays in its own bookmark");
+        c.Date = new GameDate(1868, 1, 1);
+        Check(CityCatalog.DisplayName(c, CityCatalog.Find("tokyo_jpn")) == "Токио",
+            "the year closes the Edo rule");
+        c.Date = date;
         Check(CityCatalog.DisplayName(c, null) == null, "an unnamed harbour keeps its fallback");
         var replacement = new CityDefinition { Id = cities[east].Id, Name = "Alternative" };
         Check(CityCatalog.DisplayName(c, replacement) == replacement.DisplayName,

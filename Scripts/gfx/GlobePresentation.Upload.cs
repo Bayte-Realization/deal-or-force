@@ -144,7 +144,7 @@ public sealed partial class GlobePresentation
         {
             using var image = Image.CreateFromData(result.GpuHydrologyWidth, result.GpuHydrologyHeight,
                 false, Image.Format.R8, result.HydrologyPixels);
-            _globeMaterial.SetShaderParameter("hydrology_map", ImageTexture.CreateFromImage(image));
+            BindWaterImage("hydrology_map", image, ref _phoneHydrology);
             if (result.RiverCentrePixels is { } pixels) UploadRiverCentres(result, pixels);
             WakeGlobeRendering();
         }
@@ -156,7 +156,7 @@ public sealed partial class GlobePresentation
     {
         using var lines = Image.CreateFromData(result.RiverTextureWidth, result.RiverTextureHeight,
             false, Image.Format.Rgba8, pixels);
-        _globeMaterial.SetShaderParameter("river_centre_map", ImageTexture.CreateFromImage(lines));
+        BindWaterImage("river_centre_map", lines, ref _phoneRiverCentres);
         _globeMaterial.SetShaderParameter("river_atlas_header_rows", result.RiverAtlasHeaderRows);
         var source = result.RiverAtlasHeaderRows > 0
             ? new Vector2(MapWidth, MapHeight) : new Vector2(result.RiverTextureWidth, result.RiverTextureHeight);

@@ -1,0 +1,13 @@
+# Year bounds for the three-stage Cold War bookmark.
+city,name,condition
+st_petersburg_rus,Leningrad,year_after=1985;year_before=1991;owner_ideology=communism
+yekaterinburg_rus,Sverdlovsk,year_after=1985;year_before=1991;owner_ideology=communism
+nizhny_novgorod_rus,Gorky,year_after=1985;year_before=1990;owner_ideology=communism
+mumbai_ind,Bombay,year_after=1985;year_before=1995
+chennai_ind,Madras,year_after=1985;year_before=1996
+kolkata_ind,Calcutta,year_after=1985;year_before=2001
+samara_rus,Kuybyshev,year_after=1985;year_before=1991;owner_ideology=communism
+tver_rus,Kalinin,year_after=1985;year_before=1990;owner_ideology=communism
+region:ru_niz,Gorky Oblast,year_after=1985;year_before=1990
+region:ru_sam,Kuybyshev Oblast,year_after=1985;year_before=1991
+region:ru_tve,Kalinin Oblast,year_after=1985;year_before=1990

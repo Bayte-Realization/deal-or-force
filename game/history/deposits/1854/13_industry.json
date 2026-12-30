@@ -1,0 +1,16 @@
+{
+  "regional_potential": {
+    "br_pa": {"Rubber": 6.576269},
+    "by_hr": {"Potash": 2.974297},
+    "ca_on": {"Potash": 2.974297},
+    "ca_qc": {"Potash": 2.974297},
+    "gb_dev": {"Manganese": 3.690145},
+    "gb_nfk": {"Phosphates": 3.885977},
+    "no_05": {"Nickel": 1.949105},
+    "pe_ica": {"Phosphates": 3.885977},
+    "pl_pd": {"Potash": 2.974297},
+    "us_md": {"Chromium": 2.175416},
+    "us_oh": {"Potash": 2.974297},
+    "us_pa": {"Chromium": 2.175416}
+  }
+}

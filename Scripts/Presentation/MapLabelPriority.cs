@@ -254,6 +254,16 @@ public static class MapLabelPriority
         return false;
     }
 
+    // At continental scale a large territory can still have a very short
+    // usable chord. Keep its full name, with less ink below readable size.
+    // Never push a visible label through the renderer's .01 cutoff.
+    internal static float RegionalCountryInk(float target, float emPixels, int lines, bool priority)
+    {
+        if (priority || target <= .02f) return target;
+        var legible = SmoothStep(3f, lines > 1 ? 9f : 8f, emPixels);
+        return MathF.Max(.02f, target * (.30f + .70f * legible));
+    }
+
     // Retain a small country's name for the short interval where approaching it
     // finally makes it legible. Large country letters still give way to cities.
     internal static float NearbyCountryAlpha(bool flat, float zoom, float emPixels, bool priority)

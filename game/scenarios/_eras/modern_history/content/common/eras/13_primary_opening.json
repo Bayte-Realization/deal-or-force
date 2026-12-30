@@ -1,0 +1,6 @@
+{
+  "market_opening": {
+    "Potash": {"era": "industrial", "earlier": "IndustrialMaterials", "share": 0.0},
+    "PlatinumMetals": {"era": "imperialism", "earlier": "IndustrialMaterials", "share": 0.0}
+  }
+}

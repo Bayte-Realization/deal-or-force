@@ -1151,6 +1151,19 @@ ivec2 river_atlas_origin(ivec2 tile, ivec2 source_size, ivec2 storage_size) {
         river_atlas_header_rows + (ordinal / atlas_columns) * RIVER_TILE_SIDE);
 }
 
+// A cell-wide shoulder can fill an entire small country at regional scale.
+// The field has already subtracted its blur offset. The short 2x2 stencil
+// and the distant printed line need their full weight to stay continuous.
+float atlas_border_weight(float span, float pixels, float field_mix, bool rebuilt) {
+    float regional = smoothstep(0.26, 0.65, span) * (1.0 - smoothstep(1.48, 2.0, span));
+    // JFA spans two cells per sample. Keep the centre weight steadier
+    // across the two raster phases while the 4x4 vote still narrows fully.
+    float extent = max(border_pixels, 1.0);
+    float shoulder = smoothstep(0.12 * extent, extent, pixels);
+    float trim = mix(0.06 + 0.82 * shoulder, 0.25 + 0.42 * shoulder, field_mix);
+    return 1.0 - regional * (rebuilt ? 1.0 : field_mix) * trim;
+}
+
 void fragment() {
     float excavation = crossover_excavations_active * texture(crossover_excavations, UV).r;
     // How far this point is from the nearest frontier or shore, in cells (FrontierField). Read
@@ -2333,11 +2346,27 @@ void fragment() {
     // Full weight on the world map too: at 0.35 the frontier between two states was a hairline
     // under the province grid, and the strategic view lost the one line it is for.
     // One ink for every frontier: has_nation_border asks only whether the holder changes here.
+    // Share the occupation pass's two existing reads with the ink decision.
+    bool check_neighbor_control = need_province_bounds && abs(near_province - other_province_id) > 0.5 &&
+        political.a > 0.001 && map_mode < 0.5 && resource_mode < 0.5;
+    vec4 near_control = live_control;
+    vec4 other_control = live_control;
+    if (check_neighbor_control) {
+        near_control = control_color(near_province);
+        other_control = control_color(other_province_id);
+    }
     // A slim reflected edge between the national ink and the print. The
     // existing coverage field keeps its thickness stable at different zooms.
     if (atlas_look > 0.5 && terrain_mode < 0.5 && map_mode < 0.5 && resource_mode < 0.5) {
         float bevel = country_inner_rim * political.a * (1.0 - paper_mix) * country_border_opacity;
         base = mix(base, vec3(0.95, 0.85, 0.67), bevel * 0.14);
+        // Only the remaining inland stroke. Preserve fronts, plans, both
+        // sides of occupation/leases, treaty previews and the picked state.
+        if (map_smoothing > 0.5 && country_edge > 0.001 && front.r < 0.002 && front.b < 0.125 &&
+                front_pair < 0.5 && max(live_control.a, max(near_control.a, other_control.a)) < 0.10 &&
+                abs(near_nation - highlighted_nation) > 0.5 && abs(other_nation - highlighted_nation) > 0.5) {
+            country_edge *= atlas_border_weight(id_span, nation_edge_pixels, frontier_weight, rebuild_nations);
+        }
     }
     if (print_fade > 0.001 && political.a > 0.02) {
         // Plate country strokes are darker than the live palette. Retain the
@@ -2386,12 +2415,7 @@ void fragment() {
         planned_border(province, UV - vec2(texel.x, 0.0))),
         max(planned_border(province, UV + vec2(0.0, texel.y)), planned_border(province, UV - vec2(0.0, texel.y))));
     base = mix(base, plan_color, plan_on * 0.40);
-    // Reuse the reconstructed province boundary; skip neighbor control_color fetches inside province interiors.
-    bool check_neighbor_control = need_province_bounds && abs(near_province - other_province_id) > 0.5 &&
-        political.a > 0.001 && map_mode < 0.5 && resource_mode < 0.5;
     if (check_neighbor_control) {
-        vec4 near_control = control_color(near_province);
-        vec4 other_control = control_color(other_province_id);
         float near_occupied = occupation_mask(near_control);
         float other_occupied = occupation_mask(other_control);
         float control_change = 0.0;

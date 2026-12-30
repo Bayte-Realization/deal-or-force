@@ -187,7 +187,7 @@ public partial class DealOrForceGame
         if (map is null || province <= 0 || province > map.ProvinceCount) return Tr("the open sea");
         var region = map.ProvinceToState[province];
         var state = _campaign.States.Find(candidate => candidate.MapIndex == region);
-        return state?.DisplayName ?? Tr("an unnamed coast");
+        return RegionNames.DisplayName(_campaign, state) ?? Tr("an unnamed coast");
     }
 
     // Keep the shared save's generated name stable and translate it in the reader's language.
@@ -481,7 +481,7 @@ public partial class DealOrForceGame
         if (wanted.Count == 0)
         {
             var port = _selectedFleet.InPort && map is not null && _selectedFleet.BerthProvinceId > 0
-                ? _campaign.States.Find(s => s.MapIndex == map.ProvinceToState[_selectedFleet.BerthProvinceId])?.DisplayName ?? "?"
+                ? RegionNames.DisplayName(_campaign, _campaign.StateByMapIndex(map.ProvinceToState[_selectedFleet.BerthProvinceId])) ?? "?"
                 : "";
             SetFleetFeedback(refused.Length > 0 ? refused
                 : port.Length > 0

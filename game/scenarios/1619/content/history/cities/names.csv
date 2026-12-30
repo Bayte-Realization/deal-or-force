@@ -15,3 +15,23 @@ region:ru_kgd,Königsberg,year_after=1618;year_before=1773
 region:ru_kgd,East Prussia,year_after=1772;year_before=1946
 # https://ome-lexikon.uni-oldenburg.de/en/places/danzig-gdansk
 region:pl_pm,Royal Prussia,year_after=1618;year_before=1773
+# Seats of the shogunate and the Joseon court. Keep the existing city anchors.
+tokyo_jpn,Edo,year_after=1618;year_before=1868
+seoul_kor,Hanseong,year_after=1618;year_before=1910
+wrocaw_pol,Breslau,year_after=1618;year_before=1945
+region:pl_ds,Lower Silesia,year_after=1618;year_before=1945
+szczecin_pol,Stettin,year_after=1618;year_before=1945
+region:pl_zp,Pomerania,year_after=1618;year_before=1945
+# Before 1703, describe the site without moving the marker to another settlement.
+st_petersburg_rus,Mouth of the Neva,year_after=1618;year_before=1703
+region:ru_len,Neva and Ladoga,year_after=1618;year_before=1710
+# Geographic captions. Province and governorate boundaries do not change.
+region:ru_len,Saint Petersburg Governorate,year_after=1709;year_before=1914
+region:ru_len,Petrograd Governorate,year_after=1913;year_before=1924
+region:ru_len,Leningrad Governorate,year_after=1923;year_before=1927
+region:ru_vgg,Lower Volga,year_after=1618;year_before=1961
+region:ru_sve,Middle Urals,year_after=1618;year_before=1934
+st_petersburg_rus,Petrograd,year_after=1913;year_before=1924
+st_petersburg_rus,Leningrad,year_after=1923;year_before=1991;owner_ideology=communism
+yekaterinburg_rus,Sverdlovsk,year_after=1923;year_before=1991;owner_ideology=communism
+nizhny_novgorod_rus,Gorky,year_after=1931;year_before=1990;owner_ideology=communism

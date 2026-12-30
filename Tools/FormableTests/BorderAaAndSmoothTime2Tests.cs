@@ -115,6 +115,22 @@ public static class BorderAaAndSmoothTime2Tests
         var samplerCount = Regex.Matches(packed, @"uniform\s+sampler\w+\s+").Count;
         Check(samplerCount == PackedMapShader.TextureUnits && !packed.Contains("frontier_field", StringComparison.Ordinal),
             $"PackedMapShader preserves exact {PackedMapShader.TextureUnits}-sampler GLES3 budget with zero frontier_field references");
+        VerifyRegionalCountryInk(shaderSrc);
+        VerifyRegionalCountryInk(packed);
+    }
+
+    private static void VerifyRegionalCountryInk(ReadOnlySpan<char> shader)
+    {
+        var coast = shader.IndexOf("country_edge -= coast_edge;", StringComparison.Ordinal);
+        var line = shader.IndexOf("country_edge *= atlas_border_weight(", StringComparison.Ordinal);
+        var print = shader.IndexOf("country_edge = max(country_edge, print_fade", StringComparison.Ordinal);
+        Check(coast >= 0 && coast < line && line < print,
+            "regional ink affects the inland stroke after coast separation and before the far print");
+        var guard = shader[coast..line];
+        Check(guard.Contains("front_pair < 0.5", StringComparison.Ordinal) &&
+              guard.Contains("front.r < 0.002", StringComparison.Ordinal) &&
+              guard.Contains("max(live_control.a, max(near_control.a, other_control.a)) < 0.10", StringComparison.Ordinal),
+            "regional ink protects the battle line and both sides of occupation and lease contours");
     }
 
     private static void VerifySubpixelJfaAndMidZoomContracts(string root)

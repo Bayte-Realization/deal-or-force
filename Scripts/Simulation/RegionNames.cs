@@ -23,7 +23,8 @@ public static class RegionNames
 {
     /// <summary>Campaign label for a region picker. Leave the base identity and the save unchanged.</summary>
     public static string DisplayName(Campaign c, ScenarioState state) =>
-        state is null ? null : HistoricalMapLettering.ForMenu(c)?.RegionName(state) ?? state.DisplayName;
+        state is null ? null : RegionPartCaption.For(c, state) ??
+            HistoricalMapLettering.ForMenu(c)?.RegionName(state) ?? state.DisplayName;
 
     /// <summary>The name a player should see for this region.</summary>
     public static string Resolve(ScenarioState state)

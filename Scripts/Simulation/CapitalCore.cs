@@ -717,8 +717,19 @@ public static class CapitalCore
             return province == nation.CapitalProvinceId
                 ? CountryNames.CapitalCityName(nation, city, campaign)
                 : CityCatalog.DisplayName(campaign, city);
-        if (province == nation.CapitalProvinceId && !SeatNameLost(campaign, nation)) return CountryNames.Capital(nation);
-        return campaign.StateByMapIndex(campaign.ProvinceMap.ProvinceToState[province])?.DisplayName ?? "";
+        var region = campaign.StateByMapIndex(campaign.ProvinceMap.ProvinceToState[province]);
+        if (province != nation.CapitalProvinceId || SeatNameLost(campaign, nation))
+            return RegionNames.DisplayName(campaign, region) ?? "";
+        return RegionalSeatName(campaign, nation, region);
+    }
+
+    private static string RegionalSeatName(Campaign campaign, Nation nation, ScenarioState region)
+    {
+        // A government without a town can use its partition's generated name.
+        // Keep authored names and dedicated capital translations in preference.
+        if (region?.Name == nation.CapitalName && !Loc.Has("capital." + nation.CapitalName))
+            return RegionPartCaption.For(campaign, region) ?? CountryNames.Capital(nation);
+        return CountryNames.Capital(nation);
     }
 
     /// <summary>

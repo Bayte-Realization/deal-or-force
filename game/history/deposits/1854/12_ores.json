@@ -1,0 +1,32 @@
+{
+  "regional_potential": {
+    "au_nsw": {"Gold": 1.401526},
+    "au_vic": {"Gold": 1.401526},
+    "br_mg": {"Diamonds": 3.938367, "Gold": 1.401526},
+    "cl_at": {"Copper": 0.517855},
+    "cl_co": {"Copper": 0.517855},
+    "co_ant": {"Gold": 1.401526},
+    "co_cho": {"Gold": 1.401526},
+    "cz_st": {"Tin": 0.714101},
+    "de_sn": {"Copper": 0.517855, "Tin": 0.714101},
+    "gb_dev": {"Copper": 0.517855, "Tin": 0.714101, "ZincLead": 3.115544},
+    "id_bb": {"Tin": 0.714101},
+    "in_ap": {"Diamonds": 3.938367},
+    "in_tg": {"Diamonds": 3.938367},
+    "it_ct": {"Sulfur": 0.434017},
+    "it_pa": {"Sulfur": 0.434017},
+    "jp_10": {"Copper": 0.517855},
+    "jp_15": {"Gold": 1.401526},
+    "my_06": {"Tin": 0.714101},
+    "my_08": {"Tin": 0.714101},
+    "pl_ma": {"ZincLead": 3.115544},
+    "pl_sl": {"ZincLead": 3.115544},
+    "ru_sve": {"Gold": 1.401526},
+    "se_w": {"Copper": 0.517855},
+    "sk_bc": {"Copper": 0.517855, "Gold": 1.401526, "ZincLead": 3.115544},
+    "us_ca": {"Gold": 1.401526},
+    "us_ia": {"ZincLead": 3.115544},
+    "us_il": {"ZincLead": 3.115544},
+    "us_wi": {"ZincLead": 3.115544}
+  }
+}

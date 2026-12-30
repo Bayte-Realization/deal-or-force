@@ -2,19 +2,19 @@
   "fleets": {
     "GBR": [
       {
-        "name": "Channel Fleet",
+        "name": "fleet.opening.1854.GBR.channel_fleet",
         "hulls": 95,
         "latitude": 50.2,
         "longitude": -3.2
       },
       {
-        "name": "Mediterranean Fleet",
+        "name": "fleet.opening.1854.GBR.mediterranean_fleet",
         "hulls": 64,
         "latitude": 36,
         "longitude": 14.8
       },
       {
-        "name": "East Indies & China Station",
+        "name": "fleet.opening.1854.GBR.east_indies_china_station",
         "hulls": 36,
         "latitude": 1.2,
         "longitude": 103.9
@@ -22,13 +22,13 @@
     ],
     "FRA": [
       {
-        "name": "Escadre de Toulon",
+        "name": "fleet.opening.1854.FRA.escadre_de_toulon",
         "hulls": 58,
         "latitude": 42.8,
         "longitude": 5.9
       },
       {
-        "name": "Escadre de Brest",
+        "name": "fleet.opening.1854.FRA.escadre_de_brest",
         "hulls": 44,
         "latitude": 48.2,
         "longitude": -4.8
@@ -50,7 +50,7 @@
     ],
     "OTT": [
       {
-        "name": "Ottoman Imperial Fleet",
+        "name": "fleet.opening.1854.OTT.ottoman_imperial_fleet",
         "hulls": 34,
         "latitude": 40.9,
         "longitude": 28.6
@@ -58,13 +58,13 @@
     ],
     "USA": [
       {
-        "name": "Home Squadron",
+        "name": "fleet.opening.1854.USA.home_squadron",
         "hulls": 28,
         "latitude": 36.8,
         "longitude": -75.5
       },
       {
-        "name": "East India Squadron",
+        "name": "fleet.opening.1854.USA.east_india_squadron",
         "hulls": 12,
         "latitude": 34.9,
         "longitude": 139.9
@@ -72,7 +72,7 @@
     ],
     "ESP": [
       {
-        "name": "Real Armada",
+        "name": "fleet.opening.1854.ESP.real_armada",
         "hulls": 30,
         "latitude": 36.3,
         "longitude": -6.5
@@ -80,7 +80,7 @@
     ],
     "NLD": [
       {
-        "name": "Koninklijke Marine",
+        "name": "fleet.opening.1854.NLD.koninklijke_marine",
         "hulls": 28,
         "latitude": 52.9,
         "longitude": 4.5
@@ -88,7 +88,7 @@
     ],
     "PRT": [
       {
-        "name": "Armada Real",
+        "name": "fleet.opening.1854.PRT.armada_real",
         "hulls": 18,
         "latitude": 38.6,
         "longitude": -9.4
@@ -96,7 +96,7 @@
     ],
     "SWE": [
       {
-        "name": "Royal Swedish Fleet",
+        "name": "fleet.opening.1854.SWE.royal_swedish_fleet",
         "hulls": 22,
         "latitude": 56.1,
         "longitude": 15.6
@@ -104,7 +104,7 @@
     ],
     "DNK": [
       {
-        "name": "Royal Danish Navy",
+        "name": "fleet.opening.1854.DNK.royal_danish_navy",
         "hulls": 20,
         "latitude": 55.6,
         "longitude": 12.7
@@ -112,7 +112,7 @@
     ],
     "AUT": [
       {
-        "name": "Austrian Adriatic Squadron",
+        "name": "fleet.opening.1854.AUT.austrian_adriatic_squadron",
         "hulls": 16,
         "latitude": 45.5,
         "longitude": 13.5
@@ -120,7 +120,7 @@
     ],
     "SAR": [
       {
-        "name": "Regia Marina Sarda",
+        "name": "fleet.opening.1854.SAR.regia_marina_sarda",
         "hulls": 16,
         "latitude": 44.3,
         "longitude": 8.9
@@ -128,7 +128,7 @@
     ],
     "TSI": [
       {
-        "name": "Real Marina",
+        "name": "fleet.opening.1854.TSI.real_marina",
         "hulls": 22,
         "latitude": 40.7,
         "longitude": 14.1
@@ -136,7 +136,7 @@
     ],
     "PRU": [
       {
-        "name": "Preussische Marine",
+        "name": "fleet.opening.1854.PRU.preussische_marine",
         "hulls": 8,
         "latitude": 54,
         "longitude": 14.2
@@ -144,7 +144,7 @@
     ],
     "BRA": [
       {
-        "name": "Armada Imperial",
+        "name": "fleet.opening.1854.BRA.armada_imperial",
         "hulls": 26,
         "latitude": -23.1,
         "longitude": -42.9
@@ -152,7 +152,7 @@
     ],
     "CHL": [
       {
-        "name": "Escuadra Nacional",
+        "name": "fleet.opening.1854.CHL.escuadra_nacional",
         "hulls": 10,
         "latitude": -33,
         "longitude": -71.7
@@ -160,7 +160,7 @@
     ],
     "PER": [
       {
-        "name": "Marina del Peru",
+        "name": "fleet.opening.1854.PER.marina_del_peru",
         "hulls": 10,
         "latitude": -12.1,
         "longitude": -77.2
@@ -168,7 +168,7 @@
     ],
     "EGY": [
       {
-        "name": "Alexandria Squadron",
+        "name": "fleet.opening.1854.EGY.alexandria_squadron",
         "hulls": 14,
         "latitude": 31.3,
         "longitude": 29.8
@@ -176,7 +176,7 @@
     ],
     "OMN": [
       {
-        "name": "Omani Muscat & Zanzibar Fleet",
+        "name": "fleet.opening.1854.OMN.omani_muscat_zanzibar_fleet",
         "hulls": 18,
         "latitude": 23.7,
         "longitude": 58.7
@@ -184,7 +184,7 @@
     ],
     "QIN": [
       {
-        "name": "Qing Coastal Water Forces",
+        "name": "fleet.opening.1854.QIN.qing_coastal_water_forces",
         "hulls": 24,
         "latitude": 22.8,
         "longitude": 114.2
@@ -192,7 +192,7 @@
     ],
     "JPN": [
       {
-        "name": "Shogunal Coastal Guard",
+        "name": "fleet.opening.1854.JPN.shogunal_coastal_guard",
         "hulls": 12,
         "latitude": 35.1,
         "longitude": 139.7

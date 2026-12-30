@@ -1,0 +1,21 @@
+{
+  "regional_potential": {
+    "co_ant": {"Gold": 1.658611},
+    "co_cho": {"Gold": 1.658611},
+    "cz_st": {"Tin": 0.134149},
+    "de_sn": {"Copper": 0.194842, "Tin": 0.134149},
+    "gb_dev": {"Tin": 0.134149},
+    "gb_som": {"ZincLead": 3.885926},
+    "in_ap": {"Diamonds": 3.3506},
+    "in_tg": {"Diamonds": 3.3506},
+    "it_ct": {"Sulfur": 0.17366},
+    "it_pa": {"Sulfur": 0.17366},
+    "jp_10": {"Copper": 0.194842},
+    "jp_15": {"Gold": 1.658611},
+    "my_08": {"Tin": 0.134149},
+    "pl_ma": {"ZincLead": 3.885926},
+    "pl_sl": {"ZincLead": 3.885926},
+    "se_w": {"Copper": 0.194842},
+    "sk_bc": {"Copper": 0.194842, "Gold": 1.658611, "ZincLead": 3.885926}
+  }
+}

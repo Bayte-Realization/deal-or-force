@@ -674,7 +674,7 @@ internal static class ConsoleDiplomacyCommands
         var fleets = campaign.Fleets.Where(fleet => fleet.NationId == nation.Id).ToArray();
         if (fleets.Length == 0) return $"{nation.Tag} has no fleets.";
         return string.Join("\n", fleets.Take(20).Select(fleet =>
-            ConsoleContext.EscapeBb($"  {fleet.Name} · {fleet.Hulls:N0} hull(s) · " +
+            ConsoleContext.EscapeBb($"  {Loc.Get(fleet.Name)} · {fleet.Hulls:N0} hull(s) · " +
                      $"{fleet.Latitude:0.0}, {fleet.Longitude:0.0} · {fleet.Mission}")));
     }
 }

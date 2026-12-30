@@ -1123,12 +1123,14 @@ public partial class MainMenuScene : Control
         WantedScenarioAction = default;
         WantedSlot = "";
         WantedModAction = "";
-        int? before = tree?.CurrentScene is DealOrForceGame && PlatformProfile.Current?.IsAndroid == true
+        var departing = tree?.CurrentScene as DealOrForceGame;
+        int? before = departing is not null && PlatformProfile.Current?.IsAndroid == true
             ? GC.CollectionCount(GC.MaxGeneration)
             : null;
         var changed = tree?.ChangeSceneToFile(MenuScene) == Error.Ok;
         _recoverySlot = changed ? recoverySlot : null;
         _generationAtReturn = changed ? before : null;
+        if (changed) departing?.ReleaseDepartedMap();
     }
 
     /// <summary>

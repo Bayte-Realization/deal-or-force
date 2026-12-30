@@ -95,9 +95,11 @@ internal sealed class HistoricalMapLettering
     // but re-evaluate the live date and ownership even when the game is paused.
     [ThreadStatic] private static HistoricalMapLettering _menu;
 
+    // The short Cold War clock also has a ladder. Each pack opts in separately
+    // through its dated rows and translations, including custom scenarios.
     internal static HistoricalMapLettering ForMenu(Campaign c)
     {
-        if (c?.HistoricalEra is not { Continuous: true } || c.ScenarioMeta?.TotalConversion == true)
+        if (c?.HistoricalEra is null || c.ScenarioMeta?.TotalConversion == true)
             return null;
         var names = _menu ??= new HistoricalMapLettering();
         names.Refresh(c, CityCatalog.All, null);
@@ -202,7 +204,7 @@ internal sealed class HistoricalMapLettering
     // without advancing the calendar, so read those at the fenced city refresh.
     internal bool Refresh(Campaign c, IReadOnlyList<CityDefinition> cities, CityCatalog.MapAnchor[] anchors)
     {
-        if (c?.HistoricalEra is not { Continuous: true } era || c.ScenarioMeta?.TotalConversion == true)
+        if (c?.HistoricalEra is not { } era || c.ScenarioMeta?.TotalConversion == true)
         {
             bool hadNames = _captions.Count != 0 || _regions.Count != 0;
             _regions.Clear();
