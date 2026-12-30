@@ -321,7 +321,7 @@ public static partial class StrategicStockpiles
         return (arms, ammo, steel, vehicles, oil, electronics, food);
     }
 
-    public static Dictionary<string, float> HullMaterialBill(int hulls, MobilisationMode mode)
+    public static Dictionary<string, float> HullMaterialBill(int hulls, MobilisationMode mode, Campaign campaign = null)
     {
         var bill = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         if (hulls <= 0) return bill;
@@ -331,6 +331,16 @@ public static partial class StrategicStockpiles
             MobilisationMode.TotalMobilisation => 1.50f,
             _ => 1f
         };
+        if (campaign?.Defines.HistoricalShipbuilding == true && campaign.Date.Year is > 0 and < 1945)
+        {
+            // The treasury covers timber, canvas and labour. Only draw goods actually held in depots.
+            bill["Arms"] = StableMath.Round(.4f * hulls * mult, 2);
+            bill["Ammunition"] = StableMath.Round(.3f * hulls * mult, 2);
+            bill["Food"] = StableMath.Round(.6f * hulls * mult, 2);
+            if (campaign.Date.Year >= 1850) bill["Steel"] = StableMath.Round(1.2f * hulls * mult, 2);
+            if (campaign.Date.Year >= 1910) bill["Oil"] = StableMath.Round(.45f * hulls * mult, 2);
+            return bill;
+        }
         bill["Steel"] = StableMath.Round(2.2f * hulls * mult, 2);
         bill["Arms"] = StableMath.Round(1.1f * hulls * mult, 2);
         bill["Electronics"] = StableMath.Round(0.95f * hulls * mult, 2);

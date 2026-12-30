@@ -190,6 +190,16 @@ public partial class DealOrForceGame
         return state?.DisplayName ?? Tr("an unnamed coast");
     }
 
+    // Keep the shared save's generated name stable and translate it in the reader's language.
+    private string SquadronCaption(Fleet fleet)
+    {
+        var name = fleet.Name ?? "";
+        var dot = name.IndexOf('.');
+        if (dot <= 0 || !int.TryParse(System.MemoryExtensions.AsSpan(name, 0, dot), out var number)) return Loc.Get(name);
+        var tag = _campaign.NationById(fleet.NationId)?.Tag;
+        return name == $"{number}. {tag} Squadron" ? Loc.Format("{0}. {1} Squadron", number, tag) : Loc.Get(name);
+    }
+
     private void CloseFleetPanel()
     {
         _selectedFleet = null;
@@ -214,8 +224,8 @@ public partial class DealOrForceGame
                    owner is not null && _campaign.Player is not null && owner.Id == _campaign.Player.Id;
 
         _fleetTitle.Text = _selectedFleets.Count > 1
-            ? Simulation.Loc.Format("{0} and {1:N0} more", Loc.Get(fleet.Name), _selectedFleets.Count - 1)
-            : Loc.Get(fleet.Name);
+            ? Simulation.Loc.Format("{0} and {1:N0} more", SquadronCaption(fleet), _selectedFleets.Count - 1)
+            : SquadronCaption(fleet);
         _fleetSubtitle.Text = Simulation.Loc.Format("{0} · {1:N0} hulls · {2}",
                                   owner?.Tag ?? "?", fleet.Hulls, MissionName(fleet.Mission)) +
                               (fleet.IsMoving ? Tr(" · under way") : "") +
@@ -257,7 +267,8 @@ public partial class DealOrForceGame
         // What the yards are doing for it.
         if (IsInstanceValid(_fleetYards) && owner is not null)
         {
-            var slipways = Shipbuilding.Slipways(_campaign, owner);
+            var rate = YardRate.Today(_campaign, owner, fleet.HullOrderMode);
+            var slipways = rate.Slipways;
             string yards;
             if (fleet.HullsOrdered > 0)
             {
@@ -282,7 +293,7 @@ public partial class DealOrForceGame
                 var tip = Ui.Tip(Simulation.Loc.Format(
                     "Lay down {0} hulls\nEach costs {1}, paid day by day while it is on the slipway, and takes about {2:N0} days. " +
                     "The yards build as many at once as they have slipways; an empty treasury stops them.",
-                    HullsPerOrder, Fmt.Money(_campaign.Defines.HullCost), _campaign.Defines.HullBuildDays));
+                    HullsPerOrder, Fmt.Money(rate.UnitCost), rate.Days));
                 if (_fleetOrderHulls.TooltipText != tip) _fleetOrderHulls.TooltipText = tip;
             }
             if (IsInstanceValid(_fleetCancelHulls)) _fleetCancelHulls.Disabled = !mine || fleet.HullsOrdered <= 0;
@@ -333,11 +344,11 @@ public partial class DealOrForceGame
             Count = count,
             Mode = mode
         };
-        _campaign.Commands.Enqueue(order);
-        _campaign.Commands.ApplyAll(_campaign);
+        var rate = YardRate.Today(_campaign, _campaign.Player, mode > _selectedFleet.HullOrderMode ? mode : _selectedFleet.HullOrderMode);
+        CommitImmediateCampaignCommand(order);
         ShowSelectedFleet();
         if (order.Refusal.Length > 0) { SetFleetFeedback(order.Refusal); return; }
-        var cost = Fmt.Money(_campaign.Defines.HullCost * System.Math.Abs(count));
+        var cost = Fmt.Money(rate.UnitCost * System.Math.Abs(count));
         SetFleetFeedback(count > 0
             ? Simulation.Loc.Format("{0:N0} hulls laid down ({1}): {2} over the time they take to build.", count, mode, cost)
             : Tr("The unfinished hulls are cancelled. What was spent on them is spent."));

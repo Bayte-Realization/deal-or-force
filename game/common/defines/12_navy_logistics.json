@@ -29,6 +29,15 @@
 
   "HullCost": 0.9,
   "HullBuildDays": 540,
+  // Price as a fraction of HullCost. The years between these dates use linear
+  // interpolation. In 2024 and later the factor is 1. Set HistoricalShipbuilding
+  // to false for flat prices, build times and AI budgets in a custom setting.
+  "HistoricalShipbuilding": true,
+  "HullPrice1619": 0.00010,
+  "HullPrice1854": 0.00040,
+  "HullPrice1914": 0.003,
+  "HullPrice1945": 0.016,
+  "HullPrice1986": 0.20,
   "SlipwaysPerEstablishedHull": 0.06,
   "SlipwaysPerShipyard": 2,
   "NavalTargetFloor": 0.6,

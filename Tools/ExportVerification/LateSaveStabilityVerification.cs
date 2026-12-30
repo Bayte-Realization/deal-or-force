@@ -17,7 +17,7 @@ public partial class ExportVerification
         var fullPath = Path.GetFullPath(path);
         if (!PrivateLateCopy(fullPath)) return;
         var args = OS.GetCmdlineUserArgs();
-        if (args.Contains("--verify-late-save-idle-clock") || args.Contains("--verify-late-save-diplomacy"))
+        if (args.Contains("--verify-late-save-idle-clock") || WantsLateGestureWindow(args))
             await ConfigureVerificationWindow();
         await game.VerificationRestoreCopiedSave(fullPath);
         var world = game.VerificationWorld;
@@ -28,7 +28,9 @@ public partial class ExportVerification
 
     private async Task InspectLateSave(DealOrForceGame game, Campaign world, string[] args, (string Path, int Days) sample)
     {
-        if (args.Contains("--verify-late-save-diplomacy")) await VerifyRunningDiplomacy(game, world);
+        if (args.Contains("--verify-late-save-yards")) await VerifyLateShipyard(game, world);
+        else if (args.Contains("--verify-late-save-army")) await VerifyRunningArmy(game, world);
+        else if (args.Contains("--verify-late-save-diplomacy")) await VerifyRunningDiplomacy(game, world);
         else if (args.Contains("--verify-late-save-idle-clock")) await VerifyLateClock(game, world);
         else if (args.Contains("--verify-late-save-layers")) await VerifyLateLayers(game, world);
         else if (args.Contains("--verify-late-save-flags")) await VerifyRestoredFlags(game, world);

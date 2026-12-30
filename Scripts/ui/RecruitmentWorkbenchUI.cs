@@ -14,6 +14,8 @@ public partial class DealOrForceGame
     private LineEdit _recruitmentTemplateSearch;
     private Label _recruitmentNoTemplates, _recruitmentOrderTitle, _recruitmentOrderPrice, _recruitmentOrderStatus;
     private string _recruitmentPage;
+    private Label _recruitmentGuide;
+    private const string FormationGuide = "Choose a formation, review the bill, then place training on the map.";
     private Vector2 _recruitmentCardSize;
     private bool _recruitmentFitDirty = true;
     private (float Scale, float Preference, float Heading, float Caption, float Text, float Height, string Language) _recruitmentFit;
@@ -36,9 +38,9 @@ public partial class DealOrForceGame
         var rows = PanelRows(panel, 24, 18, 10);
         var production = ActionButton("Production & Lines", () => { _recruitmentLayer.Hide(); OpenScreen("Production"); }, 0, 32);
         var doctrines = ActionButton("Doctrines", () => { _recruitmentLayer.Hide(); OpenDoctrineScreen(); }, 0, 32);
-        ScreenHeader(rows, "Recruitment & mobilisation",
-            "Choose a formation, review the bill, then place training on the map.", false,
+        var header = ScreenHeader(rows, "Recruitment & mobilisation", FormationGuide, false,
             production, doctrines, ActionButton("×", () => _recruitmentLayer.Hide(), 36, 32));
+        _recruitmentGuide = header.FindChild("ScreenHeaderSubtitle", true, false) as Label;
 
         _recruitmentModeButtonsHost = new HFlowContainer();
         Tip(_recruitmentModeButtonsHost, "Posture applies to new army and naval orders, not to existing training batches or contractor contracts.");
@@ -284,6 +286,10 @@ public partial class DealOrForceGame
                 StyleButton(_recruitmentPageButtons[id], id == page);
             }
             _recruitmentPage = page;
+            var hint = page == "navy" ? "yards.guide" : FormationGuide;
+            _recruitmentGuide.Text = Tr(hint);
+            _recruitmentGuide.SetMeta(LocSourceMeta, hint);
+            _recruitmentGuide.SetMeta(LocAppliedMeta, _recruitmentGuide.Text);
         }
         if (refresh) RefreshRecruitment();
     }

@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using System;
+using System.Linq;
+using DealOrForce.Simulation;
+
+internal static class NavalContractTests
+{
+    [TestSuite("--naval-contracts-only", IncludeInDefaultRun = false,
+        Description = "Budget, yards, cancellation and commissioning from sail to the present.")]
+    public static void Run()
+    {
+        foreach (var year in new[] {1619, 1622, 1854, 1914, 1945, 1986, 2024})
+        foreach (var mode in Enum.GetValues<MobilisationMode>())
+            PayForLaunch(year, mode);
+        OldHarbour();
+        NoMoney();
+        TwoQueues();
+        Prices();
+    }
+
+    private static void Check(bool ok, string detail)
+    {
+        if (!ok) throw new Exception("Shipyards: " + detail);
+    }
+
+    private static Campaign Coast(int year)
+    {
+        var c = ExclaveSupplyTests.Rack();
+        c.ConfigureSinglePlayer(0);
+        c.Date = new GameDate(year, 1, 1);
+        c.Defines.AiNavalAmbition = 0;
+        c.Nations[0].Treasury = 10f;
+        c.States[0].Buildings[BuildingKind.Shipyard] = 2;
+        c.Caches.ShipbuildingSlipways.Day = -1;
+        return c;
+    }
+
+    private static CommissionNewFleetCommand Request(MobilisationMode mode) =>
+        new() { IssuerId = 0, Hulls = 5, ProvinceId = -1, Mode = mode };
+
+    private static void PayForLaunch(int year, MobilisationMode mode)
+    {
+        var c = Coast(year);
+        var n = c.Nations[0];
+        var order = Request(mode);
+        var quote = FleetQuote.For(c, n, order);
+        Check(quote.Harbour > 0, "test shore has a navigable harbour");
+        Check(quote.Rate.Slipways > 0, "test shore has working slips");
+        n.Treasury = quote.Total * 2;
+        var before = n.Treasury;
+        var stability = n.Stability;
+        c.Commands.Enqueue(order);
+        c.Commands.ApplyAll(c);
+        Check(order.Refusal == "" && c.Fleets.Count == 1, "accept commission");
+        var fleet = c.Fleets.Single();
+        Check(fleet.Hulls == quote.Ready && fleet.HullsOrdered == quote.Ordered, "commissioned and on order");
+        Check(n.Treasury == before - quote.Advance, "first payment");
+        Check(n.Stability == MathF.Max(0, stability - quote.StabilityCost), "stability");
+        var (paid, day, deadline) = Settle(c, fleet, quote);
+        Check(fleet.Hulls == 5 && fleet.HullsOrdered == 0 && fleet.HullProgress == 0f, "complete programme");
+        Check(Math.Abs(paid - quote.Total) < 0.00005 * quote.Total, "same quoted total at fixed rates");
+        var refund = Demobilisation.Decommission(c, n, fleet);
+        Check(refund >= 0 && refund < paid && c.Fleets.Count == 0, "no modern refund for a historic vessel");
+        Console.WriteLine($"NAVAL_QUOTE {year} {mode} paid={paid:R} days={day - 1} first={deadline} refund={refund:R}");
+    }
+
+    private static (double Paid, int Day, int Deadline) Settle(Campaign c, Fleet fleet, FleetQuote quote)
+    {
+        var n = c.Nations[0];
+        var deadline = Shipbuilding.DaysToNextHull(c, fleet);
+        Check(deadline > 0, "first completion forecast");
+        int day = 0;
+        double paid = quote.Advance;
+        while (day++ < 2500 && fleet.HullsOrdered > 0)
+        {
+            var cash = n.Treasury;
+            var daily = Shipbuilding.DailyCost(c, n);
+            Shipbuilding.Tick(c);
+            paid += daily;
+            Check(n.Treasury == cash - daily, "today's quote matches the actual debit");
+            if (day < deadline - 1) Check(fleet.Hulls == quote.Ready, "no early hulls");
+            if (day > deadline + 1) Check(fleet.Hulls > quote.Ready, "first hull arrives on schedule");
+        }
+        return (paid, day, deadline);
+    }
+
+    private static void OldHarbour()
+    {
+        var c = Coast(1622);
+        var n = c.Nations[0];
+        n.Treasury = .000804487f;
+        n.Gdp = .044378225f;
+        var order = Request(MobilisationMode.Standard);
+        var quote = FleetQuote.For(c, n, order);
+        Check(quote.Total < n.Treasury && quote.Total > quote.Advance, "small state can fund a five-ship programme");
+        order.Apply(c);
+        Check(c.Fleets.Count == 1 && n.Treasury > 0f, "small country can enter the water");
+        var bill = StrategicStockpiles.HullMaterialBill(5, order.Mode, c);
+        Check(!bill.ContainsKey("Electronics") && !bill.ContainsKey("Oil") && !bill.ContainsKey("Steel"), "age of sail materials");
+        var lostPort = new CommissionNewFleetCommand { IssuerId = 0, ProvinceId = 4, Hulls = 5 };
+        var before = n.Treasury;
+        lostPort.Apply(c);
+        Check(lostPort.Refusal.Length > 0 && c.Fleets.Count == 1 && n.Treasury == before, "a lost port is not silently replaced");
+    }
+
+    private static void NoMoney()
+    {
+        var c = Coast(1854);
+        var n = c.Nations[0];
+        var order = Request(MobilisationMode.Standard);
+        var quote = FleetQuote.For(c, n, order);
+        n.Treasury = MathF.BitDecrement(quote.Advance);
+        var before = n.Treasury;
+        order.Apply(c);
+        Check(n.Treasury == before && c.Fleets.Count == 0 && order.Refusal == quote.Refusal(n), "one cent short");
+        n.Treasury = quote.Advance;
+        order.Apply(c);
+        var f = c.Fleets.Single();
+        Shipbuilding.Tick(c);
+        Check(f.HullProgress == 0 && n.Treasury == 0, "work pauses without credit");
+        n.Treasury = quote.Total;
+        Shipbuilding.Tick(c);
+        Check(f.HullProgress > 0 && n.Treasury < quote.Total, "work resumes");
+        var cancel = new OrderHullsCommand { IssuerId = n.Id, FleetId = f.Id, Count = -4 };
+        cancel.Apply(c);
+        Check(f.HullsOrdered == 0 && f.HullProgress == 0 && Shipbuilding.DailyCost(c, n) == 0f, "cancel unfinished work only");
+    }
+
+    private static void TwoQueues()
+    {
+        var c = Coast(1854);
+        var n = c.Nations[0];
+        Request(MobilisationMode.Standard).Apply(c);
+        var first = c.Fleets.Single();
+        var expected = Shipbuilding.DaysToNextHull(c, first);
+        Request(MobilisationMode.TotalMobilisation).Apply(c);
+        Check(Shipbuilding.DaysToNextHull(c, first) == expected, "new rush order does not accelerate the entire navy");
+        var cost = Shipbuilding.DailyCost(c, n);
+        var treasury = n.Treasury;
+        Shipbuilding.Tick(c);
+        Check(n.Treasury == treasury - cost && first.HullProgress > 0, "mixed queues share one yard");
+    }
+
+    private static void Prices()
+    {
+        var c = Coast(1619);
+        var previous = 0f;
+        for (int year = 1619; year <= 2025; year++)
+        {
+            c.Date = new GameDate(year, 1, 1);
+            var rate = YardRate.Today(c, c.Nations[0], MobilisationMode.Standard);
+            Check(rate.UnitCost >= previous && rate.UnitCost <= c.Defines.HullCost, "price curve");
+            previous = rate.UnitCost;
+        }
+        Check(previous == c.Defines.HullCost, "modern baseline");
+        c.Defines.HistoricalShipbuilding = false;
+        c.Date = new GameDate(1619, 1, 1);
+        Check(YardRate.Today(c, c.Nations[0], MobilisationMode.Standard).UnitCost == previous, "mod can keep its own fixed price");
+    }
+}
