@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System;
 using System.IO;
+using System.Linq;
 
 namespace DealOrForce.Simulation;
 
@@ -35,8 +36,10 @@ public static partial class SaveSystem
     // can pick an unrelated mod pack of the same size.
     private static void CheckFamilyLabel(string label, int count)
     {
-        if (OpeningMap.Edition(label) is not { } id) return;
-        if (!MapCatalog.TryGet(id, out var edition) || edition.CompiledProvinceCount != count) return;
+        bool SameEditionSize(OpeningMap.Grid grid) => grid.Family == label &&
+            MapCatalog.TryGet(grid.Id, out var edition) && edition.CompiledProvinceCount == count;
+
+        if (!OpeningMap.Editions.Any(SameEditionSize)) return;
         if (MapCatalog.TryGet(label, out var family) && family.IsShippedWorld)
             throw new InvalidDataException(Loc.Format("save.load.count", count, family.CompiledProvinceCount));
     }

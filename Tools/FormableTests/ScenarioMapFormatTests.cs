@@ -71,8 +71,10 @@ public static class ScenarioMapFormatTests
         Check(MapCatalog.SetActiveMap(mapId), $"{mapId} is a playable map pack here");
         if (!keepCatalogs) ProvinceOwnership.ResetCatalog();
         var entry = ScenarioLibrary.Discover(Array.Empty<string>(), "").First(e => e.Id == "1986");
+        OpeningMap.Select(entry);
+        var expected = mapId == MapCatalog.CompactId ? OpeningMap.Compact1986 : mapId;
         var campaign = ScenarioLibrary.Create(entry, 1986);
-        Check(campaign.MapId == mapId, $"{mapId}: the generator labels the campaign before first attachment");
+        Check(campaign.MapId == expected, $"{mapId}: the generator labels the campaign before first attachment");
         new ModLoader().ApplyCampaignData(campaign);
         Check(ScenarioCatalog.LastWorldErrors.Count == 0, $"{mapId}: 1986 builds without a complaint: " + string.Join("; ", ScenarioCatalog.LastWorldErrors.Take(5)));
         Check(ScenarioWorldCheck.AttachMap(campaign, out var message), $"{mapId}: the map attaches: " + message);
@@ -97,15 +99,12 @@ public static class ScenarioMapFormatTests
         }
         var deu = campaign.NationByTag("DEU")!;
         var ddr = campaign.NationByTag("DDR")!;
-        if (mapId != MapCatalog.CompactId)
-        {
-            var government = campaign.NationByTag("SLV")!;
-            var front = campaign.NationByTag("FML")!;
-            Check(OwnerAt(-89.2073f, 13.7034f) == government.MapIndex && CapitalCore.HasSeat(campaign, government),
-                $"{mapId}: the northern faction area leaves San Salvador to the government");
-            Check(campaign.HasOwnedLand(front) && CapitalCore.HasSeat(campaign, front),
-                $"{mapId}: the FMLN still holds a separate seat");
-        }
+        var government = campaign.NationByTag("SLV")!;
+        var front = campaign.NationByTag("FML")!;
+        Check(OwnerAt(-89.2073f, 13.7034f) == government.MapIndex && CapitalCore.HasSeat(campaign, government),
+            $"{mapId}: the northern faction area leaves San Salvador to the government");
+        Check(OwnerAt(-88.16f, 13.96f) == front.MapIndex && CapitalCore.HasSeat(campaign, front),
+            $"{mapId}: the FMLN still holds a separate seat at Perquin");
         Check(OwnerAt(7.10f, 50.73f) == deu.MapIndex, $"{mapId}: Bonn's province is West Germany's");
         Check(OwnerAt(13.60f, 52.52f) == ddr.MapIndex, $"{mapId}: East Berlin is the GDR's");
         CheckCapitalRegions(campaign, ddr);

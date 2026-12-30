@@ -1,4 +1,4 @@
-// Command Historical builds the two 1619 district layers from the original maps and cell masks.
+// Command Historical builds historical district layers from the original maps and cell masks.
 package main
 
 import (
@@ -13,10 +13,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 )
 
 const width, height = 5760, 2880
-const year = "1619"
+const early = "1619"
 const compactRegions = "a946bf4d6ecbd9e8171137eaeb1a45d4c3907082fb1958459725e5c941035e37"
 
 type District struct {
@@ -46,8 +47,13 @@ type Mask struct {
 }
 
 type Site struct {
-	source, masks, output string
-	verify                bool
+	source, masks, output, year string
+	verify                      bool
+}
+
+type layer struct {
+	key             string
+	base, additions int
 }
 
 type Files map[string][]byte
@@ -57,7 +63,8 @@ func main() {
 	log.SetPrefix("Historical: ")
 	var site Site
 	flag.StringVar(&site.source, "game", "", "read-only source game directory")
-	flag.StringVar(&site.masks, "masks", ".", "directory containing both masks")
+	flag.StringVar(&site.masks, "masks", ".", "directory containing the masks")
+	flag.StringVar(&site.year, "year", early, "scenario to build (1619 or 1986)")
 	flag.StringVar(&site.output, "out", "", "separate output game directory")
 	flag.BoolVar(&site.verify, "verify", false, "rebuild in memory and compare every file")
 	flag.Parse()
@@ -67,8 +74,13 @@ func main() {
 		os.Exit(2)
 	}
 	site.guard()
-	site.generate("world_compact", 10370, 19)
-	site.generate("world_tactical", 18493, 2)
+	if site.year == "1986" {
+		site.generate(layer{"world_compact", 10370, 1})
+		return
+	}
+	require(site.year == early, "unsupported scenario")
+	site.generate(layer{"world_compact", 10370, 19})
+	site.generate(layer{"world_tactical", 18493, 2})
 }
 
 func must(err error) {
@@ -120,48 +132,76 @@ var tagPattern = regexp.MustCompile("^[A-Z]{3,4}$")
 func (d District) validate(id, original int) {
 	require(d.ID == id && id <= 65535, "nonconsecutive ID")
 	require(d.Parent > 0 && d.Parent <= original, "invalid parent province")
-	require(d.Owner == d.Controller && tagPattern.MatchString(d.Owner), "unexpected 1619 assignment")
+	require(d.Owner == d.Controller && tagPattern.MatchString(d.Owner), "unexpected district assignment")
 	require(len(d.Runs) > 0, "empty cut")
 }
 
-func (site Site) load(key string, base, count int) Mask {
+func (m Mask) packID() string { return m.Map + "_" + m.Scenario }
+
+func (site Site) readMask(key string) Mask {
 	var m Mask
-	raw := read(filepath.Join(site.masks, key+".json"))
+	name := key
+	if site.year != early {
+		name += "_" + site.year
+	}
+	raw := read(filepath.Join(site.masks, name+".json"))
 	require(json.Valid(raw), "bad JSON")
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	must(decoder.Decode(&m))
+	return m
+}
+
+func (site Site) load(plan layer) Mask {
+	m := site.readMask(plan.key)
 	require(m.Width == width && m.Height == height, "unexpected dimensions")
-	require(m.Map == key && m.Scenario == year && m.Version == 1, "wrong context")
-	require(m.Base == base && len(m.Cuts) == count, "unexpected cardinality")
-	require((m.Reassign != nil) == (key == "world_compact"), "unexpected reassignment")
+	require(m.Map == plan.key && m.Scenario == site.year && m.Version == 1, "wrong context")
+	require(m.Base == plan.base && len(m.Cuts) == plan.additions, "unexpected cardinality")
+	require((m.Reassign != nil) == (m.packID() == "world_compact_1619"), "unexpected reassignment")
 	if row := m.Reassign; row != nil {
-		require(row.ID > 0 && row.ID <= base, "not an original province")
+		require(row.ID > 0 && row.ID <= m.Base, "not an original province")
 		require(tagPattern.MatchString(row.Owner), "invalid reassignment owner")
 	}
 	tags := map[string]bool{}
 	for i, d := range m.Cuts {
-		d.validate(base+i+1, base)
+		d.validate(m.Base+i+1, m.Base)
 		require(!tags[d.Owner], "duplicate tag")
 		tags[d.Owner] = true
 	}
 	return m
 }
 
-func (site Site) generate(key string, base, count int) {
-	m := site.load(key, base, count)
-	folder := filepath.Join(site.source, "maps", key)
+func (site Site) generate(plan layer) {
+	m := site.load(plan)
+	folder := filepath.Join(site.source, "maps", m.Map)
 	maps := m.tables(folder)
-	if key == "world_compact" {
+	if m.Map == "world_compact" {
 		// Compact has its own region grid. A nested pack must carry the same bytes.
 		states := read(filepath.Join(folder, "source_states.png"))
 		require(digest(states) == compactRegions, "unexpected Compact source_states.png")
 		maps["source_states.png"] = states
 	}
 	maps["provinces.png"] = m.raster(read(filepath.Join(folder, "provinces.png")))
-	site.deliver(filepath.Join("maps", key, year), maps)
-	history := filepath.Join("history", "provinces", year, key+"_"+year)
-	site.deliver(history, Files{"95_districts.csv": m.assignments()})
+	other, extras := site.companions(m, maps)
+	site.deliver(filepath.Join("maps", m.Map, m.Scenario), maps)
+	site.deliver(other, extras)
+}
+
+func (site Site) companions(m Mask, maps Files) (string, Files) {
+	pack := m.packID()
+	if m.Scenario == early {
+		folder := filepath.Join("history", "provinces", early, pack)
+		return folder, Files{"95_districts.csv": m.assignments()}
+	}
+	// The 1986 faction takes its ground after scenario setup. Keep the parent
+	// owner here and produce only the prepared crosswalk, no history overrides.
+	d := m.Cuts[0]
+	require(d.Parent == 8709 && d.Owner == "SLV", "wrong 1986 district")
+	require(indexed(maps["ownership.csv"])[d.ID] == "SLV", "wrong 1986 owner")
+	table := indexed(maps["definition.csv"])[d.ID]
+	require(strings.HasSuffix(table, ";282;117"), "wrong 1986 region or nation")
+	key := "world_standard-" + pack + ".json"
+	return filepath.Join("common", "map_crosswalks"), Files{key: site.salvadorWalk(pack, maps)}
 }
 
 func (site Site) deliver(folder string, files Files) {

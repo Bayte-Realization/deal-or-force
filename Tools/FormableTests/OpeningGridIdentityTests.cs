@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using DealOrForce.Modding;
 using DealOrForce.Simulation;
 
-internal static class OpeningGridIdentityTests
+internal static partial class OpeningGridIdentityTests
 {
     private sealed record Grid(string Family, string Edition, int LegacyCount);
 
@@ -81,17 +81,17 @@ internal static class OpeningGridIdentityTests
         var card = SaveSystem.List(folder).Single(x => x.Slot == id);
         Check(card.MapId == id && card.ProvinceCount == count, "card " + id);
         var disk = SaveSystem.Load(folder, id, "", MapCatalog.ActiveEntry.CompiledProvinceCount);
-        Restore(disk, card, "slot");
+        Restore(disk, card, source.ScenarioId, "slot");
         Check(disk.Metadata.MapId == id, "loaded metadata " + id);
         Select(other.Id);
-        Restore(SaveSystem.ImportNetworkSnapshot(wire, ""), card, "snapshot");
+        Restore(SaveSystem.ImportNetworkSnapshot(wire, ""), card, source.ScenarioId, "snapshot");
     }
 
-    private static void Restore(SaveLoadResult result, SaveMetadata card, string route)
+    private static void Restore(SaveLoadResult result, SaveMetadata card, string year, string route)
     {
         Check(result.Success, route + " " + result.Warning);
         var c = result.Campaign;
-        Check(c.ScenarioId == "1619" && c.MapId == card.MapId && MapCatalog.ActiveMapId == card.MapId,
+        Check(c.ScenarioId == year && c.MapId == card.MapId && MapCatalog.ActiveMapId == card.MapId,
             route + " switched to " + card.MapId);
         Check(ScenarioWorldCheck.AttachMap(c, out var error), route + " " + error);
         Check(c.ProvinceMap.ProvinceCount == card.ProvinceCount, route + " attached " + card.MapId);
@@ -158,7 +158,7 @@ internal static class OpeningGridIdentityTests
         var id = "test_" + grid.Edition;
         var count = world.ProvinceMap.ProvinceCount;
         var draft = new ScenarioMapDraft(SaveSystem.ExportScenarioJson(world, id), count, id);
-        draft.Save(files.Folder, "1619 round trip");
+        draft.Save(files.Folder, world.ScenarioId + " round trip");
         var root = Path.Combine(files.Folder, "scenarios");
         var entry = ScenarioLibrary.Discover(Array.Empty<string>(), root).Single(e => e.Id == id);
         Select(grid.Family);
@@ -177,7 +177,7 @@ internal static class OpeningGridIdentityTests
         var path = Path.Combine(files.Folder, legacy.MapId + "_author.json");
         File.WriteAllText(path, SaveSystem.ExportScenarioJson(legacy, entry.Id));
         var authored = entry with { WorldFile = path };
-        Select(OpeningMap.Edition(legacy.MapId));
+        Select(OpeningMap.Edition(legacy.MapId, entry.Id));
         OpeningMap.Select(authored);
         var world = ScenarioLibrary.Create(authored, 42);
         Check(world.MapId == legacy.MapId && ScenarioLibrary.LastConversion == null, "authored world stays on its grid");
@@ -199,27 +199,27 @@ internal static class OpeningGridIdentityTests
         var folder = files.Folder;
         Check(OpeningMap.ForNewGame(grid.Family, entry, [folder]) == grid.Edition, "unrelated package");
         var history = Path.Combine(folder, "borders");
-        Directory.CreateDirectory(Path.Combine(history, "history", "provinces", "1619", grid.Family));
+        Directory.CreateDirectory(Path.Combine(history, "history", "provinces", entry.Id, grid.Family));
         Check(OpeningMap.ForNewGame(grid.Edition, entry, [history]) == grid.Family, "packaged borders");
         Directory.CreateDirectory(Path.Combine(folder, "map_data"));
         Check(OpeningMap.ForNewGame(grid.Family, entry, [folder]) == grid.Family, "map data overlay");
-        var layer = new ModLayerSpec("override", false, ["history/provinces/1619"], []);
+        var layer = new ModLayerSpec("override", false, ["history/provinces/" + entry.Id], []);
         using (ModOverlayPolicy.PushScope([layer], out var errors))
             Check(errors.Count == 0 && OpeningMap.ForNewGame(grid.Edition, entry, null) == grid.Family, "replace_paths");
         AlternateScenario(grid, entry, folder);
         AlternatePacks(grid, entry, files);
-        Check(OpeningMap.ForNewGame(grid.Family, entry, null) == grid.Edition, "stock 1619 after mods");
+        Check(OpeningMap.ForNewGame(grid.Family, entry, null) == grid.Edition, "stock " + entry.Id + " after mods");
         Console.WriteLine("PASS opening grids retained mod and author choices");
     }
 
     private static void AlternateScenario(Grid grid, ScenarioEntry entry, string folder)
     {
         var root = Path.Combine(folder, "scenarios");
-        var dir = Directory.CreateDirectory(Path.Combine(root, "1619"));
+        var dir = Directory.CreateDirectory(Path.Combine(root, entry.Id));
         File.Copy(entry.ManifestFile, Path.Combine(dir.FullName, "scenario.json"));
         try
         {
-            var local = ScenarioLibrary.Discover(Array.Empty<string>(), root).Single(s => s.Id == "1619");
+            var local = ScenarioLibrary.Discover(Array.Empty<string>(), root).Single(s => s.Id == entry.Id);
             Check(local.ManifestFile != entry.ManifestFile, "local bookmark wins");
             Check(OpeningMap.ForNewGame(grid.Edition, local, null) == grid.Family, "author with the same ID");
         }
@@ -230,16 +230,16 @@ internal static class OpeningGridIdentityTests
     {
         var root = Path.Combine(files.Folder, "package");
         Select(grid.Family);
-        foreach (var id in new[] { grid.Family, "1619", grid.Edition }) CopyPack(MapCatalog.ActiveEntry, root, id);
+        foreach (var id in new[] { grid.Family, entry.Id, grid.Edition }) CopyPack(MapCatalog.ActiveEntry, root, id);
         try
         {
             MapCatalog.SetModRoots([root]);
             Check(MapCatalog.ActiveEntry.IsMod, "overridden family");
             OpeningMap.Select(entry, [root]);
             Check(MapCatalog.ActiveMapId == grid.Family, "do not replace mod grid");
-            Select("1619");
+            Select(entry.Id);
             OpeningMap.Select(entry, [root]);
-            Check(MapCatalog.ActiveMapId == "1619", "mod map with scenario ID");
+            Check(MapCatalog.ActiveMapId == entry.Id, "mod map with scenario ID");
             Check(MapCatalog.TryGet(grid.Edition, out var saved) && saved.IsShippedWorld, "edition ID protected");
         }
         finally { MapCatalog.SetModRoots(Array.Empty<string>()); }

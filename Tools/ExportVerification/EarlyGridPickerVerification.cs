@@ -20,6 +20,9 @@ public partial class ExportVerification
         await LoadEarlyPicker(game, "1854");
         Check(game.VerificationWorld.MapId == MapCatalog.TacticalId &&
               game.VerificationWorld.ProvinceMap.ProvinceCount == 18493, "1854 uses the original Tactical grid");
+        await LoadEarlyPicker(game, "1986");
+        await VisitDistrict(game, MapCatalog.CompactId, "SLV");
+        CheckSalvadorSeats(game.VerificationWorld);
         await LoadEarlyPicker(game, "1619");
         await VisitDistrict(game, MapCatalog.CompactId, "HOZ");
         var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
@@ -72,7 +75,7 @@ public partial class ExportVerification
         if (!game.VerificationPickScenarioNation(tag)) throw new InvalidOperationException("Cannot choose " + tag);
         await Wait(.75);
         CheckOpeningAuthority(game, tag);
-        await Capture("1619-picker-" + tag);
+        await Capture(game.VerificationWorld.ScenarioId + "-picker-" + tag);
     }
 
     private void CheckOpeningAuthority(DealOrForceGame game, string tag)
@@ -100,17 +103,30 @@ public partial class ExportVerification
     private void CheckDistrict(DealOrForceGame game, string family, string tag)
     {
         var world = game.VerificationWorld;
-        var id = OpeningMap.Edition(family);
-        Check(world.MapId == id && MapCatalog.ActiveMapId == id, "1619 physical map " + id);
+        var id = OpeningMap.Edition(family, world.ScenarioId);
+        Check(world.MapId == id && MapCatalog.ActiveMapId == id, world.ScenarioId + " physical map " + id);
         var count = world.ProvinceMap.ProvinceCount;
         var summary = game.FindChild("PickerMapSummaryLabel", true, false) as Label;
         Check(count == MapCatalog.ActiveEntry.CompiledProvinceCount, "physical province count " + count);
         Check(summary != null && summary.Text.Contains(count.ToString("N0", Loc.InterfaceCulture), StringComparison.Ordinal) &&
             !summary.Text.Contains("map_pack.", StringComparison.Ordinal),
             "picker shows the actual province count " + summary?.Text);
-        var live = world.Nations.Count(n => n.Movement == null && world.HasOwnedLand(n));
-        Check(live == 309, $"all 309 countries have land on {family} ({live})");
+        if (world.ScenarioId == "1619")
+        {
+            var live = world.Nations.Count(n => n.Movement == null && world.HasOwnedLand(n));
+            Check(live == 309, $"all 309 countries have land on {family} ({live})");
+        }
         var seat = world.NationByTag(tag);
         Check(seat != null && CapitalCore.HasSeat(world, seat), "landed country " + tag);
+    }
+
+    private void CheckSalvadorSeats(Campaign world)
+    {
+        Check(world is { MapId: OpeningMap.Compact1986, ProvinceMap.ProvinceCount: 10371 },
+            "Compact 1986 uses the split grid");
+        Check(world.NationByTag("SLV") is { CapitalProvinceId: 8709 } government && CapitalCore.HasSeat(world, government),
+            "San Salvador stays with the government");
+        Check(world.NationByTag("FML") is { CapitalProvinceId: 10371 } front && CapitalCore.HasSeat(world, front),
+            "the FMLN holds its separate seat");
     }
 }

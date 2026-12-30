@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace DealOrForce.Simulation;
 
-/// <summary>One map format can have two grids. Keep an authored world's exact
+/// <summary>One map format can have several grids. Keep an authored world's exact
 /// grid when opening that format. Editor previews leave the running map alone.</summary>
 internal readonly struct ScenarioMapVersion((int ProvinceCount, string MapId) source, MapPackEntry target)
 {
@@ -16,13 +16,13 @@ internal readonly struct ScenarioMapVersion((int ProvinceCount, string MapId) so
     internal static string Key(string selected, IReadOnlyCollection<string>? saved)
     {
         if (saved == null || saved.Contains(selected)) return selected;
-        var sibling = OpeningMap.IsEdition(selected) ? OpeningMap.Family(selected) : OpeningMap.Edition(selected);
-        if (sibling == null || !saved.Contains(sibling)) return selected;
-        return RelatedPacks(selected, sibling) ? sibling : selected;
+        var family = OpeningMap.Family(selected);
+        if (!MapCatalog.IsShippedWorld(selected)) return selected;
+        if (saved.Contains(family) && MapCatalog.IsShippedWorld(family)) return family;
+        // If two versions match, let the manifest choose the original world.
+        var matches = saved.Where(id => OpeningMap.Family(id) == family && MapCatalog.IsShippedWorld(id)).ToArray();
+        return matches.Length == 1 ? matches[0] : selected;
     }
-
-    private static bool RelatedPacks(string first, string second) =>
-        MapCatalog.IsShippedWorld(first) && MapCatalog.IsShippedWorld(second);
 
     internal static ScenarioMapVersion Resolve((int ProvinceCount, string MapId) source)
     {

@@ -67,7 +67,7 @@ func (m Mask) assignments() []byte {
 func (m Mask) tables(folder string) Files {
 	load := func(name string) []byte { return read(filepath.Join(folder, name)) }
 	original := "\"id\": \"" + m.Map + "\""
-	renamed := "\"id\": \"" + m.Map + "_" + year + "\""
+	renamed := "\"id\": \"" + m.packID() + "\""
 	count := func(n int) string { return fmt.Sprintf("\"provinces\": %d", n) }
 	return Files{
 		"definition.csv":         m.extend(load("definition.csv"), true),

@@ -82,7 +82,7 @@ public static class MapCatalog
     public static IReadOnlyList<string> WorldIds { get; } =
         Array.AsReadOnly(new[] { StandardId, GeographicId, TacticalId, CompactId });
     public static IEnumerable<string> ShippedGrids => WorldIds.Concat(
-        new[] { OpeningMap.Compact1619, OpeningMap.Tactical1619 }.Where(IsAvailable));
+        OpeningMap.Editions.Select(grid => grid.Id).Where(IsAvailable));
     public const string ManifestFile = "map.json";
     public const string RegionFingerprintFile = "region_fingerprint.txt";
 
@@ -542,23 +542,19 @@ public static class MapCatalog
     // choices in the map format menu. Look only under the winning base root.
     private static void RegisterEditionsLocked()
     {
-        foreach (var parent in Maps)
-        {
-            var id = OpeningMap.Edition(parent.Id);
-            if (id == null) continue;
-            if (ReadEdition(parent, id) is { } pack) ById[id] = pack;
-        }
+        foreach (var grid in OpeningMap.Editions)
+            if (ById.TryGetValue(grid.Family, out var parent) && ReadEdition(parent, grid) is { } pack)
+                ById[grid.Id] = pack;
     }
 
-    private static MapPackEntry? ReadEdition(MapPackEntry parent, string id)
+    private static MapPackEntry? ReadEdition(MapPackEntry parent, OpeningMap.Grid grid)
     {
         if (!parent.IsShippedWorld) return null;
-        var directory = Path.Combine(parent.Directory, "1619");
+        var directory = Path.Combine(parent.Directory, grid.Year);
         var manifest = Path.Combine(directory, ManifestFile);
         if (!File.Exists(manifest)) return null;
         var pack = TryLoadManifest(directory, manifest, isBuiltIn: true, isMod: false);
-        if (pack?.Id != id || !pack.IsPlayable) return null;
-        return pack.CompiledProvinceCount > parent.CompiledProvinceCount ? pack : null;
+        return OpeningMap.Accepts(grid, parent, pack) ? pack : null;
     }
 
     private static void RegisterEntryLocked(MapPackEntry entry)

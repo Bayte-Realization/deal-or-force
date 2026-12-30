@@ -469,6 +469,7 @@ public static partial class MilitaryAccess
         foreach (var army in c.Armies)
         {
             if (++marched % 256 == 0) yield return 0;
+            StrategicDeploymentPlanner.DeployAfterOccupation(c, army);
             if (!MustReturn(c, army)) continue;
             if (army.InBattle && HasActiveBattle(c, army.BattleId)) continue;
             var owner = c.NationById(army.NationId);

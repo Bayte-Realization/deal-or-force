@@ -70,6 +70,7 @@ internal static class Danube1854Tests
             .Where(p => map.ProvinceToNation[p] == mol.MapIndex || map.ProvinceToNation[p] == wal.MapIndex).ToArray();
         int Held() => provinces.Count(p => world.ProvinceController[p] == rus.MapIndex);
         var opening = Held();
+        var waiting = ReleasedSubjectTests.Waiting(world, mol, wal);
         var wars = world.Wars.Where(w => !w.Ended && w.Involves(rus.Id) && w.Involves(ott.Id)).ToList();
         Check(wars.Count > 0, "missing Crimean War");
         Occupations.Tick(world);
@@ -88,5 +89,6 @@ internal static class Danube1854Tests
         Console.WriteLine($"DANUBE_CONTROL map={id} provinces={provinces.Length} opening={opening} wartime={wartime} peace={Held()}");
         Check(opening > 0 && opening == provinces.Length && wartime == opening, "lost occupation before peace");
         Check(provinces.All(p => world.ProvinceController[p] == map.ProvinceToNation[p]), "occupation continued after peace");
+        ReleasedSubjectTests.AfterPeace(world, waiting);
     }
 }
