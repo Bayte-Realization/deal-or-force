@@ -52,6 +52,7 @@ public static class WorldMatters
     public sealed record Entry(Matter Matter, string Title, string Why, string Route, int TargetId)
     {
         internal CapitalPeril.Notice Capital { get; init; }
+        internal WarScoreBadge Score { get; init; }
     }
 
     /// <summary>Every matter of the world today, what counts most first.</summary>
@@ -109,7 +110,7 @@ public static class WorldMatters
             var toll = MathF.Min(1f, MathF.Sqrt(MathF.Max(0f, losses) / 10_000_000f));
             var severity = MathF.Min(1f, size * 0.7f + toll * 0.3f);
             entries.Add(new(new("obs_war:" + war.Id, key, severity, -1, MathF.Max(0f, fresh)),
-                WarNames.Of(c, war), why, "Wars", war.Id));
+                WarNames.Of(c, war), why, "Wars", war.Id) { Score = WarScoreBadge.Read(c, war) });
         }
     }
 

@@ -16,6 +16,7 @@ public sealed record CampaignAlert(string Id, CampaignAlertGroup Group, string T
     CampaignAlertRoute Route, int TargetId = -1, SituationItem Situation = null)
 {
     internal int GovernmentReviewDays { get; init; }
+    internal WarScoreBadge Score { get; init; }
 }
 
 /// <summary>A bounded, read-only index of the player's existing obligations and opportunities.
@@ -131,23 +132,30 @@ public static class CampaignAlerts
             result.Add(new("nuclear_struck", CampaignAlertGroup.Must, Loc.Get("A nuclear weapon has struck our forces"),
                 Loc.Format("{0} used it. For {1} more day(s) we may answer on its strongest force, wherever it stands.",
                     striker.DisplayName, c.Defines.NuclearRetaliationDays - (c.ElapsedDays - n.NuclearStruckDay)), CampaignAlertRoute.Defcon, striker.Id));
+        AddWarAlerts(c, n, result);
+        var battle = c.Battles.FirstOrDefault(b => !b.Ended && (b.AttackerId == n.Id || b.DefenderId == n.Id));
+        if (battle is not null) result.Add(new("active_battles", CampaignAlertGroup.Important, Loc.Get("Active battles"),
+            Loc.Get("Active battles involving your country."), CampaignAlertRoute.Battle, battle.Id));
+        return result.OrderBy(a => a.Group).ThenBy(a => a.Id, StringComparer.Ordinal).Take(64).ToArray();
+    }
+
+    private static void AddWarAlerts(Campaign c, Nation n, List<CampaignAlert> result)
+    {
         var risk = Factions.PendingTakeover(c, n);
         foreach (var war in Warfare.OpenWars(c).Where(w => !w.Ended && w.Involves(n.Id))
                      .OrderBy(w => w == risk.War ? int.MinValue : w.Id).Take(6))
         {
             var id = "war:" + war.Id;
+            var score = WarScoreBadge.Read(c, war, n);
             if (war == risk.War)
                 result.Add(new(id, CampaignAlertGroup.Should, Loc.Get("matter.takeover"),
                     Loc.Format("matter.why.takeover", risk.Claimant.DisplayName), CampaignAlertRoute.War, war.Id)
-                    { GovernmentReviewDays = risk.Days });
+                    { GovernmentReviewDays = risk.Days, Score = score });
             else
                 result.Add(new(id, CampaignAlertGroup.Important, Loc.Get("War in progress"),
-                    Loc.Get("Review the front, war score and peace terms."), CampaignAlertRoute.War, war.Id));
+                    Loc.Get("Review the front, war score and peace terms."), CampaignAlertRoute.War, war.Id)
+                    { Score = score });
         }
-        var battle = c.Battles.FirstOrDefault(b => !b.Ended && (b.AttackerId == n.Id || b.DefenderId == n.Id));
-        if (battle is not null) result.Add(new("active_battles", CampaignAlertGroup.Important, Loc.Get("Active battles"),
-            Loc.Get("Active battles involving your country."), CampaignAlertRoute.Battle, battle.Id));
-        return result.OrderBy(a => a.Group).ThenBy(a => a.Id, StringComparer.Ordinal).Take(64).ToArray();
     }
 }
 

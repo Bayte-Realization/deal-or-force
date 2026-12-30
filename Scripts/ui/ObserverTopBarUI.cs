@@ -84,7 +84,8 @@ public partial class DealOrForceGame
         {
             var attacker = _campaign.NationById(war.AttackerId);
             var defender = _campaign.NationById(war.DefenderId);
-            AddOutlinerButton(Loc.Format("{0} vs {1}", attacker?.DisplayName ?? "?", defender?.DisplayName ?? "?"),
+            var sides = Loc.Format("{0} vs {1}", attacker?.DisplayName ?? "?", defender?.DisplayName ?? "?");
+            AddOutlinerButton($"{WarScoreBadge.Read(_campaign, war).Text} · {sides}",
                 () => FocusWar(war), WarNames.Of(_campaign, war));
         }
         var movements = ObserverUiRules.ObservedLandlessMovements(_campaign);

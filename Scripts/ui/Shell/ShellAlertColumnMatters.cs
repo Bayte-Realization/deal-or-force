@@ -37,7 +37,7 @@ internal sealed partial class ShellAlertColumnView
     {
         hc.Add(row.Id); hc.Add(row.TargetId); hc.Add(row.Route); hc.Add(row.RouteKind);
         hc.Add(row.IsNextHint); hc.Add(row.Snoozable); hc.Add(row.Summary);
-        hc.Add(row.Capital); hc.Add(row.ConfirmedDay);
+        hc.Add(row.Capital); hc.Add(row.ConfirmedDay); hc.Add(row.Score);
         hc.Add(row.TopicKey); hc.Add(row.Title); hc.Add(row.Why); hc.Add(row.IsViewed); hc.Add(row.DeadlineLabel); hc.Add(row.Severity);
     }
 
@@ -214,7 +214,7 @@ internal sealed partial class ShellAlertColumnView
         var metrics = new MatterMetrics(compact);
         var labels = MatterLabels(item, why, withWhy, metrics);
         if (withWhy && _profile is not null)
-            rowH = MathF.Max(rowH, MeasurePriority(labels, item.DeadlineLabel, metrics));
+            rowH = MathF.Max(rowH, MeasurePriority(labels, MatterTail(item), metrics));
 
         var name = withWhy ? "ShellMatter_" + SafeName(item.Id) : "ShellMatterRest_" + SafeName(item.Id);
         var button = MakeRowButton(name, rowH);
@@ -290,7 +290,7 @@ internal sealed partial class ShellAlertColumnView
             tip += "\n" + action;
         }
         button.TooltipText = Ui.Tip(item.Snoozable ? $"{tip}\n{Loc.Get("Right-click: hide temporarily.")}" : tip);
-        button.AccessibilityName = item.Title + ". " + why;
+        button.AccessibilityName = (item.Title + " " + MatterTail(item)).TrimEnd() + ". " + why;
     }
 
     private HBoxContainer BuildMatterContent(Button button, ShellAlertEntry item, in MatterMetrics metrics, float height)
@@ -332,21 +332,44 @@ internal sealed partial class ShellAlertColumnView
         head.AddThemeConstantOverride("separation", metrics.Gap);
         lines.AddChild(head);
         head.AddChild(labels.Title);
-        if (!string.IsNullOrEmpty(item.DeadlineLabel))
-            head.AddChild(MakeLabel(item.DeadlineLabel, "shell.sans", metrics.DetailSize,
-                item.Severity switch
-                {
-                    ShellAlertSeverity.Critical => "shell.state.negative_text",
-                    ShellAlertSeverity.Warning => "shell.state.warning_text",
-                    _ => "shell.paper"
-                },
-                tabular: true, align: HorizontalAlignment.Right));
+        AddMatterTail(head, item, metrics);
         if (labels.Reason is not null)
         {
             labels.Reason.Name = "ShellMatterWhy";
             lines.AddChild(labels.Reason);
         }
     }
+
+    private void AddMatterTail(HBoxContainer head, ShellAlertEntry item, in MatterMetrics metrics)
+    {
+        var tail = MatterTail(item);
+        if (string.IsNullOrEmpty(tail)) return;
+        var label = MakeLabel(tail, "shell.sans", metrics.DetailSize, TailColour(item),
+            tabular: true, align: HorizontalAlignment.Right);
+        if (!string.IsNullOrEmpty(item.Score.Text)) label.Name = "ShellWarScore";
+        head.AddChild(label);
+    }
+
+    private static string MatterTail(ShellAlertEntry item)
+    {
+        if (string.IsNullOrEmpty(item.Score.Text)) return item.DeadlineLabel;
+        if (string.IsNullOrEmpty(item.DeadlineLabel)) return item.Score.Text;
+        return $"{item.Score.Text} · {item.DeadlineLabel}";
+    }
+
+    private static string TailColour(ShellAlertEntry item) => item.Score.Advantage switch
+    {
+        > 0 => "shell.state.positive",
+        < 0 => "shell.state.negative_text",
+        _ => DeadlineColour(item.Severity)
+    };
+
+    private static string DeadlineColour(ShellAlertSeverity severity) => severity switch
+    {
+        ShellAlertSeverity.Critical => "shell.state.negative_text",
+        ShellAlertSeverity.Warning => "shell.state.warning_text",
+        _ => "shell.paper"
+    };
 
     private void AddMatterMarks(HBoxContainer content, ShellAlertEntry item, bool compact)
     {

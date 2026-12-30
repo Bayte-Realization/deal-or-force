@@ -30,6 +30,7 @@ public sealed record ShellAlertEntry(
     string RouteKind = "")
 {
     internal CapitalPeril.Notice Capital { get; init; }
+    internal WarScoreBadge Score { get; init; }
     internal int ConfirmedDay { get; init; } = -1;
 }
 
@@ -156,7 +157,7 @@ public static class ShellAlerts
                 viewed,
                 Snoozable: alert.Group != CampaignAlertGroup.Must,
                 IsNextHint: false,
-                Why: matter.Why) { Capital = capital, ConfirmedDay = readDay }, matter.Matter));
+                Why: matter.Why) { Score = alert.Score, Capital = capital, ConfirmedDay = readDay }, matter.Matter));
         }
         confirmations?.Finish();
 
@@ -218,7 +219,7 @@ public static class ShellAlerts
         false,
         false,
         matter.Why,
-        matter.Route) { Capital = matter.Capital, ConfirmedDay = readDay };
+        matter.Route) { Score = matter.Score, Capital = matter.Capital, ConfirmedDay = readDay };
 
     public static string TopicOfAlert(CampaignAlert alert)
     {
@@ -314,10 +315,9 @@ public static class ShellAlerts
         {
             var topic = "war:" + war.Id;
             if (activeAlertTopics.Contains(topic)) continue;
-            var enemyId = war.EnemiesOf(nation.Id).FirstOrDefault();
+            var enemyId = war.EnemyLeaderOf(nation.Id);
             var enemyName = campaign.NationById(enemyId)?.DisplayName ?? Loc.Get("Enemy");
-            var score = (int)Math.Round(war.IsAttacking(nation.Id) ? war.WarScore : -war.WarScore);
-            warRows.Add(new("outliner:" + topic, topic, enemyName, Fmt.Pc($"{score:+#;-#;0}%"),
+            warRows.Add(new("outliner:" + topic, topic, enemyName, WarScoreBadge.Read(campaign, war, nation).Text,
                 ShellAlertSeverity.Important, "Wars", war.Id));
         }
         if (warRows.Count > 0)

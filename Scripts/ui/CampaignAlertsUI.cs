@@ -360,7 +360,8 @@ public partial class DealOrForceGame
         if (alert.Route != CampaignAlertRoute.War) return alert.Title;
         var war = _campaign.Wars.FirstOrDefault(w => w.Id == alert.TargetId);
         var name = war is null ? "" : WarNames.Of(_campaign, war);
-        return string.IsNullOrWhiteSpace(name) ? alert.Title : name;
+        var title = string.IsNullOrWhiteSpace(name) ? alert.Title : name;
+        return alert.Score.Text == null ? title : $"{alert.Score.Text} · {title}";
     }
 
     /// <summary>

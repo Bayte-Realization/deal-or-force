@@ -19,6 +19,7 @@ internal static class CapitalBriefingTests
                 Loc.Language = language;
                 Crisis();
                 Review();
+                BattleScore();
             }
         }
         finally { Loc.Language = old; }
@@ -66,6 +67,34 @@ internal static class CapitalBriefingTests
         world.SetPlayer(-1);
         world.ObserverMode = true;
         return world;
+    }
+
+    private static void BattleScore()
+    {
+        var c = Fixture();
+        var war = c.Wars.Single(w => w.Id == 404);
+        c.ObserverMode = false;
+        c.ConfigureSinglePlayer(3); // Attacking ally, not party leader 4.
+        WarScoreBadge Read()
+        {
+            var sheet = ShellAlerts.BuildSnapshot(c, c.Player, true, false, moreOpen: true);
+            return sheet.Alerts.Concat(sheet.Rest).Single(a => a.Id == "war:404").Score;
+        }
+        var amount = Fmt.Pc("+58%");
+        war.WarScore = 58;
+        var ours = Read();
+        Check(ours.Advantage == 58 && ours.Text == Loc.Format("war.badge.ours", amount), "attacking ally sees its lead");
+        var before = WarScoreBadge.Revision(c, c.Player);
+        war.WarScore = -58;
+        Check(WarScoreBadge.Revision(c, c.Player) != before, "a reversal is visible on the same day");
+        var theirs = Read();
+        Check(theirs.Advantage == -58 && theirs.Text == Loc.Format("war.badge.theirs", amount), "ally sees the opposing lead");
+        Check(WarScoreBadge.Read(c, war, c.Nations[0]) == ours, "defender sees its own lead");
+        var observer = WorldMatters.Read(c).Single(x => x.Route == "Wars" && x.TargetId == war.Id);
+        Check(ShellAlerts.WorldRow(observer).Score.Text == "ALP " + amount, "observer sees the leading side");
+        war.WarScore = -.02f;
+        var even = Read();
+        Check(even.Advantage == 0 && even.Text == Loc.Get("war.badge.even"), "a narrow margin never reads enemy +0");
     }
 
     private static void Review()

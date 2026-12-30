@@ -11,6 +11,58 @@ namespace DealOrForce;
 
 public partial class ExportVerification
 {
+    private const int FirstBriefingWar = 913411;
+
+    private static (Nation[] Seats, Nation Enemy, Nation Sender, int[] Near) OpenBriefingFronts(DealOrForceGame game)
+    {
+        var c = game.VerificationWorld;
+        var seats = new[] { "POL", "DEU", "FRA" }.Select(c.NationByTag).ToArray();
+        var home = seats[0];
+        var enemy = c.NationByTag("BRA");
+        var ally = c.NationByTag("ARG");
+        var sender = c.NationByTag("URY");
+        int[] near = new int[3];
+        const int first = FirstBriefingWar;
+        game.CommitImmediateCampaignWrite(world =>
+        {
+            world.FinishStep();
+            world.ConfigureSinglePlayer(home.Id);
+            world.IsPaused = true;
+            for (int i = 0; i < seats.Length; i++)
+            {
+                var country = seats[i];
+                near[i] = world.ProvinceMap.Neighbors[country.CapitalProvinceId].First(p =>
+                    world.ProvinceMap.ProvinceToNation[p] == country.MapIndex && world.ProvinceController[p] == country.MapIndex);
+                world.Wars.Add(new StrategicWar { Id = first + i, AttackerId = enemy.Id, DefenderId = country.Id,
+                    Name = "Front " + (i + 1), StartedDay = world.ElapsedDays, WarScore = i == 0 ? -58f : 0f });
+                world.SetProvinceController(near[i], (ushort)enemy.MapIndex);
+            }
+            var other = new StrategicWar { Id = first + 3, AttackerId = ally.Id, DefenderId = home.Id,
+                Name = "Front 4", StartedDay = world.ElapsedDays, WarScore = 23f };
+            other.Join(enemy.Id, attacking: true);
+            world.Wars.Add(other);
+            world.MarkWarsChanged();
+            world.MarkMapChanged();
+            var paper = CampaignDiplomacy.Get(world, sender.Id, home.Id);
+            paper.AgreementOfferedBy = sender.Id;
+            paper.AgreementOfferedDay = world.ElapsedDays;
+            paper.AgreementOfferedKind = AgreementKind.TradeAgreement;
+            game.InvalidateInboxCountCache();
+        }, refreshHud: false);
+        return (seats, enemy, sender, near);
+    }
+
+    private void VerifyWarBadge(Button row, string expected)
+    {
+        var badge = row?.FindChild("ShellWarScore", true, false) as Label;
+        var width = badge?.GetThemeFont("font").GetStringSize(badge.Text,
+            fontSize: badge.GetThemeFontSize("font_size")).X ?? 0;
+        Check(badge != null && badge.Text.Contains(expected, StringComparison.Ordinal) &&
+            row.AccessibilityName.Contains(expected, StringComparison.Ordinal) &&
+            badge.Size.X >= width - 1 && badge.GetGlobalRect().End.X <= row.GetGlobalRect().End.X + 1,
+            $"war shows its leader and points in the row, including overflow: {expected} ({badge?.Text})");
+    }
+
     // One isolated 2024 client. All changes to the paused test world stay
     // inside synchronous write sections. The clicks use the live controls.
     private async Task VerifyCapitalBriefing(DealOrForceGame game)
@@ -28,39 +80,9 @@ public partial class ExportVerification
         CloseTourScreens(game);
         game.ApplySettingChoice("ui_shell", "new");
         var c = game.VerificationWorld;
-        var seats = new[] { "POL", "DEU", "FRA" }.Select(c.NationByTag).ToArray();
+        var (seats, enemy, sender, near) = OpenBriefingFronts(game);
         var home = seats[0];
-        var enemy = c.NationByTag("BRA");
-        var ally = c.NationByTag("ARG");
-        var sender = c.NationByTag("URY");
-        int[] near = new int[3];
-        const int first = 913411;
-        game.CommitImmediateCampaignWrite(world =>
-        {
-            world.FinishStep();
-            world.ConfigureSinglePlayer(home.Id);
-            world.IsPaused = true;
-            for (int i = 0; i < seats.Length; i++)
-            {
-                var country = seats[i];
-                near[i] = world.ProvinceMap.Neighbors[country.CapitalProvinceId].First(p =>
-                    world.ProvinceMap.ProvinceToNation[p] == country.MapIndex && world.ProvinceController[p] == country.MapIndex);
-                world.Wars.Add(new StrategicWar { Id = first + i, AttackerId = enemy.Id, DefenderId = country.Id,
-                    Name = "Front " + (i + 1), StartedDay = world.ElapsedDays });
-                world.SetProvinceController(near[i], (ushort)enemy.MapIndex);
-            }
-            var other = new StrategicWar { Id = first + 3, AttackerId = ally.Id, DefenderId = home.Id,
-                Name = "Front 4", StartedDay = world.ElapsedDays, WarScore = 23f };
-            other.Join(enemy.Id, attacking: true);
-            world.Wars.Add(other);
-            world.MarkWarsChanged();
-            world.MarkMapChanged();
-            var paper = CampaignDiplomacy.Get(world, sender.Id, home.Id);
-            paper.AgreementOfferedBy = sender.Id;
-            paper.AgreementOfferedDay = world.ElapsedDays;
-            paper.AgreementOfferedKind = AgreementKind.TradeAgreement;
-            game.InvalidateInboxCountCache();
-        }, refreshHud: false);
+        const int first = FirstBriefingWar;
         game.Call("Refresh");
         await Wait(.6);
         Button Find(string id) => game.FindChild(id, true, false) as Button;
@@ -103,6 +125,8 @@ public partial class ExportVerification
         var slug = Loc.Language + "-" + GetTree().Root.Size.X;
         await Expand();
         CheckPrioritySpace("player");
+        VerifyWarBadge(Row("war_" + first), Loc.Format("war.badge.ours", Fmt.Pc("+58%")));
+        VerifyWarBadge(Row("war_" + (first + 3)), Loc.Format("war.badge.theirs", Fmt.Pc("+23%")));
         Check(Row("war_" + first) is { } own &&
             own.AccessibilityDescription.Contains(Loc.Get("capital.briefing.war")) &&
             Row("war_" + (first + 3)) is { } second && !second.AccessibilityDescription.Contains(Loc.Get("capital.briefing.war")),
@@ -132,6 +156,9 @@ public partial class ExportVerification
         Check(seats.All(n => City(n)?.IsVisibleInTree() == true && !Read(City(n))) &&
             !Showing("ShellBriefingMail") && !Showing("ShellDiplomaticInboxButton") &&
             Enumerable.Range(first, 4).All(i => Row("obs_war_" + i) is not null), "the watcher has three cities and four wars without private mail");
+        VerifyWarBadge(Row("obs_war_" + first), "POL " + Fmt.Pc("+58%"));
+        VerifyWarBadge(Row("obs_war_" + (first + 1)), Loc.Get("war.badge.even"));
+        VerifyWarBadge(Row("obs_war_" + (first + 3)), "ARG " + Fmt.Pc("+23%"));
         await Press(Find("ShellMattersMore"), "close other matters");
         await Press(Find("ShellOutlinerToggle"), "expand Watching");
         var watch = game.FindChildren("Watch_obs_war_*", "Button", true, false).OfType<Button>().Where(b => b.IsVisibleInTree()).ToArray();

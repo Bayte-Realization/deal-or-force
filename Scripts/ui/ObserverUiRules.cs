@@ -227,7 +227,7 @@ internal static class ObserverUiRules
                     "obs_outliner:war:" + war.Id,
                     "obs_war:" + war.Id,
                     WarNames.Of(campaign, war),
-                    Fmt.Pc($"{war.WarScore:+#;-#;0}%"),
+                    WarScoreBadge.Read(campaign, war).Text,
                     war.Intensity >= 2 ? ShellAlertSeverity.Critical : ShellAlertSeverity.Warning,
                     "Wars",
                     war.Id));

@@ -549,7 +549,8 @@ internal sealed partial class ShellAlertColumnView
         var promptHash = HashCode.Combine(
             HashCode.Combine(player?.Id ?? -1, isObs, _outlinerOpen, nextHints, Loc.Language, _profile?.Compact ?? false, _profile?.TouchMode ?? false, _inboxBar.Notice),
             HashCode.Combine(world.ElapsedDays, world.WarRevision, world.PendingEvents.Count, _viewedAlerts.Count, _localMutationRev));
-        var preHash = HashCode.Combine(promptHash, world.MapRevision, world.Armies.Count, movCount, world.StrategicRevision);
+        var scores = WarScoreBadge.Revision(world, isObs ? null : player);
+        var preHash = HashCode.Combine(promptHash, scores, world.MapRevision, world.Armies.Count, movCount, world.StrategicRevision);
         if (!inboxChanged && _hasPreSnapHash && _lastPreSnapHash == preHash) return false;
         // In a war at speed 4 and above the map and the armies change on most refreshes, and each rebuild was about a
         // millisecond and 120 KB on a computer. Those two wait up to a second; a new day, a war, an event, anything the

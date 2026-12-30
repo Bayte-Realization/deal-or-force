@@ -111,7 +111,7 @@ public partial class DealOrForceGame
             _campaign.ElapsedDays,
             _campaign.MapRevision,
             (player?.Id ?? -1, watchingWorld, _campaign.StrategicRevision, Loc.Revision),
-            player is null ? _campaign.Wars.Count(war => !war.Ended) : _campaign.Wars.Count(war => !war.Ended && war.Involves(player.Id)),
+            WarScoreBadge.Revision(_campaign, player),
             playerBattles,
             player is null ? ObserverUiRules.ObservedLandlessMovements(_campaign).Count : _campaign.Construction.Count(project => project.NationId == player.Id),
             _campaign.PendingEvents.Count,
@@ -283,10 +283,10 @@ public partial class DealOrForceGame
         var wars = _campaign.Wars.Where(war => !war.Ended && war.Involves(player.Id)).ToArray();
         foreach (var war in wars)
         {
-            var enemy = _campaign.NationById(war.AttackerId == player.Id ? war.DefenderId : war.AttackerId);
-            var score = war.AttackerId == player.Id ? war.WarScore : -war.WarScore;
-            var warRow = AddOutlinerButton(Simulation.Loc.Format("{0}  score {1:+0;-0;0}  support {2:P0}",
-                    enemy?.Tag ?? "?", score, PlayerWarSupport(war)),
+            var enemy = _campaign.NationById(war.EnemyLeaderOf(player.Id));
+            var score = war.IsAttacking(player.Id) ? war.WarScore : -war.WarScore;
+            var lead = WarScoreBadge.Read(_campaign, war, player);
+            var warRow = AddOutlinerButton($"{enemy?.Tag ?? "?"} · {lead.Text} · {Loc.Get("War support")} {Fmt.Percent(PlayerWarSupport(war))}",
                 () => FocusWar(war), "Open the war dossier and focus its frontline.");
             BalanceBar.Under(warRow, 0.5f + score / 200f);
         }
