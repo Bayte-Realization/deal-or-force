@@ -7,6 +7,8 @@ public sealed partial class Defines
 {
     // Multipliers on the mod's own modern hull, not replacement prices.
     public bool HistoricalShipbuilding { get; set; } = true;
+    public float CoastalSlipways { get; set; } = 1f;
+    public float ContractSlipways { get; set; } = Shipbuilding.SlipwaysPerPort;
     public float HullPrice1619 { get; set; } = .00010f;
     public float HullPrice1854 { get; set; } = .00040f;
     public float HullPrice1914 { get; set; } = .003f;
@@ -56,11 +58,11 @@ public readonly record struct YardRate(float Slipways, float Days, float UnitCos
 {
     public float Daily(int ordered) => MathF.Min(Slipways, ordered) * UnitCost / Days;
 
-    internal static YardRate Today(Campaign c, Nation n, MobilisationMode mode)
+    internal static YardRate Today(Campaign c, Nation n, MobilisationMode mode, int arriving = 0)
     {
         var cost = ShipPrices.HullCost(c);
         var days = Shipbuilding.BuildDays(c, n);
-        var slips = Shipbuilding.Slipways(c, n, mode);
+        var slips = YardCapacity.Read(c, n, mode, arriving);
         return mode switch
         {
             MobilisationMode.RapidCallUp => new(slips, MathF.Max(14f, days * .4f), cost * 1.35f),

@@ -33,6 +33,12 @@
   // interpolation. In 2024 and later the factor is 1. Set HistoricalShipbuilding
   // to false for flat prices, build times and AI budgets in a custom setting.
   "HistoricalShipbuilding": true,
+  // Minimum available on an owned and controlled seacoast. It covers the whole
+  // country once and recedes between 1854 and 1914 as specialist yards take over.
+  "CoastalSlipways": 1,
+  // Later the minimum is a single quay's share of a contracted yard. These
+  // minima do not stack with each other or with the country's installed yards.
+  "ContractSlipways": 0.35,
   "HullPrice1619": 0.00010,
   "HullPrice1854": 0.00040,
   "HullPrice1914": 0.003,

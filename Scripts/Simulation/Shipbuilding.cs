@@ -17,8 +17,8 @@ public sealed partial class Defines
     public float HullBuildDays { get; set; } = 540f;
 
     /// <summary>
-    /// Slipways a country's naval yards have for every hull of the navy it began with. The
-    /// fleet of 2024 was built somewhere, and those yards are still there.
+    /// Facilities attached to commissioned ships, including yards that survive a battle loss.
+    /// A planned expansion consumes capacity until its first ships are in service.
     /// </summary>
     public float SlipwaysPerEstablishedHull { get; set; } = 0.06f;
 
@@ -68,8 +68,8 @@ public sealed partial class Defines
 ///
 /// A country nobody plays builds toward the navy its budget says it keeps: the one it began
 /// with, scaled by what it spends on its forces against what it spent in 2024, within a
-/// floor and a ceiling. It never scraps what it has. A player orders hulls from the fleet
-/// panel, five at a time, and can cancel what has not been finished.
+/// floor and a ceiling. It never scraps what it has. A player can order a single ship,
+/// commission a squadron or cancel the unfinished part of an order.
 /// </summary>
 public static class Shipbuilding
 {
@@ -164,61 +164,8 @@ public static class Shipbuilding
     /// How many hulls a country can have on the slipways at once: its old yards and its new
     /// ones. Worked out for every country once a day, from one pass over the regions.
     /// </summary>
-    public static float Slipways(Campaign campaign, Nation nation, MobilisationMode mode = MobilisationMode.Standard)
-    {
-        var cache = campaign.Caches.ShipbuildingSlipways;
-        float baseSlips;
-        lock (cache.Gate)
-        {
-            if (cache.Day != campaign.ElapsedDays)
-            {
-                using var rebuildScope = SimProfiler.Measure("  ship:slipways-rebuild");
-                cache.Day = campaign.ElapsedDays;
-                cache.ByNation.Clear();
-                var defines = campaign.Defines;
-                var fleets = campaign.Fleets;
-                for (var fi = 0; fi < fleets.Count; fi++)
-                {
-                    var fleet = fleets[fi];
-                    cache.ByNation[fleet.NationId] = cache.ByNation.GetValueOrDefault(fleet.NationId) +
-                                                     fleet.Establishment * defines.SlipwaysPerEstablishedHull;
-                }
-                var needsWater = Waterfront.NeedsWater(BuildingKind.Shipyard);
-                var states = campaign.States;
-                for (var si = 0; si < states.Count; si++)
-                {
-                    var state = states[si];
-                    var yards = state.Buildings.GetValueOrDefault(BuildingKind.Shipyard);
-                    var ports = state.Buildings.GetValueOrDefault(BuildingKind.Port);
-                    if (yards <= 0 && ports <= 0) continue;
-                    var owner = campaign.NationByMapIndex(state.NationMapIndex);
-                    if (owner is null) continue;
-                    var yield = needsWater ? Waterfront.Yield(campaign, Waterfront.OfRegion(campaign, state.MapIndex)) : 1f;
-                    if (yield <= 0f) continue;
-                    cache.ByNation[owner.Id] = cache.ByNation.GetValueOrDefault(owner.Id) +
-                                               yards * yield * defines.SlipwaysPerShipyard +
-                                               ports * yield * SlipwaysPerPort;
-                }
-            }
-            baseSlips = cache.ByNation.GetValueOrDefault(nation.Id);
-        }
-        if (mode != MobilisationMode.Standard)
-        {
-            if (baseSlips <= 0f && campaign?.ProvinceMap is not null)
-            {
-                // Emergency civilian port requisition if the country controls any sea coast
-                foreach (var coast in SeaLanes.CoastalProvinces(campaign.ProvinceMap))
-                    if (campaign.ProvinceController[coast] == nation.MapIndex)
-                        return mode == MobilisationMode.TotalMobilisation ? 4f : 2f;
-            }
-            else if (baseSlips > 0f)
-            {
-                var factor = mode == MobilisationMode.TotalMobilisation ? 2.2f : 1.4f;
-                return baseSlips * factor;
-            }
-        }
-        return baseSlips;
-    }
+    public static float Slipways(Campaign campaign, Nation nation, MobilisationMode mode = MobilisationMode.Standard) =>
+        YardCapacity.Read(campaign, nation, mode);
 
     /// <summary>What the yards are costing a country a day, at the hulls it has on them now.</summary>
     public static float DailyCost(Campaign campaign, Nation nation) =>

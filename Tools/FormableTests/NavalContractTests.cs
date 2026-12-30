@@ -13,6 +13,8 @@ internal static class NavalContractTests
         foreach (var mode in Enum.GetValues<MobilisationMode>())
             PayForLaunch(year, mode);
         OldHarbour();
+        CoastalCapacity();
+        OrdinaryShore();
         NoMoney();
         TwoQueues();
         Prices();
@@ -101,6 +103,43 @@ internal static class NavalContractTests
         var before = n.Treasury;
         lostPort.Apply(c);
         Check(lostPort.Refusal.Length > 0 && c.Fleets.Count == 1 && n.Treasury == before, "a lost port is not silently replaced");
+    }
+
+    private static void CoastalCapacity()
+    {
+        var c = Coast(1619);
+        var n = c.Nations[0];
+        c.States[0].Buildings.Clear();
+        Check(Shipbuilding.Slipways(c, n) == 1f, "a domestic coast provides one shared slip");
+        c.Date = new GameDate(1884, 1, 1);
+        Check(MathF.Abs(Shipbuilding.Slipways(c, n) - .675f) < .000001f, "specialist transition");
+        c.Date = new GameDate(1914, 1, 1);
+        Check(Shipbuilding.Slipways(c, n) == .35f, "modern coast can contract one quay");
+        c.Date = new GameDate(1619, 1, 1);
+        foreach (var port in FleetQuote.Harbours(c, n).ToArray())
+            c.SetProvinceController(port, 101);
+        Check(Shipbuilding.Slipways(c, n) == 0f, "occupied coast lends no civilian yards");
+        var order = Request(MobilisationMode.RapidCallUp);
+        order.Apply(c);
+        Check(c.Fleets.Count == 0 && order.Refusal.Length > 0, "cannot charter under occupation");
+    }
+
+    private static void OrdinaryShore()
+    {
+        foreach (var year in new[] {1619, 1854, 1986, 2024})
+        foreach (var mode in Enum.GetValues<MobilisationMode>())
+        {
+            var c = Coast(year);
+            c.States[0].Buildings.Clear();
+            var n = c.Nations[0];
+            var order = Request(mode);
+            var quote = FleetQuote.For(c, n, order);
+            order.Apply(c);
+            var fleet = c.Fleets.Single();
+            Check(quote.Rate.Slipways == Shipbuilding.Slipways(c, n, mode), "no surprise after the advance");
+            Check(quote.DailyLimit() == Shipbuilding.DailyCost(c, n), "first day rate matches the offer");
+            Check(Shipbuilding.DaysToNextHull(c, fleet) > 0, "yard is working");
+        }
     }
 
     private static void NoMoney()

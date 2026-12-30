@@ -549,6 +549,9 @@ internal sealed partial class CampaignCaches
     {
         public readonly object Gate = new();
         public int Day = -1;
+        public int Revision = -1;
+        public ProvinceTopology Map;
+        public readonly HashSet<int> HomeCoasts = new();
         public readonly Dictionary<int, float> ByNation = new();
     }
 

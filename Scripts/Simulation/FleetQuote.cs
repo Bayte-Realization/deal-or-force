@@ -35,7 +35,7 @@ public readonly record struct FleetQuote
         {
             Harbour = HarbourFor(c, n, order.ProvinceId),
             Ready = ready, Ordered = order.Hulls - ready,
-            Rate = YardRate.Today(c, n, order.Mode),
+            Rate = YardRate.Today(c, n, order.Mode, ready),
             Advance = ShipPrices.HullCost(c) * ready * (emergency ? 1.5f : 1.15f),
             StabilityCost = emergency ? .003f * order.Hulls : 0f
         };
