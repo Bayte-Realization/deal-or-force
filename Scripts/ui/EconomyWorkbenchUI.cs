@@ -140,7 +140,7 @@ public partial class DealOrForceGame
         var settled = _campaign.ElapsedDays >= _campaign.Defines.EconomyTickDays || player.Budget.HasEntries;
         SetDeskCaption(_deskWeek, Simulation.Loc.Format("Week {0}", settled ? SignedMoney(player.WeeklyBalance) : "—"));
         SetDeskCaption(_deskTreasury, Simulation.Loc.Format("Treasury {0}", Fmt.Money(player.Treasury)));
-        var worst = player.Market.Values.OrderBy(quote => quote.Satisfaction).ThenBy(quote => quote.Commodity).FirstOrDefault();
+        var worst = HistoricalMarkets.Quotes(_campaign, player).OrderBy(quote => quote.Satisfaction).ThenBy(quote => quote.Commodity).FirstOrDefault();
         _deskHasGood = worst is not null;
         if (worst is not null)
         {
@@ -395,7 +395,7 @@ public partial class DealOrForceGame
     {
         if (InspectedEconomyWorkbenchNation() is not { } player || _marketTableRows is null) return;
         ClearRuntimeChildren(_marketTableRows);
-        var quotes = player.Market.Values
+        var quotes = HistoricalMarkets.Quotes(_campaign, player)
             .Where(quote => !_shortagesOnly.ButtonPressed || quote.IsShortage)
             .Where(quote => Tr(CommodityCatalog.Get(quote.Commodity).Name).Contains(_marketSearch.Text.Trim(), StringComparison.OrdinalIgnoreCase))
             .OrderBy(quote => quote.Satisfaction).ThenBy(quote => quote.Commodity).ToArray();

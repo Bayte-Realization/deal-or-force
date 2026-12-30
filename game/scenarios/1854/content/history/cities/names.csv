@@ -14,3 +14,12 @@ gdansk_pol,Danzig,year_after=1853;year_before=1945
 # Geographic label, not a reconstruction of administrative boundaries.
 # https://www.hgisg-ekompendium.ieg-mainz.de/Dokumentation_Datensaetze/Multimedia/Provinzen/Provinz_Ostpreussen.php
 region:ru_kgd,East Prussia,year_after=1853;year_before=1946
+# Geographic names. The 1854 map shows a single Province of Prussia.
+# https://www.loc.gov/item/2018588025/
+# https://www.hgisg-ekompendium.ieg-mainz.de/Dokumentation_Datensaetze/Multimedia/Provinzen/Provinz_Pommern.pdf
+region:pl_pm,West Prussia,year_after=1853;year_before=1945
+region:pl_zp,Pomerania,year_after=1853;year_before=1945
+szczecin_pol,Stettin,year_after=1853;year_before=1945
+koszalin_pol,Köslin,year_after=1853;year_before=1945
+gdynia_pol,Gdingen,year_after=1853;year_before=1920
+chernyakhovsk_rus,Insterburg,year_after=1853;year_before=1946

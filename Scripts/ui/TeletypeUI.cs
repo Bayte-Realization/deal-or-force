@@ -161,7 +161,7 @@ public partial class DealOrForceGame
     private string TeletypeMarketLine()
     {
         if (_campaign?.Player is null) return "";
-        var movers = _campaign.Player.Market.Values
+        var movers = HistoricalMarkets.Quotes(_campaign, _campaign.Player)
             .Select(quote => (Quote: quote,
                 Move: quote.Price / MathF.Max(0.01f, CommodityCatalog.Get(quote.Commodity).BasePrice) - 1f))
             .Where(entry => MathF.Abs(entry.Move) >= 0.02f)

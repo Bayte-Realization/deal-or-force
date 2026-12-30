@@ -77,6 +77,10 @@ internal static class ShipyardPortTests
         int region = c.ProvinceMap.ProvinceToState[port];
         int first = book.FirstIn(region);
         Require(first != port && book.Resolve(port) == port, "port beyond first regional choice");
+        var groups = book.Regions(port);
+        var title = Loc.Language == "russian" ? "Западная Пруссия · Данциг" : "West Prussia · Danzig";
+        Require(groups.Items[groups.Selected].Label.StartsWith(title + " (", StringComparison.Ordinal),
+            "Danzig uses the historical region and port together");
         var row = AllChoices(book.Ports(first)).Single(x => x.Id == port);
         Require(row.Named && row.Label.StartsWith(CityCatalog.DisplayName(c, CityCatalog.All[city]), StringComparison.Ordinal),
             "wrong provincial city name");

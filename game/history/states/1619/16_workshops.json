@@ -1,0 +1,9 @@
+{
+  "cn_bj": {"arsenals": {"beijing_chn": 1}},
+  "es_se": {"arsenals": {"seville_esp": 1}},
+  "gb_sry": {"arsenals": {"london_gbr": 1}},
+  "in_up": {"arsenals": {"agra_ind": 1}},
+  "it_ve": {"arsenals": {"venice_ita": 1}},
+  "ru_mow": {"arsenals": {"moscow_rus": 1}},
+  "tr_54": {"arsenals": {"istanbul_tur": 1}}
+}

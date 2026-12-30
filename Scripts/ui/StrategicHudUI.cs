@@ -338,7 +338,8 @@ public partial class DealOrForceGame
             }
         }
 
-        var watched = player.Market.Values.Where(quote => PlayerSettings.Bool("watch.good." + quote.Commodity, false)).ToArray();
+        var market = HistoricalMarkets.Quotes(_campaign, player);
+        var watched = market.Where(quote => PlayerSettings.Bool("watch.good." + quote.Commodity, false)).ToArray();
         if (watched.Length > 0)
         {
             AddOutlinerHeader("WATCHLIST");
@@ -355,7 +356,7 @@ public partial class DealOrForceGame
             }
         }
         AddOutlinerHeader("MARKET");
-        var worstGood = player.Market.Values.OrderBy(quote => quote.Satisfaction).FirstOrDefault();
+        var worstGood = market.MinBy(quote => quote.Satisfaction);
         if (worstGood is not null)
         {
             var definition = CommodityCatalog.Get(worstGood.Commodity);

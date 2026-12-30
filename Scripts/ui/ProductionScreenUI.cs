@@ -642,8 +642,7 @@ public partial class DealOrForceGame
         var settled = _campaign.ElapsedDays >= _campaign.Defines.EconomyTickDays;
         if (!settled) return;
 
-        var shortages = player.Market.Values
-            .Where(quote => quote.Demand > 0.001f && quote.Satisfaction < 0.985f)
+        var shortages = HistoricalMarkets.Shortages(_campaign, player, .985f)
             .OrderByDescending(quote => (1f - quote.Satisfaction) * CommodityCatalog.Get(quote.Commodity).EssentialWeight)
             .Take(3)
             .ToArray();

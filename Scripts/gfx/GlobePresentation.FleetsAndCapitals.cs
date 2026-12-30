@@ -515,6 +515,7 @@ public sealed partial class GlobePresentation
             _capitalRTree.BulkLoad(_capitalBuildScratch);
         _capitalBuildScratch.Clear();
         _capitalRTreeVersion++;
+        RankCapitalMarks(campaign);
         _capitalBucketKey = default;
         // Which cities carry the capital's mark and colour is decided when the cities are placed,
         // and with the camera at rest they are not placed again: the star moved to Yekaterinburg
@@ -575,6 +576,7 @@ public sealed partial class GlobePresentation
                 if (marker.Node.Visible != vis) marker.Node.Visible = vis;
                 if (vis) _capitalPrevVisible.Add(marker.Node);
             }
+            LayoutCapitalMarks(vpSize, rootTransform);
             return;
         }
 

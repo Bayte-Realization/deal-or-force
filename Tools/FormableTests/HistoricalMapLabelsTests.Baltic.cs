@@ -51,6 +51,7 @@ internal static partial class HistoricalMapLabelsTests
         }
         Loc.Language = "russian";
         Label(date.Year, date.Year == 1619 ? "Кёнигсберг" : "Восточная Пруссия");
+        CheckPrussianCoast(c, lettering);
         if (date.Year == 1619) Label(1773, "Восточная Пруссия");
         Loc.Language = "english";
         Label(1854, "East Prussia");
@@ -63,6 +64,21 @@ internal static partial class HistoricalMapLabelsTests
         Label(1946, state.DisplayName);
         c.Date = date;
         lettering.Refresh(c, cities, anchors);
+    }
+
+    private static void CheckPrussianCoast(Campaign c, HistoricalMapLettering lettering)
+    {
+        var west = c.States.First(s => s.Id == "pl_pm");
+        var expected = c.Date.Year == 1619 ? "Королевская Пруссия" : "Западная Пруссия";
+        Check(lettering.RegionName(west) == expected && RegionNames.DisplayName(c, west) == expected,
+            $"region around the Vistula estuary in {c.Date.Year}");
+        if (c.Date.Year != 1854) return;
+        var coast = c.States.First(s => s.Id == "pl_zp");
+        Check(lettering.RegionName(coast) == "Померания", "Pomerania in 1854");
+        foreach (var (id, name) in new[] { ("szczecin_pol", "Штеттин"), ("koszalin_pol", "Кёслин"),
+                     ("gdynia_pol", "Гдинген"), ("chernyakhovsk_rus", "Инстербург") })
+            Check(lettering.Caption(CityCatalog.IndexOf(id)) == name &&
+                  CityCatalog.DisplayName(c, CityCatalog.Find(id)) == name, $"1854 coast {id}");
     }
 
     private static void CheckBalticOverrides(Campaign c, HistoricalMapLettering lettering,

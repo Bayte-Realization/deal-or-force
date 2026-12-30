@@ -558,7 +558,7 @@ internal static class ShellEconomyCharts
     {
         if (nation is null) return;
 
-        var shortages = nation.Market.Values
+        var shortages = HistoricalMarkets.Quotes(ctx.World, nation)
             .Where(q => q.Demand > 0.05f && q.Satisfaction < 0.90f)
             .OrderByDescending(q => (1f - q.Satisfaction) * q.Demand * MathF.Max(0.01f, q.Price))
             .Take(4)

@@ -564,17 +564,11 @@ public static class SituationReport
             SituationRoute.Crises, T("Open the movement"), worn.Id);
     }
 
-    // A save may still hold the previous market's quote until the next clearing.
-    // Do not crowd out a current shortage with a commodity no one can yet demand.
-    private static bool IsShort(Campaign c, MarketQuote quote, float threshold) =>
-        quote.Demand > .001f && float.IsFinite(quote.Satisfaction) && quote.Satisfaction < threshold &&
-        HistoricalMarkets.Traded(c.HistoricalEra, quote.Commodity);
-
     private static void ReportShortages(Campaign c, Nation n, List<SituationItem> items)
     {
         var shortageWarning = Threshold(c.Defines.SituationShortageWarning, .90f);
         var shortageCritical = MathF.Min(shortageWarning, Threshold(c.Defines.SituationShortageCritical, .65f));
-        foreach (var quote in n.Market.Values.Where(q => IsShort(c, q, shortageWarning))
+        foreach (var quote in HistoricalMarkets.Shortages(c, n, shortageWarning)
                      .OrderBy(q => q.Satisfaction).ThenBy(q => q.Commodity).Take(3))
         {
             var good = CommodityCatalog.Get(quote.Commodity);

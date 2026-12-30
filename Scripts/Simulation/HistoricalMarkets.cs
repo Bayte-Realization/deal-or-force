@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 
 namespace DealOrForce.Simulation;
@@ -49,6 +50,19 @@ internal static class HistoricalMarkets
         if (!ReferenceEquals(catalogue, _catalogue)) Compile(catalogue);
         return _lastOpening < 0 || OpenShare(era, _lastOpening) >= 1f;
     }
+
+    // Screens can open before an old save has cleared its first market in this version.
+    // Keep saved prices intact. A hidden watch resumes when the good starts trading.
+    internal static IEnumerable<MarketQuote> Quotes(Campaign world, Nation owner)
+    {
+        var quotes = owner.Market.Values;
+        var era = world?.HistoricalEra;
+        if (era is not { Continuous: true } || FullyOpen(era)) return quotes;
+        return quotes.Where(q => Traded(era, q.Commodity));
+    }
+
+    internal static IEnumerable<MarketQuote> Shortages(Campaign world, Nation owner, float threshold) =>
+        Quotes(world, owner).Where(q => q.Demand > .001f && float.IsFinite(q.Satisfaction) && q.Satisfaction < threshold);
 
     internal static bool Traded(LateModernEra era, Commodity good)
     {

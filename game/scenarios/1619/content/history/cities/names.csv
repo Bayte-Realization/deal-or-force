@@ -13,3 +13,5 @@ kaliningrad_rus,Königsberg,year_after=1618;year_before=1946
 # https://www.hgisg-ekompendium.ieg-mainz.de/Dokumentation_Datensaetze/Multimedia/Provinzen/Provinz_Ostpreussen.php
 region:ru_kgd,Königsberg,year_after=1618;year_before=1773
 region:ru_kgd,East Prussia,year_after=1772;year_before=1946
+# https://ome-lexikon.uni-oldenburg.de/en/places/danzig-gdansk
+region:pl_pm,Royal Prussia,year_after=1618;year_before=1773

@@ -132,12 +132,17 @@ internal static class HistoricalFinanceTests
                 var gap = output * outputShare - BudgetCore.Evaluate(n, output, false).Balance;
                 var trade = BudgetCore.Find("trade");
                 n.WeeklyTradeBalance = gap / (gap < 0f ? trade.LossYield : trade.Yield);
+                var actual = BudgetCore.Evaluate(n, output, false).Balance / output;
+                Check(Math.Abs(actual - outputShare) < .00001f, $"expected a {outputShare} surplus, found {actual}");
             }
             void Review()
             {
                 var live = AiFiscalPolicy.Assess(c, n, d.AiTreasuryFloor);
                 AiStatecraft.ReviewHistoricalTaxes(c, n, live, false, false, false);
             }
+            // The trade line subsidises imports up to a cap. Use a single levy for
+            // these exact margins, independently of the scenario's other receipts.
+            n.PolicyRates.Clear();
             foreach (var gdp in new[] { .052f, .52f, 52f })
             {
                 n.Gdp = gdp;
@@ -168,6 +173,8 @@ internal static class HistoricalFinanceTests
             Review();
             Check(n.TaxRate == d.AiMaximumTaxRate, "a debt workout blocks relief");
             n.DebtCondition = DebtCondition.Current;
+            // Reach a real four percent deficit without assuming unlimited import subsidies.
+            BudgetCore.SetRate(n, BudgetCore.Find("infrastructure"), .15f);
             SetPlan(-.04f, 0f);
             Review();
             Check(BudgetCore.RateOf(n, vat) > 0f && n.Treasury == 0f, "a structural shortfall still prompts taxation");

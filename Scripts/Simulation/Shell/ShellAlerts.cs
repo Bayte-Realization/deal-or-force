@@ -382,7 +382,7 @@ public static class ShellAlerts
         if (watchedGoods is { Count: > 0 })
         {
             var marketRows = new List<ShellOutlinerRow>();
-            foreach (var good in watchedGoods.Take(4))
+            foreach (var good in watchedGoods.Where(g => HistoricalMarkets.Traded(campaign.HistoricalEra, g)).Take(4))
             {
                 if (!nation.Market.TryGetValue(good, out var quote)) continue;
                 var def = CommodityCatalog.Get(good);

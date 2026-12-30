@@ -1,0 +1,10 @@
+{
+  "de_bb": {"arsenals": {"berlin_deu": 1}},
+  "es_se": {"arsenals": {"seville_esp": 1}},
+  "fr_63": {"arsenals": {"saint_etienne_fra": 1}},
+  "gb_sry": {"arsenals": {"london_gbr": 1}},
+  "in_wb": {"arsenals": {"kolkata_ind": 1}},
+  "ru_tul": {"arsenals": {"tula_rus": 1}},
+  "tr_54": {"arsenals": {"istanbul_tur": 1}},
+  "us_ma": {"arsenals": {"springfield_usa_3": 1}}
+}

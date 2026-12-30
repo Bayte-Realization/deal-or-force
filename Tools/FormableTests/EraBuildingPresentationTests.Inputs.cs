@@ -27,6 +27,9 @@ internal static partial class EraBuildingPresentationTests
             n.Market[good] = old;
             bool shown = SituationReport.Read(c, n).Any(item => item.Good == good);
             Check(shown == expected, c.Date.Year + " restored market " + id);
+            var listed = OpportunityAtlas.Read(c, n).Shortages.Any(row => row.Good == good);
+            Check(listed == expected, c.Date.Year + " restored atlas " + id);
+            Check(HistoricalMarkets.Quotes(c, n).Contains(old) == expected, c.Date.Year + " market desk " + id);
             Check(old.Demand == 8f && old.Satisfaction == -.01f, "reading the report leaves the market alone");
         }
         finally

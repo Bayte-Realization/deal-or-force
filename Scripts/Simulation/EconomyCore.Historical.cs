@@ -21,10 +21,18 @@ public static partial class EconomySystem
             SeedRegionalEconomy(c, n, regions, counts, written);
         }
 
+        SeedHistoricalResources(c, written);
+
         // Re-import after the split, including new slots for the small principalities.
         c.Population.BindAndImportFromStates(c.States);
+        SettleHistoricalWorkshops(c, map, written);
         CalibrateOutput(c);
         Explain(c);
+    }
+
+    private static void SeedHistoricalResources(Campaign c, IReadOnlyDictionary<int, HistoryDataLoader.RegionFigures> written)
+    {
+        if (HistoricalMarkets.UsesHistoricalUnits(c)) HistoricalResourceGround.Seed(c, written);
     }
 
     private static long[] HistoricalCounts(Nation nation, ScenarioState[] regions,
@@ -68,5 +76,11 @@ public static partial class EconomySystem
             assigned = through;
         }
         return counts;
+    }
+
+    private static void SettleHistoricalWorkshops(Campaign c, ProvinceTopology map,
+        IReadOnlyDictionary<int, HistoryDataLoader.RegionFigures> written)
+    {
+        if (HistoricalMarkets.UsesHistoricalUnits(c)) HistoricalWorkshops.Seed(c, map, written);
     }
 }

@@ -80,6 +80,7 @@ public sealed partial class GlobePresentation
             SyncBattleMarkerCameraState();
         }
 
+        SyncSeatFocus(snap);
         FrameSeams.MapPart("horizon_markers");
         if (_movementLayer is not null && IsInstanceValid(_movementLayer) &&
             (camMoved || projectionSwitched || _movementLayer.NeedsCameraSync()))
