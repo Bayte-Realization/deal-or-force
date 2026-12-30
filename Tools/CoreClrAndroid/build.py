@@ -4,9 +4,10 @@
                                          [--label <13 characters>] [--r2r crossgen2.exe]
     python Tools/CoreClrAndroid/build.py <source.aab> <out.aab> [--r2r crossgen2.exe]
 
-`build-apk.ps1` of the Android project calls it for every release; a test twin takes another package name.
-A bundle is signed with the key named by GODOT_ANDROID_KEYSTORE_RELEASE_PATH, _USER and _PASSWORD; the password is
-read by jarsigner from the environment and never put on a command line.
+Use --external-signing with a fresh -unsigned.apk or -unsigned.aab output to stage a store build.
+The caller signs the result and verifies the store identity before distribution.
+By default the APK is signed for debugging. A test twin takes another package name.
+By default jarsigner reads GODOT_ANDROID_KEYSTORE_RELEASE_PATH, _USER and _PASSWORD for a bundle.
 
 The engine, the game assembly and every asset stay byte for byte the same. Only the runtime changes: libmonosgen-2.0.so
 becomes shim.c, libcoreclr.so and libclrjit.so come from the .NET runtime pack, and the assemblies go into one
@@ -18,6 +19,7 @@ import os
 import struct
 import subprocess
 import sys
+import tempfile
 import zipfile
 import zlib
 
@@ -232,6 +234,31 @@ def coreclr_pack(files, work, r2r):
     return bytes(blob), libraries
 
 
+def entries_to_copy(source, kernels, prefix=""):
+    """Keep regular resources and discard signatures invalidated by repacking."""
+    for info in source.infolist():
+        name = info.filename
+        if kernels is not None and name == prefix + KERNEL:
+            continue
+        if name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC", "MANIFEST.MF")):
+            continue
+        yield info
+
+
+def copy_resource(out, info, data):
+    entry = zipfile.ZipInfo(info.filename, date_time=info.date_time)
+    entry.compress_type = info.compress_type
+    out.writestr(entry, data)
+
+
+def install_coreclr(a, out, files, prefix=""):
+    blob, libraries = coreclr_pack(files, a.work, a.r2r)
+    out.writestr(zipfile.ZipInfo(prefix + "assets/coreclr.pack"), blob, zipfile.ZIP_STORED)
+    compression = zipfile.ZIP_DEFLATED if prefix else zipfile.ZIP_STORED
+    for name, data in libraries.items():
+        out.writestr(zipfile.ZipInfo(prefix + LIB + name), bytes(data), compression)
+
+
 def bundle(a):
     """A Google Play bundle. The pack goes into the base module: the shim looks for it in base.apk, which is where
     Google Play puts it whatever splits a phone gets. The bundle's own rules must leave 'pack' uncompressed."""
@@ -245,31 +272,24 @@ def bundle(a):
         if not any(n.startswith(publish) for n in source.namelist()):
             sys.exit(f"no managed game under {publish} in {a.source}")
         include_kernels(source, out, a.kernels, bundle=True)
-        for info in source.infolist():
+        for info in entries_to_copy(source, a.kernels, "base/"):
             name = info.filename
-            if a.kernels is not None and name == "base/" + KERNEL:
-                continue
-            if name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC", "MANIFEST.MF")):
-                continue
-            if name.startswith(lib + "libmono"):
-                continue
             data = source.read(name)
             if collect(name, data, publish, files):
                 continue
-            entry = zipfile.ZipInfo(name, date_time=info.date_time)
-            entry.compress_type = info.compress_type
-            out.writestr(entry, data)
-        blob, libraries = coreclr_pack(files, a.work, a.r2r)
-        out.writestr(zipfile.ZipInfo("base/assets/coreclr.pack"), blob, zipfile.ZIP_STORED)
-        for name, data in libraries.items():
-            out.writestr(zipfile.ZipInfo(lib + name), data, zipfile.ZIP_DEFLATED)
+            copy_resource(out, info, data)
+        install_coreclr(a, out, files, "base/")
+    if not a.external_signing:
+        sign_bundle(a.out)
+
+
+def sign_bundle(output):
     store = os.environ.get("GODOT_ANDROID_KEYSTORE_RELEASE_PATH")
     if not store:
         sys.exit("no key to sign the bundle with: set GODOT_ANDROID_KEYSTORE_RELEASE_PATH, _USER and _PASSWORD")
     java = os.environ.get("DOF_JAVA_HOME") or os.environ.get("JAVA_HOME") or "C:/Program Files/Microsoft/jdk-17.0.13.11-hotspot"
     run(os.path.join(java, "bin", "jarsigner.exe"), "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", "-keystore", store,
-        "-storepass:env", "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD", a.out, os.environ["GODOT_ANDROID_KEYSTORE_RELEASE_USER"])
-    print(f"{a.out}: {os.path.getsize(a.out) >> 20} MB")
+        "-storepass:env", "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD", output, os.environ["GODOT_ANDROID_KEYSTORE_RELEASE_USER"])
 
 
 def main():
@@ -290,6 +310,8 @@ def main():
     p.add_argument("--file", action="append", default=[], metavar="PACKED=LOCAL",
                    help="put a file from disk in place of one the APK packs loose, by its path under assets/, e.g. "
                         "--file game/shaders/globe_map.gdshader=game\\shaders\\globe_map.gdshader (repeat for more)")
+    p.add_argument("--external-signing", action="store_true",
+                   help="prepare a fresh -unsigned.apk or -unsigned.aab for signing outside this tool")
     p.add_argument("--version-code", type=int, metavar="N",
                    help="give the test app this versionCode, so the build it replaces (of that code) can be put back over it")
     p.add_argument("--kernels", metavar="libdof_kernels.so",
@@ -299,12 +321,46 @@ def main():
         a.kernels = arm64_kernels(a.kernels)
     if os.path.normcase(os.path.realpath(a.source)) == os.path.normcase(os.path.realpath(a.out)):
         p.error("the source export and the output must be separate files")
+    is_bundle = a.source.lower().endswith(".aab")
+    if a.external_signing:
+        suffix = "-unsigned.aab" if is_bundle else "-unsigned.apk"
+        if not a.out.lower().endswith(suffix) or os.path.lexists(a.out):
+            p.error(f"external signing needs a new output file ending in {suffix}")
     os.makedirs(a.work, exist_ok=True)
-    if a.source.lower().endswith(".aab"):
-        return bundle(a)
-    source = zipfile.ZipFile(a.source)
-    raw = os.path.join(a.work, "unaligned.apk")
+    if is_bundle:
+        bundle(a)
+    else:
+        apk(a)
+    print(f"{a.out}: {os.path.getsize(a.out) >> 20} MB")
 
+
+def apk(a):
+    with tempfile.TemporaryDirectory(dir=a.work) as scratch:
+        raw = os.path.join(scratch, "unaligned.apk")
+        with zipfile.ZipFile(a.source) as source:
+            repack_apk(a, source, raw)
+        run(tool("zipalign.exe"), "-f", "-P", "16", "4", raw, a.out)
+    if not a.external_signing:
+        sign_debug_apk(a.out)
+    print(run(tool("aapt2.exe"), "dump", "badging", a.out).splitlines()[0][:120])
+
+
+def apk_asset(a, name, data, files):
+    if name == "AndroidManifest.xml":
+        manifest = same_length(data, OLD_PACKAGE, a.package)
+        return with_version_code(manifest, a.version_code) if a.version_code else manifest
+    if name == "resources.arsc":
+        return same_length(data, OLD_LABEL, a.label)
+    if name == "assets/_cl_" and a.arg:
+        data = with_arguments(data, a.arg)
+        a.arg = []
+    elif a.runtime == "coreclr":
+        if name.startswith(LIB + "libmono") or collect(name, data, PUBLISH, files):
+            return None
+    return data
+
+
+def repack_apk(a, source, raw):
     files = {}
     swapped = {}
     if a.assembly:
@@ -314,48 +370,24 @@ def main():
         swap_file(source, "assets/" + packed.replace("\\", "/").lstrip("/"), local, swapped)
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as out:
         include_kernels(source, out, a.kernels)
-        for info in source.infolist():
+        for info in entries_to_copy(source, a.kernels):
             name = info.filename
-            if a.kernels is not None and name == KERNEL:
-                continue
-            if name.startswith("META-INF/") and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC", "MANIFEST.MF")):
-                continue
             data = swapped.pop(name, None) or source.read(name)
-            if name == "AndroidManifest.xml":
-                data = same_length(data, OLD_PACKAGE, a.package)
-                if a.version_code:
-                    data = with_version_code(data, a.version_code)
-            elif name == "resources.arsc":
-                data = same_length(data, OLD_LABEL, a.label)
-            elif name == "assets/_cl_" and a.arg:
-                data = with_arguments(data, a.arg)
-                a.arg = []
-            elif a.runtime == "coreclr":
-                if name.startswith(LIB + "libmono"):
-                    continue
-                if collect(name, data, PUBLISH, files):
-                    continue
-            entry = zipfile.ZipInfo(name, date_time=info.date_time)
-            entry.compress_type = info.compress_type
-            out.writestr(entry, data)
+            prepared = apk_asset(a, name, data, files)
+            if prepared is not None:
+                copy_resource(out, info, prepared)
         if a.arg:  # the export wrote no command line of its own
             out.writestr(zipfile.ZipInfo("assets/_cl_"), with_arguments(b"", a.arg), zipfile.ZIP_STORED)
         if a.runtime == "coreclr":
-            blob, libraries = coreclr_pack(files, a.work, a.r2r)
-            stored = lambda n, d: out.writestr(zipfile.ZipInfo(n), bytes(d), zipfile.ZIP_STORED)
-            stored("assets/coreclr.pack", blob)
-            for lib, data in libraries.items():
-                stored(LIB + lib, data)
+            install_coreclr(a, out, files)
 
-    run(tool("zipalign.exe"), "-f", "-P", "16", "4", raw, a.out)
-    os.remove(raw)
+
+def sign_debug_apk(output):
     store = os.path.join(os.environ["APPDATA"], "Godot", "keystores", "debug.keystore")
     if not os.path.exists(store):
         store = os.path.join(HOME, ".android", "debug.keystore")
     run(tool("apksigner.bat"), "sign", "--ks", store, "--ks-pass", "pass:android", "--key-pass", "pass:android",
-        "--ks-key-alias", "androiddebugkey", "--v1-signing-enabled", "false", a.out, shell=True)
-    print(run(tool("aapt2.exe"), "dump", "badging", a.out).splitlines()[0][:120])
-    print(f"{a.out}: {os.path.getsize(a.out) >> 20} MB")
+        "--ks-key-alias", "androiddebugkey", "--v1-signing-enabled", "false", output, shell=True)
 
 
 if __name__ == "__main__":
