@@ -54,7 +54,7 @@ public partial class DealOrForceGame
         _sidePanel.Visible = false;
         _openScreen = "";
         if (!string.IsNullOrWhiteSpace(_campaign.Player.CapitalName))
-            _globe.FocusOn(_campaign.Player.CapitalLatitude, _campaign.Player.CapitalLongitude, 8.4f);
+            FocusNationCapital(_campaign.Player, 8.4f);
         ShowSeatHandover();
     }
 

@@ -312,7 +312,7 @@ public partial class DealOrForceGame
             var place = subject;
             buttons.AddChild(ActionButton("Show", () =>
             {
-                _globe?.FocusOn(place.CapitalLatitude, place.CapitalLongitude, 9f);
+                FocusNationCapital(place, 9f);
                 card.QueueFree();
             }, 64, 26));
         }

@@ -22,6 +22,13 @@ public partial class ScenarioMapEditor
     private static string MapName(string mapId) =>
         MapCatalog.TryGet(mapId, out var entry) ? entry.LocalizedName(Loc.Language) : mapId;
 
+    private string FormatKey(string id)
+    {
+        if (OpeningMap.Family(Draft.MapId) == id) return Draft.MapId;
+        if (OpeningMap.Family(Draft.HomeMapId) == id) return Draft.HomeMapId;
+        return ScenarioMapVersion.Key(id, Draft.SavedWorldMaps);
+    }
+
     private Control BuildMapFormatRow()
     {
         var row = new HBoxContainer { Name = "MapFormatRow" };
@@ -34,8 +41,9 @@ public partial class ScenarioMapEditor
         foreach (var entry in MapCatalog.AvailableMaps.Where(e => e.IsPlayable))
         {
             _mapFormat.AddItem(entry.LocalizedName(Loc.Language));
-            _mapFormat.SetItemMetadata(_mapFormat.ItemCount - 1, entry.Id);
-            if (entry.Id == Draft.MapId) _mapFormat.Select(_mapFormat.ItemCount - 1);
+            var key = FormatKey(entry.Id);
+            _mapFormat.SetItemMetadata(_mapFormat.ItemCount - 1, key);
+            if (key == Draft.MapId) _mapFormat.Select(_mapFormat.ItemCount - 1);
         }
         _mapFormat.Disabled = SwitchMapRequested is null || _mapFormat.ItemCount < 2 || !Draft.OnCatalogueMap;
         if (!Draft.OnCatalogueMap) _mapFormat.Selected = -1;

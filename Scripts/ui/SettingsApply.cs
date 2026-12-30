@@ -31,7 +31,7 @@ public partial class DealOrForceGame
             {
                 // The map preference is for new games. Restoring a campaign must
                 // not switch rasters or write its pack into that preference.
-                if (preserveMap && definition.Id == "map_pack") SyncMapPackSettingChoices();
+                if ((preserveMap || _campaign != null) && definition.Id == "map_pack") SyncMapPackSettingChoices();
                 else ApplySetting(definition.Id);
             }
         }
@@ -448,7 +448,7 @@ public partial class DealOrForceGame
     private static string FormatMapPackLabel(MapPackEntry entry)
     {
         if (entry.IsShippedWorld && entry.Id == MapCatalog.StandardId) return Loc.Get("map_pack.world_standard");
-        var name = entry.IsShippedWorld ? Loc.Get("map_pack." + entry.Id) : entry.LocalizedName(Loc.Language);
+        var name = entry.IsShippedWorld ? Loc.Get("map_pack." + OpeningMap.Family(entry.Id)) : entry.LocalizedName(Loc.Language);
         if (entry.CompiledProvinceCount <= 0) return name;
         return $"{name} ({entry.CompiledProvinceCount.ToString("N0", Loc.InterfaceCulture)})";
     }
@@ -513,10 +513,10 @@ public partial class DealOrForceGame
             if (!string.Equals(chosen, targetId, StringComparison.Ordinal))
                 SettingsCatalog.Store("map_pack", targetId);
         }
-        var changed = !string.Equals(MapCatalog.ActiveMapId, targetId, StringComparison.Ordinal);
-        MapCatalog.SetActiveMap(targetId);
-        if (changed && !_applyingEverySetting && _startupComplete && _campaignInProgress)
-            _settingsNeedRestart = true;
+        // Only a new world can adopt a different grid. The country picker has
+        // a separate path that rebuilds the campaign when the format changes.
+        if (_campaign == null) MapCatalog.SetActiveMap(targetId);
+        else if (_startupComplete && OpeningMap.Family(MapCatalog.ActiveMapId) != targetId) _settingsNeedRestart = true;
         SyncPickerMapSelection();
     }
 

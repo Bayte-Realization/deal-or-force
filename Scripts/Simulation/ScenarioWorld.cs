@@ -898,7 +898,8 @@ public static class ScenarioWorldBuilder
         }
         else
             foreach (var table in ProvinceDirectory(world, label, true)) yield return table;
-        foreach (var table in ProvinceDirectory(world, $"{label}/{active}", false)) yield return table;
+        foreach (var layer in OpeningMap.Layers(active))
+            foreach (var table in ProvinceDirectory(world, $"{label}/{layer}", false)) yield return table;
 
         if (world.Manifest?.WorkshopFiles is not { } workshop) yield break;
         foreach (var table in workshop.Borders(active))

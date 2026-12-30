@@ -286,7 +286,7 @@ public partial class DealOrForceGame
     private void RefreshPickerWorldFormatSummary()
     {
         if (_pickerWorldFormatSummary is null || !IsInstanceValid(_pickerWorldFormatSummary)) return;
-        var activeId = MapCatalog.ActiveMapId;
+        var activeId = OpeningMap.Family(MapCatalog.ActiveMapId);
         var mapShort = BuiltInMapButtonText(activeId);
         if (string.Equals(mapShort, activeId, StringComparison.Ordinal) &&
             MapCatalog.TryGet(activeId, out var customEntry))
@@ -324,17 +324,26 @@ public partial class DealOrForceGame
 
     private string BuiltInMapSummaryText(string mapId) => mapId switch
     {
-        MapCatalog.CompactId => Tr("10,370 prov. · coarsened Siberia & poles · recommended for Android & fast runs"),
-        MapCatalog.TacticalId => Tr("18,493 prov. · 45,386 edges · balanced front detail and speed"),
-        MapCatalog.StandardId => Tr("34,140 prov. · maximum world detail · 100% legacy save compatibility"),
+        MapCatalog.CompactId => MapSizeSummary(mapId, "map_pack.compact_tip"),
+        MapCatalog.TacticalId => MapSizeSummary(mapId, "map_pack.tactical_tip"),
+        MapCatalog.StandardId => MapSizeSummary(mapId, "map_pack.standard_tip"),
         MapCatalog.GeographicId => Tr("map_pack.geographic_detail"),
         _ => ""
     };
 
+    private string MapSizeSummary(string family, string tip)
+    {
+        var active = MapCatalog.ActiveMapId;
+        var id = OpeningMap.Family(active) == family ? active : OpeningMap.ForNewGame(family, _pickerScenarioEntry, ScenarioRoots);
+        if (!MapCatalog.TryGet(id, out var map) || !map.IsShippedWorld) return "";
+        var count = map.CompiledProvinceCount.ToString("N0", Loc.InterfaceCulture);
+        return Loc.Format("{0} prov.", count) + " · " + Tr(tip);
+    }
+
     private void SyncPickerMapSelection()
     {
         SyncMapPackSettingChoices();
-        var activeId = MapCatalog.ActiveMapId;
+        var activeId = OpeningMap.Family(MapCatalog.ActiveMapId);
 
         foreach (var (mapId, btn) in _pickerMapButtons)
         {
@@ -418,7 +427,7 @@ public partial class DealOrForceGame
     private async void SelectPickerMapPack(string chosenId)
     {
         if (_syncingPickerSelectors || _isLoading || string.IsNullOrWhiteSpace(chosenId) ||
-            string.Equals(chosenId, MapCatalog.ActiveMapId, StringComparison.Ordinal))
+            string.Equals(chosenId, OpeningMap.Family(MapCatalog.ActiveMapId), StringComparison.Ordinal))
             return;
         var keptSettings = _campaign?.Settings is not null
             ? new System.Collections.Generic.Dictionary<string, string>(_campaign.Settings, StringComparer.Ordinal)
@@ -431,7 +440,7 @@ public partial class DealOrForceGame
         SettingsCatalog.Store("map_pack", chosenId);
         if (!MapCatalog.SetActiveMap(chosenId))
         {
-            SettingsCatalog.Store("map_pack", previousId);
+            SettingsCatalog.Store("map_pack", OpeningMap.Family(previousId));
             SyncPickerMapSelection();
             return;
         }
@@ -441,7 +450,7 @@ public partial class DealOrForceGame
         if (!rebuilt)
         {
             MapCatalog.SetActiveMap(previousId);
-            SettingsCatalog.Store("map_pack", previousId);
+            SettingsCatalog.Store("map_pack", OpeningMap.Family(previousId));
             SyncPickerMapSelection();
             return;
         }

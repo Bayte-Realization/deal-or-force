@@ -983,7 +983,7 @@ public partial class DealOrForceGame
         {
             if (row.Nation is null) return;
             _globe.SetMapModeSubject(row.Nation);
-            _globe.FocusOn(row.Nation.CapitalLatitude, row.Nation.CapitalLongitude, 6.8f);
+            FocusNationCapital(row.Nation, 6.8f);
         };
         _tradePartnerRows.AddChild(row.Select);
         return row;

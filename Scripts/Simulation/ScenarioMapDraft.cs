@@ -87,7 +87,7 @@ public sealed partial class ScenarioMapDraft
         var world = ScenarioLibrary.SafePath(Path.GetDirectoryName(entry.ManifestFile), manifest["world"]?.GetValue<string>());
         if (manifest["id"]?.GetValue<string>() != entry.Id || !SamePath(world, entry.WorldFile))
             throw new InvalidDataException("Scenario files changed. Reopen the scenario library before editing.");
-        var mapId = MapCatalog.ActiveMapId;
+        var mapId = ScenarioMapVersion.Key(MapCatalog.ActiveMapId, entry.Manifest?.Worlds?.Keys);
         if (entry.Manifest is not null && entry.Manifest.Worlds?.GetValueOrDefault(mapId) != NamedVersion(manifest, mapId))
             throw new InvalidDataException("Scenario files changed. Reopen the scenario library before editing.");
         return (text, manifest, mapId);
@@ -104,22 +104,10 @@ public sealed partial class ScenarioMapDraft
         var versionFile = ScenarioLibrary.WorldFileFor(entry, mapId);
         ContentWorkbench.RejectLinks(entry.WorldFile);
         ContentWorkbench.RejectLinks(versionFile);
-        var homeMap = ScenarioMapConversion.ReadMapOfFile(entry.WorldFile).MapId;
         var worldText = File.ReadAllText(versionFile);
-        var versionMap = ScenarioMapConversion.ReadMap(worldText).MapId;
-        // Carried when another installed map cut it; a world of its own size opens as it is (ScenarioMapConversion.ForMap).
-        var openedText = ScenarioMapConversion.ForMap(worldText, mapId, null, out var carried);
-        var draft = new ScenarioMapDraft(openedText, carried?.ToCount ?? expectedProvinceCount, local ? entry.Id : copyId);
-        draft.HomeMapId = homeMap;
-        if (carried is not null)
-        {
-            // Opening an independent copy on a coarser map is a preview too. A small island
-            // with no counterpart there must still be present on returning to its own map.
-            draft.CarriedFrom = versionMap;
-            draft.CarryReport = carried;
-            draft._origin = new Origin(versionMap, worldText, local ? worldText : null, false);
-            worldText = null;
-        }
+        var version = ScenarioMapVersion.Resolve(ScenarioMapConversion.ReadMap(worldText));
+        var draft = OpenVersion(version, expectedProvinceCount, local ? entry.Id : copyId, worldText, local);
+        draft.HomeMapId = versionFile == entry.WorldFile ? version.Home : ScenarioMapConversion.ReadMapOfFile(entry.WorldFile).MapId;
         draft.LoadPresentation(manifest);
         var history = ScenarioStartingHistory.Read(manifest, entry.ManifestFile);
         if (!local) history ??= ScenarioStartingHistory.FromInline(draft.Id, manifest, ref manifestText);
@@ -130,8 +118,20 @@ public sealed partial class ScenarioMapDraft
         {
             draft.HasSavedVersion = true;
             draft._saveRoot = Path.GetFullPath(modRoot);
-            draft._savedWorld = worldText;
+            if (draft.CarryReport is null) draft._savedWorld = worldText;
         }
+        return draft;
+    }
+
+    private static ScenarioMapDraft OpenVersion(ScenarioMapVersion version, int expected, string id, string source, bool local)
+    {
+        var text = ScenarioMapConversion.ForMap(source, version.Target.Id, null, out var carried);
+        var draft = new ScenarioMapDraft(text, carried?.ToCount ?? version.EditorSize(expected), id);
+        if (carried is null) return draft;
+        // A preview on a coarser map must not drop small islands from the source.
+        draft.CarriedFrom = version.Home;
+        draft.CarryReport = carried;
+        draft._origin = new Origin(version.Home, source, local ? source : null, false);
         return draft;
     }
 

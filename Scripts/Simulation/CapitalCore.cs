@@ -757,21 +757,31 @@ public static class CapitalCore
     public static float EffectiveLongitude(Campaign campaign, Nation nation) => EffectivePoint(campaign, nation).Longitude;
 
     /// <summary>
-    /// Where the government's mark is drawn: the capital's own point, or for a temporary seat the
-    /// city it sits in - on the city's dot, not in the middle of the province around it.
+    /// Draw on the capital's point when it falls inside the seat. A temporary seat
+    /// uses its own city where available. Neither case moves the named capital.
     /// </summary>
     private static (float Latitude, float Longitude) EffectivePoint(Campaign campaign, Nation nation)
     {
         var province = EffectiveProvinceId(campaign, nation);
         if (province <= 0) return (0f, 0f);
-        if (province == nation.CapitalProvinceId) return (nation.CapitalLatitude, nation.CapitalLongitude);
         var map = campaign.ProvinceMap;
+        if (province == nation.CapitalProvinceId) return CapitalMarker(map, nation);
         if (HasCities(map) && CityCatalog.CityIn(map, province) is { } city)
         {
             var anchor = CityCatalog.AnchorOnLand(map, city.Latitude, city.Longitude);
             return (anchor.Latitude, anchor.Longitude);
         }
         return map.CenterOf(province);
+    }
+
+    private static (float Latitude, float Longitude) CapitalMarker(ProvinceTopology map, Nation nation)
+    {
+        // A named town can lie across a border on a coarse grid. Use the actual seat's
+        // representative land cell for display only, keeping the saved town and coordinates.
+        var lat = nation.CapitalLatitude;
+        var lon = nation.CapitalLongitude;
+        return CityCatalog.ProvinceUnder(map, lat, lon) == nation.CapitalProvinceId
+            ? (lat, lon) : map.CenterOf(nation.CapitalProvinceId);
     }
 
     private static void SetGovernmentSeat(Campaign campaign, Nation nation, int province)

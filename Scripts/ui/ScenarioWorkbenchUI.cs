@@ -323,7 +323,7 @@ public partial class DealOrForceGame
             var (count, home) = ScenarioMapConversion.ReadMapOfFile(entry.WorldFile);
             if (!MapCatalog.TryGet(home, out var made) || made.CompiledProvinceCount != count)
                 return "\n" + Loc.Format("This world is a map of its own ({0:N0} provinces): it has no other formats.", count);
-            var running = MapCatalog.ActiveMapId;
+            var running = ScenarioMapVersion.Resolve((count, home)).Target.Id;
             string Name(string id) => MapCatalog.TryGet(id, out var map) ? map.LocalizedName(Loc.Language) : id;
             var own = home == running || (entry.Manifest?.Worlds?.ContainsKey(running) ?? false);
             return "\n" + (own
@@ -352,6 +352,7 @@ public partial class DealOrForceGame
             var provinces = _campaign.ProvinceMap?.ProvinceCount ?? 0;
             var switches = _pickerMechanics.StartSwitches();
             using var catalogs = new ScenarioCatalogScope();
+            OpeningMap.Select(entry, ScenarioRoots);
             var next = await System.Threading.Tasks.Task.Run(() => _modLoader.CreateWithUnitHistory(entry, () =>
                 ScenarioLibrary.Create(entry, seed, provinces, running, switches)));
             BeginLoadingInstall(next, catalogs);

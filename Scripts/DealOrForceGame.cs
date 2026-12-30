@@ -430,6 +430,7 @@ public partial class DealOrForceGame : Control
         var entry = _startupComplete ? null : RequestedScenario(roots);
         var workshop = !_startupComplete && MainMenuScene.Wanted == MenuIntent.Scenarios;
         using var catalogs = new ScenarioCatalogScope();
+        OpeningMap.Select(entry, roots);
         var creation = System.Threading.Tasks.Task.Run(() => _modLoader.CreateWithUnitHistory(entry, () => entry is null
             ? Campaign.CreateBootstrap(seed, roots, startSwitches)
             : ScenarioLibrary.Create(entry, seed, startSwitches: startSwitches)));

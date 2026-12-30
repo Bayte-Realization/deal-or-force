@@ -18,15 +18,27 @@ public static partial class SaveSystem
         var named = !string.IsNullOrWhiteSpace(payload.MapId)
             ? payload.MapId : payload.EmbeddedMetadata?.MapId ?? metadata?.MapId;
         var hint = MapCatalog.ResolveSaveMapId(named, payload.ProvinceCount, MapCatalog.ActiveMapId);
+        CheckFamilyLabel(hint, payload.ProvinceCount);
         var requested = MapCatalog.MapIdForProvinceCount(hint, payload.ProvinceCount);
         if (!MapCatalog.TryGet(requested, out var pack) || !pack.IsPlayable)
-            throw MissingPack(requested);
+            throw MapCatalog.MissingPack(requested);
 
-        var expected = MapCatalog.ActiveMapId == pack.Id ? activeProvinceCount : pack.CompiledProvinceCount;
+        var expected = MapCatalog.ActiveMapId == pack.Id && !OpeningMap.IsEdition(pack.Id)
+            ? activeProvinceCount : pack.CompiledProvinceCount;
         if (expected > 0 && payload.ProvinceCount != expected)
             throw new InvalidDataException(Loc.Format("save.load.count", payload.ProvinceCount, expected));
         payload.MapId = pack.Id;
         return pack.Id;
+    }
+
+    // A snapshot has no live count. Reject this conflict before legacy count lookup
+    // can pick an unrelated mod pack of the same size.
+    private static void CheckFamilyLabel(string label, int count)
+    {
+        if (OpeningMap.Edition(label) is not { } id) return;
+        if (!MapCatalog.TryGet(id, out var edition) || edition.CompiledProvinceCount != count) return;
+        if (MapCatalog.TryGet(label, out var family) && family.IsShippedWorld)
+            throw new InvalidDataException(Loc.Format("save.load.count", count, family.CompiledProvinceCount));
     }
 
     private static void CheckVersion(CampaignSave payload)
@@ -36,14 +48,6 @@ public static partial class SaveSystem
         if (payload.FormatVersion < FormatVersion) throw new InvalidDataException(Loc.Get("save.load.legacy"));
         if (payload.MapDataVersion != MapDataVersion)
             throw new InvalidDataException(Loc.Format("save.load.version", payload.MapDataVersion, MapDataVersion));
-    }
-
-    private static InvalidDataException MissingPack(string map) =>
-        new(Loc.Format("This save requires map pack '{0}', which is not available.", map));
-
-    private static void ActivateMap(string map)
-    {
-        if (!MapCatalog.SetActiveMap(map)) throw MissingPack(map);
     }
 
     private static bool SameMods(CampaignSave payload, string mods) =>

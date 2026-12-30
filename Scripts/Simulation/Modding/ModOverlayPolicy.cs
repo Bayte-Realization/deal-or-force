@@ -132,6 +132,19 @@ public static class ModOverlayPolicy
     private static ModLayerSpec _scenarioLayer;
     private static ModLayerSpec[] _modLayers = Array.Empty<ModLayerSpec>();
 
+    // Test only the installed mod layers here. The outgoing scenario may still
+    // own the active catalogues while its replacement is being constructed.
+    internal static bool ReplacesHistoricalMap => _modLayers.Any(layer =>
+        layer.TotalConversion || (layer.ReplacePaths?.Any(ChangesProvinceTables) ?? false));
+
+    private static bool ChangesProvinceTables(string path)
+    {
+        var root = (path ?? "").Trim().Replace('\\', '/').Trim('/');
+        return "history/provinces/1619".StartsWith(root + "/", StringComparison.OrdinalIgnoreCase) ||
+            root.StartsWith("history/provinces/1619", StringComparison.OrdinalIgnoreCase) ||
+            root.Equals("map_data", StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Set or clear the scenario's layer and recompute the policy with the mods' layers over it.</summary>
     public static List<string> SetScenarioLayer(ModLayerSpec layer)
     {

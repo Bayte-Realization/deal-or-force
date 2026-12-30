@@ -14,7 +14,7 @@ internal static class MapCacheScope
         if (pack.CompiledProvinceCount > 0) name += $"_{pack.CompiledProvinceCount}";
         // A recut of Geographic can change every province while keeping the
         // region fingerprint, the number of provinces and the pack identifier.
-        if (pack.Id == MapCatalog.GeographicId)
+        if (pack.Id == MapCatalog.GeographicId || OpeningMap.IsEdition(pack.Id))
         {
             var pixels = MapBootCache.ComputeFileXxHash3(pack.ProvincesPath);
             var grid = MapBootCache.ComputeFileXxHash3(pack.DefinitionPath, unchecked((long)pixels));

@@ -37,7 +37,7 @@ public sealed record MapPackEntry(
         !string.IsNullOrWhiteSpace(ProvincesPath) && File.Exists(ProvincesPath) &&
         !string.IsNullOrWhiteSpace(DefinitionPath) && File.Exists(DefinitionPath);
 
-    public bool IsShippedWorld => IsBuiltIn && !IsMod && MapCatalog.WorldIds.Contains(Id);
+    public bool IsShippedWorld => IsBuiltIn && !IsMod && MapCatalog.WorldIds.Contains(OpeningMap.Family(Id));
     internal bool AcceptsProvinceCount(int count) => CompiledProvinceCount <= 0 || CompiledProvinceCount == count;
 
     public bool IsPlayable =>
@@ -81,6 +81,8 @@ public static class MapCatalog
     public const string CompactId = "world_compact";
     public static IReadOnlyList<string> WorldIds { get; } =
         Array.AsReadOnly(new[] { StandardId, GeographicId, TacticalId, CompactId });
+    public static IEnumerable<string> ShippedGrids => WorldIds.Concat(
+        new[] { OpeningMap.Compact1619, OpeningMap.Tactical1619 }.Where(IsAvailable));
     public const string ManifestFile = "map.json";
     public const string RegionFingerprintFile = "region_fingerprint.txt";
 
@@ -140,14 +142,14 @@ public static class MapCatalog
         }
     }
 
-    public static bool IsAvailable(string? mapId)
+    public static bool IsAvailable(string? mapId) => TryGet(mapId, out var entry) && entry.IsPlayable;
+
+    // Historical grids share Earth's water basins, but are never guessed
+    // from an anonymous save or offered as standalone maps in the picker.
+    internal static bool IsShippedGrid(int size)
     {
-        var id = NormalizeId(mapId);
         lock (Sync)
-        {
-            if (Maps.Count == 0) RefreshCatalogLocked();
-            return ById.TryGetValue(id, out var entry) && entry.IsPlayable;
-        }
+            return ById.Values.Any(pack => pack.CompiledProvinceCount == size && pack.IsShippedWorld && pack.IsPlayable);
     }
 
     public static bool TryGet(string? mapId, out MapPackEntry entry)
@@ -164,16 +166,8 @@ public static class MapCatalog
     public static string ResolveSaveMapId(string? rawMapId, int provinceCount, string? fallbackMapId = StandardId)
     {
         if (!string.IsNullOrWhiteSpace(rawMapId)) return rawMapId.Trim();
-        if (provinceCount > 0)
-        {
-            lock (Sync)
-            {
-                if (Maps.Count == 0) RefreshCatalogLocked();
-                var match = Maps.FirstOrDefault(m => m.IsPlayable && m.CompiledProvinceCount == provinceCount);
-                if (match is not null) return match.Id;
-            }
-        }
-        return string.IsNullOrWhiteSpace(fallbackMapId) ? "" : fallbackMapId.Trim();
+        var legacy = MapIdForProvinceCount(null, provinceCount);
+        return legacy.Length > 0 ? legacy : fallbackMapId?.Trim() ?? "";
     }
 
     /// <summary>
@@ -183,8 +177,11 @@ public static class MapCatalog
     /// </summary>
     public static string MapIdForProvinceCount(string? namedMapId, int provinceCount)
     {
-        var named = string.IsNullOrWhiteSpace(namedMapId) ? "" : namedMapId.Trim();
+        var named = namedMapId?.Trim() ?? "";
         if (provinceCount <= 0) return named;
+        // A named edition is part of the save. A mismatched count must fail
+        // validation instead of silently reinterpreting a different grid.
+        if (OpeningMap.IsEdition(named)) return named;
         lock (Sync)
         {
             if (Maps.Count == 0) RefreshCatalogLocked();
@@ -195,9 +192,20 @@ public static class MapCatalog
                 if (!ById.TryGetValue(named, out var entry)) return named;
                 if (entry.AcceptsProvinceCount(provinceCount)) return named;
             }
-            var match = Maps.FirstOrDefault(m => m.IsPlayable && m.CompiledProvinceCount == provinceCount);
-            return match is null ? named : match.Id;
+            return PublicMapOfSize(provinceCount) ?? named;
         }
+    }
+
+    // Older files predate MapId. Scenario-specific grids always have an ID.
+    private static string? PublicMapOfSize(int count) =>
+        Maps.FirstOrDefault(m => m.IsPlayable && m.CompiledProvinceCount == count)?.Id;
+
+    internal static InvalidDataException MissingPack(string map) =>
+        new(Loc.Format("This save requires map pack '{0}', which is not available.", map));
+
+    internal static void RequireActiveMap(string map)
+    {
+        if (!SetActiveMap(map)) throw MissingPack(map);
     }
 
     /// <summary>Switch the active world map pack and invalidate cached raster/ownership/terrain catalogs.</summary>
@@ -346,7 +354,7 @@ public static class MapCatalog
     }
 
     /// <summary>Return canonical generation presets for named built-in map profiles.</summary>
-    public static ProvinceBuildProfile BuiltInProfileFor(string? mapId) => (mapId ?? "").Trim() switch
+    public static ProvinceBuildProfile BuiltInProfileFor(string? mapId) => OpeningMap.Family((mapId ?? "").Trim()) switch
     {
         TacticalId => new ProvinceBuildProfile(
             CellsPerProvince: 250,
@@ -454,6 +462,7 @@ public static class MapCatalog
             ScanMapsDirectoryLocked(mapsDir, isBuiltIn: true, isMod: false);
         }
 
+        RegisterEditionsLocked();
         // Mod-provided map packs: mods/<mod>/maps/<id>/map.json (and directly registered maps/ roots)
         foreach (var modRoot in CandidateModRootsLocked())
         {
@@ -529,8 +538,32 @@ public static class MapCatalog
         }
     }
 
+    // The finer grids are addressable by a save or a scenario, not extra
+    // choices in the map format menu. Look only under the winning base root.
+    private static void RegisterEditionsLocked()
+    {
+        foreach (var parent in Maps)
+        {
+            var id = OpeningMap.Edition(parent.Id);
+            if (id == null) continue;
+            if (ReadEdition(parent, id) is { } pack) ById[id] = pack;
+        }
+    }
+
+    private static MapPackEntry? ReadEdition(MapPackEntry parent, string id)
+    {
+        if (!parent.IsShippedWorld) return null;
+        var directory = Path.Combine(parent.Directory, "1619");
+        var manifest = Path.Combine(directory, ManifestFile);
+        if (!File.Exists(manifest)) return null;
+        var pack = TryLoadManifest(directory, manifest, isBuiltIn: true, isMod: false);
+        if (pack?.Id != id || !pack.IsPlayable) return null;
+        return pack.CompiledProvinceCount > parent.CompiledProvinceCount ? pack : null;
+    }
+
     private static void RegisterEntryLocked(MapPackEntry entry)
     {
+        if (OpeningMap.IsEdition(entry.Id)) return;
         if (ById.TryGetValue(entry.Id, out var existing))
         {
             // Built-in roots are ordered like GameDataLoader. A second install

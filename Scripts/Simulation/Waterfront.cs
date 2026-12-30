@@ -154,11 +154,8 @@ public static class Waterfront
 
     private static WaterAccess[] ClassifyProvinces(ProvinceTopology map, Rules settings)
     {
-        if (!settings.Earth) return LegacyClassification(map);
-        var id = MapCatalog.MapIdForProvinceCount(null, map.ProvinceCount);
-        if (!MapCatalog.TryGet(id, out var pack) || pack is not { IsBuiltIn: true, IsMod: false })
+        if (!settings.Earth || !MapCatalog.IsShippedGrid(map.ProvinceCount))
             return LegacyClassification(map);
-        if (pack.CompiledProvinceCount != map.ProvinceCount) return LegacyClassification(map);
         var coasts = new WaterfrontBasins(map, settings.Width).Classify(settings.Ice);
         return WithInland(map, coasts);
     }

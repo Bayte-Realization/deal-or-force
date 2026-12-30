@@ -60,25 +60,8 @@ public static class Program
         }
 
         // A scenario by id (its world built by the generator, or read from its world file) instead of 2024.
-        Campaign campaign;
-        var scenarioId = ctx.Arg("--scenario");
-        if (scenarioId is not null)
-        {
-            var entry = ScenarioLibrary.Find(scenarioId);
-            if (entry is null)
-            {
-                Console.WriteLine($"  --scenario {scenarioId}: no scenario with that id in the game, its mods or their templates");
-                return 2;
-            }
-            campaign = ScenarioLibrary.Create(entry, seed);
-            // Same as the game's generated-world picker. A world file or save
-            // resolves its own map, while a generated campaign defaults to standard.
-            if (mapAt >= 0 && !ctx.Has("--load") && entry.WorldFile.Length == 0)
-                campaign.MapId = MapCatalog.ActiveMapId;
-            Console.WriteLine($"  scenario: {entry.Id} ({entry.Name}), history '{campaign.HistoryFolder}', " +
-                              $"{(campaign.OwnWorld ? "its own world" : campaign.GeneratedWorld ? "2024's world" : "a world file")}");
-        }
-        else campaign = Campaign.CreateBootstrap(seed);
+        var campaign = CreateBookmark(ctx);
+        if (campaign == null) return 2;
         var bookmarkTags = new HashSet<string>(
             campaign.Nations.Where(n => !string.IsNullOrWhiteSpace(n.Tag)).Select(n => n.Tag),
             StringComparer.Ordinal);
@@ -168,6 +151,26 @@ public static class Program
             return postOpeningExit;
 
         return DefaultBenchRunner.Run(ctx);
+    }
+
+    private static Campaign CreateBookmark(SimBenchContext ctx)
+    {
+        if (ctx.Arg("--scenario") is not { } id) return Campaign.CreateBootstrap(ctx.Seed);
+
+        var entry = ScenarioLibrary.Find(id);
+        if (entry is null)
+        {
+            Console.WriteLine($"  --scenario {id}: no scenario with that id in the game, its mods or their templates");
+            return null;
+        }
+        // A saved world carries its own grid. Match the game picker on new starts.
+        bool fresh = !ctx.Has("--load");
+        if (fresh) OpeningMap.Select(entry);
+        var world = ScenarioLibrary.Create(entry, ctx.Seed);
+        if (fresh && ctx.Has("--map-pack") && entry.WorldFile.Length == 0) world.MapId = MapCatalog.ActiveMapId;
+        string source = world.OwnWorld ? "its own world" : world.GeneratedWorld ? "2024's world" : "a world file";
+        Console.WriteLine($"  scenario: {entry.Id} ({entry.Name}), history '{world.HistoryFolder}', {source}, grid '{world.MapId}'");
+        return world;
     }
 
     internal static string WorldMarketLine(Campaign campaign) => BenchChecks.WorldMarketLine(campaign);

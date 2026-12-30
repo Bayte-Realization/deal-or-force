@@ -46,7 +46,7 @@ public static partial class SaveSystem
             var payload = ReadHostWorld(compressed);
             var map = PrepareMap(payload, null, 0);
             using var catalogs = new ScenarioCatalogScope();
-            ActivateMap(map);
+            MapCatalog.RequireActiveMap(map);
             var campaign = payload.Restore();
             if (payload.NetworkBatches is not null) campaign.Batches = payload.NetworkBatches;
             ScenarioWorldBuilder.ReapplyDemography(campaign);

@@ -451,6 +451,20 @@ if ($linux) {
     Copy-Item -LiteralPath (Join-Path $project 'icon.png') -Destination (Join-Path $out 'Deal or Force.png')
 }
 
+function Get-RequiredMapFiles {
+    foreach ($asset in 'map.json', 'compiled.json', 'definition.csv', 'ownership.csv', 'provinces.png', 'region_fingerprint.txt') {
+        "game\maps\world_geographic\$asset"
+        "game\maps\world_compact\1619\$asset"
+        "game\maps\world_tactical\1619\$asset"
+    }
+    "game\maps\world_compact\1619\source_states.png"
+    "game\history\provinces\1619\world_compact_1619\95_districts.csv"
+    "game\history\provinces\1619\world_tactical_1619\95_districts.csv"
+    "game\common\map_crosswalks\world_standard-world_compact_1619.json"
+    "game\common\map_crosswalks\world_standard-world_tactical_1619.json"
+    "game\common\map_crosswalks\world_standard-world_geographic.json"
+}
+
 # Where the game will look: its own folder, then up to seven parents. Anything below the
 # build folder counts, because that is what ships.
 $needed = @(
@@ -460,15 +474,10 @@ $needed = @(
     "game\common\defines",
     "game\history\provinces",
     "game\localization\english",
+    "game\fonts\NOTICE.txt",
+    "game\fonts\OFL.txt",
     "game\map_data\definition.csv",
     "game\map_data\default.map",
-    "game\maps\world_geographic\map.json",
-    "game\maps\world_geographic\compiled.json",
-    "game\maps\world_geographic\definition.csv",
-    "game\maps\world_geographic\ownership.csv",
-    "game\maps\world_geographic\provinces.png",
-    "game\maps\world_geographic\region_fingerprint.txt",
-    "game\common\map_crosswalks\world_standard-world_geographic.json",
     "LICENSE",
     "LICENSE-EXCEPTIONS.md",
     "THIRD_PARTY_NOTICES.md",
@@ -476,6 +485,8 @@ $needed = @(
     "README.ru.md",
     "mods"
 )
+
+$needed += Get-RequiredMapFiles
 
 # And the other half of a check: things that must NOT be in the build. A missing file is loud
 # - the game shows an empty world - but a file that should not have shipped is silent, which

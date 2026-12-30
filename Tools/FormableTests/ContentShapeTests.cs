@@ -21,9 +21,9 @@ static partial class ContentShapeTests
     private static readonly Regex StateIsoFileRule = new(@"^history/states/[^/]+/[A-Z0-9]{3}\.json$", RegexOptions.Compiled);
     private static readonly Regex SnakeCaseIdRule = new(@"^[a-z0-9_]+(\.[a-z0-9_]+)*$", RegexOptions.Compiled);
     private static readonly Regex EraSkinFileRule = new(@"^skins/[a-z0-9_]+/skin\.json$", RegexOptions.Compiled);
-    private static readonly Regex MapPackJsonFileRule = new(@"^maps/[a-z0-9_]+/(map|compiled)\.json$", RegexOptions.Compiled);
+    private static readonly Regex MapPackJsonFileRule = new(@"^maps/(?:[a-z0-9_]+|world_(?:compact|tactical)/1619)/(map|compiled)\.json\z", RegexOptions.Compiled);
     private static readonly Regex TradeModelFileRule = new(@"^gfx/models/trade/[a-z0-9_]+\.json$", RegexOptions.Compiled);
-    private static readonly Regex CrosswalkFileRule = new(@"^common/map_crosswalks/world_standard-(world_compact|world_tactical|world_geographic)\.json\z", RegexOptions.Compiled);
+    private static readonly Regex CrosswalkFileRule = new(@"^common/map_crosswalks/world_standard-(world_(?:compact|tactical)(?:_1619)?|world_geographic)\.json\z", RegexOptions.Compiled);
     private static readonly Regex TagRule = new(@"^[A-Z0-9]{3}\z", RegexOptions.Compiled);
     private static readonly Regex ScenarioContentPrefixRule = new(@"^scenarios/(?:_eras/)?[a-z0-9_]+/content/(.+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -570,6 +570,10 @@ static partial class ContentShapeTests
         AssertRejects("common/governments/109_unlisted.json", "{\"valid_id\":{}}", "NN_topic");
         AssertRejects("common/map_crosswalks/world_standard-world_compact.json", "{\"format\":\"DOFXWALK1\"}", "crosswalk");
         AssertRejects("common/map_crosswalks/world_standard-example.json", "{}", "NN_topic");
+        AssertRejects("common/map_crosswalks/world_standard-world_compact_1619.json", "{}", "crosswalk");
+        AssertRejects("common/map_crosswalks/world_standard-world_geographic_1619.json", "{}", "NN_topic");
+        AssertRejects("maps/world_standard/1619/map.json", "{}", "NN_topic");
+        AssertRejects("maps/world_tactical/2024/compiled.json", "{}", "NN_topic");
         const string tech = "common/starting_technologies/00_countries.json";
         AssertAccepts(tech, "{\"BRA\":[\"steam_power\"],\"CAN\":[],\"PER\":null}");
         AssertRejects(tech, "{\"bra\":[\"steam_power\"]}", "country tag");

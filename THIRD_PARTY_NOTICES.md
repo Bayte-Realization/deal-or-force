@@ -362,8 +362,11 @@ shipped as pictures and outlined paths; see `Tools/Branding/README.md`.
 - **Copyright**: `Font data copyright Google 2011`
 - **Licence**: Apache License, Version 2.0 (`http://www.apache.org/licenses/LICENSE-2.0`)
 
-### Source Serif 4 (Regular, SemiBold, Bold)
-Bundled unmodified in `game/fonts/` (`game/fonts/NOTICE.txt`).
+### Source Serif 4 and BayteSaybo (Regular, SemiBold, Bold)
+The game includes both the original Source Serif 4 files and BayteSaybo,
+a modified family based on Source Serif 4 version 4.004. BayteSaybo adds
+Latin and Cyrillic lettering, figures and game pictograms.
+See `game/fonts/NOTICE.txt` and `game/fonts/OFL.txt` for both families.
 - **Author**: Frank Grießhammer / Adobe Systems Incorporated
 - **Copyright**: `Copyright 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name "Source".`
 - **Licence**: SIL Open Font License, Version 1.1 (`http://scripts.sil.org/OFL`)

@@ -52,7 +52,7 @@ public partial class DealOrForceGame
             }
             else RenderNetworkLobby();
         }
-        if (focus) _globe.FocusOn(nation.CapitalLatitude, nation.CapitalLongitude);
+        if (focus) FocusNationCapital(nation, 8f);
     }
 
     private void RenderNetworkCountries()

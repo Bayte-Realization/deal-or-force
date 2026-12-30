@@ -41,7 +41,7 @@ public static partial class SaveSystem
 
             ShareLoadedNationKeys(payload.Nations);
             using var catalogs = new ScenarioCatalogScope();
-            ActivateMap(map);
+            MapCatalog.RequireActiveMap(map);
             var samePackages = SameMods(payload, activeModFingerprint);
             var campaign = RestoreFromDisk(payload, samePackages);
             var warning = samePackages ? "" : Loc.Get("save.load.different_mods");

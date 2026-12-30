@@ -18,7 +18,6 @@ internal static class WorkshopScenarioLoader
         ScenarioEntry entry, string root, bool copy, Label status, CancellationToken token)
     {
         var copyId = "map_" + Guid.NewGuid().ToString("N")[..12];
-        var mapId = MapCatalog.ActiveMapId;
         // A different package or workspace can override the same ID. Recheck
         // the selected document pair before opening any editable local file.
         var roots = mods.Packages.Select(p => p.PhysicalRoot).ToArray();
@@ -33,9 +32,9 @@ internal static class WorkshopScenarioLoader
             return await Task.Run(() =>
             {
                 ModOverlayPolicy.SetScenarioLayer(ScenarioLibrary.LayerOf(entry.Manifest));
-                var surface = ScenarioMapSurface.FromGrid(MapProvinceGrid.Load(mapId));
+                var draft = ScenarioMapDraft.OpenForEditing(entry, MapCatalog.ActiveEntry.CompiledProvinceCount, root, copyId);
                 token.ThrowIfCancellationRequested();
-                return (ScenarioMapDraft.OpenForEditing(entry, surface.ProvinceCount, root, copyId), surface);
+                return (draft, ScenarioMapSurface.FromGrid(MapProvinceGrid.Load(draft.MapId)));
             }, token);
         }
 
@@ -44,8 +43,12 @@ internal static class WorkshopScenarioLoader
         using var load = new WorkshopMapLoad();
         var seed = SettingsCatalog.Flag("fresh_world_each_game") ? CampaignSeedSelection.Roll() : 20260830;
         var switches = new MechanicPlan().StartSwitches();
-        var world = await Task.Run(() => mods.CreateWithUnitHistory(entry, () =>
-            ScenarioLibrary.Create(entry, seed, startSwitches: switches)), token);
+        var world = await Task.Run(() =>
+        {
+            OpeningMap.Select(entry, roots);
+            return mods.CreateWithUnitHistory(entry, () => ScenarioLibrary.Create(entry, seed, startSwitches: switches));
+        }, token);
+        var mapId = MapCatalog.ActiveMapId;
         token.ThrowIfCancellationRequested();
         if (!GodotObject.IsInstanceValid(status) || !status.IsInsideTree()) throw new OperationCanceledException();
         status.Text = Loc.Get("Preparing map");

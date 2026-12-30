@@ -18,7 +18,7 @@ internal static class MapCrosswalkReport
         var folder = ctx.Arg("--prepare-map-crosswalks");
         if (string.IsNullOrWhiteSpace(folder)) return 2;
         Directory.CreateDirectory(folder);
-        foreach (var target in MapCatalog.WorldIds.Where(id => id != MapCatalog.StandardId))
+        foreach (var target in MapCatalog.ShippedGrids.Where(id => id != MapCatalog.StandardId))
         {
             if (!MapCatalog.SetActiveMap(target)) return 2;
             var source = MapCatalog.StandardId;
@@ -54,7 +54,7 @@ internal static class MapCrosswalkReport
         Description = "Compare both directions of the raw and prepared tables in ABBA order, without local caches.")]
     public static int Benchmark(SimBenchContext ctx)
     {
-        foreach (var target in MapCatalog.WorldIds.Where(id => id != MapCatalog.StandardId))
+        foreach (var target in MapCatalog.ShippedGrids.Where(id => id != MapCatalog.StandardId))
         {
             if (!MapCatalog.SetActiveMap(target)) return 2;
             ProvinceCrosswalk first = null;

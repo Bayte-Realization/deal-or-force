@@ -86,6 +86,7 @@ public static class ScenarioLibrary
     /// </summary>
     public static string WorldFileFor(ScenarioEntry entry, string mapId)
     {
+        mapId = ScenarioMapVersion.Key(mapId, entry?.Manifest?.Worlds?.Keys);
         if (entry?.Manifest?.Worlds is { Count: > 0 } worlds && !string.IsNullOrWhiteSpace(mapId) &&
             worlds.TryGetValue(mapId, out var relative) && !string.IsNullOrWhiteSpace(entry.ManifestFile))
         {
@@ -169,28 +170,26 @@ public static class ScenarioLibrary
         var pendingPolitics = false;
         if (buildFromBase) campaign = ScenarioCatalog.CreateGeneratedWorld(seed, entry.ManifestFile, startSwitches,
             MechanicDefaults.ScenarioStartSwitches(manifest), out pendingPolitics);
-        else
-        {
-            // A world made on another map is carried to this one, so a scenario plays on every map format.
-            // The count is the running map's own: after a switch of map the old campaign still holds the old one.
-            var mapId = MapCatalog.ActiveMapId;
-            var count = MapCatalog.ActiveEntry?.CompiledProvinceCount ?? 0;
-            var path = WorldFileFor(entry, mapId);
-            var (worldCount, home) = ScenarioMapConversion.ReadMapOfFile(path);
-            if (ScenarioMapConversion.NeedsConversion(home, worldCount, mapId))
-            {
-                var json = ScenarioMapConversion.ForMap(File.ReadAllText(path), mapId, running, out var report);
-                LastConversion = report;
-                campaign = SaveSystem.ImportScenarioJson(json, entry.Id, count > 0 && report?.ToCount == count ? count : expectedProvinceCount, seed);
-            }
-            else
-                campaign = SaveSystem.ImportScenarioFile(path, entry.Id, count > 0 && worldCount == count ? count : expectedProvinceCount, seed);
-        }
+        else campaign = ImportWorld(entry, seed, expectedProvinceCount, running);
 
         ApplyScenario(campaign, entry, manifest, ScenarioRulesApplier.Apply);
         if (pendingPolitics) HistoricalPolitics.NormalizeOpening(campaign);
         ServicePool.Start(campaign);
         return campaign;
+    }
+
+    private static Campaign ImportWorld(ScenarioEntry entry, int seed, int expected, MapProvinceGrid running)
+    {
+        var path = WorldFileFor(entry, MapCatalog.ActiveMapId);
+        var version = ScenarioMapVersion.Resolve(ScenarioMapConversion.ReadMapOfFile(path));
+        MapCatalog.RequireActiveMap(version.Target.Id);
+        // The running campaign can still refer to the grid used before switching formats.
+        var count = version.Target.CompiledProvinceCount;
+        if (!version.NeedsConversion)
+            return SaveSystem.ImportScenarioFile(path, entry.Id, count > 0 && version.Count == count ? count : expected, seed);
+        var json = ScenarioMapConversion.ForMap(File.ReadAllText(path), version.Target.Id, running, out var report);
+        LastConversion = report;
+        return SaveSystem.ImportScenarioJson(json, entry.Id, count > 0 && report?.ToCount == count ? count : expected, seed);
     }
 
     private static void ApplyScenario(Campaign campaign, ScenarioEntry entry, ScenarioManifest manifest,

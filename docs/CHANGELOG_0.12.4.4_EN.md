@@ -14,6 +14,8 @@ Order a single ship, see who leads a war at a glance and pick a share of land yo
 
 ## Early campaigns
 
+- In 1619, Bamberg and Hohenlohe now have their own provinces on the Tactical map. The Compact map restores land to 18 states and moves Geneva from the outskirts of Constance to Lake Geneva. These starts have 18,495 and 10,389 provinces respectively. Older saves keep their original grids.
+- Clicking through to a capital from news, trade or the multiplayer lobby now takes you to the province with its marker.
 - Countries start with different revenue rates. Moving the capital, appointing ministers and setting up spy networks now have lower minimum fees. The cost of caring for the sick depends on the size of the economy and the severity of the outbreak.
 - The game now estimates initial demand once it knows which regions each country owns. We added sources of cotton, fish, metals and other goods, along with workshops and arsenals. Check the market to see who produces a good and where your imports come from.
 - In new early campaigns, further deposits come into production as markets develop. Mods can set deposits and tax rates.

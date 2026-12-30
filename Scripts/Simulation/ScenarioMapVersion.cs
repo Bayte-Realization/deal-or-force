@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+
+namespace DealOrForce.Simulation;
+
+/// <summary>One map format can have two grids. Keep an authored world's exact
+/// grid when opening that format. Editor previews leave the running map alone.</summary>
+internal readonly struct ScenarioMapVersion((int ProvinceCount, string MapId) source, MapPackEntry target)
+{
+    internal string Home => source.MapId;
+    internal int Count => source.ProvinceCount;
+    internal MapPackEntry Target => target;
+
+    internal static string Key(string selected, IReadOnlyCollection<string>? saved)
+    {
+        if (saved == null || saved.Contains(selected)) return selected;
+        var sibling = OpeningMap.IsEdition(selected) ? OpeningMap.Family(selected) : OpeningMap.Edition(selected);
+        if (sibling == null || !saved.Contains(sibling)) return selected;
+        return RelatedPacks(selected, sibling) ? sibling : selected;
+    }
+
+    private static bool RelatedPacks(string first, string second) =>
+        MapCatalog.IsShippedWorld(first) && MapCatalog.IsShippedWorld(second);
+
+    internal static ScenarioMapVersion Resolve((int ProvinceCount, string MapId) source)
+    {
+        var selected = MapCatalog.ActiveEntry;
+        var (count, home) = source;
+        if (selected.Id != home && OpeningMap.Family(selected.Id) == OpeningMap.Family(home))
+            selected = MatchingPack(selected, home, count);
+        return new(source, selected);
+    }
+
+    private static MapPackEntry MatchingPack(MapPackEntry selected, string home, int count)
+    {
+        if (!selected.IsShippedWorld || !MapCatalog.TryGet(home, out var map)) return selected;
+        return map.IsShippedWorld && map.IsPlayable && map.CompiledProvinceCount == count ? map : selected;
+    }
+
+    internal int EditorSize(int expected) => Target.Id == MapCatalog.ActiveMapId ? expected : Count;
+    internal bool NeedsConversion => ScenarioMapConversion.NeedsConversion(Home, Count, Target.Id);
+}
