@@ -1,0 +1,24 @@
+{
+  "ai_h1619_aberdeen_casks": {
+    "base": 1.26,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_market_access": 0.7
+        },
+        "add": 0.24
+      }
+    ]
+  },
+  "ai_h1619_aberdeen_planks": {
+    "base": 1.16,
+    "modifiers": [
+      {
+        "trigger": {
+          "at_war": true
+        },
+        "add": 0.38
+      }
+    ]
+  }
+}

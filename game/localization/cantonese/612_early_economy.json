@@ -1,0 +1,9 @@
+{
+  "yards.balance": "畀完訂金仲有 {0} · 照現價計，要付清仲差 {1}",
+  "yards.deposit": "照現價計，國庫夠錢付清呢張單。其他開支可能會拖慢造船進度。",
+  "yards.harbour": "母港",
+  "yards.noport": "境內冇我哋控制嘅港口",
+  "yards.capacity_merchant": "沿海造船師傅",
+  "rule.former.acceptance": "如果我哋返嚟，統治認同度係 {0} · 已經離開咗 {1} 日",
+  "rule.former.decay": "移交嗰陣係 {0} · 每隔 {1} 年減半。鎮壓叛亂可能令認同度跌得更多。"
+}

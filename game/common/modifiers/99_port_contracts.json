@@ -1,0 +1,46 @@
+{
+  "port_aberdeen_casks": {
+    "name": "early.aberdeen.casks.term",
+    "description": "early.aberdeen.casks.term.text",
+    "days": 365,
+    "positive": true,
+    "effects": {},
+    "modifiers": {
+      "trade_reach": 0.05,
+      "shipbuilding_speed": -0.08
+    }
+  },
+  "port_aberdeen_planks": {
+    "name": "early.aberdeen.planks.term",
+    "description": "early.aberdeen.planks.term.text",
+    "days": 365,
+    "positive": true,
+    "effects": {},
+    "modifiers": {
+      "shipbuilding_speed": 0.1,
+      "trade_reach": -0.025
+    }
+  },
+  "port_danzig_slips": {
+    "name": "early.danzig.slips.term",
+    "description": "early.danzig.slips.term.text",
+    "days": 365,
+    "positive": true,
+    "effects": {},
+    "modifiers": {
+      "shipbuilding_speed": 0.1,
+      "naval_speed": -0.04
+    }
+  },
+  "port_danzig_rigging": {
+    "name": "early.danzig.rigging.term",
+    "description": "early.danzig.rigging.term.text",
+    "days": 365,
+    "positive": true,
+    "effects": {},
+    "modifiers": {
+      "naval_speed": 0.06,
+      "shipbuilding_speed": -0.08
+    }
+  }
+}

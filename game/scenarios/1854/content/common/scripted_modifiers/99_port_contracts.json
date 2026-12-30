@@ -1,0 +1,24 @@
+{
+  "ai_h1854_danzig_slips": {
+    "base": 1.20,
+    "modifiers": [
+      {
+        "trigger": {
+          "max_available_fleet_hulls": 3
+        },
+        "add": 0.2
+      }
+    ]
+  },
+  "ai_h1854_danzig_rigging": {
+    "base": 1.14,
+    "modifiers": [
+      {
+        "trigger": {
+          "at_war": true
+        },
+        "add": 0.43
+      }
+    ]
+  }
+}

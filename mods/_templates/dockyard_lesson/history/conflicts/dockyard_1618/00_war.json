@@ -1,0 +1,10 @@
+{
+  "opening_wars": [
+    {
+      "name": "Bohemia 1618",
+      "attacker": "BOH",
+      "defender": "HAB",
+      "justification": "scenario"
+    }
+  ]
+}

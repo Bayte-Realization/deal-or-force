@@ -1,0 +1,18 @@
+{
+  "early.aberdeen.casks": "Advance money to Aberdeen’s coopers",
+  "early.aberdeen.casks.text": "Aberdeen’s fishers need barrels for the salmon. Give the coopers first pick of the timber and merchants can ship the catch farther afield. The shipwrights will have to wait.",
+  "early.aberdeen.casks.term": "Aberdeen salmon barrels",
+  "early.aberdeen.casks.term.text": "The coopers make barrels to the burgh’s measure, each bearing Aberdeen’s mark. Timber for new ships is harder to find.",
+  "early.aberdeen.planks": "Buy planks for Aberdeen’s shipwrights",
+  "early.aberdeen.planks.text": "Pay the shipwrights before the coopers buy up the timber. New ships will leave the yards sooner. With fewer barrels, merchants may have to turn down orders from abroad.",
+  "early.aberdeen.planks.term": "Planks for the Aberdeen yards",
+  "early.aberdeen.planks.term.text": "The yards have their timber. Fish merchants are short of barrels for the longer voyages.",
+  "early.danzig.slips": "Put Danzig’s crews on the slipways",
+  "early.danzig.slips.text": "Give the best hands in Danzig to the crews building new hulls. Ships in service will have to wait for fresh rigging and keep to a slower pace.",
+  "early.danzig.slips.term": "Danzig’s slipway crews",
+  "early.danzig.slips.term.text": "New hulls take shape faster. Ships in service lose time under sail.",
+  "early.danzig.rigging": "Refit the Baltic squadron first",
+  "early.danzig.rigging.text": "Send Danzig’s yard hands aboard the ships in service. With fresh rigging the squadron can make better time between Baltic ports. Work on new hulls will slow.",
+  "early.danzig.rigging.term": "Fresh rigging for the Baltic squadron",
+  "early.danzig.rigging.term.text": "The squadron makes faster passages. Fewer hands remain on Danzig’s slipways."
+}

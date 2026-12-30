@@ -1,0 +1,18 @@
+{
+  "early.aberdeen.casks": "預支工錢畀鴨巴甸嘅箍桶師傅",
+  "early.aberdeen.casks.text": "鴨巴甸嘅漁民要用木桶裝三文魚。畀箍桶師傅先揀木料，商人就可以將啲魚運去更遠嘅港口。造船嘅木匠唯有等一等。",
+  "early.aberdeen.casks.term": "鴨巴甸嘅三文魚桶",
+  "early.aberdeen.casks.term.text": "師傅照城內定落嘅容量箍桶，每個桶都烙上鴨巴甸嘅印記。要搵木料造新船就難咗。",
+  "early.aberdeen.planks": "幫鴨巴甸嘅船廠買木板",
+  "early.aberdeen.planks.text": "趁箍桶師傅未買晒啲木料，先付工錢畀船匠。新船可以早啲下水。木桶唔夠用，商人就可能要推咗海外嘅訂單。",
+  "early.aberdeen.planks.term": "鴨巴甸船廠嘅木板",
+  "early.aberdeen.planks.term.text": "船廠收到木料，魚商就唔夠木桶裝魚去遠埠。",
+  "early.danzig.slips": "調派師傅去但澤嘅船台",
+  "early.danzig.slips.text": "派但澤手藝最好嘅師傅去造新船嘅船身。服役緊嘅艦艇要等多陣先換到帆索，暫時要行慢啲。",
+  "early.danzig.slips.term": "但澤船台嘅師傅",
+  "early.danzig.slips.term.text": "新船嘅船身造得快咗。服役緊嘅艦艇出海就要花多啲時間。",
+  "early.danzig.rigging": "先整修波羅的海分艦隊",
+  "early.danzig.rigging.text": "派但澤船廠嘅師傅上現役艦艇做嘢。換晒新帆索，分艦隊來往波羅的海各個港口就快啲。造新船身嘅進度會慢落嚟。",
+  "early.danzig.rigging.term": "波羅的海分艦隊嘅新帆索",
+  "early.danzig.rigging.term.text": "分艦隊來往各個港口都快咗，但澤船台就少咗人手。"
+}

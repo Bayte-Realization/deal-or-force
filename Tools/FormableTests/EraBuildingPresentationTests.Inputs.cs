@@ -12,6 +12,28 @@ internal static partial class EraBuildingPresentationTests
         bool expected = year is "1986" or "2024";
         Check(HasBuyers(c, "Cobalt") == expected, year + " cobalt demand");
         Check(HasBuyers(c, "Silica") == expected, year + " silica demand");
+        StaleWarning(c, n, "Cobalt", expected);
+        StaleWarning(c, n, "Silica", expected);
+        StaleWarning(c, n, "Cotton", true);
+    }
+
+    private static void StaleWarning(Campaign c, Nation n, string id, bool expected)
+    {
+        Check(CommodityCatalog.TryParse(id, out var good), "historical quote " + id);
+        var saved = n.Market.GetValueOrDefault(good);
+        var old = new MarketQuote { Commodity = good, Demand = 8f, Satisfaction = -.01f };
+        try
+        {
+            n.Market[good] = old;
+            bool shown = SituationReport.Read(c, n).Any(item => item.Good == good);
+            Check(shown == expected, c.Date.Year + " restored market " + id);
+            Check(old.Demand == 8f && old.Satisfaction == -.01f, "reading the report leaves the market alone");
+        }
+        finally
+        {
+            if (saved == null) n.Market.Remove(good);
+            else n.Market[good] = saved;
+        }
     }
 
     private static bool HasBuyers(Campaign c, string id)

@@ -1326,6 +1326,7 @@ public static class MilitaryBootstrap
     };
 
     private static Dictionary<string, float> _personnel;
+    private static HistoricalOpeningForces _opening;
     /// <summary>The history the standing armies were read for (<see cref="ScenarioHistory.Key"/>).</summary>
     private static string _personnelKey;
 
@@ -1339,14 +1340,9 @@ public static class MilitaryBootstrap
 
         foreach (var nation in campaign.Nations)
         {
-            var personnel = Personnel(nation.Tag, nation.Population);
-            nation.ManpowerReserve = MathF.Max(personnel * campaign.Defines.ManpowerReserveFloorShare,
-                nation.Population * campaign.Defines.MobilisationBaseShare - personnel);
-            nation.ReinforcementCapacity =
-                MathF.Max(80f, personnel * campaign.Defines.ReinforcementCapacityShare);
-            if (personnel < 1_000f || string.IsNullOrWhiteSpace(nation.CapitalName)) continue;
-            var divisionCount = Math.Max(1, (int)Math.Ceiling(personnel / DivisionSize));
-            var remainingPersonnel = (int)MathF.Round(personnel);
+            var formations = Opening(campaign, nation, infantry);
+            if (formations is null) continue;
+            var divisionCount = formations.Count;
             var nationGroups = new List<ArmyGroup>();
             for (var groupIndex = 0; groupIndex < (int)Math.Ceiling(divisionCount / DivisionsPerArmy); groupIndex++)
             {
@@ -1364,29 +1360,22 @@ public static class MilitaryBootstrap
 
             for (var index = 0; index < divisionCount; index++)
             {
-                var assignedPersonnel = Math.Min((int)DivisionSize, remainingPersonnel);
-                remainingPersonnel -= assignedPersonnel;
+                var unit = formations[index];
                 var angle = index * (MathF.PI * 2f / Math.Max(1, divisionCount));
                 var ring = divisionCount <= 1 ? 0f : 0.18f + 0.025f * (index % 4);
-                var templateId = UnitTypeCatalog.InitialTemplate(nation, index, personnel);
-                // Keep every opening soldier and group, but do not seed unavailable
-                // modern kit in a new early campaign. No save/load migration here.
-                if (infantry.HistoricalInfantry && (templateId == HistoricalInfantry.Regular ||
-                    !RecruitmentSystem.IsTemplateAvailable(campaign, nation, templateId)) &&
-                    RecruitmentSystem.IsTemplateAvailable(campaign, nation, infantry.Id))
-                    templateId = infantry.Id;
+                var templateId = unit.Template;
                 var variation = (nation.MapIndex * 97 + index * 37) & 255;
                 campaign.Armies.Add(new Army
                 {
                     Id = nextId++,
                     NationId = nation.Id,
-                    Divisions = 1f,
+                    Divisions = unit.Weight,
                     Name = $"{index + 1}. {nation.Tag} Division",
                     TemplateId = templateId,
                     ArmyGroupId = nationGroups[Math.Min(nationGroups.Count - 1, index / (int)DivisionsPerArmy)].Id,
-                    Personnel = assignedPersonnel,
-                    MaxPersonnel = (int)DivisionSize,
-                    Strength = assignedPersonnel / DivisionSize,
+                    Personnel = unit.Personnel,
+                    MaxPersonnel = unit.Capacity,
+                    Strength = unit.Personnel / (float)unit.Capacity,
                     Experience = 0.12f + variation % 31 / 100f,
                     Equipment = 0.72f + variation % 25 / 100f,
                     Cohesion = 0.68f + variation % 23 / 100f,
@@ -1400,6 +1389,52 @@ public static class MilitaryBootstrap
         }
     }
 
+    private static List<HistoricalOpeningForces.Formation> Opening(Campaign c, Nation n, UnitTypeDefinition infantry)
+    {
+        var baseline = Personnel(n.Tag, n.Population);
+        var roll = _opening?.Opening(c, n, infantry);
+        const int fieldMinimum = 1_000;
+        // A smaller town watch has no field counter and incurs no second draw
+        // on the recruits counted by the service census.
+        var personnel = roll?.Active ?? baseline;
+        if (roll?.Active is < fieldMinimum) personnel = 0f;
+        n.ManpowerReserve = MathF.Max(personnel * c.Defines.ManpowerReserveFloorShare,
+            n.Population * c.Defines.MobilisationBaseShare - personnel);
+        // Trained reservists are already part of the call-up pool. ServicePool.Start
+        // applies the legal ceiling after troops and training commitments are counted.
+        if (roll?.Reserves is int trained) n.ManpowerReserve = MathF.Max(trained, n.ManpowerReserve);
+        // The daily replacement calculation in LogisticsCore uses this same baseline.
+        n.ReinforcementCapacity = MathF.Max(80f, baseline * c.Defines.ReinforcementCapacityShare);
+        if (personnel < fieldMinimum || string.IsNullOrWhiteSpace(n.CapitalName)) return null;
+        var original = Deployment(c, n, infantry, personnel);
+        return roll is { } history
+            ? HistoricalOpeningForces.Muster(c.Defines, infantry, history.Active, original) : original;
+    }
+
+    private static List<HistoricalOpeningForces.Formation> Deployment(Campaign c, Nation n,
+        UnitTypeDefinition infantry, float personnel)
+    {
+        var count = Math.Max(1, (int)Math.Ceiling(personnel / DivisionSize));
+        var remaining = (int)MathF.Round(personnel);
+        var units = new List<HistoricalOpeningForces.Formation>(count);
+        for (var index = 0; index < count; index++)
+        {
+            var assigned = Math.Min((int)DivisionSize, remaining);
+            remaining -= assigned;
+            var template = UnitTypeCatalog.InitialTemplate(n, index, personnel);
+            if (NeedsInfantry(c, n, infantry, template) &&
+                RecruitmentSystem.IsTemplateAvailable(c, n, infantry.Id)) template = infantry.Id;
+            units.Add(new(template, assigned, (int)DivisionSize, 1f));
+        }
+        return units;
+    }
+
+    private static bool NeedsInfantry(Campaign c, Nation n, UnitTypeDefinition model, string template)
+    {
+        if (!model.HistoricalInfantry) return false;
+        return template == HistoricalInfantry.Regular || !RecruitmentSystem.IsTemplateAvailable(c, n, template);
+    }
+
     /// <summary>
     /// Drop the cached order of battle so the next reader builds it again.
     ///
@@ -1408,7 +1443,11 @@ public static class MilitaryBootstrap
     /// therefore be able to make the game forget - otherwise its file is read and the
     /// answer comes from a table built before it was loaded.
     /// </summary>
-    public static void ResetPersonnel() => _personnel = null;
+    public static void ResetPersonnel()
+    {
+        _personnel = null;
+        _opening = null;
+    }
 
     /// <summary>The standing armies of the world being built or played: read again when that world changes.</summary>
     private static Dictionary<string, float> Personnel()
@@ -1446,13 +1485,23 @@ public static class MilitaryBootstrap
             {
                 using var document = System.Text.Json.JsonDocument.Parse(
                     StructuredData.ReadJson(file), GameDataLoader.ForgivingJson);
-                if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
-                foreach (var entry in document.RootElement.EnumerateObject())
-                    if (entry.Value.ValueKind == System.Text.Json.JsonValueKind.Number &&
-                        entry.Value.TryGetSingle(out var number)) _personnel[entry.Name] = number;
+                MergeUnits(document.RootElement);
             }
             catch (Exception exception) { errors?.Add($"{origin}: {exception.Message}"); }
         }
+    }
+
+    private static void MergeUnits(System.Text.Json.JsonElement document)
+    {
+        if (_opening != null)
+        {
+            _opening.Merge(document);
+            return;
+        }
+        if (document.ValueKind != System.Text.Json.JsonValueKind.Object) return;
+        foreach (var entry in document.EnumerateObject())
+            if (entry.Value.ValueKind == System.Text.Json.JsonValueKind.Number &&
+                entry.Value.TryGetSingle(out var number)) _personnel[entry.Name] = number;
     }
 
     public static float Personnel(string tag, long population)
@@ -1462,7 +1511,8 @@ public static class MilitaryBootstrap
 
     private static Dictionary<string, float> ParsePersonnel()
     {
-        var data = ScenarioHistory.NumberMap("units");
+        _opening = HistoricalOpeningForces.Read();
+        var data = _opening?.Numbers ?? ScenarioHistory.NumberMap("units");
         if (data.Count > 0 || !ScenarioHistory.ReadsBaseFolder) return data;
 
         // Compiled fallback keeps headless tests and incomplete mod workspaces bootable. It is

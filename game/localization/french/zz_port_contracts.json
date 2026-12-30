@@ -1,0 +1,18 @@
+{
+  "early.aberdeen.casks": "Avancer des fonds aux tonneliers d’Aberdeen",
+  "early.aberdeen.casks.text": "Les pêcheurs d’Aberdeen ont besoin de tonneaux pour le saumon. Si les tonneliers choisissent le bois en premier, les marchands pourront expédier le saumon vers des ports plus lointains. Les charpentiers de marine devront attendre.",
+  "early.aberdeen.casks.term": "Tonneaux pour le saumon d’Aberdeen",
+  "early.aberdeen.casks.term.text": "Les tonneliers fabriquent des tonneaux à la mesure de la ville et apposent sur chacun la marque d’Aberdeen. Le bois se fait rare pour les nouveaux navires.",
+  "early.aberdeen.planks": "Acheter des planches pour les chantiers d’Aberdeen",
+  "early.aberdeen.planks.text": "Payez les charpentiers de marine avant que les tonneliers n’achètent tout le bois. Les navires seront mis à l’eau plus tôt. Faute de tonneaux, les marchands risquent de refuser des commandes de l’étranger.",
+  "early.aberdeen.planks.term": "Planches pour les chantiers d’Aberdeen",
+  "early.aberdeen.planks.term.text": "Les chantiers ont reçu leur bois. Les marchands de poisson manquent de tonneaux pour les longs voyages.",
+  "early.danzig.slips": "Affecter les ouvriers aux cales de Dantzig",
+  "early.danzig.slips.text": "Confiez la construction des nouvelles coques aux meilleurs ouvriers de Dantzig. Les navires en service devront réduire leur allure en attendant le remplacement du gréement.",
+  "early.danzig.slips.term": "Équipes des cales de Dantzig",
+  "early.danzig.slips.term.text": "Les nouvelles coques prennent forme plus vite. Les navires en service mettent plus de temps à faire la traversée.",
+  "early.danzig.rigging": "Rééquiper d’abord l’escadre de la Baltique",
+  "early.danzig.rigging.text": "Envoyez les ouvriers des chantiers de Dantzig à bord des navires en service. Avec un gréement neuf, l’escadre ira plus vite d’un port de la Baltique à l’autre. La construction des nouvelles coques ralentira.",
+  "early.danzig.rigging.term": "Gréement neuf pour l’escadre de la Baltique",
+  "early.danzig.rigging.term.text": "L’escadre effectue ses traversées plus vite. Il reste moins de bras sur les cales de Dantzig."
+}

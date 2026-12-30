@@ -1,0 +1,9 @@
+{
+  "yards.balance": "支付预付款后剩余 {0} · 按现价付清还差 {1}",
+  "yards.deposit": "按现价计算，国库足以支付整笔订单。其他开支可能拖慢建造进度。",
+  "yards.harbour": "母港",
+  "yards.noport": "本国领土内没有我方控制的港口",
+  "yards.capacity_merchant": "沿海造船工匠",
+  "rule.former.acceptance": "若我方重掌此地，统治认同度为 {0} · 已离开 {1} 天",
+  "rule.former.decay": "移交时为 {0} · 每 {1} 年减半。镇压叛乱可能使认同度进一步下降。"
+}

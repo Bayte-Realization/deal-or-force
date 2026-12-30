@@ -1,0 +1,9 @@
+{
+  "yards.balance": "Peşinattan sonra {0} kalır · Bugünkü fiyatlarla ödemeyi tamamlamak için {1} eksik",
+  "yards.deposit": "Mevcut fiyatlarla hazine bu siparişi karşılar. Diğer harcamalar inşayı geciktirebilir.",
+  "yards.harbour": "Ana liman",
+  "yards.noport": "Topraklarımızda denetlediğimiz bir liman yok",
+  "yards.capacity_merchant": "Kıyıdaki gemi ustaları",
+  "rule.former.acceptance": "Dönersek yönetimimizin kabul düzeyi {0} · Ayrıldığımızdan beri {1} gün geçti",
+  "rule.former.decay": "Devirde {0} · Her {1} yılda bir yarıya iner. Bir isyanı bastırmak bu değeri daha da düşürebilir."
+}

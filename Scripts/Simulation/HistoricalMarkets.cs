@@ -50,6 +50,14 @@ internal static class HistoricalMarkets
         return _lastOpening < 0 || OpenShare(era, _lastOpening) >= 1f;
     }
 
+    internal static bool Traded(LateModernEra era, Commodity good)
+    {
+        if (era is not { Continuous: true } || FullyOpen(era)) return true;
+        foreach (var shift in _schedule)
+            if (shift.Good == good) return OpenShare(era, shift.Start) > 0;
+        return true;
+    }
+
     internal static void Clear()
     {
         Rules.Clear();

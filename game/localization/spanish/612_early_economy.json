@@ -1,0 +1,9 @@
+{
+  "yards.balance": "Tras el anticipo quedan {0} · Faltan {1} para pagar el pedido a precios actuales",
+  "yards.deposit": "El Tesoro cubre el pedido a precios actuales. Otros gastos pueden retrasar la construcción.",
+  "yards.harbour": "Puerto base",
+  "yards.noport": "No controlamos ningún puerto en nuestro territorio",
+  "yards.capacity_merchant": "Carpinteros de ribera",
+  "rule.former.acceptance": "Aceptación de nuestro gobierno al volver — {0} · {1} días de ausencia",
+  "rule.former.decay": "Al ceder el territorio era del {0} · Se reduce a la mitad cada {1} años. Sofocar una revuelta puede reducirla aún más."
+}

@@ -1,0 +1,18 @@
+{
+  "early.aberdeen.casks": "Dare un anticipo ai bottai di Aberdeen",
+  "early.aberdeen.casks.text": "Ai pescatori di Aberdeen servono barili per il salmone. Se i bottai potranno scegliere il legname per primi, i mercanti riusciranno a spedire il pescato più lontano. I maestri d’ascia dovranno aspettare.",
+  "early.aberdeen.casks.term": "Barili per il salmone di Aberdeen",
+  "early.aberdeen.casks.term.text": "I bottai fabbricano i barili secondo la misura stabilita dalla città e imprimono su ciascuno il marchio di Aberdeen. Il legname per le nuove navi scarseggia.",
+  "early.aberdeen.planks": "Comprare tavole per i cantieri di Aberdeen",
+  "early.aberdeen.planks.text": "Paga i maestri d’ascia prima che i bottai comprino tutto il legname. Le navi saranno varate prima. Se mancano i barili, i mercanti rischiano di dover rifiutare ordini dall’estero.",
+  "early.aberdeen.planks.term": "Tavole per i cantieri di Aberdeen",
+  "early.aberdeen.planks.term.text": "I cantieri hanno ricevuto il legname. Ai mercanti di pesce mancano i barili per le lunghe traversate.",
+  "early.danzig.slips": "Destinare gli operai agli scali di Danzica",
+  "early.danzig.slips.text": "Affida la costruzione dei nuovi scafi ai migliori artigiani di Danzica. Le navi in servizio dovranno rallentare in attesa che si rinnovi il sartiame.",
+  "early.danzig.slips.term": "Squadre di lavoro sugli scali di Danzica",
+  "early.danzig.slips.term.text": "La costruzione dei nuovi scafi procede più in fretta. Le navi in servizio impiegano più tempo per le traversate.",
+  "early.danzig.rigging": "Riequipaggiare prima la squadra del Baltico",
+  "early.danzig.rigging.text": "Manda gli operai dei cantieri di Danzica a bordo delle navi in servizio. Con il sartiame nuovo, la squadra impiegherà meno tempo da un porto all’altro del Baltico. La costruzione dei nuovi scafi rallenterà.",
+  "early.danzig.rigging.term": "Nuovo sartiame per la squadra del Baltico",
+  "early.danzig.rigging.term.text": "Le traversate della squadra sono più rapide. Sugli scali di Danzica restano meno braccia."
+}

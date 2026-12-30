@@ -1,0 +1,9 @@
+{
+  "yards.balance": "Après l’acompte, il restera {0} · Il manque {1} pour tout payer au prix actuel",
+  "yards.deposit": "Le Trésor peut couvrir la commande au prix actuel. D’autres dépenses peuvent retarder la construction.",
+  "yards.harbour": "Port d’attache",
+  "yards.noport": "Aucun port du pays sous notre contrôle",
+  "yards.capacity_merchant": "Charpentiers de marine du littoral",
+  "rule.former.acceptance": "Acceptation de notre pouvoir au retour — {0} · {1} jours d’absence",
+  "rule.former.decay": "À la cession, le taux était de {0} · Il baisse de moitié tous les {1} ans. Réprimer une révolte peut le réduire davantage."
+}

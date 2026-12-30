@@ -1,0 +1,9 @@
+{
+  "yards.balance": "Nach der Anzahlung bleiben {0} · Zu heutigen Preisen fehlen noch {1}",
+  "yards.deposit": "Die Staatskasse deckt den Auftrag zu heutigen Preisen. Andere Ausgaben können den Bau verzögern.",
+  "yards.harbour": "Heimathafen",
+  "yards.noport": "Auf eigenem Gebiet kontrollieren wir keinen Hafen",
+  "yards.capacity_merchant": "Schiffbauer an der Küste",
+  "rule.former.acceptance": "Akzeptanz unserer Herrschaft bei Rückkehr – {0} · {1} Tage seit dem Abzug",
+  "rule.former.decay": "Bei der Übergabe {0} · Der Wert halbiert sich alle {1} Jahre. Ein niedergeschlagener Aufstand kann ihn weiter senken."
+}

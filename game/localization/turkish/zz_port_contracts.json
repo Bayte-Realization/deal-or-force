@@ -1,0 +1,18 @@
+{
+  "early.aberdeen.casks": "Aberdeen’deki fıçı ustalarına avans ver",
+  "early.aberdeen.casks.text": "Aberdeenli balıkçıların somon için fıçılara ihtiyacı var. Keresteyi önce fıçı ustaları seçerse tüccarlar balığı daha uzak limanlara gönderebilir. Gemi marangozlarının beklemesi gerekecek.",
+  "early.aberdeen.casks.term": "Aberdeen’in somon fıçıları",
+  "early.aberdeen.casks.term.text": "Ustalar fıçıları şehrin belirlediği ölçüye göre yapıp her birine Aberdeen damgasını vuruyor. Yeni gemiler için kereste bulmak zorlaşıyor.",
+  "early.aberdeen.planks": "Aberdeen tersaneleri için tahta satın al",
+  "early.aberdeen.planks.text": "Fıçı ustaları bütün keresteyi satın almadan gemi marangozlarına ödeme yap. Yeni gemiler daha erken denize iner. Fıçı yetmezse tüccarlar yurt dışından gelen siparişleri geri çevirmek zorunda kalabilir.",
+  "early.aberdeen.planks.term": "Aberdeen tersaneleri için tahtalar",
+  "early.aberdeen.planks.term.text": "Tersaneler kerestelerini aldı. Balık tüccarlarının uzun seferler için yeterli fıçısı yok.",
+  "early.danzig.slips": "Ustaları Danzig’in kızaklarına gönder",
+  "early.danzig.slips.text": "Danzig’in en iyi ustalarını yeni gemi gövdeleri yapmakla görevlendir. Hizmetteki gemiler, yelken donanımları yenilenene kadar daha yavaş seyretmek zorunda kalacak.",
+  "early.danzig.slips.term": "Danzig kızaklarındaki ustalar",
+  "early.danzig.slips.term.text": "Yeni gemi gövdeleri daha çabuk tamamlanıyor. Hizmetteki gemilerin seferleri daha uzun sürüyor.",
+  "early.danzig.rigging": "Önce Baltık filosunun donanımını yenile",
+  "early.danzig.rigging.text": "Danzig tersanelerindeki ustaları hizmetteki gemilere gönder. Yeni yelken donanımıyla filo Baltık limanları arasında daha hızlı yol alır. Yeni gemi gövdelerinin yapımı yavaşlar.",
+  "early.danzig.rigging.term": "Baltık filosu için yeni yelken donanımı",
+  "early.danzig.rigging.term.text": "Filo limanlar arasında daha hızlı yol alıyor. Danzig’in kızaklarında daha az usta kaldı."
+}

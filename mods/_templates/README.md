@@ -2,6 +2,8 @@
 
 [Baltic atlas · Карта и интерфейс](atlas_style/README.md) — a small terrain and interface palette overlay / небольшой пример настройки рельефа и цветов.
 
+[Dover Dockyard · Дуврская верфь](dockyard_lesson/README.md) — a 1618 training start with an English squadron, hull prices and a dated crisis / учебный старт 1618 года с английской эскадрой, ценой корпуса и кризисом с ограничением по году.
+
 Folders inside `mods/_templates/` are skipped automatically by `ModLoader` (because `_templates` starts with `_`).
 Copy any template into `mods/<your_mod_id>/` (or `Documents/Bayte Realization/Deal or Force/mods/<your_mod_id>/`),
 set a unique lowercase `"id"` in `manifest.json`, and change `"enabled": true`.

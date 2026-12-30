@@ -1,0 +1,18 @@
+{
+  "early.aberdeen.casks": "Adelantar el pago a los toneleros de Aberdeen",
+  "early.aberdeen.casks.text": "Los pescadores de Aberdeen necesitan barriles para el salmón. Si los toneleros eligen primero la madera, los mercaderes podrán enviar la pesca a puertos más lejanos. Los carpinteros de ribera tendrán que esperar.",
+  "early.aberdeen.casks.term": "Barriles de Aberdeen para el salmón",
+  "early.aberdeen.casks.term.text": "Los toneleros fabrican los barriles con la medida fijada por la ciudad y graban en cada uno la marca de Aberdeen. Escasea la madera para los nuevos barcos.",
+  "early.aberdeen.planks": "Comprar tablones para los astilleros de Aberdeen",
+  "early.aberdeen.planks.text": "Paga a los carpinteros de ribera antes de que los toneleros compren toda la madera. Los barcos se botarán antes. Si faltan barriles, los mercaderes quizá deban rechazar pedidos del extranjero.",
+  "early.aberdeen.planks.term": "Tablones para los astilleros de Aberdeen",
+  "early.aberdeen.planks.term.text": "Los astilleros ya tienen la madera. A los mercaderes de pescado les faltan barriles para las travesías largas.",
+  "early.danzig.slips": "Destinar operarios a las gradas de Danzig",
+  "early.danzig.slips.text": "Pon a los mejores artesanos de Danzig a construir nuevos cascos. Los buques en servicio tendrán que navegar más despacio hasta que se les renueve la jarcia.",
+  "early.danzig.slips.term": "Cuadrillas de las gradas de Danzig",
+  "early.danzig.slips.term.text": "Los nuevos cascos se construyen más deprisa. Los buques en servicio tardan más en completar sus travesías.",
+  "early.danzig.rigging": "Aparejar primero la escuadra del Báltico",
+  "early.danzig.rigging.text": "Envía a los operarios de los astilleros de Danzig a bordo de los buques en servicio. Con jarcia nueva, la escuadra tardará menos en ir de un puerto del Báltico a otro. La construcción de nuevos cascos se retrasará.",
+  "early.danzig.rigging.term": "Jarcia nueva para la escuadra del Báltico",
+  "early.danzig.rigging.term.text": "La escuadra tarda menos en cruzar el Báltico. Quedan menos manos en las gradas de Danzig."
+}

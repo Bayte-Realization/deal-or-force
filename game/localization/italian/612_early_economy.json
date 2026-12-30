@@ -1,0 +1,9 @@
+{
+  "yards.balance": "Dopo l’anticipo restano {0} · Ai prezzi attuali mancano {1} per saldare l’ordine",
+  "yards.deposit": "L’erario copre l’ordine ai prezzi attuali. Altre spese possono rallentare la costruzione.",
+  "yards.harbour": "Porto di base",
+  "yards.noport": "Non controlliamo porti nel nostro territorio",
+  "yards.capacity_merchant": "Maestri d’ascia della costa",
+  "rule.former.acceptance": "Accettazione della nostra autorità al ritorno — {0} · {1} giorni di assenza",
+  "rule.former.decay": "Alla cessione {0} · Si dimezza ogni {1} anni. Reprimere una rivolta può ridurla ancora."
+}

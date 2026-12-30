@@ -1,0 +1,77 @@
+{
+  "h1854_danzig_slips": {
+    "name": "early.danzig.slips",
+    "description": "early.danzig.slips.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1859-12-31",
+        "trigger": {
+          "tags": [
+            "PRU"
+          ],
+          "is_movement": false,
+          "has_feature": [
+            "decisions",
+            "navy"
+          ],
+          "min_coastal_states": 1
+        }
+      },
+      "seat": "gdansk_pol",
+      "excludes": "h1854_danzig_rigging"
+    },
+    "cooldown_days": 2192,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0001,
+    "resource_costs": {
+      "political_points": 7
+    },
+    "effects": {
+      "add_modifier": {
+        "port_danzig_slips": 0
+      }
+    },
+    "ai_will_do": "ai_h1854_danzig_slips"
+  },
+  "h1854_danzig_rigging": {
+    "name": "early.danzig.rigging",
+    "description": "early.danzig.rigging.text",
+    "chapter": {
+      "available": {
+        "from_era": "industrial",
+        "until_era": "imperialism",
+        "from": "1854-01-01",
+        "until": "1859-12-31",
+        "trigger": {
+          "tags": [
+            "PRU"
+          ],
+          "is_movement": false,
+          "has_feature": [
+            "decisions",
+            "navy"
+          ],
+          "min_coastal_states": 1,
+          "min_available_fleet_hulls": 1
+        }
+      },
+      "seat": "gdansk_pol",
+      "excludes": "h1854_danzig_slips"
+    },
+    "cooldown_days": 2192,
+    "minimum_cost": 0,
+    "gdp_cost_share": 8e-05,
+    "resource_costs": {
+      "political_points": 6
+    },
+    "effects": {
+      "add_modifier": {
+        "port_danzig_rigging": 0
+      }
+    },
+    "ai_will_do": "ai_h1854_danzig_rigging"
+  }
+}

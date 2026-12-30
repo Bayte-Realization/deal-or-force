@@ -26,14 +26,15 @@ public sealed record SituationItem(string Id, SituationPriority Priority, Situat
 /// <summary>Read-only explanation of existing systems. No random rolls, commands or hidden state initialization.</summary>
 public static class SituationReport
 {
+    private static string T(string text) => Loc.Get(text);
+    private static SituationFact F(string label, string value) => new(T(label), value);
+
     public static IReadOnlyList<SituationItem> Read(Campaign c, Nation n, bool observer = false)
     {
         if (c is null || n is null) return Array.Empty<SituationItem>();
         var items = new List<SituationItem>();
         var d = c.Defines;
         var expiring = Math.Clamp(d.SituationExpiringDays, 0, 60);
-        string T(string text) => Loc.Get(text);
-        SituationFact F(string label, string value) => new(T(label), value);
         SituationPriority Due(int day) => day - c.ElapsedDays <= expiring
             ? SituationPriority.Critical : SituationPriority.Awaiting;
 
@@ -201,24 +202,7 @@ public static class SituationReport
                     SituationRoute.Finance, T("Inspect the balance sheet")));
         }
 
-        var shortageWarning = Threshold(d.SituationShortageWarning, .90f);
-        var shortageCritical = MathF.Min(shortageWarning, Threshold(d.SituationShortageCritical, .65f));
-        foreach (var quote in n.Market.Values.Where(q => q.Demand > .001f && float.IsFinite(q.Satisfaction) && q.Satisfaction < shortageWarning)
-                     .OrderBy(q => q.Satisfaction).ThenBy(q => q.Commodity).Take(3))
-        {
-            var good = CommodityCatalog.Get(quote.Commodity);
-            items.Add(new("shortage:" + quote.Commodity, quote.Satisfaction < shortageCritical
-                    ? SituationPriority.Critical : SituationPriority.Warning, SituationArea.Economy,
-                Loc.Format("Shortage: {0}", T(good.Name)), T("Available supply is below current demand."),
-                new[] { T("The latest market clearing records production, imports, exports and demand."),
-                    EconomicExposure.Cause(c, n, quote.Commodity) is { Length: > 0 } why
-                        ? why
-                        : T("The week's partners are not on the books yet.") },
-                new[] { T("Shortages can constrain households or production chains according to the commodity's uses.") },
-                new[] { F("Demand met", quote.Satisfaction.ToString("P0")), F("Domestic production", quote.Production.ToString("N2")),
-                    F("Imports / exports", Loc.Format("{0:N2} / {1:N2}", quote.Imports, quote.Exports)), F("Demand", quote.Demand.ToString("N2")) },
-                SituationRoute.Market, T("Trace supply and demand"), Good: quote.Commodity));
-        }
+        ReportShortages(c, n, items);
 
         var supplyThreshold = Threshold(d.SituationSupplyWarning, .45f);
         var armies = c.Armies.Where(a => a.NationId == n.Id && (a.CutOff || a.SupplyLevel < supplyThreshold))
@@ -485,8 +469,6 @@ public static class SituationReport
     public static SituationItem PoliticalStrain(Campaign c, Nation n)
     {
         if (c is null || n is null) return null;
-        string T(string text) => Loc.Get(text);
-        SituationFact F(string label, string value) => new(T(label), value);
         var moodLine = PoliticalCohorts.StrainCaption(c, n);
         var loud = PoliticalCohorts.Loudest(c, n);
         var warning = moodLine is "A region of its own has stopped belonging to the centre."
@@ -522,8 +504,6 @@ public static class SituationReport
     public static SituationItem Conciliation(Campaign c, Nation n)
     {
         if (c is null || n is null) return null;
-        string T(string text) => Loc.Get(text);
-        SituationFact F(string label, string value) => new(T(label), value);
         var settling = n.DomesticCrisis;
         if (settling is not { ConciliationUntilDay: >= 0 } || settling.ConciliationUntilDay <= c.ElapsedDays)
             return null;
@@ -548,8 +528,6 @@ public static class SituationReport
     {
         if (observer || c is null || n is null || c.ProvinceMap is null) return null;
         if (!Corridors.TryReport(c, n, out var cutOff)) return null;
-        string T(string text) => Loc.Get(text);
-        SituationFact F(string label, string value) => new(T(label), value);
         var summary = cutOff.CanAsk
             ? Loc.Format("{0} provinces are cut off from the rest. {1} holds the shortest way, {2} provinces, for about {3}.",
                 cutOff.Provinces, cutOff.Holder, cutOff.WayProvinces, Fmt.Money(cutOff.Price))
@@ -574,8 +552,6 @@ public static class SituationReport
         if (c is null || n is null) return null;
         var worn = MovementRules.WornWelcome(c, n);
         if (worn is null) return null;
-        string T(string text) => Loc.Get(text);
-        SituationFact F(string label, string value) => new(T(label), value);
         var welcome = MovementRules.Patience(c, worn);
         var left = Math.Max(0f, c.Defines.MovementExpelHeat - worn.Movement.Heat);
         return new("host_temper", worn.Movement.Heat >= c.Defines.MovementExpelHeat * 0.75f
@@ -586,6 +562,34 @@ public static class SituationReport
             new[] { T("Throwing it out is a decision. Leaving it spends the patience until the headquarters goes on its own.") },
             new[] { F("Patience spent", Fmt.Percent(worn.Movement.Heat)), F("Left before it goes", Fmt.Percent(left)) },
             SituationRoute.Crises, T("Open the movement"), worn.Id);
+    }
+
+    // A save may still hold the previous market's quote until the next clearing.
+    // Do not crowd out a current shortage with a commodity no one can yet demand.
+    private static bool IsShort(Campaign c, MarketQuote quote, float threshold) =>
+        quote.Demand > .001f && float.IsFinite(quote.Satisfaction) && quote.Satisfaction < threshold &&
+        HistoricalMarkets.Traded(c.HistoricalEra, quote.Commodity);
+
+    private static void ReportShortages(Campaign c, Nation n, List<SituationItem> items)
+    {
+        var shortageWarning = Threshold(c.Defines.SituationShortageWarning, .90f);
+        var shortageCritical = MathF.Min(shortageWarning, Threshold(c.Defines.SituationShortageCritical, .65f));
+        foreach (var quote in n.Market.Values.Where(q => IsShort(c, q, shortageWarning))
+                     .OrderBy(q => q.Satisfaction).ThenBy(q => q.Commodity).Take(3))
+        {
+            var good = CommodityCatalog.Get(quote.Commodity);
+            items.Add(new("shortage:" + quote.Commodity, quote.Satisfaction < shortageCritical
+                    ? SituationPriority.Critical : SituationPriority.Warning, SituationArea.Economy,
+                Loc.Format("Shortage: {0}", T(good.Name)), T("Available supply is below current demand."),
+                new[] { T("The latest market clearing records production, imports, exports and demand."),
+                    EconomicExposure.Cause(c, n, quote.Commodity) is { Length: > 0 } why
+                        ? why
+                        : T("The week's partners are not on the books yet.") },
+                new[] { T("Shortages can constrain households or production chains according to the commodity's uses.") },
+                new[] { F("Demand met", quote.Satisfaction.ToString("P0")), F("Domestic production", quote.Production.ToString("N2")),
+                    F("Imports / exports", Loc.Format("{0:N2} / {1:N2}", quote.Imports, quote.Exports)), F("Demand", quote.Demand.ToString("N2")) },
+                SituationRoute.Market, T("Trace supply and demand"), Good: quote.Commodity));
+        }
     }
 
     private static float Threshold(float value, float fallback) => float.IsFinite(value) ? Math.Clamp(value, 0, 1) : fallback;

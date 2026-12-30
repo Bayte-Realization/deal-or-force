@@ -1,0 +1,9 @@
+{
+  "yards.balance": "Após a entrada, sobram {0} · Faltam {1} para quitar a encomenda aos preços atuais",
+  "yards.deposit": "O Tesouro cobre a encomenda aos preços atuais. Outros gastos podem atrasar a construção.",
+  "yards.harbour": "Porto de origem",
+  "yards.noport": "Não controlamos nenhum porto em nosso território",
+  "yards.capacity_merchant": "Construtores navais do litoral",
+  "rule.former.acceptance": "Aceitação do nosso poder na volta — {0} · {1} dias de ausência",
+  "rule.former.decay": "Na transferência, era de {0} · Cai pela metade a cada {1} anos. Reprimir uma revolta pode reduzi-la ainda mais."
+}

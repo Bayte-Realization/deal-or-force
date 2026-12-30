@@ -1,0 +1,18 @@
+{
+  "early.aberdeen.casks": "Adiantar o pagamento aos tanoeiros de Aberdeen",
+  "early.aberdeen.casks.text": "Os pescadores de Aberdeen precisam de barris para o salmão. Se os tanoeiros escolherem a madeira primeiro, os mercadores poderão enviar o pescado a portos mais distantes. Os carpinteiros navais terão de esperar.",
+  "early.aberdeen.casks.term": "Barris de Aberdeen para o salmão",
+  "early.aberdeen.casks.term.text": "Os tanoeiros fazem os barris conforme a medida da cidade e gravam em cada um a marca de Aberdeen. A madeira para os novos navios fica mais escassa.",
+  "early.aberdeen.planks": "Comprar pranchas para os estaleiros de Aberdeen",
+  "early.aberdeen.planks.text": "Pague aos carpinteiros navais antes que os tanoeiros comprem toda a madeira. Os navios serão lançados ao mar mais cedo. Se faltarem barris, os mercadores talvez tenham de recusar encomendas do exterior.",
+  "early.aberdeen.planks.term": "Pranchas para os estaleiros de Aberdeen",
+  "early.aberdeen.planks.term.text": "Os estaleiros receberam a madeira. Faltam barris aos mercadores de peixe para as viagens longas.",
+  "early.danzig.slips": "Enviar operários às carreiras de Danzig",
+  "early.danzig.slips.text": "Encarregue os melhores artesãos de Danzig de construir novos cascos. Os navios em serviço terão de navegar mais devagar até que se troque o cordame.",
+  "early.danzig.slips.term": "Operários nas carreiras de Danzig",
+  "early.danzig.slips.term.text": "Os novos cascos ficam prontos mais depressa. Os navios em serviço levam mais tempo nas travessias.",
+  "early.danzig.rigging": "Reequipar primeiro a esquadra do Báltico",
+  "early.danzig.rigging.text": "Envie os operários dos estaleiros de Danzig a bordo dos navios em serviço. Com o cordame novo, a esquadra levará menos tempo entre os portos do Báltico. A construção de novos cascos ficará mais lenta.",
+  "early.danzig.rigging.term": "Cordame novo para a esquadra do Báltico",
+  "early.danzig.rigging.term.text": "A esquadra faz as travessias mais depressa. Restam menos braços nas carreiras de Danzig."
+}

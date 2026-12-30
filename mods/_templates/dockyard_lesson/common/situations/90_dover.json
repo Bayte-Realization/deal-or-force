@@ -1,0 +1,19 @@
+{
+  "dockyard_convoys": {
+    "name": "dockyard.convoys.name",
+    "summary": "dockyard.convoys.summary",
+    "category": "economy",
+    "trigger_kind": "arms_spiral",
+    "trigger_threshold": 1,
+    "min_start_day": 7,
+    "min_year": 1618,
+    "max_year": 1618,
+    "starting_intensity": 24,
+    "base_weekly_drift": 0.5,
+    "duration_days": 56,
+    "cooldown_days": 365,
+    "early_consensus_effects": {
+      "market_access": 0.01
+    }
+  }
+}

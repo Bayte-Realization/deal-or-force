@@ -1,0 +1,18 @@
+{
+  "early.aberdeen.casks": "给阿伯丁的箍桶匠预付工钱",
+  "early.aberdeen.casks.text": "阿伯丁的渔民需要木桶来装鲑鱼。让箍桶匠先挑木料，商人就能把鱼运到更远的港口。造船的木匠只好再等等。",
+  "early.aberdeen.casks.term": "阿伯丁的鲑鱼桶",
+  "early.aberdeen.casks.term.text": "箍桶匠按市里规定的容量制桶，每只桶都烙上阿伯丁的印记。造新船的木料更难找了。",
+  "early.aberdeen.planks": "为阿伯丁的船厂买木板",
+  "early.aberdeen.planks.text": "趁箍桶匠还没买光木料，先把钱付给船匠。新船能早些下水。要是木桶不够，商人恐怕只能推掉海外的订单。",
+  "early.aberdeen.planks.term": "阿伯丁船厂的木板",
+  "early.aberdeen.planks.term.text": "船厂拿到了木料，鱼商却缺少远航运鱼所需的木桶。",
+  "early.danzig.slips": "调派工匠到但泽的船台",
+  "early.danzig.slips.text": "让但泽最好的工匠去造新船体。现役舰船一时换不了帆索，只得放慢航速。",
+  "early.danzig.slips.term": "但泽船台上的工匠",
+  "early.danzig.slips.term.text": "新船体造得更快了。现役舰船在海上航行要花更多时间。",
+  "early.danzig.rigging": "优先整修波罗的海分舰队",
+  "early.danzig.rigging.text": "派但泽船厂的工匠到现役舰船上去。换上新帆索，分舰队就能更快地往返于波罗的海各港之间。建造新船体的进度会放慢。",
+  "early.danzig.rigging.term": "波罗的海分舰队的新帆索",
+  "early.danzig.rigging.term.text": "分舰队往返各港更快了，但泽船台上却少了人手。"
+}

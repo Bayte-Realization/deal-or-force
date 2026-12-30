@@ -1,0 +1,76 @@
+{
+  "h1619_aberdeen_casks": {
+    "name": "early.aberdeen.casks",
+    "description": "early.aberdeen.casks.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1624-12-31",
+        "trigger": {
+          "tags": [
+            "SCO"
+          ],
+          "is_movement": false,
+          "has_feature": [
+            "decisions",
+            "navy"
+          ],
+          "min_coastal_states": 1
+        }
+      },
+      "seat": "aberdeen_gbr",
+      "excludes": "h1619_aberdeen_planks"
+    },
+    "cooldown_days": 2192,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.0003,
+    "resource_costs": {
+      "political_points": 5
+    },
+    "effects": {
+      "add_modifier": {
+        "port_aberdeen_casks": 0
+      }
+    },
+    "ai_will_do": "ai_h1619_aberdeen_casks"
+  },
+  "h1619_aberdeen_planks": {
+    "name": "early.aberdeen.planks",
+    "description": "early.aberdeen.planks.text",
+    "chapter": {
+      "available": {
+        "from_era": "confessional",
+        "until_era": "absolutism",
+        "from": "1619-01-01",
+        "until": "1624-12-31",
+        "trigger": {
+          "tags": [
+            "SCO"
+          ],
+          "is_movement": false,
+          "has_feature": [
+            "decisions",
+            "navy"
+          ],
+          "min_coastal_states": 1
+        }
+      },
+      "seat": "aberdeen_gbr",
+      "excludes": "h1619_aberdeen_casks"
+    },
+    "cooldown_days": 2192,
+    "minimum_cost": 0,
+    "gdp_cost_share": 0.00055,
+    "resource_costs": {
+      "political_points": 7
+    },
+    "effects": {
+      "add_modifier": {
+        "port_aberdeen_planks": 0
+      }
+    },
+    "ai_will_do": "ai_h1619_aberdeen_planks"
+  }
+}

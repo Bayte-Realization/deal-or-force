@@ -10,7 +10,7 @@ public partial class DealOrForceGame
 
         var status = ForceReadiness.Of(_campaign, player.Id);
         BuildMilitaryActions();
-        ShowFieldStrength(player, status);
+        ShowFieldStrength(status);
         ShowFieldReadiness(status);
         ShowManpowerAndSpending(player);
     }
@@ -34,9 +34,8 @@ public partial class DealOrForceGame
         _sideDetail.AddChild(generalsBtn);
     }
 
-    private void ShowFieldStrength(Nation player, ForceReadiness forces)
+    private void ShowFieldStrength(ForceReadiness forces)
     {
-        var personnel = MilitaryBootstrap.Personnel(player.Tag, player.Population);
         DetailRow("Divisions", forces.Divisions.ToString("0.#"),
             "Independent formations under your flag. Each takes frontage in a battle, so more of " +
             "them is not the same as more strength in one province.");
@@ -45,7 +44,7 @@ public partial class DealOrForceGame
         DetailRow("Fleets", Simulation.Loc.Format("{0:N0} · {1:N0} hulls",
                 forces.Fleets, forces.Hulls),
             "Commissioned squadrons and the hulls in them.");
-        DetailRow("Active personnel", Fmt.People(personnel), Fmt.PeopleExact(personnel));
+        DetailRow("Active personnel", Fmt.People(forces.Personnel), Fmt.PeopleExact(forces.Personnel));
     }
 
     private void ShowFieldReadiness(ForceReadiness forces)
@@ -90,14 +89,18 @@ public partial class DealOrForceGame
     private readonly record struct ForceReadiness(int Armies, float Divisions, int Fleets, int Hulls,
         float Organisation, float Strength, float Supply, int CutOff)
     {
+        internal long Personnel { get; init; }
+
         internal static ForceReadiness Of(Campaign world, int nationId)
         {
             int armies = 0, fleets = 0, hulls = 0, cutOff = 0;
+            long personnel = 0;
             double divisions = 0, organisation = 0, strength = 0, supply = 0;
             foreach (var army in world.Armies)
             {
                 if (army.NationId != nationId) continue;
                 armies++;
+                personnel += army.Personnel;
                 divisions += army.Divisions;
                 organisation += army.Organisation;
                 strength += army.Strength;
@@ -112,7 +115,10 @@ public partial class DealOrForceGame
             }
             var count = System.Math.Max(1, armies);
             return new ForceReadiness(armies, (float)divisions, fleets, hulls,
-                (float)(organisation / count), (float)(strength / count), (float)(supply / count), cutOff);
+                (float)(organisation / count), (float)(strength / count), (float)(supply / count), cutOff)
+            {
+                Personnel = personnel
+            };
         }
     }
 }

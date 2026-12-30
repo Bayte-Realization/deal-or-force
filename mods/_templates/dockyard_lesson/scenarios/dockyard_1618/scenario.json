@@ -1,0 +1,61 @@
+{
+  "manifest_version": 2,
+  "id": "dockyard_1618",
+  "name": "scenario.workshop.dockyard_1618.name",
+  "description": "scenario.workshop.dockyard_1618.brief",
+  "listed": true,
+  "generated_world": true,
+  "history": "1619",
+  "era_set": "modern_history",
+  "era": "confessional",
+  "content": [
+    "../_eras/modern_history/content/",
+    "content/"
+  ],
+  "start": "1618-09-01",
+  "player_country": "ENG",
+  "roster": "history/countries/1619/00_roster.csv",
+  "flags": {
+    "seeds_factions": false,
+    "repairs_territories": true,
+    "authoritative_provinces": true,
+    "uses_ownership_table": false
+  },
+  "defines": {
+    "ServicePoolEnabled": true,
+    "HistoricalAgeStructure": true,
+    "HistoricalMortalityAnnual": 0.011,
+    "OpeningOccupationKeepsFigure": false,
+    "OpeningSubjectTenureDays": 0,
+    "HistoricalSubjectReviewDays": 182,
+    "HistoricalPioneerCost": 2,
+    "HistoricalCatchUpDiscount": 0.2,
+    "HistoricalStageCatchUpBonus": 0.1,
+    "HistoricalStabilityLossRate": 0.35,
+    "FrontierStabilityRelief": 0.65,
+    "FrontierCrisisRestraint": 0.9,
+    "HistoricalAdoptionShare": 0.2,
+    "HullPrice1619": 0.00005
+  },
+  "exclude_paths": [
+    "events/99_wave6g_flashpoints.json",
+    "common/movements/40_movements_2024.json",
+    "common/movements/41_real_movements_2024.json",
+    "common/movements/80_territorial_identities.json",
+    "common/movements/85_wave5_world_movements.json",
+    "common/movements/00_movements.json",
+    "common/movements/20_civic_independence.json",
+    "common/movements/40_real_constitutional_parties.json",
+    "common/movements/42_regional_movements.json"
+  ],
+  "workshop_history": {
+    "stock": "1619",
+    "files": [
+      "diplomacy/00_links.json",
+      "factions/00_factions.json",
+      "conflicts/00_war.json",
+      "units/80_strength.json",
+      "units/90_dover.json"
+    ]
+  }
+}

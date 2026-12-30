@@ -1,0 +1,9 @@
+{
+  "yards.balance": "{0} left after the advance · Another {1} needed to finish at today’s prices",
+  "yards.deposit": "The treasury covers this order at today’s prices. Other spending can delay construction.",
+  "yards.harbour": "Home port",
+  "yards.noport": "No home port under our control",
+  "yards.capacity_merchant": "Coastal shipwrights",
+  "rule.former.acceptance": "If we return · Rule acceptance stands at {0} after {1} days away",
+  "rule.former.decay": "At the handover {0} · Halves every {1} years. Suppressing a revolt can lower it further."
+}

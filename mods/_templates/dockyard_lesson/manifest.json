@@ -1,0 +1,9 @@
+{
+  "id": "dockyard_lesson",
+  "name": "Dover Dockyard / Дуврская верфь",
+  "version": "1.0.0",
+  "supported_game_version": "*",
+  "enabled": false,
+  "load_order": 180,
+  "dependencies": []
+}

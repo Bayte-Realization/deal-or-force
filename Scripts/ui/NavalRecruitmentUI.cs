@@ -11,7 +11,8 @@ public partial class DealOrForceGame
 {
     private static readonly int[] YardSizes = { 1, 5, 15, 30 };
     private int _commissionSize = 5;
-    private Label _yardRates, _yardPlan, _yardDue, _yardStores, _yardNotice, _yardNavy;
+    private Label _yardRates, _yardPlan, _yardDue, _yardStores, _yardNotice, _yardNavy, _yardBalance;
+    private ShipyardPlate _yardDrawing;
     private Button _yardPay;
     private OptionButton _yardHarbours;
     private int _yardPort = -1;
@@ -38,13 +39,61 @@ public partial class DealOrForceGame
         var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         panel.AddThemeStyleboxOverride("panel", WarInsetStyle(12, 9));
         _recruitmentNavalHost.AddChild(panel);
+        var rows = YardBook(panel);
+        BuildPortSelector(rows);
+        var bar = YardButtons(rows);
+        foreach (var size in YardSizes)
+        {
+            var button = ActionButton("", () => SelectSquadronSize(size), 84, 38);
+            button.Name = "ShipyardSize" + size;
+            button.SetMeta("atlas_tab_button", true);
+            _yardSizes.Add(size, button);
+            bar.AddChild(button);
+        }
+        _yardPay = ActionButton("", SubmitSquadron, 166, 38, true);
+        _yardPay.Name = "ShipyardCommission";
+        bar.AddChild(_yardPay);
+        _yardPlan = YardLine(rows, "ShipyardSummary", true);
+        _yardDue = YardLine(rows, "ShipyardRemaining");
+        _yardBalance = YardLine(rows, "ShipyardBalance");
+        _yardStores = YardLine(rows, "ShipyardMaterials");
+        _yardNotice = YardLine(rows, "ShipyardNotice");
+        _yardNavy = YardLine(_recruitmentNavalHost, "ShipyardFleetTotals", true);
+        _yardQueue = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _recruitmentNavalHost.AddChild(_yardQueue);
+        _yardRowsHash = 0;
+        _recruitmentFitDirty = true;
+    }
+
+    private VBoxContainer YardBook(PanelContainer panel)
+    {
+        var book = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        book.AddThemeConstantOverride("separation", 18);
+        panel.AddChild(book);
         var rows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         rows.AddThemeConstantOverride("separation", 6);
-        panel.AddChild(rows);
+        book.AddChild(rows);
+        var plate = new ShipyardPlate
+        {
+            Name = "ShipyardProfile", MouseFilter = MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = .42f,
+            CustomMinimumSize = new Vector2(260, 138), ClipContents = true
+        };
+        book.AddChild(plate);
+        _yardDrawing = plate;
+        // Keep all the money and order controls above the fold at large text sizes.
+        void Fit() => plate.Visible = book.Size.X >= 1080 * MathF.Max(1f, Ui.Text(13) / 13f);
+        book.Resized += Fit;
+        Fit();
+        return rows;
+    }
+
+    private void BuildPortSelector(VBoxContainer rows)
+    {
         var top = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         top.AddThemeConstantOverride("separation", 14);
         rows.AddChild(top);
-        _yardRates = Title("", 14, Ui.Colour("text.bright"));
+        _yardRates = Title("", 14, Ui.Colour("shell.brass_hi"));
         _yardRates.Name = "ShipyardRates";
         _yardRates.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _yardRates.VerticalAlignment = VerticalAlignment.Center;
@@ -61,27 +110,6 @@ public partial class DealOrForceGame
             UpdateYardAfterClick();
         };
         _yardPorts = default;
-        var bar = YardButtons(rows);
-        foreach (var size in YardSizes)
-        {
-            var button = ActionButton("", () => SelectSquadronSize(size), 84, 38);
-            button.Name = "ShipyardSize" + size;
-            button.SetMeta("atlas_tab_button", true);
-            _yardSizes.Add(size, button);
-            bar.AddChild(button);
-        }
-        _yardPay = ActionButton("", SubmitSquadron, 166, 38, true);
-        _yardPay.Name = "ShipyardCommission";
-        bar.AddChild(_yardPay);
-        _yardPlan = YardLine(rows, "ShipyardSummary", true);
-        _yardDue = YardLine(rows, "ShipyardRemaining");
-        _yardStores = YardLine(rows, "ShipyardMaterials");
-        _yardNotice = YardLine(rows, "ShipyardNotice");
-        _yardNavy = YardLine(_recruitmentNavalHost, "ShipyardFleetTotals", true);
-        _yardQueue = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _recruitmentNavalHost.AddChild(_yardQueue);
-        _yardRowsHash = 0;
-        _recruitmentFitDirty = true;
     }
 
     private static HFlowContainer YardButtons(VBoxContainer box)
@@ -161,8 +189,13 @@ public partial class DealOrForceGame
             if (seen.Add(map.ProvinceToState[port]))
                 _yardHarbours.AddItem(Loc.Format("Home port: {0}.", ProvincePlace(port)), port);
         }
-        _yardHarbours.Visible = _yardHarbours.ItemCount > 0;
-        if (!_yardHarbours.Visible) return;
+        _yardHarbours.AccessibilityName = Loc.Get("yards.harbour");
+        _yardHarbours.Disabled = _yardHarbours.ItemCount == 0;
+        if (_yardHarbours.Disabled)
+        {
+            _yardHarbours.AddItem(Loc.Get("yards.noport"));
+            return;
+        }
         var found = _yardHarbours.GetItemIndex(_yardPort);
         if (found < 0 && _yardPort > 0)
         {
@@ -181,7 +214,9 @@ public partial class DealOrForceGame
         {
             < 1820 => "yards.sail", < 1880 => "yards.steam", < 1945 => "yards.steel", _ => "yards.modern"
         };
-        _yardRates.Text = Loc.Get(phase) + "  ·  " + Loc.Format("yards.capacity", rate.Slipways, Fmt.Money(rate.UnitCost), rate.Days);
+        _yardRates.Text = Loc.Get(phase) + "  ·  " + Loc.Format("yards.capacity",
+            rate.Slipways.ToString("0.#", Loc.Culture), Fmt.Money(rate.UnitCost), rate.Days);
+        _yardDrawing.Present(phase, quote);
         foreach (var (count, button) in _yardSizes)
         {
             button.Text = Loc.Get("yards.hulls") + " ×" + count;
@@ -192,6 +227,17 @@ public partial class DealOrForceGame
             Loc.Format("yards.left", Fmt.Money(quote.Remaining), Fmt.Money(quote.DailyLimit()));
         DescribeStores(player, quote);
         PriceOrder(player, quote);
+        ShowOrderBalance(player, quote);
+    }
+
+    private void ShowOrderBalance(Nation player, FleetQuote quote)
+    {
+        _yardBalance.Visible = !_yardPay.Disabled && quote.Ordered > 0;
+        if (!_yardBalance.Visible) return;
+        float shortfall = quote.Total - player.Treasury;
+        _yardBalance.Text = shortfall > 0f ? Loc.Format("yards.balance",
+            Fmt.Money(player.Treasury - quote.Advance), Fmt.ContractMoney(shortfall)) : Loc.Get("yards.deposit");
+        _yardBalance.AddThemeColorOverride("font_color", Ui.Colour(shortfall > 0 ? "state.warning" : "state.positive"));
     }
 
     private void DescribeStores(Nation player, FleetQuote quote)
