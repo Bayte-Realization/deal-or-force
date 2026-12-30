@@ -12,8 +12,9 @@ internal sealed class CampaignDocuments(string root)
 {
     private static ITransferDocument Open(string path, bool writing)
     {
+        // The picker already created the SAF document. WRITE would truncate it before IsEmpty.
         if (OS.GetName() == "Android") return new AndroidSaveDocument(path,
-            writing ? Godot.FileAccess.ModeFlags.Write : Godot.FileAccess.ModeFlags.Read);
+            writing ? Godot.FileAccess.ModeFlags.ReadWrite : Godot.FileAccess.ModeFlags.Read);
         if (!Path.IsPathFullyQualified(path)) throw new IOException();
         return new StreamDocument(new FileStream(path, writing ? FileMode.CreateNew : FileMode.Open,
             writing ? System.IO.FileAccess.Write : System.IO.FileAccess.Read, FileShare.Read,
@@ -43,7 +44,7 @@ internal sealed class CampaignDocuments(string root)
 
     private string Destination(ref string path)
     {
-        if (OS.GetName() == "Android") return null;
+        if (OS.GetName() == "Android") return CheckAndroidDestination(path);
         if (string.IsNullOrEmpty(Path.GetExtension(path))) path += SaveSystem.Extension;
         if (File.Exists(path)) return "exists";
         if (!path.EndsWith(SaveSystem.Extension, StringComparison.OrdinalIgnoreCase)) return "unsupported";
@@ -53,5 +54,14 @@ internal sealed class CampaignDocuments(string root)
         if (Path.IsPathRooted(relative) || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
             return null;
         return "io";
+    }
+
+    private static string CheckAndroidDestination(string uri)
+    {
+        // A provider can return an existing document, or report length zero on
+        // an I/O error. Prove EOF through a separate read handle before opening
+        // a writer. Send also checks the position and length of the writer.
+        using var existing = Open(uri, false);
+        return existing.Read(stackalloc byte[1]) == 0 ? null : "exists";
     }
 }

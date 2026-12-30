@@ -48,8 +48,23 @@ internal static class ScenarioSourceValidationTests
                 "same world and seed via file, library and text " + encoding.WebName + " BOM bytes " + encoding.GetPreamble().Length);
         }
         CheckBadRows(source, count, path);
+        CheckUndeployedArmy();
         Check(CampaignFingerprint.Of(running) == before, "the running campaign is unchanged");
         sandbox.Passed();
+    }
+
+    private static void CheckUndeployedArmy()
+    {
+        var running = ExclaveSupplyTests.Rack();
+        var army = running.Armies[0];
+        army.ProvinceId = army.StateMapIndex = -1;
+        var before = CampaignFingerprint.Of(running);
+        var text = SaveSystem.ExportScenarioJson(running, Id);
+        Check(ReferenceEquals(army, running.Armies[0]) && army.ProvinceId == -1 && army.StateMapIndex == -1 &&
+            CampaignFingerprint.Of(running) == before, "export leaves the live unit untouched");
+        var draft = new ScenarioMapDraft(text, running.ProvinceMap.ProvinceCount, Id);
+        var row = draft.PreviewWorld().Armies[0];
+        Check(row.ProvinceId == 0 && row.StateMapIndex == -1 && row.Id == army.Id, "unplaced unit opens in the editor");
     }
 
     private static void CheckBadRows(string source, int count, string path)
@@ -81,6 +96,7 @@ internal static class ScenarioSourceValidationTests
         Reject("States[0].NationMapIndex", w => w["States"][0]["NationMapIndex"] = 904);
         Reject("Armies[0].NationId", w => w["Armies"][0]["NationId"] = -1);
         Reject("Armies[0].ProvinceId", w => w["Armies"][0]["ProvinceId"] = count + 1);
+        Reject("Armies[0].ProvinceId", w => w["Armies"][0]["ProvinceId"] = -1);
         Reject("Armies[1].Id", w => w["Armies"].AsArray().Add(w["Armies"][0].DeepClone()));
         Reject("Wars[0]", w => w["Wars"] = new JsonArray((JsonNode)null));
         Reject("ScenarioTerritories.EX0", w => w["ScenarioTerritories"]["EX0"] = null);

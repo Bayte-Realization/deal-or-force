@@ -78,14 +78,6 @@ internal static class WorkshopScenarioLoader
                 topology.AttachHydrology(hydrology);
             load.Attach(world, topology);
             token.ThrowIfCancellationRequested();
-            // A country may control no province at this resolution (SLV, compact
-            // 1986). The simulation leaves its undeployed units at (-1, -1).
-            // The scenario format reserves province 0 for no province. Translate
-            // only that sentinel in this detached copy, never invent a location.
-            if (entry.WorldFile.Length == 0)
-                foreach (var army in world.Armies)
-                    if (army.ProvinceId == -1 && army.StateMapIndex == -1)
-                        army.ProvinceId = 0;
             var json = SaveSystem.ExportScenarioJson(world, copyId);
             token.ThrowIfCancellationRequested();
             var draft = new ScenarioMapDraft(json, topology.ProvinceCount, copyId);

@@ -42,7 +42,7 @@ internal static class OpeningGridIdentityTests
         var legacy = Create(early, grid.Family);
         RoundTrip(files, legacy, pack);
         Mismatch(files, legacy, pack);
-        if (grid.Family == MapCatalog.TacticalId) AuthorWorld(files, early, legacy);
+        AuthorWorld(files, early, legacy);
         Select(grid.Family);
         OpeningMap.Select(early);
         var revised = Create(early, grid.Edition);
@@ -174,13 +174,24 @@ internal static class OpeningGridIdentityTests
 
     private static void AuthorWorld(SaveFixtureDirectory files, ScenarioEntry entry, Campaign legacy)
     {
-        var path = Path.Combine(files.Folder, "author.json");
+        var path = Path.Combine(files.Folder, legacy.MapId + "_author.json");
         File.WriteAllText(path, SaveSystem.ExportScenarioJson(legacy, entry.Id));
         var authored = entry with { WorldFile = path };
-        Select(OpeningMap.Tactical1619);
+        Select(OpeningMap.Edition(legacy.MapId));
         OpeningMap.Select(authored);
         var world = ScenarioLibrary.Create(authored, 42);
         Check(world.MapId == legacy.MapId && ScenarioLibrary.LastConversion == null, "authored world stays on its grid");
+        Check(ScenarioWorldCheck.AttachMap(world, out var error), "reattach author copy " + error);
+        Check(world.ProvinceMap.ProvinceToNation.SequenceEqual(legacy.ProvinceMap.ProvinceToNation), "unchanged borders");
+        Check(world.Armies.Count == legacy.Armies.Count, "no lost armies");
+        for (int i = 0; i < legacy.Armies.Count; i++)
+        {
+            var a = legacy.Armies[i];
+            var b = world.Armies[i];
+            int province = a is { ProvinceId: -1, StateMapIndex: -1 } ? 0 : a.ProvinceId;
+            Check((a.Id, a.NationId, a.Personnel, province, a.StateMapIndex) ==
+                  (b.Id, b.NationId, b.Personnel, b.ProvinceId, b.StateMapIndex), "army " + a.Id);
+        }
     }
 
     private static void Overrides(Grid grid, ScenarioEntry entry, SaveFixtureDirectory files)

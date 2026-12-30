@@ -16,6 +16,7 @@ public static partial class SaveSystem
     {
         if (campaign.ProvinceMap is null) throw new InvalidOperationException("Wait for the map to finish loading.");
         var payload = CampaignSave.Capture(campaign, "");
+        EncodeUndeployedArmies(payload);
         SaveStringTable.Use(payload.StringTable);
         payload.ScenarioId = scenarioId;
         // A scenario names the country it opens on; one exported from a world nobody is looking at opens on the first.
@@ -33,6 +34,19 @@ public static partial class SaveSystem
         SaveStringTable.InternIds = false;
         try { return JsonSerializer.Serialize(payload, ScenarioOptions); }
         finally { SaveStringTable.InternIds = interned; }
+    }
+
+    // A unit with neither a province nor a region is undeployed. Scenario files use
+    // province 0 for that case. Capture owns the list but shares its rows with the game.
+    private static void EncodeUndeployedArmies(CampaignSave payload)
+    {
+        for (int i = 0; i < payload.Armies.Count; i++)
+        {
+            if (payload.Armies[i] is not { ProvinceId: -1, StateMapIndex: -1 } army) continue;
+            var row = (Army)SaveSnapshotCloner.CloneObject(army);
+            row.ProvinceId = 0;
+            payload.Armies[i] = row;
+        }
     }
 
     public static Campaign ImportScenarioJson(string json, string scenarioId, int expectedProvinceCount = 0,

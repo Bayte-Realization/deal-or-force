@@ -23,8 +23,12 @@ internal sealed class AndroidSaveDocument : ITransferDocument
 
     public int Read(Span<byte> destination)
     {
+        if (destination.IsEmpty) return 0;
         var bytes = _file.GetBuffer(destination.Length);
-        if (_file.GetError() is not (Error.Ok or Error.FileEof)) throw new IOException();
+        var status = _file.GetError();
+        if (status is not (Error.Ok or Error.FileEof)) throw new IOException();
+        // Godot 4.8 SAF also returns zero on an I/O failure, without setting EOF.
+        if (bytes.Length == 0 && status != Error.FileEof) throw new IOException();
         bytes.AsSpan().CopyTo(destination);
         return bytes.Length;
     }
