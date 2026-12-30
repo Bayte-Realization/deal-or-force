@@ -1458,8 +1458,8 @@ pub fn hierarchical_path(
     Ok(len)
 }
 
-/// Scans land CSR edges for friendly provinces bordering `foreign_map_index`,
-/// matching `BorderFronts.Candidates` cleanly without allocations.
+/// Friendly land bordering foreign land, in ascending province order.
+/// Use the full outgoing CSR, including straits, like `BorderFronts.Candidates`.
 pub fn front_candidates(
     graph: &DofProvinceGraph,
     controllers: &[u16],
@@ -1474,55 +1474,30 @@ pub fn front_candidates(
     if n <= 1 {
         return Ok(0);
     }
-    // BorderFronts.Candidates walks map.Neighbors (csr_edges, including strait crossings),
-    // never LandNeighbors (land_edges), so match csr_edges directly.
-    let use_land_csr = false;
-    let mut count = 0usize;
-    for p in 1..n {
-        if graph.water[p] != 0 {
-            continue;
-        }
-        let c = controllers[p] as usize;
-        if c == 0 || c == foreign_map_index as usize {
-            continue;
-        }
-        let word = c >> 6;
-        if word >= friendly_bits.len() || (friendly_bits[word] & (1u64 << (c & 63))) == 0 {
-            continue;
-        }
+    // Cover all u16 controller IDs with 8 KiB. Zero-fill missing words and
+    // exclude unclaimed and foreign land once, before scanning the map.
+    let mut allowed = [0u64; (u16::MAX as usize + 1) / 64];
+    let words = allowed.len().min(friendly_bits.len());
+    allowed[..words].copy_from_slice(&friendly_bits[..words]);
+    allowed[0] &= !1;
+    allowed[foreign_map_index as usize >> 6] &= !(1u64 << (foreign_map_index & 63));
 
-        let mut touches_foreign = false;
-        if use_land_csr {
-            let begin = graph.land_offsets[p] as usize;
-            let end = graph.land_offsets[p + 1] as usize;
-            for ei in begin..end {
-                let q = graph.land_edges[ei] as usize;
-                if controllers[q] == foreign_map_index && graph.water[q] == 0 {
-                    touches_foreign = true;
-                    break;
-                }
-            }
-        } else {
-            let begin = graph.csr_offsets[p] as usize;
-            let end = graph.csr_offsets[p + 1] as usize;
-            for ei in begin..end {
-                let q = graph.csr_edges[ei] as usize;
-                if graph.water[q] == 0 && controllers[q] == foreign_map_index {
-                    touches_foreign = true;
-                    break;
-                }
-            }
+    let foreign_land = |&neighbor: &u32| {
+        let q = neighbor as usize;
+        controllers[q] == foreign_map_index && graph.water[q] == 0
+    };
+    let mut count = 0;
+    for (p, &owner) in controllers[..n].iter().enumerate().skip(1) {
+        if allowed[owner as usize >> 6] & (1u64 << (owner & 63)) == 0 || graph.water[p] != 0 {
+            continue;
         }
-
-        if touches_foreign {
-            if count >= out_candidates.len() {
-                return Err(-3);
-            }
-            out_candidates[count] = p as i32;
+        let start = graph.csr_offsets[p] as usize;
+        let end = graph.csr_offsets[p + 1] as usize;
+        if graph.csr_edges[start..end].iter().any(foreign_land) {
+            *out_candidates.get_mut(count).ok_or(-3)? = p as i32;
             count += 1;
         }
     }
-
     Ok(count)
 }
 
@@ -1592,6 +1567,43 @@ pub fn supply_reach_batch(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn front_candidates_keep_live_directed_crossings_and_wide_controllers() {
+        let mut owners = [0, 1, 63, 64, 511, 512, 65535, 0, 42, 99, 42, 1];
+        // Edges are directed, absent from land CSR. Province 9 only faces water.
+        let offsets = [0u32, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+        let edges = [8u32, 8, 10, 8, 8, 8, 8, 8, 8, 10, 8, 8];
+        let water = [0u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1];
+        // SAFETY: all arrays supply their declared counts and are copied before return.
+        let graph = unsafe {
+            use std::ptr::null;
+            DofProvinceGraph::from_raw(
+                12, offsets.as_ptr(), edges.as_ptr(), [1.0; 12].as_ptr(), 12,
+                null(), null(), 0, water.as_ptr(), null(), null(), null(), null(),
+            ).unwrap()
+        };
+        let bits = [u64::MAX; 1025];
+        let expected = [1, 2, 3, 4, 5, 6];
+        for (words, count) in [(0, 0), (1, 2), (2, 3), (8, 4), (9, 5), (1023, 5), (1024, 6), (1025, 6)] {
+            let mut out = [-1; 7];
+            let got = front_candidates(&graph, &owners, &bits[..words], 42, &mut out);
+            assert_eq!(got, Ok(count));
+            assert_eq!(out[..count], expected[..count]);
+            assert_eq!(out[count], -1);
+        }
+
+        let mut out = [-1; 2];
+        assert_eq!(front_candidates(&graph, &owners[..11], &bits, 42, &mut out), Err(-2));
+        assert_eq!(out, [-1; 2]);
+        assert_eq!(front_candidates(&graph, &owners, &bits, 42, &mut out), Err(-3));
+        assert_eq!(out, [1, 2]); // Preserve the emitted prefix on short output.
+        assert_eq!(front_candidates(&graph, &owners, &[0, 1], 42, &mut out), Ok(1));
+        assert_eq!(out[0], 3);
+        owners[8] = 0;
+        assert_eq!(front_candidates(&graph, &owners, &[0, 1], 42, &mut out), Ok(0));
+        assert_eq!(front_candidates(&graph, &owners, &[0, 1], 0, &mut out), Ok(1));
+    }
 
     #[test]
     fn hierarchical_front_and_supply_work_deterministically() {
