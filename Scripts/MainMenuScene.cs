@@ -266,75 +266,8 @@ public partial class MainMenuScene : Control
         headerBox.AddChild(MenuCaption("Choose a world. Shape its future.", 15, MenuChromeTheme.PaperDim, serif: true));
         rows.AddChild(MenuChromeTheme.CreateEngravedRule("CommandHeaderRule", 3f));
 
-        var hasSaves = false;
-        SaveMetadata latestSave = null;
-        try
-        {
-            latestSave = LatestMenuSave();
-            hasSaves = latestSave is not null;
-
-            if (latestSave is not null)
-            {
-                var heroCard = new PanelContainer { Name = "HeroContinueCard", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-                heroCard.AddThemeStyleboxOverride("panel", ChromePlateArt.BuildCardWrapperStyle(14, 10, 14, 10) ?? MenuChromeTheme.GradientPlateBox(
-                    MenuChromeTheme.PlateHover, MenuChromeTheme.PlateBottom, MenuChromeTheme.Brass,
-                    innerTopLine: new Color(MenuChromeTheme.Highlight, 0.08f), borderThickness: 1));
-
-                var heroCol = new VBoxContainer();
-                heroCol.AddThemeConstantOverride("separation", 4);
-                heroCard.AddChild(heroCol);
-
-                var heroTop = new HBoxContainer();
-                heroTop.AddThemeConstantOverride("separation", 8);
-                heroCol.AddChild(heroTop);
-
-                var flagTex = !string.IsNullOrEmpty(latestSave.NationTag) ? DealOrForceGame.FlagTextureFor(latestSave.NationTag) : null;
-                if (flagTex is not null)
-                {
-                    var flagRect = new TextureRect
-                    {
-                        Texture = flagTex,
-                        CustomMinimumSize = new Vector2(28, 18),
-                        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                        StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-                        SizeFlagsVertical = SizeFlags.ShrinkCenter
-                    };
-                    heroTop.AddChild(flagRect);
-                }
-
-                var heroTitle = new Label
-                {
-                    Text = Loc.Get("shell.hero_continue_title"),
-                    ClipText = true,
-                    SizeFlagsHorizontal = SizeFlags.ExpandFill
-                };
-                heroTitle.SetMeta(SourceMeta, "shell.hero_continue_title");
-                MenuChromeTheme.StyleExistingLabel(heroTitle, 12, MenuChromeTheme.BrassHi, serif: false, bold: true);
-                heroTop.AddChild(heroTitle);
-
-                var heroSub = latestSave.ContinueLine();
-                var heroDesc = new Label
-                {
-                    Text = heroSub,
-                    ClipText = true
-                };
-                MenuChromeTheme.StyleExistingLabel(heroDesc, 13, MenuChromeTheme.Paper, serif: true);
-                heroCol.AddChild(heroDesc);
-
-                var continueBtn = MenuAction("Continue", () => Enter(MenuIntent.LoadLatest),
-                    IsMobileOrTouchPlatform ? TouchPrimaryHeight : 44, true);
-                ChromePlateArt.ApplyMenuButtonIcon(continueBtn, "icon_menu_continue");
-                heroCol.AddChild(continueBtn);
-                rows.AddChild(heroCard);
-                rows.AddChild(ChromePlateArt.CreateEngravedMedallionDivider("HeroMedallionDivider", 1f, 12f));
-            }
-        }
-        catch (Exception ex)
-        {
-            hasSaves = false;
-            latestSave = null;
-            GD.PushWarning($"[menu] Save scan failed: {ex.Message}");
-        }
+        var latestSave = SetUpContinue(rows);
+        var hasSaves = latestSave is not null;
 
         // On a phone the four ways in stand two by two: a column of four finger-sized buttons
         // does not fit beside the logo in 720 lines, and a column of four thin ones is what a
@@ -1072,6 +1005,7 @@ public partial class MainMenuScene : Control
         else if (_cancelMenuMapLoad is not null) _cancelMenuMapLoad();
         else if (_scenarioChooser is not null) HideScenarioChooser();
         else if (_settings is { Visible: true }) HideSettings();
+        else if (_copyFlow != null) _copyFlow.Back();
         else if (_archive is { Visible: true }) HideArchive();
         else if (_releaseNotes is not null) CloseReleaseNotes();
         else if (_creditsView is { IsVisible: true }) HideCredits();

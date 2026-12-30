@@ -73,6 +73,11 @@ public partial class MainMenuScene
         _archiveRows.AddThemeConstantOverride("separation", 6);
         _archiveScroll.AddChild(_archiveRows);
 
+        ArchiveActions(frame);
+    }
+
+    private void ArchiveActions(VBoxContainer frame)
+    {
         var actions = new HBoxContainer();
         actions.AddThemeConstantOverride("separation", 10);
         frame.AddChild(actions);
@@ -84,6 +89,7 @@ public partial class MainMenuScene
         _versionNote.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _versionNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         actions.AddChild(_versionNote);
+        CopyAction(actions);
         if (Platform.PlatformProfile.Current.IsDesktopFileDialogSupported)
         {
             var folder = MenuAction("Open folder",
@@ -189,6 +195,7 @@ public partial class MainMenuScene
         textCol.AddChild(details);
 
         var slot = save.Slot;
+        CopyAction(row, save, previous);
         var load = MenuAction(previous ? "save.archive.read" : "Load", () =>
         {
             WantedSlot = slot;

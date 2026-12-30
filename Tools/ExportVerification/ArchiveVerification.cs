@@ -19,13 +19,18 @@ public partial class ExportVerification
     private static void PressArchive(Node root, string name) =>
         ArchiveAction(root, name).EmitSignal(BaseButton.SignalName.Pressed);
 
-    private static void PrepareArchive(string root)
+    private static void RequireEmptyArchive(string root)
     {
         var isolated = Path.GetFullPath(OS.GetEnvironment("DOF_VERIFICATION_DOCUMENTS"));
         var relative = Path.GetRelativePath(isolated, Path.GetFullPath(root));
         if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathFullyQualified(relative)
             || Directory.EnumerateFiles(root).Any())
             throw new InvalidOperationException("Archive test requires its own empty verification folder.");
+    }
+
+    private static void PrepareArchive(string root)
+    {
+        RequireEmptyArchive(root);
         using var scope = new ScenarioCatalogScope();
         if (!MapCatalog.SetActiveMap(MapCatalog.CompactId)) throw new InvalidOperationException("Compact map missing.");
         var world = ScenarioLibrary.Create(ScenarioLibrary.Find("2024"), 730);

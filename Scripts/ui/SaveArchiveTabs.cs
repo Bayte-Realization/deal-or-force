@@ -50,7 +50,11 @@ internal sealed class SaveArchiveTabs
         MenuChromeTheme.StyleTabButton(_previous, Previous);
     }
 
-    internal static string Title(SaveMetadata save) => save.ArchiveTitle ?? save.DisplayName ?? save.Slot;
+    internal static string Title(SaveMetadata save)
+    {
+        var title = save.ArchiveTitle ?? save.DisplayName ?? save.Slot;
+        return SaveTransfer.IsImportedSlot(save.Slot) ? Loc.Get("save.copy.slot") + " · " + title : title;
+    }
 
     internal static string Details(SaveMetadata save, bool extended)
     {
@@ -61,7 +65,7 @@ internal sealed class SaveArchiveTabs
             items.Add(country);
         if (save.DisplayDate.Length > 0 && !title.Contains(save.DisplayDate, StringComparison.OrdinalIgnoreCase) &&
             !title.Contains(save.GameDate, StringComparison.OrdinalIgnoreCase)) items.Add(save.ArchiveDate);
-        items.Add(save.SavedUtc.ToLocalTime().ToString("G"));
+        items.Add(save.SavedUtc.ToLocalTime().ToString("G", Loc.InterfaceCulture));
         if (extended && save.Seed > 0) items.Add(Loc.Format("save.archive.seed", save.Seed));
         items.Add(Loc.Format("{0} KiB", (save.CompressedBytes / 1024f).ToString("0")));
         if (extended && !string.IsNullOrEmpty(save.FormatLabel)) items.Add("[" + save.FormatLabel + "]");

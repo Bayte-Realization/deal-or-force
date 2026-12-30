@@ -47,7 +47,7 @@ namespace DealOrForce.Simulation;
 /// direction holds the whole file, compressed or expanded: the loader streamed on purpose, and
 /// a phone does not have a spare few hundred megabytes for a save.
 /// </summary>
-internal static class SaveContainer
+internal static partial class SaveContainer
 {
     public static ReadOnlySpan<byte> Magic => "BDF3"u8;
     public const ushort ContainerVersion = 1;
