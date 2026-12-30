@@ -479,7 +479,7 @@ public static class FrontManager
         if (nation is null) return;
         Posts.Clear();
         // Friendly-controlled front posts (own ground, war allies, subjects/overlords, military access).
-        foreach (var province in war.FriendlyFrontSet(nationId))
+        foreach (var province in Warfare.PostingFront(campaign, war, nationId))
             if (WarCoalition.CanHoldFrontPost(campaign, nation, province)) Posts.Add(province);
         Posts.Sort();
         Arrange(campaign, nation, war, null);
@@ -598,7 +598,7 @@ public static class FrontManager
         if (army.FrontLineId >= 0 || army.DirectOrder || army.EmbarkedFleetId >= 0 || army.ProvinceId <= 0) return false;
         var post = army.Route.Count > 0 && army.Route[^1] == army.OrderProvinceId ?
             army.OrderProvinceId : army.ProvinceId;
-        if (war.FriendlyFrontSet(nation.Id).Contains(post)) return false;
+        if (Warfare.PostingFront(campaign, war, nation.Id).Contains(post)) return false;
         var posts = Active.OtherFrontPosts;
         if (!checkedOtherWars)
         {
@@ -606,7 +606,7 @@ public static class FrontManager
             posts.Clear();
             foreach (var other in campaign.ActiveWarsList)
                 if (other != war && !other.Ended && other.Involves(nation.Id))
-                    posts.UnionWith(other.FriendlyFrontSet(nation.Id));
+                    posts.UnionWith(Warfare.PostingFront(campaign, other, nation.Id));
         }
         return posts.Remove(post) && WarCoalition.CanHoldFrontPost(campaign, nation, post);
     }

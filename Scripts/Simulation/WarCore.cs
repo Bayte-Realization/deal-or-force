@@ -506,23 +506,6 @@ public static partial class Warfare
         drawn.FrontMapRevision = campaign.MapRevision;
         drawn.FrontWarRevision = campaign.WarRevision;
 
-        // Which war, if any, two countries are fighting each other in.
-        //
-        // The province walk below is the single most expensive thing the simulation does -
-        // thirty-eight thousand provinces and all their neighbours, every time any war's
-        // front goes stale. Hashing a country index twice per neighbour was most of it, so
-        // membership is a flat array indexed by map index instead, and the attacker's index
-        // is worked out once per war rather than once per pair of touching provinces.
-        var byPair = Pairs;
-        byPair.Clear();
-        var belligerents = Belligerents;
-        // Map indices are sparse: breakaways start at 1000, and mods may use
-        // still higher values. Country COUNT silently excluded their entire fronts.
-        var largestMapIndex = 0;
-        foreach (var nation in campaign.ActiveNations) largestMapIndex = Math.Max(largestMapIndex, nation.MapIndex);
-        if (belligerents.Length <= largestMapIndex)
-            belligerents = Belligerents = new bool[largestMapIndex + 1];
-        Array.Clear(belligerents);
         var live = LiveWars(campaign);
         for (var index = 0; index < live.Count; index++)
         {
@@ -535,24 +518,11 @@ public static partial class Warfare
                 war.FrontDirty = false;
                 war.LastFrontDay = campaign.ElapsedDays;
             }
-            // Every pair across the two sides, not just the two leaders. A coalition war
-            // has a front wherever any of its members touches any of the other side's, and
-            // filing only the leaders' pair left everybody else's border unmanned.
-            foreach (var attackingId in war.Side(true))
-            {
-                var attacker = campaign.NationById(attackingId);
-                if (attacker is null) continue;
-                if (attacker.MapIndex < belligerents.Length) belligerents[attacker.MapIndex] = true;
-                foreach (var defendingId in war.Side(false))
-                {
-                    var defender = campaign.NationById(defendingId);
-                    if (defender is null) continue;
-                    if (defender.MapIndex < belligerents.Length) belligerents[defender.MapIndex] = true;
-                    byPair[PairKey(attacker.MapIndex, defender.MapIndex)] = (war, (ushort)attacker.MapIndex);
-                }
-            }
         }
-        if (byPair.Count == 0) return;
+        var contacts = drawn.Contacts;
+        contacts.Build(campaign);
+        if (contacts.Empty) return;
+        var belligerents = contacts.Belligerents;
 
         var neighborsByProv = topology.Neighbors;
         var provCount = topology.ProvinceCount;
@@ -572,25 +542,11 @@ public static partial class Warfare
                     var other = controllers[neighbour];
                     if (other == 0 || other == owner || other >= bellLen || !belligerents[other]) continue;
                     if (topology.IsWater(neighbour)) continue;
-                    if (!byPair.TryGetValue(PairKey(owner, other), out var found)) continue;
-
-                    if (owner == found.AttackerMap)
-                    {
-                        found.War.AttackerFront.Add(province);
-                        found.War.DefenderFront.Add(neighbour);
-                    }
-                    else
-                    {
-                        found.War.DefenderFront.Add(province);
-                        found.War.AttackerFront.Add(neighbour);
-                    }
+                    contacts.Draw(new FrontEdge(owner, other, province, neighbour));
                 }
             }
         }
     }
-
-    private static readonly Dictionary<long, (StrategicWar War, ushort AttackerMap)> Pairs = new();
-    private static bool[] Belligerents = Array.Empty<bool>();
 
     /// <summary>Order-independent key for a pair of countries.</summary>
     private static long PairKey(int a, int b) =>
@@ -598,6 +554,7 @@ public static partial class Warfare
 
     sealed class LiveBoard
     {
+        public readonly FrontContacts Contacts = new();
         public readonly List<StrategicWar> Wars = new();
         public readonly List<StrategicWar> Advance = new();
         public int Revision = int.MinValue;
@@ -732,16 +689,16 @@ public static partial class FrontPlanner
         if (topology is null || nation is null || controllers is null) return new HashSet<int>();
 
         var key = ((long)war.Id << 32) | (uint)nationId;
-        // A coalition change can move a line without changing the map or its length.
+        // Delegating command may move an overlapping border to another staff.
+        var front = Warfare.OrderFront(campaign, war, nationId);
         var stamp = HashCode.Combine(war.LastFrontDay, campaign.MapRevision, campaign.WarRevision,
-            war.AttackerFront.Count, war.DefenderFront.Count);
+            war.AttackerFront.Count, war.DefenderFront.Count, front.Count);
         // A save being inspected beside a live world can use the same ids and
         // revision on a different front. Neither may own the other's cached set.
         var lines = ReserveLines.GetValue(campaign, static _ => new());
         if (lines.TryGetValue(key, out var cached) && cached.Stamp == stamp) return cached.Line;
 
         var result = new HashSet<int>();
-        var front = war.FriendlyFrontSet(nationId);
         // The seat of government on the front itself: the reserve stands in it. A country that
         // sent every brigade forward and left its capital to the local guards lost the war in the
         // afternoon the capital fell - the whole of a small country can be one province.
@@ -1112,9 +1069,7 @@ public static partial class FrontPlanner
         // Once per simulation step: all wars read the same split within that step.
         // A day-long derived cache survives hourly movement and cannot be reproduced
         // by a cold client loading a snapshot halfway through that day.
-        var stamp = armies.Count;
-        for (var wi = 0; wi < splitWars.Count; wi++)
-            stamp = HashCode.Combine(stamp, splitWars[wi].Id);
+        var stamp = SplitStamp(campaign, nationId, splitWars, armies.Count);
         if (!scratch.Splits.TryGetValue(nationId, out var split)) scratch.Splits[nationId] = split = new ArmySplit();
         if (split.Hour != campaign.ElapsedHours || split.Stamp != stamp)
         {
@@ -1125,6 +1080,20 @@ public static partial class FrontPlanner
         scratch.ReturnArmyList(armies);
         rentedScratch = null;
         return split.ByWar.TryGetValue(war.Id, out var share) ? share : scratch.EmptyArmyList;
+    }
+
+    // Joining a second coalition can move a shared sector without changing the
+    // list of wars. A same-hour cache must not keep handing out the old quotas.
+    private static int SplitStamp(Campaign campaign, int nationId, List<StrategicWar> wars, int count)
+    {
+        int stamp = count;
+        foreach (var war in wars)
+        {
+            stamp = HashCode.Combine(stamp, war.Id);
+            if (!ReferenceEquals(Warfare.PostingFront(campaign, war, nationId), war.FriendlyFrontSet(nationId)))
+                stamp = HashCode.Combine(stamp, campaign.WarRevision, campaign.MapRevision);
+        }
+        return stamp;
     }
 
     private sealed class ArmySplit
@@ -1219,7 +1188,7 @@ public static partial class FrontPlanner
         {
             var war = wars[w];
             byWar[war.Id] = scratch.RentArmyList();
-            var front = war.FriendlyFrontSet(nationId);
+            var front = Warfare.PostingFront(campaign, war, nationId);
             var frontList = scratch.SplitFrontPool[w];
             frontList.Clear();
             if (controllers is not null && nation is not null)

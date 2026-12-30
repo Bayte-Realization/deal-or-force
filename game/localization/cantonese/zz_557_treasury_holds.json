@@ -1,0 +1,15 @@
+{
+  "treasury.hold.start": "鎖定比例 {0} 日",
+  "treasury.hold.release": "解除鎖定",
+  "treasury.hold.week": "比例 {0} · 每星期約 {1}",
+  "treasury.hold.presets": "25%、50% 同 75% 按可調範圍計算。±5 每次調整 5 個百分點。",
+  "treasury.hold.disabled": "依家嘅規則唔容許鎖定支出比例。",
+  "treasury.hold.live": "仲有 {0} 日。你可以手動調整比例，到期日唔會變。",
+  "treasury.hold.prepared": "仲有 {0} 日。自己管理預算期間都會計時，改比例唔會延長期限。",
+  "treasury.hold.auto": "部長同自動平衡預算功能會保留呢個比例。其他開支同稅率可能會變。",
+  "treasury.hold.manual": "而家開始計時。自動平衡預算會略過呢個比例。交出預算管理權之後，部長都會保留呢個比例。",
+  "treasury.hold.line": "{0} · {1} 日",
+  "treasury.hold.summary": "已鎖定嘅比例 · {0}",
+  "treasury.hold.stop": "收返預算管理權就會解除所有鎖定。",
+  "treasury.hold.unchanged": "上次檢討冇調整任何比例。"
+}

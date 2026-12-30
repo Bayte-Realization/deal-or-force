@@ -340,6 +340,8 @@ public static class BorderDiplomacy
         out Ultimatum.DealAssessment precomputed)
     {
         precomputed = null;
+        // An automatic sale must respect the same homeland policy as an incoming bid.
+        if (Ultimatum.ProtectsHomelandSale(c, nation, c.StateByMapIndex(pocket))) return null;
         var deal = new Ultimatum.Deal(new Ultimatum.Side { Regions = new[] { pocket } }, new Ultimatum.Side());
         var assessment = Ultimatum.AssessNegotiatedDeal(c, nation, other, deal);
         if (!assessment.Valid || !assessment.Acceptable) return null;

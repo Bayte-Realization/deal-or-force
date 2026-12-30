@@ -805,7 +805,8 @@ public static class SubjectSystem
             // Every person's country, not only the one this machine looks through: in a network game
             // campaign.Player differs from machine to machine, and the computer took the decision for
             // the other players.
-            if (overlord.IsHuman || !review) continue;
+            if (overlord.IsHuman) continue;
+            if (!review) continue;
             var wasReleased = subject.ReleasedFromId == overlord.Id || subject.SecededFromId == overlord.Id;
             var sizeCap = wasReleased ? Math.Max(weights.AnnexSizeLimit, 0.55f) : weights.AnnexSizeLimit;
             if (subject.Population > overlord.Population * sizeCap) continue;

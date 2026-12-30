@@ -1,0 +1,15 @@
+{
+  "treasury.hold.start": "Fixar a taxa por {0} dias",
+  "treasury.hold.release": "Liberar taxa",
+  "treasury.hold.week": "Taxa de {0} · cerca de {1} por semana",
+  "treasury.hold.presets": "25%, 50% e 75% são frações do intervalo. ±5 altera a taxa em 5 pontos percentuais.",
+  "treasury.hold.disabled": "As regras atuais não permitem fixar esta taxa.",
+  "treasury.hold.live": "Restam {0} dias. Você pode alterar a taxa sem mudar o prazo.",
+  "treasury.hold.prepared": "Restam {0} dias, incluindo o período de gestão manual. Alterar a taxa não prorroga o prazo.",
+  "treasury.hold.auto": "O ministro e o ajuste automático do orçamento manterão esta taxa. Outros gastos e impostos podem mudar.",
+  "treasury.hold.manual": "O prazo começa agora. O ajuste automático manterá esta taxa. Se você delegar o orçamento, o ministro também a manterá.",
+  "treasury.hold.line": "{0} · {1} dias",
+  "treasury.hold.summary": "Taxas fixas · {0}",
+  "treasury.hold.stop": "Retomar o controle do orçamento libera todas as taxas.",
+  "treasury.hold.unchanged": "Nenhuma taxa mudou na última revisão."
+}

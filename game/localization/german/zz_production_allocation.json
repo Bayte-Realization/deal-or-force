@@ -1,0 +1,22 @@
+{
+  "production.pool.total": "Gesamt {0:N0}",
+  "production.pool.split": "{0:N0} gemeinsam · {1:N0} für Vorranglinien",
+  "production.pool.civilian": "{0:N0} Fabriken · {1:N0} Basiseinheiten − {2:N0} umgewandelt",
+  "production.pool.military": "{0:N0} Fabriken · {1:N0} Basiseinheiten + {2:N0} aus Umwandlung",
+  "production.review.date": "Letzte Prüfung am {0}  |  Zivil · {1}  |  Militär · {2}",
+  "production.review.pending": "Das Ministerium hat noch keinen Bericht vorgelegt.",
+  "production.review.line": "Vorrang vergeben",
+  "production.review.covered": "kein Engpass rechtfertigte eine Linie",
+  "production.review.room": "keine ganze Einheit entbehrlich",
+  "production.review.empty": "keine Kapazität",
+  "production.review.unknown": "Grund unbekannt",
+  "production.pool.effect": "Alle Waren eines Bereichs nutzen die gemeinsamen Einheiten. Die erste Linie erhält den Anteil der gewählten Ware und verringert die Anteile der übrigen Waren. Die Umwandlung wird auf ganze Einheiten abgerundet.",
+  "production.estimate.rule": "Das Ministerium prüft Waren, deren Produktion unter der Nachfrage liegt und deren Bedarf zu mehr als {0:P0} ungedeckt bleibt. Es reserviert höchstens {1:P0} der Kapazität und berücksichtigt Bedarf, Ausfuhren und Sicherheitsreserve der übrigen Waren.",
+  "production.estimate.current": "Schätzung mit dem letzten Marktbericht und der heutigen Kapazität  |  Zivil · {0}  |  Militär · {1}",
+  "production.estimate.line": "bis zu {1:N0} Einheiten für {0}",
+  "production.estimate.limit": "eine Linie für {0} würde die für {1} nötige Kapazität verringern",
+  "production.market.pending": "Der erste Marktbericht steht noch aus.",
+  "production.market.outside": "Engpässe bei Waren ohne Produktionslinie · Zuletzt gedeckter Bedarf — {0}. Prüfen Sie die heimische Produktion oder die Einfuhrmöglichkeiten unter Handel.",
+  "production.market.grain": "Prüfen Sie bei Getreide die Anbauflächen sowie die Versorgung mit Dünger und Treibstoff.",
+  "production.market.extraction": "Prüfen Sie bei Bodenschätzen die regionalen Vorkommen und Fördermengen."
+}

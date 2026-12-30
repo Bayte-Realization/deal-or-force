@@ -82,7 +82,10 @@ public static class Expeditions
     }
 
     /// <summary>Why this country cannot send volunteers to that one, or "".</summary>
-    public static string VolunteerRefusal(Campaign c, Nation sponsor, Nation host)
+    public static string VolunteerRefusal(Campaign c, Nation sponsor, Nation host) =>
+        CheckVolunteerRoom(c, sponsor, host, 0f);
+
+    private static string CheckVolunteerRoom(Campaign c, Nation sponsor, Nation host, float divisions)
     {
         if (c is null || sponsor is null || host is null || sponsor.Id == host.Id) return Loc.Get("No country to send them to.");
         if (sponsor.Movement is not null) return Loc.Get("A movement has no army to lend.");
@@ -93,8 +96,19 @@ public static class Expeditions
         if (Warfare.OpenWars(c).Any(w => !w.Ended && w.Involves(host.Id) && w.Involves(sponsor.Id))) return Loc.Get("We are already in their war.");
         if (sponsor.PoliticalPoints < c.Defines.VolunteerPoliticalCost)
             return Loc.Format("The order costs {0:0} political credit; there is {1:0.#}.", c.Defines.VolunteerPoliticalCost, sponsor.PoliticalPoints);
-        if (LentDivisions(c, sponsor) >= Cap(c, sponsor)) return Loc.Get("As many of our divisions serve abroad as the country can spare.");
+        if (!HasVolunteerRoom(c, sponsor, divisions)) return Loc.Get("As many of our divisions serve abroad as the country can spare.");
         return "";
+    }
+
+    private static bool HasVolunteerRoom(Campaign c, Nation sponsor, float divisions)
+    {
+        var room = Cap(c, sponsor) - LentDivisions(c, sponsor);
+        return room > 0f && divisions <= room;
+    }
+
+    private static bool OwnFormation(Nation sponsor, Army army)
+    {
+        return army is not null && army.NationId == sponsor?.Id && army.LentById < 0;
     }
 
     public static float LentDivisions(Campaign c, Nation sponsor) =>
@@ -119,7 +133,7 @@ public static class Expeditions
 
     public static bool Lend(Campaign c, Nation sponsor, Army army, Nation host)
     {
-        if (army is null || army.NationId != sponsor?.Id || VolunteerRefusal(c, sponsor, host).Length > 0) return false;
+        if (!OwnFormation(sponsor, army) || CheckVolunteerRoom(c, sponsor, host, army.Divisions).Length > 0) return false;
         var arrival = Arrival(c, host);
         if (arrival <= 0 || army.InBattle || army.EmbarkedFleetId >= 0 || army.CutOff) return false;
         var (days, cost) = Quote(c, army, arrival);
@@ -179,13 +193,14 @@ public static class Expeditions
     internal static void Evacuate(Campaign c, Army army, int province, float strengthLoss, float equipmentLoss)
     {
         if (c?.ProvinceMap is null || army is null || province <= 0 || province > c.ProvinceMap.ProvinceCount) return;
-        var before = army.Strength;
-        army.Strength = M.Clamp01(army.Strength * (1f - M.Clamp01(strengthLoss)));
+        var loss = M.Clamp01(strengthLoss);
+        var men = (int)MathF.Round(WarLosses.Present(army) * loss);
+        army.Strength = M.Clamp01(army.Strength * (1f - loss));
         army.Equipment = M.Clamp01(army.Equipment * (1f - M.Clamp01(equipmentLoss)));
-        var men = (before - army.Strength) * army.Divisions * MilitaryBootstrap.DivisionSize;
-        if (men > 0f)
+        if (men > 0)
         {
-            army.Personnel = Math.Max(0, army.Personnel - (int)MathF.Round(men));
+            army.Personnel -= men;
+            army.Recovering += men * 0.5f;
             WarLosses.Record(WarLosses.WarOf(c, army), army.NationId, men * 0.5f, men * 0.5f, 0f);
         }
         var (days, _) = Quote(c, army, province);
@@ -338,7 +353,7 @@ public static class Expeditions
             for (var ai = 0; ai < armies.Count; ai++)
             {
                 var a = armies[ai];
-                if (a.NationId == sponsor.Id && a.LentById < 0 && !a.InBattle &&
+                if (OwnFormation(sponsor, a) && !a.InBattle &&
                     a.EmbarkedFleetId < 0 && !a.CutOff && a.AssignedWarId < 0)
                     eligible.Add(a);
             }

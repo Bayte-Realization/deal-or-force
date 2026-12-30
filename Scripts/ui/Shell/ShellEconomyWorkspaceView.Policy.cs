@@ -15,6 +15,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         public Label RateLabel;
         public Label MoneyLabel;
         public HBoxContainer QuickBar;
+        public TreasuryHoldView Hold;
         public bool Dragging;
         public Nation PreviewNation;
         public float PreviewRate;
@@ -158,6 +159,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         if (_lineNodes.TryGetValue(_focusedLineId, out var previous))
         {
             previous.QuickBar.Visible = false;
+            previous.Hold?.Hide();
             previous.NameBtn.Text = "▸ " + Loc.Get(previous.Line.NameFor(_ctx.World));
             previous.NameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper_muted"));
         }
@@ -180,6 +182,38 @@ internal sealed partial class ShellEconomyWorkspaceView
         quick.Visible = true;
         node.NameBtn.Text = "▾ " + Loc.Get(line.NameFor(_ctx.World));
         node.NameBtn.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
+        ShowExpenseInstruction(node);
+    }
+
+    private void ShowExpenseInstruction(BudgetRowNodes node)
+    {
+        if (!TreasuryInstructions.Supports(node.Line)) return;
+        node.Hold ??= new TreasuryHoldView((VBoxContainer)node.QuickBar.GetParent(), node.Line, HoldAuthority, RefreshAfterHold);
+        _hasEcoSig = false;
+        Refresh();
+    }
+
+    private Campaign HoldAuthority() =>
+        ObserverUiRules.CanIssuePlayerOrders(_ctx.World, _ctx.IsObserverMode?.Invoke() ?? false) ? _ctx.World : null;
+
+    private void AddTreasurySignature(ref HashCode signature, Campaign world, Nation owner)
+    {
+        signature.Add(Delegation.Holds(owner, Delegation.Budget));
+        signature.Add(TreasuryInstructions.CanOrder(world, owner));
+        signature.Add(owner.TreasuryMonthDay);
+        foreach (var (_, node) in _lineNodes)
+        {
+            signature.Add(BudgetCore.RateOf(owner, node.Line));
+            if (owner.TreasuryHolds is not null)
+                signature.Add(TreasuryInstructions.Until(world, owner, node.Line.Id));
+        }
+    }
+
+    private void RefreshAfterHold()
+    {
+        _hasEcoSig = false;
+        Refresh();
+        _ctx.RefreshAll?.Invoke();
     }
 
     private void AddQuickDeltaChip(HBoxContainer parent, string label, Action onClick)
@@ -212,7 +246,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         var firstChange = node.PreviewNation is null;
         node.PreviewNation = n;
         node.PreviewRate = rate;
-        node.RateLabel.Text = Fmt.Percent(rate);
+        node.RateLabel.Text = TreasuryHoldView.Rate(rate);
         node.MoneyLabel.Text = Fmt.Money(BudgetCore.AmountAtRate(n, node.Line, n.Gdp / 52f, _atWar, rate));
         node.MoneyLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.brass_hi"));
         RefreshEstateStrip(n, node);
@@ -260,6 +294,15 @@ internal sealed partial class ShellEconomyWorkspaceView
         _ctx.RefreshAll?.Invoke();
     }
 
+    private static void SetBudgetRowAccess(BudgetRowNodes node, bool observer)
+    {
+        if (node.Slider.Editable != observer) return;
+        node.Slider.Editable = !observer;
+        if (!node.QuickBar.Visible) return;
+        foreach (var child in node.QuickBar.GetChildren())
+            if (child is Button button) button.Disabled = observer;
+    }
+
     private void RefreshPolicyRows(Nation n, BudgetBreakdownAdapter.FiscalBreakdown data, bool observer)
     {
         _expSharesScratch.Clear();
@@ -276,13 +319,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         void UpdateLine(BudgetBreakdownAdapter.BreakdownLine row)
         {
             if (!_lineNodes.TryGetValue(row.Id, out var node)) return;
-            if (node.Slider.Editable == observer)
-            {
-                node.Slider.Editable = !observer;
-                if (node.QuickBar.Visible)
-                    foreach (var child in node.QuickBar.GetChildren())
-                        if (child is Button button) button.Disabled = observer;
-            }
+            SetBudgetRowAccess(node, observer);
 
             if (node.PreviewNation is not null)
             {
@@ -294,8 +331,9 @@ internal sealed partial class ShellEconomyWorkspaceView
             var rate = row.Rate;
             if (rate > node.Slider.MaxValue) node.Slider.MaxValue = rate;
             node.Slider.SetValueNoSignal(rate);
-            node.RateLabel.Text = Fmt.Percent(rate);
+            node.RateLabel.Text = TreasuryHoldView.Rate(rate);
             node.MoneyLabel.Text = Fmt.Money(row.WeeklyAmount);
+            if (_focusedLineId == node.Line.Id) node.Hold?.Refresh(_ctx.World, n, _atWar);
         }
     }
 

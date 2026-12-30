@@ -1,0 +1,12 @@
+{
+  "production.pool.effect": "同一类产能只有一条生产线在用时，可少生产一些过剩商品，略微提高紧缺商品的产量。仍需工人和原料。多条生产线会分配产能。转换时舍去小数部分。",
+  "production.estimate.rule": "工业部会考虑需求缺口超过 {0:P0} 的商品。预计能增产时，最多划出该类产能的 {1:P0}，并为其他商品的需求、出口和安全余量留出产能。",
+  "production.review.room": "没有合适的优先生产线",
+  "production.estimate.limit": "{1} 的需求限制了可分给 {0} 的产能",
+  "handbook.production.body": "只计算已分配产能的生产线。民用和军用工厂分开计算。若需求缺口超过 3%，该类唯一在用的生产线可以提高国内已有商品的产量。除了工人和原料，还需要另一种商品在满足国内订单、出口和补充库存后仍有剩余。两种商品按基准价折算。增产上限为已分配产能可生产数量的 15%。\n\n有多条生产线时，每条线都能使用自己的产能和共享产能。其他商品只能使用共享产能。产能下降时，排在前面的生产线优先。",
+  "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.": "同类商品都能使用共享产能。生产线让一种商品优先生产。",
+  "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.": "有空余时，新生产线会分到一个产能单位。同类中唯一在用的生产线可以利用其他商品的过剩产能，但仍需备齐原料。",
+  "Open a production line and assign capacity by clicking its factory cells. Unassigned units keep serving the ordinary economy.": "开启生产线，选择方格分配产能。未分配的单位仍会参与生产。",
+  "Hand the production screen to the industry ministry. Once a month it moves the conversion of civilian industry to arms by war, threat or peace, and opens one priority line per pool for the good the country is most short of, with only the units the other goods can spare. It also chooses production methods and begins, pays for and joins megaprojects when reserves allow. What it leaves stays when you take it back.": "工业部每月根据战争和威胁调整产能转换。它可按短缺程度、商品重要性和可用产能重新安排你的生产线，每类最多优先生产一种商品。工业部还会选择生产方式，并可在储备充足时发起、资助或参与大型项目。收回管理权后，设置仍会保留。",
+  "Supplied: {0:P0}. Includes all national producers and imports.": "已满足 {0:P0} 的需求。包括国内生产、进口和库存调拨。"
+}

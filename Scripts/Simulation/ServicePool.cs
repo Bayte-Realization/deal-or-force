@@ -53,12 +53,31 @@ public static class ServicePool
     private static long Count(double people) => double.IsFinite(people) && people > 0
         ? (long)Math.Min(people, long.MaxValue / 2d) : 0L;
 
+    // Partisans.Reform musters whole people from one region at a time. A fighter
+    // waiting to return cannot fill a second call-up or take a civilian job.
+    private static long InHiding(Nation nation)
+    {
+        if (nation is null) return 0;
+        long total = 0;
+        foreach (var men in nation.FightersGoneToGround.Values) total += Count(men);
+        return total;
+    }
+
+    private static Taken CountHidden(Campaign c, Dictionary<int, Taken> all, int only)
+    {
+        if (all is null) return new Taken { Serving = InHiding(c.NationById(only)) };
+        all.Clear();
+        foreach (var nation in c.Nations)
+            if (nation.FightersGoneToGround.Count > 0)
+                all[nation.Id] = new Taken { Serving = InHiding(nation) };
+        return default;
+    }
+
     // A single linear census for the economic or military pass. For live commands
     // we can instead inspect just one country, without building a dictionary.
     private static Taken Census(Campaign c, Dictionary<int, Taken> all, int only = -1)
     {
-        all?.Clear();
-        Taken one = default;
+        var one = CountHidden(c, all, only);
         ref Taken Row(int id, ref Taken single)
         {
             if (all is null) return ref single;

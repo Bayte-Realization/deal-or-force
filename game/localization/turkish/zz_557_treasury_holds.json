@@ -1,0 +1,15 @@
+{
+  "treasury.hold.start": "Oranı {0} gün sabitle",
+  "treasury.hold.release": "Sabitlemeyi kaldır",
+  "treasury.hold.week": "Oran {0} · haftada yaklaşık {1}",
+  "treasury.hold.presets": "%25, %50 ve %75 ayar aralığının paylarıdır. ±5 oranı 5 yüzde puan değiştirir.",
+  "treasury.hold.disabled": "Mevcut kurallar oranı sabitlemeye izin vermiyor.",
+  "treasury.hold.live": "{0} gün kaldı. Oranı kendiniz değiştirebilirsiniz. Bitiş tarihi aynı kalır.",
+  "treasury.hold.prepared": "{0} gün kaldı. Bütçeyi siz yönetirken de süre işler. Oranı değiştirmek süreyi uzatmaz.",
+  "treasury.hold.auto": "Bakan ve otomatik bütçe dengelemesi bu oranı korur. Diğer harcamalar ve vergiler değişebilir.",
+  "treasury.hold.manual": "Süre şimdi başlar. Otomatik dengeleme bu oranı korur. Bütçeyi devrederseniz bakan da oranı korur.",
+  "treasury.hold.line": "{0} · {1} gün",
+  "treasury.hold.summary": "Sabit oranlar · {0}",
+  "treasury.hold.stop": "Bütçeyi geri aldığınızda tüm oranların sabitlemesi kaldırılır.",
+  "treasury.hold.unchanged": "Son incelemede hiçbir oran değişmedi."
+}

@@ -33,7 +33,10 @@ internal sealed class BudgetBalancePreview
         _weeklyOutput = nation.Gdp / 52f;
         _start = BudgetCore.Evaluate(nation, _weeklyOutput, _atWar).Balance;
         var raise = taxes ? _start < 0f : _start > 0f;
-        _sliders = BudgetCore.FiscalLines
+        var candidates = BudgetCore.FiscalLines;
+        if (!taxes && nation.TreasuryHolds is not null)
+            candidates = candidates.Where(line => !TreasuryInstructions.Protected(campaign, nation, line.Id));
+        _sliders = candidates
             .Where(l => taxes ? l.Side == BudgetSide.Revenue && l.Charge == BudgetBasis.Output : l.Side == BudgetSide.Expense)
             .Select(l => new Slider(l, BudgetCore.RateOf(nation, l), raise ? l.Maximum : l.Minimum))
             .ToArray();

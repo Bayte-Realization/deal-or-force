@@ -180,6 +180,7 @@ public static partial class AiStatecraft
         private void SetTheArmy()
         {
             if (BudgetCore.Find("armed_forces") is not { PlayerSet: true } army) return;
+            if (TreasuryInstructions.Protected(_campaign, _nation, army.Id)) return;
             var target = _atWar ? _d.AiWartimeMilitarySpending
                 : _threatened ? _d.AiTenseMilitarySpending : _d.AiPeacetimeMilitarySpending;
             BudgetCore.SetRate(_nation, army, M.Lerp(Rate(army), target, 0.35f));
@@ -230,6 +231,7 @@ public static partial class AiStatecraft
         private void Norm(string id, float target, float floor)
         {
             if (BudgetCore.Find(id) is not { PlayerSet: true, Side: BudgetSide.Expense } line || BudgetCore.IsKeyRate(line)) return;
+            if (TreasuryInstructions.Protected(_campaign, _nation, line.Id)) return;
             _norms.Add((line, M.Clamp(target, line.Minimum, line.Maximum),
                 M.Clamp(MathF.Min(floor, target), line.Minimum, line.Maximum)));
         }

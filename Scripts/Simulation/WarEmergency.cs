@@ -117,7 +117,7 @@ public static class WarEmergency
     private static void Review(Campaign campaign, Nation nation, StrategicWar war)
     {
         Posts.Clear();
-        foreach (var province in war.FriendlyFront(nation.Id))
+        foreach (var province in Warfare.PostingFront(campaign, war, nation.Id))
             if (province > 0 && province < campaign.ProvinceController.Length &&
                 campaign.ProvinceController[province] == (ushort)nation.MapIndex)
                 Posts.Add(province);
@@ -291,16 +291,12 @@ public static class WarEmergency
         {
             if (post <= 0 || Held.Contains(post)) continue;
             var region = topology.ProvinceToState[post];
-            // A guard of this region that is standing by.
-            var local = campaign.Armies
-                .Where(army => army.NationId == nation.Id && army.TemplateId == MilitiaCore.TemplateId &&
-                    army.ProvinceId > 0 && army.StateMapIndex == region && army.AssignedWarId < 0 &&
-                    army.FrontLineId < 0 && !army.DirectOrder && !army.InBattle && army.OrderKind == ArmyOrder.Manual)
-                .OrderBy(army => army.Id).FirstOrDefault();
+            var (local, here) = RegionalGuard(campaign, nation.Id, region);
             if (local is null)
             {
-                // Or one raised here, if the region has the people and the country the room.
-                if (standing >= Math.Max(1, weights.PerCountry)) continue;
+                // Match the daily muster. Limits stop new formations, never the
+                // use of a guard already serving here, even in an older save.
+                if (standing >= weights.PerCountry || here >= weights.PerRegion) continue;
                 var state = campaign.StatesOf(nation).FirstOrDefault(candidate => candidate.MapIndex == region);
                 if (state is null || state.Population < Math.Max(1f, weights.PopulationPerFormation) ||
                     RecruitmentSystem.DeploymentProvince(campaign, nation.Id, state.MapIndex) <= 0 ||
@@ -318,6 +314,27 @@ public static class WarEmergency
         }
         return 0;
     }
+
+    private static (Army Idle, int Count) RegionalGuard(Campaign campaign, int nationId, int region)
+    {
+        Army idle = null;
+        int count = 0;
+        foreach (var army in campaign.Armies)
+        {
+            if (!LocalMilitia(army, nationId, region)) continue;
+            count++;
+            if (!AvailableGuard(army)) continue;
+            if (idle is null || army.Id < idle.Id) idle = army;
+        }
+        return (idle, count);
+    }
+
+    private static bool LocalMilitia(Army army, int nationId, int region) =>
+        army.NationId == nationId && army.StateMapIndex == region && army.TemplateId == MilitiaCore.TemplateId;
+
+    private static bool AvailableGuard(Army army) =>
+        army.ProvinceId > 0 && army.AssignedWarId < 0 && army.FrontLineId < 0 &&
+        !army.DirectOrder && !army.InBattle && army.OrderKind == ArmyOrder.Manual;
 
     private static int RaiseEmergency(Campaign campaign, Nation nation)
     {

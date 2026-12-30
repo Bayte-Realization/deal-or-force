@@ -32,13 +32,39 @@ public sealed class ProductionAllocation
     public int CivilianUsed { get; internal set; }
     public int MilitaryUsed { get; internal set; }
     private Dictionary<Commodity, int> _assigned;
+    internal ProductionChains.LineRules PreviewRules { get; set; }
+    private bool _civilianLater, _militaryLater;
+
+    // A single priority uses otherwise unsold output after clearing. Explicit
+    // competing lines retain the original hard split between their products.
+    internal Commodity? SinglePriority(ProductionPool pool)
+    {
+        if (_assigned is null) return null;
+        var used = Capacity(pool) - Free(pool);
+        if (used <= 0) return null;
+        foreach (var (good, units) in _assigned)
+        {
+            if (units != used || ProductionProgramme.PoolOf(good) != pool) continue;
+            return good;
+        }
+        return null;
+    }
+
     public int Capacity(ProductionPool pool) => pool == ProductionPool.Civilian ? Civilian : Military;
     public int Free(ProductionPool pool) => Capacity(pool) - (pool == ProductionPool.Civilian ? CivilianUsed : MilitaryUsed);
     public int Assigned(Commodity good) => _assigned?.GetValueOrDefault(good) ?? 0;
+    internal Commodity? DeferSingle(ProductionPool pool)
+    {
+        var single = SinglePriority(pool);
+        if (pool == ProductionPool.Civilian) _civilianLater = single.HasValue;
+        else _militaryLater = single.HasValue;
+        return single;
+    }
     internal bool HasLine(Commodity good) => _assigned?.ContainsKey(good) == true;
     internal void ClearLines()
     {
         _assigned?.Clear();
+        _civilianLater = _militaryLater = false;
         CivilianUsed = MilitaryUsed = 0;
     }
     internal void Assign(Commodity good, int units)
@@ -59,6 +85,7 @@ public sealed class ProductionAllocation
     {
         var capacity = Capacity(pool);
         if (capacity <= 0) return 0f;
+        if (pool == ProductionPool.Civilian ? _civilianLater : _militaryLater) return 1f;
         var free = Math.Max(0, Free(pool));
         return Math.Min(capacity, ProductionProgramme.PoolOf(good) == pool
             ? Assigned(good) + free : free) / (float)capacity;
@@ -158,7 +185,12 @@ public static class ProductionProgramme
     private static int FromShare(float share, int capacity) => float.IsFinite(share)
         ? (int)Math.Round(Math.Clamp((double)share, 0, 1) * capacity, MidpointRounding.AwayFromZero) : 0;
     private static int Capacity(long factories) => (int)Math.Clamp(factories * UnitsPerFactory, 0, int.MaxValue / 2);
-    public static ProductionAllocation Allocate(Campaign campaign, Nation nation) => Allocate(campaign.StatesOf(nation), nation);
+    public static ProductionAllocation Allocate(Campaign campaign, Nation nation)
+    {
+        var result = Allocate(campaign.StatesOf(nation), nation);
+        result.PreviewRules = new(campaign);
+        return result;
+    }
     public static ProductionAllocation Allocate(IEnumerable<ScenarioState> states, Nation nation)
     {
         var counts = new FactoryCounts();

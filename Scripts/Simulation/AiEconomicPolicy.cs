@@ -369,23 +369,7 @@ public static partial class AiStatecraft
 
         // Put a generic priority where there is most to gain. A specialized market
         // investment keeps the region selected by the production/deposit planner.
-        var bestScore = float.MinValue;
-        if (target is null)
-        {
-            var jobs = wanted == BuildingKind.CivilianIndustry ? PoliticalMandates.EmploymentPriority(campaign, nation) : 0f;
-            for (var si = 0; si < states.Length; si++)
-            {
-                var state = states[si];
-                if (pending.Has(state.MapIndex, wanted) || LakeRegions.IsWaterState(state) ||
-                    Waterfront.Refusal(campaign, state.MapIndex, wanted).Length > 0) continue;
-                var already = state.Buildings.GetValueOrDefault(wanted);
-                var score = state.Population / 1_000_000f - already * defines.AiBuildSaturation;
-                if (jobs > 0f) score += jobs * (1f - M.Clamp01(state.EmploymentTarget)) * (state.Population / 1_000_000f);
-                if (score <= bestScore) continue;
-                bestScore = score;
-                target = state;
-            }
-        }
+        target ??= new AiBuilder.Sites(campaign, nation, pending).ForPriority(states, wanted, contractor);
         if (target is null) return false;
         if (!AiFiscalPolicy.CanStartProject(campaign, nation, wanted, fiscal))
         { Count("construction_operating_buffer"); return false; }

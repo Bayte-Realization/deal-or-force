@@ -527,7 +527,7 @@ internal sealed partial class ShellEconomyWorkspaceView
             ecoHc.Add(world.Defines.EstateConsentWeight);
         }
         ecoHc.Add(world.ElapsedDays); ecoHc.Add(world.MapRevision); ecoHc.Add(world.WarRevision);
-        foreach (var (_, node) in _lineNodes) ecoHc.Add(BudgetCore.RateOf(n, node.Line));
+        AddTreasurySignature(ref ecoHc, world, n);
         var ecoSig = ecoHc.ToHashCode();
         if (_hasEcoSig && _lastEcoSig == ecoSig) return;
         _hasEcoSig = true;
@@ -587,7 +587,7 @@ internal sealed partial class ShellEconomyWorkspaceView
         _fiscalWeek.Visible = week.Length > 0;
         _ribbon.DebtVal.TooltipText = _ribbon.DebtSub.TooltipText = Ui.Tip(week);
         _forecastNoteLabel.Text = FiscalDiagnostics.Outlook(n.Treasury, bal, debtPct, inflPct);
-        _treasuryReportLabel.Text = MinistryReports.Treasury(n, world);
+        _treasuryReportLabel.Text = MinistryReports.Treasury(n, world, showHolds: !observer);
         _treasuryReportLabel.Visible = _treasuryReportLabel.Text.Length > 0;
         ShellEconomyBreakdownCard.Refresh(_ctx, _breakdownCard, world, n, compact: true, data: breakdown);
 

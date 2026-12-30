@@ -72,10 +72,6 @@ public static partial class Warfare
         var remaining = quote.Remaining;
         var retreat = quote.Destination;
 
-        var fraction = leaving / army.Divisions;
-        var personnel = (int)MathF.Floor(army.Personnel * fraction);
-        var establishment = (int)MathF.Floor(army.MaxPersonnel * fraction);
-        var wounded = army.Recovering * fraction;
         var id = campaign.Armies.Max(candidate => candidate.Id) + 1;
         var map0 = campaign.ProvinceMap;
         var detachment = new Army
@@ -87,9 +83,6 @@ public static partial class Warfare
             Divisions = leaving,
             Name = $"{army.Name} Detachment",
             TemplateId = army.TemplateId, RecruitedMilitia = army.RecruitedMilitia,
-            Personnel = personnel,
-            MaxPersonnel = establishment,
-            Recovering = wounded,
             Equipment = army.Equipment,
             Experience = army.Experience,
             Cohesion = army.Cohesion,
@@ -99,7 +92,6 @@ public static partial class Warfare
             Stance = army.Stance,
             ReinforcementPriority = army.ReinforcementPriority,
             ArmyGroupId = army.ArmyGroupId,
-            ContractUntilDay = army.ContractUntilDay,
             Training = army.Training,
             ReadyDay = quote.ReadyDay,
             PlanActive = false,
@@ -114,10 +106,8 @@ public static partial class Warfare
             Latitude = army.Latitude,
             Longitude = army.Longitude
         };
+        SplitArmyCommand.DivideRoll(army, detachment);
         army.Divisions = remaining;
-        army.Personnel -= personnel;
-        army.MaxPersonnel -= establishment;
-        army.Recovering -= wounded;
         campaign.Armies.Add(detachment);
         // The new ID must not be immediately drafted back into this very battle.
         (attacking ? battle.WithdrawnAttackers : battle.WithdrawnDefenders).Add(id);

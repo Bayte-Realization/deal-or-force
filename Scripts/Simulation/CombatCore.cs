@@ -56,6 +56,15 @@ public static partial class Warfare
         perWar[outcome] = perWar.GetValueOrDefault(outcome) + 1;
     }
 
+    // Stop the profiler before yielding. The calling pass owns the enumerator.
+    private static bool AdvanceStage(IEnumerator<int> stages, string section, string detail = null)
+    {
+        using var total = SimProfiler.Measure(section);
+        if (detail is null) return stages.MoveNext();
+        using var nested = SimProfiler.Measure(detail);
+        return stages.MoveNext();
+    }
+
     public static void Tick(Campaign campaign)
     {
         foreach (var _ in TickStages(campaign)) { }
@@ -127,13 +136,7 @@ public static partial class Warfare
             foreach (var war in stale)
             {
                 using var refresh = FrontPlanner.RefreshAssignmentStages(campaign, war).GetEnumerator();
-                while (true)
-                {
-                    bool more;
-                    using (SimProfiler.Measure("    fr:refresh")) more = refresh.MoveNext();
-                    if (!more) break;
-                    yield return 0;
-                }
+                while (AdvanceStage(refresh, "    fr:refresh")) yield return 0;
                 if (Campaign.StageOverdue()) yield return 0;
             }
             yield return 0;
@@ -145,13 +148,7 @@ public static partial class Warfare
                 if (needsStaff)
                 {
                     using var assign = FrontPlanner.ReassignAiStages(campaign, war).GetEnumerator();
-                    while (true)
-                    {
-                        bool more;
-                        using (SimProfiler.Measure("    fr:reassign")) more = assign.MoveNext();
-                        if (!more) break;
-                        yield return 0;
-                    }
+                    while (AdvanceStage(assign, "    fr:reassign")) yield return 0;
                 }
                 if (Campaign.StageOverdue()) yield return 0;
             }
@@ -163,41 +160,12 @@ public static partial class Warfare
         // line that changed this hour has holes in it this hour.
         if (campaign.StepOpensNewDay)
         {
-            using (var stages = FrontManager.TickStages(campaign).GetEnumerator())
-            {
-                while (true)
-                {
-                    bool hasNext;
-                    using (SimProfiler.Measure("  war:staff"))
-                        hasNext = stages.MoveNext();
-                    if (!hasNext) break;
-                    yield return 0;
-                }
-            }
-            using (var stages = ThreatPosture.TickStages(campaign).GetEnumerator())
-            {
-                while (true)
-                {
-                    bool hasNext;
-                    using (SimProfiler.Measure("  war:staff"))
-                    using (SimProfiler.Measure("  war:posture"))
-                        hasNext = stages.MoveNext();
-                    if (!hasNext) break;
-                    yield return 0;
-                }
-            }
-            using (var stages = ArmyDisposition.TickStages(campaign).GetEnumerator())
-            {
-                while (true)
-                {
-                    bool hasNext;
-                    using (SimProfiler.Measure("  war:staff"))
-                    using (SimProfiler.Measure("  war:disposition"))
-                        hasNext = stages.MoveNext();
-                    if (!hasNext) break;
-                    yield return 0;
-                }
-            }
+            using (var staff = FrontManager.TickStages(campaign).GetEnumerator())
+                while (AdvanceStage(staff, "  war:staff")) yield return 0;
+            using (var posture = ThreatPosture.TickStages(campaign).GetEnumerator())
+                while (AdvanceStage(posture, "  war:staff", "  war:posture")) yield return 0;
+            using (var disposition = ArmyDisposition.TickStages(campaign).GetEnumerator())
+                while (AdvanceStage(disposition, "  war:staff", "  war:disposition")) yield return 0;
         }
         else
         {
@@ -264,13 +232,7 @@ public static partial class Warfare
         if (campaign.StepOpensNewDay)
         {
             using var battles = ResolveBattlesStages(campaign).GetEnumerator();
-            while (true)
-            {
-                bool more;
-                using (SimProfiler.Measure("  war:battles")) more = battles.MoveNext();
-                if (!more) break;
-                yield return 0;
-            }
+            while (AdvanceStage(battles, "  war:battles")) yield return 0;
         }
         else
         {
@@ -326,19 +288,47 @@ public static partial class Warfare
         }
     }
 
+    // Only an advance from another province can open a river crossing.
+    private readonly struct AttackOrigin(int nationId, ProvinceTopology map = null, int fromProvince = 0)
+    {
+        public int NationId => nationId;
+        public float CrossingAt(int target) => map?.RiverCrossingStrength(fromProvince, target) ?? 0f;
+    }
+
+    private static void GatherDefenders(StrategicWar war, int provinceId, int attackerId, List<Army> defenders)
+    {
+        defenders.Clear();
+        foreach (var army in InProvince(provinceId))
+            if (war.Opposes(attackerId, army.NationId) && army.Divisions >= 0.1f) defenders.Add(army);
+    }
+
+    private static LandBattle BattleFor(Campaign campaign, (int WarId, int ProvinceId) key,
+        List<Army> defenders, AttackOrigin origin)
+    {
+        var active = EnsureActiveBattles(campaign);
+        if (active.TryGetValue(key, out var battle)) return battle;
+        if (!FormGarrison(campaign, key.ProvinceId, defenders)) return null;
+        battle = new LandBattle
+        {
+            Id = campaign.NextBattleId++,
+            WarId = key.WarId,
+            ProvinceId = key.ProvinceId,
+            AttackerId = origin.NationId,
+            DefenderId = defenders[0].NationId,
+            StartedDay = campaign.ElapsedDays,
+            RiverCrossingStrength = origin.CrossingAt(key.ProvinceId)
+        };
+        campaign.Battles.Add(battle);
+        active[key] = battle;
+        UseArmyIndex(campaign).ActiveBattlesCount = campaign.Battles.Count;
+        foreach (var defending in defenders) Join(battle, defending, false);
+        return battle;
+    }
+
     private static void EngagePresent(Campaign campaign, StrategicWar war, int provinceId, Army army)
     {
-        var activeBattles = EnsureActiveBattles(campaign);
-        if (!activeBattles.TryGetValue((war.Id, provinceId), out var battle))
-        {
-            if (!FormGarrison(campaign, provinceId, Present)) return;
-            battle = new LandBattle { Id = campaign.NextBattleId++, WarId = war.Id, ProvinceId = provinceId,
-                AttackerId = army.NationId, DefenderId = Present[0].NationId, StartedDay = campaign.ElapsedDays };
-            campaign.Battles.Add(battle);
-            activeBattles[(war.Id, provinceId)] = battle;
-            UseArmyIndex(campaign).ActiveBattlesCount = campaign.Battles.Count;
-            foreach (var defending in Present) Join(battle, defending, false);
-        }
+        var battle = BattleFor(campaign, (war.Id, provinceId), Present, new(army.NationId));
+        if (battle is null) return;
         Join(battle, army, true);
         MarkIndexStale(campaign);
         EnsureIndexed(campaign);
@@ -471,9 +461,7 @@ public static partial class Warfare
                 target = altTarget;
             }
             if (target < 0) return;
-            Present.Clear();
-            foreach (var other in InProvince(target))
-                if (war.Opposes(army.NationId, other.NationId) && other.Divisions >= 0.1f) Present.Add(other);
+            GatherDefenders(war, target, army.NationId, Present);
             if (heldBack && Present.Count > 0) return;
 
             if (Present.Count == 0)
@@ -516,27 +504,8 @@ public static partial class Warfare
 
             if (!AssaultReadiness.Assess(campaign, army).Ready) return;
 
-            var activeBattles = EnsureActiveBattles(campaign);
-            activeBattles.TryGetValue((war.Id, target), out var battle);
-            if (battle is null)
-            {
-                if (!FormGarrison(campaign, target, Present)) return;
-                battle = new LandBattle
-                {
-                    Id = campaign.NextBattleId++,
-                    WarId = war.Id,
-                    ProvinceId = target,
-                    AttackerId = army.NationId,
-                    DefenderId = Present[0].NationId,
-                    StartedDay = campaign.ElapsedDays,
-                    RiverCrossingStrength = topology.RiverCrossingStrength(army.ProvinceId, target)
-                };
-                campaign.Battles.Add(battle);
-                activeBattles[(war.Id, target)] = battle;
-                UseArmyIndex(campaign).ActiveBattlesCount = campaign.Battles.Count;
-                foreach (var defending in Present) Join(battle, defending, false);
-            }
-            Join(battle, army, true);
+            var battle = BattleFor(campaign, (war.Id, target), Present, new(army.NationId, topology, army.ProvinceId));
+            if (battle is not null) Join(battle, army, true);
     }
 
     /// <summary>
@@ -556,9 +525,7 @@ public static partial class Warfare
         EnsureIndexed(campaign);
         var invaderId = landed[0].NationId;
 
-        DefendingSide.Clear();
-        foreach (var army in InProvince(provinceId))
-            if (war.Opposes(invaderId, army.NationId) && army.Divisions >= 0.1f) DefendingSide.Add(army);
+        GatherDefenders(war, provinceId, invaderId, DefendingSide);
 
         if (DefendingSide.Count == 0)
         {
@@ -566,26 +533,9 @@ public static partial class Warfare
             return $"{landed.Count:N0} formation(s) landed against no opposition and took the province";
         }
 
-        var activeBattles = EnsureActiveBattles(campaign);
-        activeBattles.TryGetValue((war.Id, provinceId), out var battle);
+        var battle = BattleFor(campaign, (war.Id, provinceId), DefendingSide, new(invaderId));
         if (battle is null)
-        {
-            if (!FormGarrison(campaign, provinceId, DefendingSide))
-                return $"{landed.Count:N0} formation(s) landed on a shore already in battle";
-            battle = new LandBattle
-            {
-                Id = campaign.NextBattleId++,
-                WarId = war.Id,
-                ProvinceId = provinceId,
-                AttackerId = invaderId,
-                DefenderId = DefendingSide[0].NationId,
-                StartedDay = campaign.ElapsedDays
-            };
-            campaign.Battles.Add(battle);
-            activeBattles[(war.Id, provinceId)] = battle;
-            UseArmyIndex(campaign).ActiveBattlesCount = campaign.Battles.Count;
-            foreach (var defending in DefendingSide) Join(battle, defending, false);
-        }
+            return $"{landed.Count:N0} formation(s) landed on a shore already in battle";
         foreach (var army in landed) Join(battle, army, true);
         MarkIndexStale(campaign);
         return $"{landed.Count:N0} formation(s) landed into a contested beach";

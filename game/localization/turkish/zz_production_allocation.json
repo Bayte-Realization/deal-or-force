@@ -1,0 +1,22 @@
+{
+  "production.pool.total": "Toplam {0:N0}",
+  "production.pool.split": "{0:N0} ortak · {1:N0} öncelikli hatlarda",
+  "production.pool.civilian": "{0:N0} fabrika · {1:N0} temel birim − {2:N0} dönüştürülen",
+  "production.pool.military": "{0:N0} fabrika · {1:N0} temel birim + {2:N0} dönüşümden gelen",
+  "production.review.date": "Son değerlendirme {0}  |  Sivil · {1}  |  Askerî · {2}",
+  "production.review.pending": "Bakanlığın henüz kayıtlı bir değerlendirmesi yok.",
+  "production.review.line": "öncelik verildi",
+  "production.review.covered": "hat gerektiren bir açık yoktu",
+  "production.review.room": "bir tam birim bile ayrılamadı",
+  "production.review.empty": "kapasite yok",
+  "production.review.unknown": "neden kaydedilmedi",
+  "production.pool.effect": "Bir sektördeki her ürün ortak birimlerden yararlanabilir. İlk hat seçilen ürünün payını korur ve diğer ürünlerin payını azaltır. Dönüşüm sonucu aşağı yuvarlanır.",
+  "production.estimate.rule": "Bakanlık, üretimi talebin altında kalan ve talebinin {0:P0} oranından fazlası karşılanamayan ürünleri değerlendirir. Diğer ürünlerin talebini, ihracatı ve güvenlik payını gözeterek kapasitenin en fazla {1:P0} oranını ayırır.",
+  "production.estimate.current": "Son piyasa raporu ve mevcut kapasiteye göre tahmin  |  Sivil · {0}  |  Askerî · {1}",
+  "production.estimate.line": "{0} için en fazla {1:N0} birim",
+  "production.estimate.limit": "«{0}» hattı «{1}» için gereken kapasiteyi azaltır",
+  "production.market.pending": "İlk piyasa raporu bekleniyor.",
+  "production.market.outside": "Hat açılamayan ürünlerdeki açıklar · Son raporda karşılanan talep — {0}. Yerel üretimi veya Ticaret bölümündeki ithalat seçeneklerini inceleyin.",
+  "production.market.grain": "Tahıl için ekim alanlarını, gübre ve yakıt tedarikini inceleyin.",
+  "production.market.extraction": "Madenler için bölgelerdeki yatakları ve çıkarılan miktarı inceleyin."
+}

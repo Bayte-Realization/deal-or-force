@@ -1,0 +1,15 @@
+{
+  "treasury.hold.start": "Hold rate for {0} days",
+  "treasury.hold.release": "Release hold",
+  "treasury.hold.week": "Rate {0} · about {1} a week",
+  "treasury.hold.presets": "25%, 50% and 75% are fractions of the range. ±5 changes the rate by 5 percentage points.",
+  "treasury.hold.disabled": "Rate holds are unavailable under the current rules.",
+  "treasury.hold.live": "{0} days left. You can change the rate yourself. The end date stays the same.",
+  "treasury.hold.prepared": "{0} days left, including time under manual control. Editing the rate keeps the end date.",
+  "treasury.hold.auto": "The minister and automatic balancing will leave this rate alone. Other spending and taxes may change.",
+  "treasury.hold.manual": "The term starts now. Automatic balancing skips this rate. If you delegate the budget, the minister will keep it.",
+  "treasury.hold.line": "{0} · {1} days",
+  "treasury.hold.summary": "Held rates · {0}",
+  "treasury.hold.stop": "Taking the budget back clears all holds.",
+  "treasury.hold.unchanged": "No rates changed at the last review."
+}

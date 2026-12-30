@@ -128,16 +128,37 @@ public static class MassProtests
         }
 
         // The answer a cabinet gives most often: part of the money back.
-        if (intensity >= d.ProtestConcessionAt && cut > 0f && c.ElapsedDays - memory.LastConcessionDay >= 30 &&
-            (!(nation.IsHuman || nation.IsPlayer) || Delegation.Holds(nation, Delegation.Budget)))
+        if (intensity >= d.ProtestConcessionAt && cut > 0f)
+            ConsiderConcession(c, nation, spending);
+    }
+
+    private static void ConsiderConcession(Campaign c, Nation nation, float spending)
+    {
+        var memory = nation.DomesticCrisis;
+        if (c.ElapsedDays - memory.LastConcessionDay < 30 || !Delegation.RunByAi(nation, Delegation.Budget)) return;
+        var back = (memory.SpendingMemory - spending) * c.Defines.ProtestConcession;
+        if (!RestoreSpending(c, nation, spending, back)) return;
+        memory.LastConcessionDay = c.ElapsedDays;
+        Count("protest_concession");
+    }
+
+    // Keep an unlocked line's original share. Never redirect the blocked part to the other line.
+    internal static bool RestoreSpending(Campaign world, Nation nation, float spending, float back)
+    {
+        var share = spending > 0f ? nation.WelfareSpending / spending : 1f;
+        var welfare = back * share;
+        var education = back * (1f - share);
+        var holdWelfare = TreasuryInstructions.Protected(world, nation, "welfare");
+        var holdEducation = TreasuryInstructions.Protected(world, nation, "education");
+        if (!holdWelfare && !holdEducation)
         {
-            memory.LastConcessionDay = c.ElapsedDays;
-            var back = (memory.SpendingMemory - spending) * d.ProtestConcession;
-            var share = spending > 0f ? nation.WelfareSpending / spending : 1f;
-            nation.WelfareSpending += back * share;
-            nation.EducationSpending += back * (1f - share);
-            Count("protest_concession");
+            nation.WelfareSpending += welfare;
+            nation.EducationSpending += education;
+            return true;
         }
+        if (!holdWelfare && welfare != 0f) { nation.WelfareSpending += welfare; return true; }
+        if (!holdEducation && education != 0f) { nation.EducationSpending += education; return true; }
+        return false;
     }
 
     public static readonly System.Collections.Generic.Dictionary<string, int> Tally = new();

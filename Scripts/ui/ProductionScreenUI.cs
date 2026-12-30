@@ -11,7 +11,8 @@ public partial class DealOrForceGame
     private Control _productionLayer;
     private Label _productionSummary, _productionFocusReadout, _productionCapacityLabel, _productionEmpty;
     private CheckButton _productionDelegated;
-    private Label _productionMinistryNote;
+    private Label _productionMinistryNote, _productionOutside, _productionExplanation;
+    private Button _productionCalculation;
     private VBoxContainer _productionMethodsRows;
     private readonly Dictionary<ProductionPool, ProductionPoolCard> _productionPoolCards = new();
     private readonly Dictionary<string, StyleBoxFlat> _productionStyles = new();
@@ -82,29 +83,7 @@ public partial class DealOrForceGame
         _productionSummary.Visible = false;
         body.AddChild(_productionSummary);
 
-        // The industry ministry, on the screen it runs: the staff panel's own switch and words, and
-        // beside it, on the same row, what it found in each pool.
-        var ministryRow = new HBoxContainer { Name = "IndustryMinistryRow" };
-        ministryRow.AddThemeConstantOverride("separation", 12);
-        body.AddChild(ministryRow);
-        var ministry = StaffPortfolio(Delegation.Industry);
-        _productionDelegated = new CheckButton { Name = "IndustryMinistry", Text = Tr(ministry.Off),
-            CustomMinimumSize = new Vector2(0, StaffHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _productionDelegated.TooltipText = Ui.Tip(Tr(ministry.Tooltip));
-        _productionDelegated.Toggled += delegated =>
-        {
-            if (!ObserverUiRules.IsObserving(_campaign, _observerMode)) DelegatePortfolio(Delegation.Industry, delegated);
-        };
-        ministryRow.AddChild(_productionDelegated);
-        _productionMinistryNote = ProductionLabel("", 12, "text.accent_dim");
-        _productionMinistryNote.Name = "IndustryMinistryNote";
-        _productionMinistryNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _productionMinistryNote.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _productionMinistryNote.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        _productionMinistryNote.Visible = false;
-        ministryRow.AddChild(_productionMinistryNote);
-
+        BuildProductionReview(body);
         var pools = new HBoxContainer();
         pools.AddThemeConstantOverride("separation", 10);
         body.AddChild(pools);
@@ -116,16 +95,18 @@ public partial class DealOrForceGame
         _productionFocusReadout = ProductionLabel("", 12, "text.body_soft");
         _productionFocusReadout.Name = "ProductionConversion";
         _productionFocusReadout.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _productionFocusReadout.ClipText = true;
+        _productionFocusReadout.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         conversion.AddChild(_productionFocusReadout);
         foreach (var step in new[] { -10, -1, 1, 10 })
         {
-            var button = ActionButton(step > 0 ? "+" + step : step.ToString(), () => ChangeProductionConversion(step), 42, 28);
+            var button = ActionButton(step > 0 ? "+" + step : step.ToString(), () => ChangeProductionConversion(step),
+                Math.Max(42, StaffHeight), StaffHeight);
             button.Name = "Convert" + (step < 0 ? "Minus" : "Plus") + Math.Abs(step);
             button.TooltipText = Tr("Convert civilian units into military capacity. Conversion rounds down; existing line assignments may be reduced.");
             conversion.AddChild(button);
             _productionConversionButtons[step] = button;
         }
+        _productionOutside = ProductionNote(body, "ProductionOutsideLines", "state.warning");
         _productionCapacityLabel = ProductionLabel("", 12, "text.caption");
         _productionCapacityLabel.ClipText = true;
 
@@ -166,7 +147,8 @@ public partial class DealOrForceGame
         _productionEmpty.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _productionLineRows.AddChild(_productionEmpty);
         var marketNote = ProductionLabel("National output from the last economic tick; changes apply on the next tick.", 11, "text.caption");
-        marketNote.ClipText = true;
+        marketNote.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        marketNote.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         marketNote.TooltipText = Ui.Tip("Output below includes the whole economy, not just assigned factories. Changes appear after the next economic tick.");
         body.AddChild(marketNote);
         _productionShortageRows = new VBoxContainer();
@@ -186,6 +168,58 @@ public partial class DealOrForceGame
         var label = Title(text, size, Ui.Colour(colour));
         label.AutowrapMode = TextServer.AutowrapMode.Off;
         return label;
+    }
+
+    private void BuildProductionReview(VBoxContainer body)
+    {
+        var ministryRow = new HBoxContainer { Name = "IndustryMinistryRow" };
+        ministryRow.AddThemeConstantOverride("separation", 12);
+        body.AddChild(ministryRow);
+        var ministry = StaffPortfolio(Delegation.Industry);
+        _productionDelegated = new CheckButton { Name = "IndustryMinistry", Text = Tr(ministry.Off),
+            CustomMinimumSize = new Vector2(0, StaffHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _productionDelegated.TooltipText = Ui.Tip(Tr(ministry.Tooltip));
+        _productionDelegated.Toggled += delegated =>
+        {
+            if (!ObserverUiRules.IsObserving(_campaign, _observerMode)) DelegatePortfolio(Delegation.Industry, delegated);
+        };
+        ministryRow.AddChild(_productionDelegated);
+        _productionCalculation = ActionButton("Show calculation", ToggleProductionCalculation, 0, StaffHeight);
+        _productionCalculation.Name = "ProductionCalculationToggle";
+        ministryRow.AddChild(_productionCalculation);
+        // Keep the text immediately below its touch target and give translations the full width.
+        _productionMinistryNote = ProductionNote(body, "IndustryMinistryNote", "text.accent_dim");
+        _productionExplanation = ProductionNote(body, "ProductionCalculation", "text.body_soft");
+    }
+
+    private Label ProductionNote(VBoxContainer parent, string name, string colour)
+    {
+        var label = ProductionLabel("", 13, colour);
+        label.Name = name;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        label.Visible = false;
+        parent.AddChild(label);
+        return label;
+    }
+
+    private void ToggleProductionCalculation()
+    {
+        if (InspectedProductionNation() is not { } nation) return;
+        var open = !_productionExplanation.Visible;
+        if (open)
+        {
+            var allocation = ProductionProgramme.Allocate(_campaign, nation);
+            var shortages = IndustryReport.Shortages(_campaign, nation);
+            _productionExplanation.Text = IndustryReport.Details(nation, allocation, IndustryReport.Outside(shortages));
+        }
+        _productionExplanation.Visible = open;
+        var key = open ? "Hide calculation" : "Show calculation";
+        _productionCalculation.Text = Tr(key);
+        _productionCalculation.SetMeta(LocSourceMeta, key);
+        _productionCalculation.SetMeta(LocAppliedMeta, _productionCalculation.Text);
+        StyleButton(_productionCalculation, open);
     }
 
     private StyleBoxFlat ProductionStyle(string fill, string edge, int padding = 5)
@@ -248,20 +282,28 @@ public partial class DealOrForceGame
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore });
         var headingLabel = ProductionLabel(pool == ProductionPool.Civilian ? "CIVILIAN INDUSTRY" : "MILITARY INDUSTRY", 13, colour);
         headingLabel.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        headingLabel.ClipText = true;
-        headingLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        headingLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         heading.AddChild(headingLabel);
         var card = new ProductionPoolCard();
         var counts = new HBoxContainer();
         rows.AddChild(counts);
         card.Count = ProductionLabel("", 25, "text.bright");
         card.Count.Name = pool == ProductionPool.Civilian ? "CivilianCapacity" : "MilitaryCapacity";
+        card.Count.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         card.Count.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        card.Count.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         counts.AddChild(card.Count);
         card.Free = ProductionLabel("", 13, colour);
+        card.Free.Name = pool == ProductionPool.Civilian ? "CivilianSplit" : "MilitarySplit";
+        card.Free.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        card.Free.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         card.Free.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        card.Free.HorizontalAlignment = HorizontalAlignment.Right;
         counts.AddChild(card.Free);
+        // The pool colour covers common capacity. The remaining band is
+        // reserved for priorities. Neither segment measures actual output.
         card.Usage = ProductionBar(colour, 4);
+        card.Usage.AddThemeStyleboxOverride("background", ProductionStyle("production.focus", "production.focus", 0));
         rows.AddChild(card.Usage);
         card.Factories = ProductionLabel("", 11, "text.caption");
         card.Factories.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -308,23 +350,22 @@ public partial class DealOrForceGame
         _productionDelegated.Disabled = observing || !ReferenceEquals(player, _campaign.Player) || !Delegation.MayChange(_campaign);
         _productionDelegated.SetPressedNoSignal(held);
         _productionDelegated.Text = StaffSwitchCaption(_campaign, held, ministry);
-        _productionMinistryNote.Text = MinistryReports.Industry(player, _campaign.Defines.OutletEnabled);
+        _productionMinistryNote.Text = MinistryReports.Industry(player, _campaign);
         _productionMinistryNote.Visible = _productionMinistryNote.Text.Length > 0;
         foreach (var (pool, card) in _productionPoolCards)
         {
-            var used = pool == ProductionPool.Civilian ? a.CivilianUsed : a.MilitaryUsed;
-            card.Count.Text = $"{used} / {a.Capacity(pool)}";
-            card.Free.Text = Simulation.Loc.Format("{0} free", a.Free(pool));
-            card.Usage.Value = 100.0 * used / Math.Max(1, a.Capacity(pool));
-            card.Factories.Text = a.Capacity(pool) <= 0 ? ProductionEmptyPool(a, pool)
-                : Simulation.Loc.Format("{0} factories · {1} units each",
-                    pool == ProductionPool.Civilian ? a.CivilianFactories : a.MilitaryFactories, ProductionProgramme.UnitsPerFactory);
+            var capacity = a.Capacity(pool);
+            card.Count.Text = Simulation.Loc.Format("production.pool.total", capacity);
+            card.Free.Text = IndustryReport.Split(a, pool);
+            card.Usage.Visible = capacity > 0;
+            card.Usage.Value = 100.0 * a.Free(pool) / Math.Max(1, capacity);
+            card.Factories.Text = capacity <= 0 ? ProductionEmptyPool(a, pool) : IndustryReport.Source(a, pool);
             card.Factories.TooltipText = card.Factories.Text;
         }
         _productionFocusReadout.Text = Simulation.Loc.Format("Conversion: {0} civilian → {1} military units · efficiency {2:P0}",
             a.Converted, a.ConvertedMilitary, ProductionProgramme.ConversionEfficiency);
         _productionCapacityLabel.Text = Tr("1 cell = 1 unit");
-        RefreshProductionLines();
+        RenderProductionLines(player, a);
         RefreshProductionLinePicker();
         RefreshProductionShortages();
         RefreshProductionOutlets();
@@ -470,7 +511,12 @@ public partial class DealOrForceGame
         // The country the rest of the screen shows: an observer reading another country's pools
         // used to see the player's lines under them.
         if (InspectedProductionNation() is not { } player) return;
-        var a = _productionAllocation = ProductionProgramme.Allocate(_campaign, player);
+        _productionAllocation = ProductionProgramme.Allocate(_campaign, player);
+        RenderProductionLines(player, _productionAllocation);
+    }
+
+    private void RenderProductionLines(Nation player, ProductionAllocation a)
+    {
         var lines = player.ProductionLines;
         _productionEmpty.Visible = lines.Count == 0;
         while (_productionLineControls.Count > lines.Count)
@@ -544,7 +590,7 @@ public partial class DealOrForceGame
             var settled = _campaign.ElapsedDays >= _campaign.Defines.EconomyTickDays;
             if (settled && player.Market.TryGetValue(entry.Good, out var quote))
             {
-                row.Output.Text = Simulation.Loc.Format("{0:0.0} made / {1:0.0} wanted", quote.Production, quote.Demand);
+                row.Output.Text = Simulation.Loc.Format("{0:0.0} made / {1:0.0} wanted", quote.Made, quote.Demand);
                 row.Supply.Visible = true;
                 row.Supply.Value = quote.Satisfaction * 100;
                 row.Output.TooltipText = Simulation.Loc.Format("Supplied: {0:P0}. Includes all national producers and imports.", quote.Satisfaction);
@@ -639,26 +685,24 @@ public partial class DealOrForceGame
             child.QueueFree();
         }
 
-        var settled = _campaign.ElapsedDays >= _campaign.Defines.EconomyTickDays;
-        if (!settled) return;
-
-        var shortages = HistoricalMarkets.Shortages(_campaign, player, .985f)
-            .OrderByDescending(quote => (1f - quote.Satisfaction) * CommodityCatalog.Get(quote.Commodity).EssentialWeight)
-            .Take(3)
-            .ToArray();
+        var shortages = IndustryReport.Shortages(_campaign, player);
+        var outside = IndustryReport.Outside(shortages);
+        _productionOutside.Text = IndustryReport.Supply(outside);
+        _productionOutside.Visible = _productionOutside.Text.Length > 0;
+        if (_productionExplanation.Visible)
+            _productionExplanation.Text = IndustryReport.Details(player, _productionAllocation, outside);
+        if (shortages is null) return;
         if (shortages.Length == 0)
         {
             var calm = Title("Nothing the economy is short of this week.", 13, Ui.Colour("state.positive"));
             _productionShortageRows.AddChild(calm);
             return;
         }
-        foreach (var quote in shortages)
+        foreach (var quote in shortages.Take(3))
         {
             var definition = CommodityCatalog.Get(quote.Commodity);
-            var row = Title(
-                Simulation.Loc.Format("{0} · supplied {1:P0} · made {2:0.0}, wanted {3:0.0}, bought in {4:0.0}",
-                    Simulation.Loc.Get(definition.Name), quote.Satisfaction, quote.Production, quote.Demand, quote.Imports),
-                13, quote.Satisfaction < 0.7f ? Ui.Colour("state.negative") : Ui.Colour("state.warning"));
+            var row = Title(IndustryReport.Quote(quote), 13,
+                quote.Satisfaction < 0.7f ? Ui.Colour("state.negative") : Ui.Colour("state.warning"));
             row.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             row.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             row.TooltipText = Ui.Tip(definition.Description);

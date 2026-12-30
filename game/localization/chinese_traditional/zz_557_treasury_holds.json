@@ -1,0 +1,15 @@
+{
+  "treasury.hold.start": "鎖定比率 {0} 天",
+  "treasury.hold.release": "解除鎖定",
+  "treasury.hold.week": "比率 {0} · 每週約 {1}",
+  "treasury.hold.presets": "25%、50% 和 75% 依可調範圍計算。±5 每次調整 5 個百分點。",
+  "treasury.hold.disabled": "目前規則不允許鎖定支出比率。",
+  "treasury.hold.live": "還剩 {0} 天。您可以手動調整比率，到期日不變。",
+  "treasury.hold.prepared": "還剩 {0} 天。手動管理時也會計時，調整比率不會延長期限。",
+  "treasury.hold.auto": "部長和自動平衡預算功能會保留這項比率。其他支出和稅率可能改變。",
+  "treasury.hold.manual": "現在開始計時。自動平衡預算時會略過這項比率。委託管理預算後，部長也會保留這項比率。",
+  "treasury.hold.line": "{0} · {1} 天",
+  "treasury.hold.summary": "已鎖定的比率 · {0}",
+  "treasury.hold.stop": "收回預算管理權會解除所有鎖定。",
+  "treasury.hold.unchanged": "上次檢討時沒有調整任何比率。"
+}

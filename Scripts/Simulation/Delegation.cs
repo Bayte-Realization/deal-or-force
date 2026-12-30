@@ -125,7 +125,12 @@ public static class Delegation
     {
         if (nation is null || !((IList<string>)Portfolios).Contains(portfolio) ||
             Holds(nation, portfolio) == delegated) return false;
-        if (portfolio == Budget) Set(nation, Construction, Holds(nation, Construction));
+        if (portfolio == Budget)
+        {
+            Set(nation, Construction, Holds(nation, Construction));
+            // Only a deliberate hand-back cancels the orders. A temporary suspension keeps their dates.
+            if (!delegated) nation.TreasuryHolds = null;
+        }
         Set(nation, portfolio, delegated);
         return true;
     }
@@ -164,7 +169,9 @@ public static class Delegation
     /// </summary>
     public static void Tick(Campaign campaign, Nation nation, bool scheduled = false)
     {
-        if (campaign is null || nation is null || nation.Delegated.Count == 0) return;
+        if (campaign is null || nation is null) return;
+        TreasuryInstructions.Prune(campaign, nation);
+        if (nation.Delegated.Count == 0) return;
         if (Holds(nation, Budget) && (!scheduled || nation.TreasuryMonthDay != campaign.ElapsedDays)) AiStatecraft.RunTheTreasury(campaign, nation);
         if (Holds(nation, Construction)) AiStatecraft.PlanConstruction(campaign, nation);
         if (Holds(nation, Industry) && (!scheduled || nation.IndustryMonthDay != campaign.ElapsedDays)) AiStatecraft.RunTheIndustry(campaign, nation);

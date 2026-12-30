@@ -65,6 +65,7 @@ static class BorderDiplomacyTests
     {
         FairSwap();
         EnclaveBought();
+        AutomaticSaleRespectsHomeland();
         RefusalBringsPressure();
     }
 
@@ -107,6 +108,30 @@ static class BorderDiplomacyTests
             $"the price moves from buyer to seller and no money is made or lost ({before.Item1 - a.Treasury:0.00})");
         Check(c.Chronicle.Entries.Any(e => e.Kind == "border_purchase" && e.ActorId == a.Id), "the purchase is news");
         Check(BorderDiplomacy.Review(c, a) == false, "the border fixed, there is nothing left to review");
+    }
+
+    static void AutomaticSaleRespectsHomeland()
+    {
+        var (c, buyer, seller) = World(new[] { (1, 1) }, Array.Empty<(int, int)>(), enclavePopulation: 1_000);
+        var region = Region(1, 1);
+        c.StateByMapIndex(region).PopulationGroups.Add(new PopulationGroup { Culture = "foreign", Size = 1_000 });
+        c.Homelands[seller.Id] = new List<int> { region };
+        c.Defines.DealForeignPocketSales = false;
+        var grievance = BorderShape.Grievance(c, seller, buyer);
+        var gift = new Ultimatum.Deal(new Ultimatum.Side { Regions = new[] { region } }, new Ultimatum.Side());
+        Check(Ultimatum.AssessDeal(c, seller, buyer, gift).FromValue > 0,
+            "border relief alone makes giving away this small pocket attractive");
+        Check(Ultimatum.AssessDeal(c, buyer, seller, new Ultimatum.Deal(gift.To, gift.From)).TerritoryProtected,
+            "the seller would reject a direct bid for the same homeland");
+        Check(BorderDiplomacy.Approach(c, seller, buyer, grievance) == "" && Owner(c, region) == seller.MapIndex,
+            "an automatic sale cannot bypass homeland protection");
+        buyer.IsHuman = true;
+        Check(BorderDiplomacy.Approach(c, seller, buyer, grievance) == "" && c.DealOffers.Count == 0,
+            "a human buyer gets no automatic offer of protected land");
+        buyer.IsHuman = false;
+        c.Defines.DealForeignPocketSales = true;
+        Check(BorderDiplomacy.Approach(c, seller, buyer, grievance) == "sale" && Owner(c, region) == buyer.MapIndex,
+            "the foreign pocket exception still permits a sale");
     }
 
     /// <summary>No money and no swap: the weaker side lodges a dispute, the stronger one demands the land.</summary>

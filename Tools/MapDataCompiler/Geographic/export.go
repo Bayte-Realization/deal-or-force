@@ -18,6 +18,7 @@ func metadata(file string, obj any) {
 }
 func create(path string) { must(os.Mkdir(path, 0755)) }
 func (g *World) sources() []uint16 {
+	g.verifyNumbering()
 	first := make([]uint16, g.P.Target+1)
 	for p, id := range g.Output {
 		old := g.Old[p]
@@ -94,7 +95,7 @@ func (g *World) manifest(out string) {
 }
 func (g *World) export(out string) {
 	create(out)
-	g.recut()
+	g.finishCut()
 	first := g.sources()
 	runtime.GC()
 	g.exportRows(out, first)

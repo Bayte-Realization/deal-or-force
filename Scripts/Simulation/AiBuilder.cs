@@ -160,6 +160,7 @@ public static partial class AiBuilder
         }
         if (Shortages.Count == 0) return false;
 
+        var sites = new Sites(campaign, nation, pending);
         var producers = Producers(campaign);
         var considered = Math.Min(Shortages.Count, Math.Max(1, defines.AiBuildShortagesConsidered));
         for (var index = 0; index < considered; index++)
@@ -174,14 +175,8 @@ public static partial class AiBuilder
             {
                 if (nation.EmployedShare < defines.AiBuildLabourFloor && pending.Has(candidate)) continue;
                 if (BuildingRules.Refusal(campaign, nation, candidate).Length > 0) continue;
-                var target = candidate == BuildingKind.ExtractionIndustry
-                    ? RichestFor(campaign, states, good, pending)
-                    : Biggest(campaign, states, candidate, good, alsoConsumes, pending);
+                var target = sites.ForShortage(states, candidate, good, alsoConsumes);
                 if (target is null) continue;
-                if (alsoConsumes && !(ProductionChains.ShortageRelief(campaign, nation, target, candidate, good) > 0d))
-                    continue;
-                if (BuildingCatalog.Get(candidate).AiCheckInputCosts &&
-                    !CoversScarceInputs(campaign, nation, target, candidate)) continue;
                 kind = candidate;
                 where = target;
                 Chosen[kind] = Chosen.GetValueOrDefault(kind) + 1;
@@ -270,29 +265,6 @@ public static partial class AiBuilder
             if (Waterfront.Refusal(campaign, state.MapIndex, BuildingKind.ExtractionIndustry).Length > 0) continue;
             var score = deposit / (1f + state.Buildings.GetValueOrDefault(BuildingKind.ExtractionIndustry));
             if (score <= bestScore) continue;
-            bestScore = score;
-            best = state;
-        }
-        return best;
-    }
-
-    /// <summary>The biggest region with fewest of these, where the building may stand at all.</summary>
-    private static ScenarioState Biggest(Campaign campaign, ScenarioState[] states, BuildingKind kind,
-        Commodity good, bool alsoConsumes, Pipeline pending)
-    {
-        ScenarioState best = null;
-        var bestScore = float.MinValue;
-        var bestDeposit = 0f;
-        foreach (var state in states)
-        {
-            if (pending.Has(state.MapIndex, kind) || LakeRegions.IsWaterState(state)) continue;
-            if (Waterfront.Refusal(campaign, state.MapIndex, kind).Length > 0) continue;
-            // A grain farm can consume more grain than it grows. Test relief at
-            // the strongest local deposit before falling back to another good.
-            var deposit = alsoConsumes ? state.ResourceDeposits.GetValueOrDefault(good) : 0f;
-            var score = state.Population / 1_000_000f - state.Buildings.GetValueOrDefault(kind) * campaign.Defines.AiBuildSaturation;
-            if (deposit < bestDeposit || (deposit == bestDeposit && score <= bestScore)) continue;
-            bestDeposit = deposit;
             bestScore = score;
             best = state;
         }

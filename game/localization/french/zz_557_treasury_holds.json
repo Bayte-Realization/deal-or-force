@@ -1,0 +1,15 @@
+{
+  "treasury.hold.start": "Bloquer le taux pour {0} jours",
+  "treasury.hold.release": "Débloquer le taux",
+  "treasury.hold.week": "Taux de {0} · environ {1} par semaine",
+  "treasury.hold.presets": "25, 50 et 75 % désignent des fractions de la plage. ±5 modifie le taux de 5 points.",
+  "treasury.hold.disabled": "Les règles actuelles ne permettent pas de bloquer le taux.",
+  "treasury.hold.live": "Il reste {0} jours. Vous pouvez modifier le taux sans changer la date de fin.",
+  "treasury.hold.prepared": "Il reste {0} jours, gestion manuelle comprise. Modifier le taux ne prolonge pas la durée.",
+  "treasury.hold.auto": "Le ministre et l’équilibrage automatique conserveront ce taux. Les autres dépenses et les impôts peuvent varier.",
+  "treasury.hold.manual": "Le délai commence maintenant. L’équilibrage automatique préservera ce taux, tout comme le ministre si vous lui confiez le budget.",
+  "treasury.hold.line": "{0} · {1} j",
+  "treasury.hold.summary": "Taux bloqués · {0}",
+  "treasury.hold.stop": "Reprendre le budget débloque tous les taux.",
+  "treasury.hold.unchanged": "Aucun taux n’a changé au dernier examen."
+}

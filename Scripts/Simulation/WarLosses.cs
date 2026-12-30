@@ -165,6 +165,25 @@ public static class WarLosses
         return fallback;
     }
 
+    // Hunger can lower strength without touching the roll. A thin or understrength
+    // formation can also have fewer people than its strength suggests.
+    internal static float Present(Army army)
+    {
+        var establishment = army.MaxPersonnel > 0 ? army.MaxPersonnel : army.Divisions * MilitaryBootstrap.DivisionSize;
+        return MathF.Max(0f, MathF.Min(army.Personnel, establishment * M.Clamp01(army.Strength)));
+    }
+
+    // Older wars have unattributed wounded. They can still be taken, while the
+    // named wounded of other members of the coalition stay with their country.
+    private static float CarriedWounded(StrategicWar war, Army army, bool attacking)
+    {
+        if (army.Recovering <= 0f) return 0f;
+        double available = attacking ? war.AttackerWounded : war.DefenderWounded;
+        foreach (var (id, toll) in war.Toll)
+            if (id != army.NationId && toll.Attacking == attacking) available -= toll.Wounded;
+        return MathF.Max(0f, MathF.Min(army.Recovering, (float)available));
+    }
+
     /// <summary>
     /// A formation that surrenders: the pocket that has collapsed, or the formation beaten with
     /// nowhere to fall back to. A share die in the last of it and the rest are taken, together
@@ -177,23 +196,28 @@ public static class WarLosses
         if (war is null) return;
         SurrenderedFormations++;
         var defines = campaign.Defines;
-        var standing = MathF.Max(0f, army.Divisions * MilitaryBootstrap.DivisionSize * army.Strength);
+        var standing = Present(army);
         var killed = standing * M.Clamp01(defines.SurrenderKilledShare);
         Record(war, army.NationId, killed, 0f, standing - killed);
 
-        var carried = MathF.Max(0f, army.Recovering);
+        var attacking = war.IsAttacking(army.NationId);
+        var carried = CarriedWounded(war, army, attacking);
         if (carried <= 0f) return;
-        if (war.IsAttacking(army.NationId))
+        if (attacking)
         {
-            carried = MathF.Min(carried, war.AttackerWounded);
             war.AttackerWounded -= carried;
             war.AttackerCaptured += carried;
         }
         else
         {
-            carried = MathF.Min(carried, war.DefenderWounded);
             war.DefenderWounded -= carried;
             war.DefenderCaptured += carried;
+        }
+        if (war.Toll.TryGetValue(army.NationId, out var own))
+        {
+            var named = MathF.Min(own.Wounded, carried);
+            own.Wounded -= named;
+            own.Captured += named;
         }
         war.Prisoners[army.NationId] = war.Prisoners.GetValueOrDefault(army.NationId) + carried;
     }

@@ -22,7 +22,7 @@ func main() {
 		g.verify(os.Args[1], os.Args[3], os.Args[4])
 		return
 	}
-	g.partition()
+	g.beginCut()
 	if cfg.JoinReefs {
 		g.groupReefs(os.Args[1])
 	}

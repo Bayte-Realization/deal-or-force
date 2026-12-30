@@ -758,6 +758,7 @@ public static partial class MarketSystem
         return new MarketWeek(campaign, adjustPrice)
         {
             Buffers = batchBuffers, Administrations = administrations, Tallies = tallies,
+            Lines = ProductionChains.LinePlan.Storage(active, adjustPrice),
             Active = active, Count = activeCount, Catalog = catalogSnap
         };
     }
@@ -795,6 +796,7 @@ public static partial class MarketSystem
             if (pause) yield return 0;
         }
         marketNations.Clear();
+        week.FinishLines();
 
         var commerce = BeginCommerce(campaign);
         var stamp = CommerceStamp(campaign);
@@ -1317,6 +1319,14 @@ public static partial class MarketSystem
         public required int Count { get; init; }
         public required CommodityCatalog.SnapshotData Catalog { get; init; }
 
+        public ProductionChains.LinePlan[] Lines { get; init; }
+
+        public void FinishLines()
+        {
+            if (Lines is null) return;
+            for (int i = 0; i < Count; ++i) Lines[i].Finish(_campaign, Active[i]);
+        }
+
         public MarketWeek(Campaign campaign, bool adjustPrice)
         {
             _campaign = campaign;
@@ -1335,6 +1345,9 @@ public static partial class MarketSystem
         // Only an uninterrupted week can use one snapshot for the entire settlement.
         public bool TrySettleWeek()
         {
+            // The fused path has no point between pricing and sales where the
+            // residual can be reassigned. Keep the three separate native passes.
+            if (Lines is not null) return false;
             if (!_adjustPrice || !Campaign.IsUnboundedStep) return false;
             using var sample = SimProfiler.Measure("    mkt:week");
             if (!Buffers.Week.TrySettle(_campaign, Active, Catalog)) return false;
@@ -1440,7 +1453,7 @@ public static partial class MarketSystem
             var allocation = ProductionProgramme.Allocate(factories, nation,
                 chunk.Allocations[batchSlot.GetValueOrDefault()] ??= new ProductionAllocation());
             ProductionProgramme.MigrateLegacy(nation, allocation);
-            return new NativeProductionStage.NationChunkInput
+            var prepared = new NativeProductionStage.NationChunkInput
             {
                 Nation = nation,
                 QuoteRow = row,
@@ -1453,6 +1466,14 @@ public static partial class MarketSystem
                 Hulls = tally.Hulls,
                 AtWar = tally.AtWar
             };
+            PlanLines(index, states, prepared);
+            return prepared;
+        }
+
+        private void PlanLines(int index, List<ScenarioState> states, in NativeProductionStage.NationChunkInput input)
+        {
+            if (Lines is null || input.Nation.ProductionLines.Count == 0) return;
+            Lines[index] = ProductionChains.LinePlan.Prepare(_campaign, states, input);
         }
 
         // Either evaluate a single nation immediately or finish an already prepared batch

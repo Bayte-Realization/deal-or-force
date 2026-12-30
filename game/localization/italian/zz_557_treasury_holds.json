@@ -1,0 +1,15 @@
+{
+  "treasury.hold.start": "Fissa l’aliquota per {0} giorni",
+  "treasury.hold.release": "Sblocca aliquota",
+  "treasury.hold.week": "Aliquota {0} · circa {1} a settimana",
+  "treasury.hold.presets": "25%, 50% e 75% sono frazioni dell’intervallo. ±5 cambia l’aliquota di 5 punti percentuali.",
+  "treasury.hold.disabled": "Le regole attuali non consentono di fissare l’aliquota.",
+  "treasury.hold.live": "Restano {0} giorni. Puoi cambiare l’aliquota senza spostare la scadenza.",
+  "treasury.hold.prepared": "Restano {0} giorni, inclusa la gestione manuale. Cambiare l’aliquota non prolunga la durata.",
+  "treasury.hold.auto": "Il ministro e il pareggio automatico manterranno questa aliquota. Le altre spese e le imposte possono variare.",
+  "treasury.hold.manual": "Il periodo inizia ora. Il pareggio automatico conserverà questa aliquota, così come il ministro se gli deleghi il bilancio.",
+  "treasury.hold.line": "{0} · {1} g",
+  "treasury.hold.summary": "Aliquote fisse · {0}",
+  "treasury.hold.stop": "Riprendere il controllo del bilancio sblocca tutte le aliquote.",
+  "treasury.hold.unchanged": "Nessuna aliquota è cambiata all’ultima revisione."
+}

@@ -52,6 +52,7 @@ public partial class DealOrForceGame
     private readonly Dictionary<string, Label> _policyReadings = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Label> _policyCaptions = new(StringComparer.OrdinalIgnoreCase);
     private Label _spendingGuide;
+    private TreasuryHoldView _stateTreasuryHold;
     private (string Era, int Revision) _institutionLabels;
     private const string ModernSpendingGuide = "Everything the state buys. Soldiers, transfers and health are felt this year; roads and " +
         "laboratories are felt in ten. Hover any row to see what it costs and what it buys.";
@@ -326,7 +327,7 @@ public partial class DealOrForceGame
                 _budgetDelegated.Text = StaffSwitchCaption(_campaign, held, treasury);
                 if (_treasuryReport is not null)
                 {
-                    _treasuryReport.Text = MinistryReports.Treasury(governing, _campaign);
+                    _treasuryReport.Text = MinistryReports.Treasury(governing, _campaign, showHolds: !observing);
                     _treasuryReport.Visible = _treasuryReport.Text.Length > 0;
                 }
             }
@@ -537,6 +538,8 @@ public partial class DealOrForceGame
         }
         foreach (var line in Simulation.BudgetCore.FiscalLines)
             AddPolicySlider(line, line.Side == BudgetSide.Revenue ? revenueMax : expenseMax);
+        _stateTreasuryHold = new TreasuryHoldView(_policyExpenseControls, null,
+            () => ObserverUiRules.CanIssuePlayerOrders(_campaign, _observerMode) ? _campaign : null, RefreshStateAffairs);
     }
 
     private void AddPolicySlider(Simulation.BudgetLine line, float sideMax)
@@ -591,7 +594,7 @@ public partial class DealOrForceGame
         });
         _campaign.Commands.ApplyAll(_campaign);
         _policyFeedback.Text = Simulation.Loc.Format("{0} set to {1}. The budget updates on the next economic week.",
-            Tr(line?.NameFor(_campaign) ?? lineId), clamped.ToString("P1", System.Globalization.CultureInfo.CurrentCulture));
+            Tr(line?.NameFor(_campaign) ?? lineId), TreasuryHoldView.Rate(clamped));
         RefreshStateAffairs();
     }
 
@@ -635,7 +638,7 @@ public partial class DealOrForceGame
             slider.Editable = !observing;
             if (!_policyReadings.TryGetValue(line.Id, out var reading)) continue;
             var amount = Simulation.BudgetCore.Amount(nation, line, weeklyOutput, atWar);
-            reading.Text = Simulation.Loc.Format("{0:P1} · {1}", rate, Fmt.Money(amount));
+            reading.Text = TreasuryHoldView.Rate(rate) + " · " + Fmt.Money(amount);
             // Written fresh every refresh rather than once at build time: the whole value of
             // it is that it quotes the country as it is now, and the country changes.
             var explanation = PolicyTooltip(nation, line, weeklyOutput, atWar, rate, amount);
@@ -647,6 +650,7 @@ public partial class DealOrForceGame
         // collected, because a line reading "100%" every week is a line nobody sees by the
         // time it matters - and the moment it matters is the moment a player has stacked
         // taxes and is wondering why the treasury did not move.
+        _stateTreasuryHold?.Refresh(_campaign, nation, atWar);
         var compliance = Simulation.BudgetCore.ComplianceAt(nation, weeklyOutput, atWar);
         _policyCollection.Visible = compliance < 0.999f;
         if (_policyCollection.Visible)

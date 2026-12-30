@@ -1,0 +1,15 @@
+{
+  "treasury.hold.start": "Fijar la tasa durante {0} días",
+  "treasury.hold.release": "Liberar la tasa",
+  "treasury.hold.week": "Tasa {0} · unos {1} por semana",
+  "treasury.hold.presets": "25 %, 50 % y 75 % son fracciones del intervalo. ±5 cambia la tasa en 5 puntos porcentuales.",
+  "treasury.hold.disabled": "Las reglas actuales no permiten fijar esta tasa.",
+  "treasury.hold.live": "Quedan {0} días. Puedes cambiar la tasa sin modificar la fecha de vencimiento.",
+  "treasury.hold.prepared": "Quedan {0} días, incluido el tiempo de gestión manual. Cambiar la tasa no amplía el plazo.",
+  "treasury.hold.auto": "El ministro y el ajuste automático del presupuesto respetarán esta tasa. Los demás gastos e impuestos pueden variar.",
+  "treasury.hold.manual": "El plazo empieza ahora. El ajuste automático conservará esta tasa. Si delegas el presupuesto, el ministro también la respetará.",
+  "treasury.hold.line": "{0} · {1} días",
+  "treasury.hold.summary": "Tasas fijas · {0}",
+  "treasury.hold.stop": "Recuperar el control del presupuesto libera todas las tasas.",
+  "treasury.hold.unchanged": "En la última revisión no cambió ninguna tasa."
+}

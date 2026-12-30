@@ -497,7 +497,7 @@ public static partial class Attrition
         {
             var war = wars[wi];
             if (war.Ended || war.Limited || !war.Involves(nation.Id)) continue;
-            foreach (var province in war.FriendlyFrontSet(nation.Id))
+            foreach (var province in Warfare.PostingFront(campaign, war, nation.Id))
                 if (province < controllers.Length && controllers[province] == (ushort)nation.MapIndex) posts++;
         }
         return posts * campaign.Defines.ArmyWarDivisionsPerPost;

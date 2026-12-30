@@ -170,7 +170,7 @@ public static class BattlePlanning
         if (war is null) return EmptyPosts;
         return army.OrderKind == ArmyOrder.ReserveFront
             ? FrontPlanner.ReserveLine(campaign, war, army.NationId)
-            : war.FriendlyFront(army.NationId);
+            : Warfare.OrderFront(campaign, war, army.NationId);
     }
 
     /// <summary>

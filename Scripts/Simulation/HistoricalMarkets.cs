@@ -142,6 +142,22 @@ internal static class HistoricalMarkets
     private static float OpenShare(LateModernEra era, int start) =>
         era.Clock.Index < start ? 0f : era.Clock.Index > start ? 1f : era.Transition;
 
+    // A line cannot trade a closed good, even when its old stock remains.
+    // The part of an input that is not open follows the same earlier bill as Apply.
+    internal static float LineMarket(LateModernEra era, Commodity good, out Commodity? substitute)
+    {
+        substitute = null;
+        if (era is not { Continuous: true } || FullyOpen(era)) return 1f;
+        foreach (var item in _schedule)
+        {
+            if (item.Good != good) continue;
+            var open = OpenShare(era, item.Start);
+            if (open < 1f && item.Value > 0f) substitute = item.Substitute;
+            return open;
+        }
+        return 1f;
+    }
+
     // Value one original unit after the same transfer as Apply. Current
     // prices would make the next material order depend on its own scarcity.
     internal static float OpeningBasePrice(LateModernEra era, Commodity good, float price)

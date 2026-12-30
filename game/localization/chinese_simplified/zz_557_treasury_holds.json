@@ -1,0 +1,15 @@
+{
+  "treasury.hold.start": "锁定比例 {0} 天",
+  "treasury.hold.release": "解除锁定",
+  "treasury.hold.week": "比例 {0} · 每周约 {1}",
+  "treasury.hold.presets": "25%、50% 和 75% 按可调范围计算。±5 每次调整 5 个百分点。",
+  "treasury.hold.disabled": "当前规则不允许锁定支出比例。",
+  "treasury.hold.live": "还剩 {0} 天。您可以手动调整比例，到期日不变。",
+  "treasury.hold.prepared": "还剩 {0} 天。手动管理时也计时，调整比例不会延长期限。",
+  "treasury.hold.auto": "部长和自动平衡预算功能会保留这一比例。其他支出和税率可能变化。",
+  "treasury.hold.manual": "现在开始计时。自动平衡预算会跳过这一比例。委托管理预算后，部长也会保留这一比例。",
+  "treasury.hold.line": "{0} · {1} 天",
+  "treasury.hold.summary": "已锁定的比例 · {0}",
+  "treasury.hold.stop": "收回预算管理权会解除所有锁定。",
+  "treasury.hold.unchanged": "上次审查时未调整任何比例。"
+}

@@ -1,0 +1,22 @@
+{
+  "production.pool.total": "{0:N0} total",
+  "production.pool.split": "{0:N0} shared · {1:N0} on priority lines",
+  "production.pool.civilian": "{0:N0} factories · {1:N0} base units − {2:N0} converted",
+  "production.pool.military": "{0:N0} factories · {1:N0} base units + {2:N0} from conversion",
+  "production.review.date": "Last review {0}  |  Civilian · {1}  |  Military · {2}",
+  "production.review.pending": "No ministry review recorded yet.",
+  "production.review.line": "priority assigned",
+  "production.review.covered": "no shortage qualified",
+  "production.review.room": "no whole unit to spare",
+  "production.review.empty": "no capacity",
+  "production.review.unknown": "reason unrecorded",
+  "production.pool.effect": "Every good in a pool can use its shared units. The first line keeps the chosen good’s share unchanged and reduces what others can use. Conversion rounds down to whole units.",
+  "production.estimate.rule": "The ministry considers goods made below demand with more than {0:P0} unmet. It reserves up to {1:P0} of a pool, leaving room for other goods’ demand, exports and a safety margin.",
+  "production.estimate.current": "Estimate from the latest market report at current capacity  |  Civilian · {0}  |  Military · {1}",
+  "production.estimate.line": "up to {1:N0} units for {0}",
+  "production.estimate.limit": "a line for {0} would cut into the capacity needed for {1}",
+  "production.market.pending": "Waiting for the first market report.",
+  "production.market.outside": "Shortages outside the line menu · Demand met in the last report — {0}. Check local output or look for imports in Trade.",
+  "production.market.grain": "For grain, check farmland, fertiliser and fuel supplies.",
+  "production.market.extraction": "For minerals, check regional deposits and extraction."
+}

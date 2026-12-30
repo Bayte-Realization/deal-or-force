@@ -270,21 +270,6 @@ public static class Partisans
     // ------------------------------------------------------------------ going to ground
 
     /// <summary>
-    /// Men a formation actually has: its establishment at its strength, and never more than
-    /// its roll says. Either alone can overstate it - the roll counts nobody missing from a
-    /// formation whose strength fell by a rule that does not touch the roll (hunger, wasting),
-    /// and strength is a share of an establishment the roll may never have filled - and a
-    /// detachment that came back thin, was beaten again and hid again must not hide more men
-    /// than it ever had.
-    /// </summary>
-    private static float Men(Army army)
-    {
-        var establishment = army.MaxPersonnel > 0 ? army.MaxPersonnel : army.Divisions * MilitaryBootstrap.DivisionSize;
-        var men = MathF.Max(0f, establishment * M.Clamp01(army.Strength));
-        return army.Personnel > 0 ? MathF.Min(men, army.Personnel) : men;
-    }
-
-    /// <summary>
     /// Where a rising's formation broken among its own people goes when its side has no ground
     /// next to it to fall back on (WarCoalition.SpreadRetreatProvince asks, for a beaten
     /// formation only): a neighbouring province where no enemy formation stands, whoever's flag
@@ -390,10 +375,9 @@ public static class Partisans
         var map = c?.ProvinceMap;
         if (d is null || map is null || army is null || !d.GuerrillaGoToGroundEnabled) return false;
         var nation = c.NationById(army.NationId);
-        if (nation is null || province <= 0 || province > map.ProvinceCount) return false;
-        if (Support(c, nation, province) < MathF.Max(0.0001f, d.PartisanSupportFloor)) return false;
-        var men = Men(army);
-        if (men < 1f) return false;
+        if (!HasShelter(c, nation, province)) return false;
+        var men = WarLosses.Present(army);
+        if (men < 1f || !c.Armies.Contains(army)) return false;
 
         var region = map.ProvinceToState[province];
         var hidden = men * M.Clamp01(d.GuerrillaGoToGroundShare);
@@ -416,6 +400,12 @@ public static class Partisans
             c.Chronicle.Record(c, "enemy_went_to_ground", enemy, nation.Id, subject: count, place: place, isPublic: false);
         Attrition.Destroy(c, army, WentToGround, lost: false);
         return true;
+    }
+
+    private static bool HasShelter(Campaign c, Nation nation, int province)
+    {
+        if (nation is null || province <= 0 || province > c.ProvinceMap.ProvinceCount) return false;
+        return Support(c, nation, province) >= MathF.Max(0.0001f, c.Defines.PartisanSupportFloor);
     }
 
     /// <summary>Everybody of this side in hiding, across all its regions.</summary>

@@ -1,0 +1,22 @@
+{
+  "production.pool.total": "合共 {0:N0} 單位",
+  "production.pool.split": "共用 {0:N0} · 優先生產線 {1:N0}",
+  "production.pool.civilian": "工廠 {0:N0} 間 · 基本產能 {1:N0} − 轉出 {2:N0}",
+  "production.pool.military": "工廠 {0:N0} 間 · 基本產能 {1:N0} + 轉入 {2:N0}",
+  "production.review.date": "上次評估 {0}  |  民用 · {1}  |  軍用 · {2}",
+  "production.review.pending": "工業部暫時未有評估紀錄。",
+  "production.review.line": "已經指定優先生產線",
+  "production.review.covered": "冇短缺嚴重到要開生產線",
+  "production.review.room": "騰唔出一個完整單位",
+  "production.review.empty": "冇產能",
+  "production.review.unknown": "冇記錄原因",
+  "production.pool.effect": "同類商品都用得共用產能。開第一條生產線會保留所揀商品嘅產能份額，其他商品用到嘅產能就會減少。轉換結果會向下取整。",
+  "production.estimate.rule": "工業部只會考慮國內產量低過需求，而且供應缺口超過 {0:P0} 嘅商品。每類產能最多可以撥出 {1:P0}，仲要預留其他商品嘅需求、出口同安全餘量。",
+  "production.estimate.current": "按上次市場報告同而家嘅產能估算  |  民用 · {0}  |  軍用 · {1}",
+  "production.estimate.line": "最多可以撥 {1:N0} 單位畀{0}",
+  "production.estimate.limit": "幫{0}開生產線會佔用{1}需要嘅產能",
+  "production.market.pending": "等緊第一份市場報告。",
+  "production.market.outside": "開唔到生產線嘅短缺商品 · 上次報告嘅需求滿足率 — {0}。請睇吓本地產量，或者去貿易搵進口機會。",
+  "production.market.grain": "穀物短缺嘅話，請檢查耕地、肥料同燃料供應。",
+  "production.market.extraction": "礦產短缺嘅話，請檢查各區礦藏同開採量。"
+}

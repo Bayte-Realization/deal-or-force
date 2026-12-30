@@ -31,7 +31,8 @@ public sealed partial class Nation
 ///   - a LINE is opened only where it helps. A unit nobody has claimed already works for every
 ///     good of its pool, and a line takes units away from every OTHER good of the pool - so two
 ///     lines in one pool lower each other's goods, and a line for a good nobody is short of only
-///     costs. The ministry therefore keeps at most one line per pool: for the good the country is
+///     costs. A single priority is deferred until buyers and stock have been protected.
+///     The ministry therefore keeps at most one line per pool: for the good the country is
 ///     most short of (essential goods first, arms first in a war or under threat), holding only
 ///     the units every other good of the pool can spare - what their own demand and exports leave,
 ///     with a tenth to spare, and never more than three fifths of the pool;
@@ -50,7 +51,7 @@ public static partial class AiStatecraft
         var atWar = AiFiscalPolicy.AtWar(campaign, nation);
         var threatened = !atWar && (nation.WarPlanTargetId >= 0 || Threatened(campaign, nation));
         var states = campaign.StatesOf(nation);
-        var current = ProductionProgramme.Allocate(states, nation);
+        var current = ProductionProgramme.Allocate(campaign, nation);
 
         // Conversion, by the rule every government keeps for its arms focus.
         var focus = atWar ? d.AiWartimeArmsFocus : threatened ? d.AiWartimeArmsFocus * 0.5f : d.AiPeacetimeArmsFocus;
@@ -89,26 +90,45 @@ public static partial class AiStatecraft
     internal static ProductionLine PriorityLine(Nation nation, ProductionAllocation current, ProductionAllocation plan,
         ProductionPool pool, bool armsFirst, out string note)
     {
-        note = "no_capacity";
+        var choice = EvaluatePriority(nation, current, plan, pool, armsFirst);
+        note = choice.Note;
+        return choice.Units > 0 ? new ProductionLine { Good = choice.Good.Value, Units = choice.Units } : null;
+    }
+
+    internal readonly record struct IndustryChoice(string Note, Commodity? Good = null,
+        Commodity? Constraint = null, int Units = 0);
+
+    internal const float IndustryLineThreshold = 0.03f;
+    internal const float IndustryLineLimit = 0.6f;
+
+    // Hold conversion fixed. Doubling every military weight equally affects
+    // neither the order within this pool nor the units the other goods need.
+    internal static IndustryChoice InspectIndustry(Nation nation, ProductionAllocation current, ProductionPool pool) =>
+        EvaluatePriority(nation, current, current, pool, armsFirst: false);
+
+    private static IndustryChoice EvaluatePriority(Nation nation, ProductionAllocation current,
+        ProductionAllocation plan, ProductionPool pool, bool armsFirst)
+    {
         var capacity = plan.Capacity(pool);
-        if (capacity <= 0) return null;
+        if (capacity <= 0) return new("no_capacity");
 
         Commodity top = default;
         var topWeight = 0f;
         var found = false;
         var needs = new List<(Commodity Good, float Need)>();
+        var hardSplit = nation.ProductionLines.Count > 0 && current.SinglePriority(pool) is null;
         foreach (var good in ProductionProgramme.Lineable)
         {
             if (ProductionProgramme.PoolOf(good) != pool) continue;
-            if (!nation.Market.TryGetValue(good, out var quote)) continue;
+            if (nation.Market.GetValueOrDefault(good) is not { } quote) continue;
             var wanted = MathF.Max(0f, quote.Demand) + MathF.Max(0f, quote.Exports);
             if (wanted <= 0.001f) continue;
-            var fraction = nation.ProductionLines.Count > 0 ? current.Fraction(good, pool) : 1f;
-            var full = MathF.Max(0f, quote.Production) / MathF.Max(0.1f, fraction);
+            var fraction = hardSplit ? current.Fraction(good, pool) : 1f;
+            var full = MathF.Max(0f, quote.Made) / MathF.Max(0.1f, fraction);
             needs.Add((good, full <= 0.0001f ? 1f : M.Clamp(wanted * 1.1f / full, 0f, 1f)));
 
             var shortBy = 1f - quote.Satisfaction;
-            if (quote.Production >= quote.Demand || shortBy <= 0.03f) continue;
+            if (quote.Production >= quote.Demand || shortBy <= IndustryLineThreshold) continue;
             var essential = CommodityCatalog.Get(good)?.EssentialWeight ?? 0f;
             var weight = shortBy * MathF.Max(0.2f, essential) * (armsFirst && pool == ProductionPool.Military ? 2f : 1f);
             if (weight <= topWeight) continue;
@@ -116,14 +136,27 @@ public static partial class AiStatecraft
             top = good;
             found = true;
         }
-        if (!found) { note = "no_shortage"; return null; }
+        if (!found) return new("no_shortage");
 
+        var choice = SpareUnits(top, capacity, needs);
+        if (choice.Units <= 0) return choice;
+        return ProductionChains.LinePlan.Worthwhile(current.PreviewRules, nation, top, choice.Units)
+            ? choice : new("no_room", top);
+    }
+
+    private static IndustryChoice SpareUnits(Commodity top, int capacity, List<(Commodity Good, float Need)> needs)
+    {
         var mostNeeded = 0f;
+        Commodity? constraint = null;
         foreach (var (good, need) in needs)
-            if (good != top) mostNeeded = MathF.Max(mostNeeded, need);
-        var reserve = Math.Min((int)MathF.Floor((1f - mostNeeded) * capacity), (int)MathF.Floor(capacity * 0.6f));
-        if (reserve < 1) { note = "no_room"; return null; }
-        note = "line";
-        return new ProductionLine { Good = top, Units = reserve };
+        {
+            if (good == top) continue;
+            if (need > mostNeeded) constraint = good;
+            mostNeeded = MathF.Max(mostNeeded, need);
+        }
+        var ceiling = (int)MathF.Floor(capacity * IndustryLineLimit);
+        var reserve = Math.Min((int)MathF.Floor((1f - mostNeeded) * capacity), ceiling);
+        if (reserve < 1) return new("no_room", top, ceiling < 1 ? null : constraint);
+        return new("line", top, Units: reserve);
     }
 }

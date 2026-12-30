@@ -1,0 +1,22 @@
+{
+  "production.pool.total": "Totale {0:N0}",
+  "production.pool.split": "{0:N0} condivise · {1:N0} sulle linee prioritarie",
+  "production.pool.civilian": "{0:N0} fabbriche · {1:N0} unità di base − {2:N0} convertite",
+  "production.pool.military": "{0:N0} fabbriche · {1:N0} unità di base + {2:N0} dalla conversione",
+  "production.review.date": "Ultimo esame del {0}  |  Civile · {1}  |  Militare · {2}",
+  "production.review.pending": "Il ministero non ha ancora presentato un rapporto.",
+  "production.review.line": "priorità assegnata",
+  "production.review.covered": "nessuna carenza giustificava una linea",
+  "production.review.room": "nessuna unità intera da riservare",
+  "production.review.empty": "capacità assente",
+  "production.review.unknown": "motivo non registrato",
+  "production.pool.effect": "Ogni bene del settore può usare le unità condivise. La prima linea conserva la quota del bene scelto e riduce quella degli altri. La conversione arrotonda per difetto a unità intere.",
+  "production.estimate.rule": "Il ministero valuta i beni prodotti in quantità inferiori alla domanda con oltre il {0:P0} del fabbisogno scoperto. Riserva al massimo il {1:P0} della capacità, tenendo conto della domanda degli altri beni, delle esportazioni e di un margine di sicurezza.",
+  "production.estimate.current": "Stima basata sull’ultimo rapporto di mercato e sulla capacità attuale  |  Civile · {0}  |  Militare · {1}",
+  "production.estimate.line": "fino a {1:N0} unità per {0}",
+  "production.estimate.limit": "una linea per «{0}» sottrarrebbe capacità necessaria a «{1}»",
+  "production.market.pending": "In attesa del primo rapporto di mercato.",
+  "production.market.outside": "Carenze di beni senza linea dedicata · Domanda soddisfatta nell’ultimo rapporto — {0}. Verifica la produzione locale o le possibilità di importazione in Commercio.",
+  "production.market.grain": "Per i cereali controlla le superfici coltivate, i fertilizzanti e il carburante.",
+  "production.market.extraction": "Per i minerali controlla i giacimenti e l’estrazione nelle regioni."
+}

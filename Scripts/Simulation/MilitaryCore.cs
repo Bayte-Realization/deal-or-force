@@ -308,7 +308,7 @@ public sealed class MoveArmyCommand : ICampaignCommand
             return;
         }
         var controllers = campaign.ProvinceController ?? topology.ProvinceToNation;
-        if (TargetProvinceId <= 0 || TargetProvinceId > topology.ProvinceCount || TargetProvinceId >= controllers.Length)
+        if (!ValidTarget(topology, controllers))
         {
             SetResult(army, campaign, ArmyMoveResult.InvalidTarget);
             return;
@@ -318,8 +318,7 @@ public sealed class MoveArmyCommand : ICampaignCommand
             SetResult(army, campaign, ArmyMoveResult.TargetNotControlled);
             return;
         }
-        var wasInBattle = army.InBattle;
-        if (wasInBattle)
+        if (army.InBattle)
         {
             // A map click is not consent to abandon the defence. Keep the current fight
             // intact and record a distinct, saved order to execute after combat/recovery.
@@ -330,7 +329,10 @@ public sealed class MoveArmyCommand : ICampaignCommand
                 SetResult(army, campaign, cancelled ? ArmyMoveResult.OrderCancelled : ArmyMoveResult.AlreadyAtDestination);
                 return;
             }
-            if (!BattleDestinationAllowed(campaign, nation, army, controllers, out var refusal))
+            var from = AppendWaypoint && army.PostBattleWaypoints.Count > 0
+                ? army.PostBattleWaypoints[^1] : army.ProvinceId;
+            var refusal = DestinationRefusal(campaign, nation, from, controllers, allowBreakout: true);
+            if (refusal != ArmyMoveResult.None)
             {
                 Result = refusal;
                 return;
@@ -356,23 +358,18 @@ public sealed class MoveArmyCommand : ICampaignCommand
             // here but report that the army was already there. A marching formation stops; one
             // that was standing still anyway keeps the old answer, because cancelling nothing
             // is not a cancellation and should not read like one.
-            if (!AppendWaypoint && TargetProvinceId == army.ProvinceId &&
-                (army.Route.Count > 0 || army.PlannedRoute.Count > 0 || army.OrderProvinceId >= 0))
+            if (!AppendWaypoint && (army.Route.Count > 0 || army.PlannedRoute.Count > 0 || army.OrderProvinceId >= 0))
             {
                 new HaltArmyCommand { IssuerId = IssuerId, ArmyId = ArmyId }.Apply(campaign);
                 SetResult(army, campaign, ArmyMoveResult.OrderCancelled);
                 return;
             }
-            SetResult(army, campaign, wasInBattle ? ArmyMoveResult.WithdrawnAndMoving : ArmyMoveResult.AlreadyAtDestination);
+            SetResult(army, campaign, ArmyMoveResult.AlreadyAtDestination);
             return;
         }
 
         var targetController = controllers[TargetProvinceId];
-        var enemy = targetController == nation.MapIndex
-            ? null
-            : campaign.Nations.FirstOrDefault(candidate => candidate.MapIndex == targetController);
-        var war = enemy is null ? null : Warfare.OpenWars(campaign).FirstOrDefault(candidate => !candidate.Ended &&
-            candidate.Opposes(nation.Id, enemy.Id));
+        var war = ControllerWar(campaign, nation, targetController);
         if (war is null && !MilitaryAccess.CanEnter(campaign, nation.Id, targetController))
         {
             SetResult(army, campaign, ArmyMoveResult.TargetNotControlled);
@@ -381,11 +378,7 @@ public sealed class MoveArmyCommand : ICampaignCommand
 
         var continuingAttack = AppendWaypoint && army.AssignedWarId >= 0 && army.PlannedRoute.Count > 0;
         if (continuingAttack && war is null)
-        {
             war = Warfare.OpenWars(campaign).Find(candidate => candidate.Id == army.AssignedWarId && !candidate.Ended);
-            if (war is not null)
-                enemy = campaign.NationById(war.EnemyLeaderOf(nation.Id));
-        }
 
         int[] route;
         int[] plannedRoute;
@@ -393,60 +386,24 @@ public sealed class MoveArmyCommand : ICampaignCommand
         {
             route = MilitaryAccess.Route(campaign, nation.Id, routeStart, TargetProvinceId, controllers);
             plannedRoute = route;
-
-            // Breaking out of a pocket. Whether an order is a march or an attack was decided
-            // by the destination alone, so a formation surrounded on enemy ground and sent
-            // home was routed as a march - through friendly provinces only, of which a pocket
-            // has none - and was told there was "no legal land corridor" while the corridor it
-            // needed ran straight through the country it was already at war with. From inside
-            // a pocket the way home IS an attack, and that is how it is routed now: through
-            // the captor's ground to the nearest of its own, one contested province at a
-            // time, fighting where somebody is standing in the way.
-            //
-            // Only when the friendly route has failed, and only from where the formation
-            // actually stands: a formation that can walk home through its own lines still
-            // does, and a queued waypoint is not a breakout.
-            if (route.Length == 0 && routeStart == army.ProvinceId && !AppendWaypoint &&
-                army.ProvinceId > 0 && army.ProvinceId < controllers.Length)
-            {
-                var standing = controllers[army.ProvinceId];
-                var captor = standing == nation.MapIndex ? null
-                    : campaign.Nations.FirstOrDefault(candidate => candidate.MapIndex == standing);
-                var captorWar = captor is null ? null : Warfare.OpenWars(campaign).FirstOrDefault(candidate =>
-                    !candidate.Ended && candidate.Opposes(nation.Id, captor.Id));
-                var breakout = captorWar is null ? Array.Empty<int>()
-                    : WarCoalition.OperationalRoute(campaign, captorWar, nation.Id,
-                        routeStart, TargetProvinceId, controllers);
-                if (breakout.Length > 0)
-                {
-                    war = captorWar;
-                    enemy = captor;
-                    plannedRoute = breakout;
-                    route = Array.Empty<int>();
-                }
-            }
+            // Break out only from the actual position after a friendly march has failed.
+            // Appended waypoints cannot turn into attacks on the current captor.
+            if (route.Length == 0 && !AppendWaypoint)
+                (war, plannedRoute) = Breakout(campaign, nation, routeStart, controllers);
         }
         else
         {
             plannedRoute = WarCoalition.OperationalRoute(campaign, war, nation.Id,
                 routeStart, TargetProvinceId, controllers);
-            if (plannedRoute.Length == 0)
-            {
-                SetResult(army, campaign, ArmyMoveResult.NoLandRoute);
-                return;
-            }
             // CombatCore owns every hostile step. The ordinary marcher receives only the
             // friendly prefix, while the complete corridor remains visible and guides it.
             route = plannedRoute.TakeWhile(province => province > 0 && province < controllers.Length &&
                 WarCoalition.FriendlyController(campaign, war, nation.Id, controllers[province])).ToArray();
         }
-        if (route.Length == 0)
+        if (plannedRoute.Length == 0)
         {
-            if (war is null)
-            {
-                SetResult(army, campaign, ArmyMoveResult.NoLandRoute);
-                return;
-            }
+            SetResult(army, campaign, ArmyMoveResult.NoLandRoute);
+            return;
         }
         // MoveProgress is progress into the NEXT province, not along the route as a whole, so
         // it stays valid exactly when that next province is unchanged. Noted before the route
@@ -483,18 +440,28 @@ public sealed class MoveArmyCommand : ICampaignCommand
         army.RedeployTarget = -1;
         // Being told to go somewhere does not fill in a trench; marching out of it does,
         // and the march charges for that province by province.
-        SetResult(army, campaign, army.InBattle
-            ? ArmyMoveResult.QueuedAfterBattle
-            : wasInBattle ? ArmyMoveResult.WithdrawnAndMoving
+        SetResult(army, campaign, army.InBattle ? ArmyMoveResult.QueuedAfterBattle
             : war is null ? ArmyMoveResult.Issued : ArmyMoveResult.AttackIssued);
     }
 
-    private bool BattleDestinationAllowed(Campaign campaign, Nation nation, Army army,
-        ushort[] controllers, out ArmyMoveResult refusal)
+    private bool ValidTarget(ProvinceTopology map, ushort[] controllers) =>
+        TargetProvinceId > 0 && TargetProvinceId <= map.ProvinceCount && TargetProvinceId < controllers.Length;
+
+    private static StrategicWar ControllerWar(Campaign campaign, Nation nation, ushort controller)
     {
-        var from = AppendWaypoint && army.PostBattleWaypoints.Count > 0
-            ? army.PostBattleWaypoints[^1] : army.ProvinceId;
-        return DestinationAllowed(campaign, nation, from, controllers, true, out refusal);
+        if (controller == nation.MapIndex) return null;
+        var enemy = campaign.Nations.FirstOrDefault(candidate => candidate.MapIndex == controller);
+        return enemy is null ? null : Warfare.OpenWars(campaign).FirstOrDefault(candidate =>
+            !candidate.Ended && candidate.Opposes(nation.Id, enemy.Id));
+    }
+
+    // Only the war against the current captor can open a way out of a pocket.
+    private (StrategicWar War, int[] Route) Breakout(Campaign campaign, Nation nation, int from, ushort[] controllers)
+    {
+        var war = from > 0 && from < controllers.Length ? ControllerWar(campaign, nation, controllers[from]) : null;
+        var route = war is null ? Array.Empty<int>()
+            : WarCoalition.OperationalRoute(campaign, war, nation.Id, from, TargetProvinceId, controllers);
+        return (war, route);
     }
 
     // A new detachment starts without waypoints or an assigned war. Check it before
@@ -503,8 +470,7 @@ public sealed class MoveArmyCommand : ICampaignCommand
     {
         var map = campaign.ProvinceMap;
         var controllers = campaign.ProvinceController ?? map?.ProvinceToNation;
-        if (map is null || controllers is null || TargetProvinceId <= 0 ||
-            TargetProvinceId > map.ProvinceCount || TargetProvinceId >= controllers.Length)
+        if (map is null || controllers is null || !ValidTarget(map, controllers))
             return ArmyMoveResult.InvalidTarget;
         var nation = campaign.NationById(IssuerId);
         if (nation is null || parent.NationId != nation.Id) return ArmyMoveResult.NotControlled;
@@ -512,42 +478,24 @@ public sealed class MoveArmyCommand : ICampaignCommand
             : new Army { NationId = IssuerId, ProvinceId = parent.ProvinceId };
         if (MilitaryAccess.MustReturn(campaign, landUnit)) return ArmyMoveResult.TargetNotControlled;
         if (parent.ProvinceId == TargetProvinceId) return ArmyMoveResult.AlreadyAtDestination;
-        return DestinationAllowed(campaign, nation, parent.ProvinceId, controllers, !AppendWaypoint, out var reason)
-            ? ArmyMoveResult.None : reason;
+        return DestinationRefusal(campaign, nation, parent.ProvinceId, controllers, !AppendWaypoint);
     }
 
-    private bool DestinationAllowed(Campaign campaign, Nation nation, int from, ushort[] controllers,
-        bool allowBreakout, out ArmyMoveResult refusal)
+    private ArmyMoveResult DestinationRefusal(Campaign campaign, Nation nation, int from, ushort[] controllers,
+        bool allowBreakout)
     {
-        refusal = ArmyMoveResult.NoLandRoute;
         var controller = controllers[TargetProvinceId];
-        var targetNation = controller == nation.MapIndex ? null
-            : campaign.Nations.FirstOrDefault(candidate => candidate.MapIndex == controller);
-        var targetWar = targetNation is null ? null : Warfare.OpenWars(campaign).FirstOrDefault(candidate =>
-            !candidate.Ended && candidate.Opposes(nation.Id, targetNation.Id));
-        if (targetWar is null && !MilitaryAccess.CanEnter(campaign, nation.Id, controller))
-        {
-            refusal = ArmyMoveResult.TargetNotControlled;
-            return false;
-        }
+        var war = ControllerWar(campaign, nation, controller);
+        if (war is null && !MilitaryAccess.CanEnter(campaign, nation.Id, controller))
+            return ArmyMoveResult.TargetNotControlled;
+        if (from == TargetProvinceId) return ArmyMoveResult.None;
 
-        if (from == TargetProvinceId) return true;
-        if (targetWar is not null)
-            return WarCoalition.OperationalRoute(campaign, targetWar, nation.Id,
-                from, TargetProvinceId, controllers).Length > 0;
-        if (MilitaryAccess.Route(campaign, nation.Id, from, TargetProvinceId, controllers).Length > 0) return true;
-
-        if (!allowBreakout) return false;
-
-        // A route home from hostile ground may be a legal breakout, not an ordinary march.
-        // Match the execution path below without rewriting the army or promoting a neutral
-        // country's province into a corridor merely because a different war exists.
-        var captor = from > 0 && from < controllers.Length && controllers[from] != nation.MapIndex
-            ? campaign.Nations.FirstOrDefault(candidate => candidate.MapIndex == controllers[from]) : null;
-        var captorWar = captor is null ? null : Warfare.OpenWars(campaign).FirstOrDefault(candidate =>
-            !candidate.Ended && candidate.Opposes(nation.Id, captor.Id));
-        return captorWar is not null && WarCoalition.OperationalRoute(campaign, captorWar, nation.Id,
-            from, TargetProvinceId, controllers).Length > 0;
+        var route = war is null
+            ? MilitaryAccess.Route(campaign, nation.Id, from, TargetProvinceId, controllers)
+            : WarCoalition.OperationalRoute(campaign, war, nation.Id, from, TargetProvinceId, controllers);
+        if (route.Length == 0 && war is null && allowBreakout)
+            route = Breakout(campaign, nation, from, controllers).Route;
+        return route.Length == 0 ? ArmyMoveResult.NoLandRoute : ArmyMoveResult.None;
     }
 
     private void SetResult(Army army, Campaign campaign, ArmyMoveResult result)
@@ -654,6 +602,23 @@ public sealed class SplitArmyCommand : ICampaignCommand
     public float DetachDivisions { get; init; } = -1f;
     public int CreatedArmyId { get; private set; } = -1;
 
+    // Both halves still serve on the same terms. Leave any odd person, and
+    // the places of people away for the harvest, with the original formation.
+    internal static void DivideRoll(Army army, Army detachment)
+    {
+        var fraction = detachment.Divisions / army.Divisions;
+        var present = Math.Max(0, army.MaxPersonnel - army.SowingLeave);
+        detachment.Personnel = (int)MathF.Floor(army.Personnel * fraction);
+        detachment.MaxPersonnel = (int)MathF.Floor(present * fraction);
+        detachment.Recovering = army.Recovering * fraction;
+        detachment.LentById = army.LentById;
+        detachment.LentDay = army.LentDay;
+        detachment.ContractUntilDay = army.ContractUntilDay;
+        army.Personnel -= detachment.Personnel;
+        army.MaxPersonnel -= detachment.MaxPersonnel;
+        army.Recovering -= detachment.Recovering;
+    }
+
     public void Apply(Campaign campaign)
     {
         if (!MechanicFeatures.Allows(campaign, this)) return;
@@ -663,7 +628,6 @@ public sealed class SplitArmyCommand : ICampaignCommand
             ? MathF.Floor(DetachDivisions * 2f) / 2f
             : MathF.Floor(army.Divisions * 2f) / 4f;
         if (detached < 1f || army.Divisions - detached < 1f) return;
-        army.Divisions -= detached;
         army.OrderKind = ArmyOrder.Manual;
         army.Route.Clear();
         army.PlannedRoute.Clear();
@@ -675,7 +639,7 @@ public sealed class SplitArmyCommand : ICampaignCommand
         army.OrderStepsCompleted = 0;
 
         var id = campaign.Armies.Max(candidate => candidate.Id) + 1;
-        campaign.Armies.Add(new Army
+        var detachment = new Army
         {
             Id = id,
             NationId = army.NationId,
@@ -702,7 +666,10 @@ public sealed class SplitArmyCommand : ICampaignCommand
             ReadyDay = army.ReadyDay,
             Latitude = army.Latitude,
             Longitude = army.Longitude
-        });
+        };
+        DivideRoll(army, detachment);
+        army.Divisions -= detached;
+        campaign.Armies.Add(detachment);
         CreatedArmyId = id;
         campaign.MarkStrategicChange();
     }
@@ -748,7 +715,7 @@ public sealed class SetArmyOrderCommand : ICampaignCommand
         foreach (var candidate in Warfare.OpenWars(campaign))
         {
             if (candidate.Ended || !candidate.Involves(issuerId)) continue;
-            var distance = FrontDistance(map, candidate.FriendlyFront(issuerId), latitude, longitude);
+            var distance = FrontDistance(map, Warfare.OrderFront(campaign, candidate, issuerId), latitude, longitude);
             if (candidate == kept) keptDistance = distance;
             if (distance < best) { best = distance; nearest = candidate; }
         }
@@ -987,7 +954,7 @@ public sealed class SetArmyOrderCommand : ICampaignCommand
         var drawn = BattlePlanning.LineFor(campaign, army);
         var front = drawn?.Provinces ?? (Order == ArmyOrder.ReserveFront
             ? FrontPlanner.ReserveLine(campaign, war, IssuerId)
-            : war.FriendlyFront(IssuerId));
+            : Warfare.OrderFront(campaign, war, IssuerId));
         var controllers = campaign.ProvinceController ?? campaign.ProvinceMap.ProvinceToNation;
         var orderedFront = drawn is not null
             ? BattlePlanning.Sequence(campaign, drawn)

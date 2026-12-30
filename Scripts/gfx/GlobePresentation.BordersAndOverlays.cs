@@ -1018,6 +1018,15 @@ public sealed partial class GlobePresentation
     private long _nationColourRevision = -1;
     private readonly Dictionary<int, string> _nationColourSources = new();
 
+    // Save slots carry a province ID and a legacy coordinate. A redrawn map can
+    // place the old coordinate outside the province, including across a border.
+    private bool KeepArmyProvinceAtBind(int provinceId, bool restoringMap)
+    {
+        if (provinceId <= 0) return false;
+        if (!_campaign.GeneratedWorld) return true;
+        return restoringMap && provinceId <= _provinceTopology.ProvinceCount && !_provinceTopology.IsWater(provinceId);
+    }
+
     private void BindArmyTopology()
     {
         if (_campaign is null || _provinceTopology is null) return;
@@ -1027,9 +1036,12 @@ public sealed partial class GlobePresentation
             RefreshMapModePalette();
             return;
         }
+        var restoringMap = _campaign.InitialDeploymentCompleted &&
+            _campaign.PendingProvinceController?.Length == _provinceTopology.ProvinceCount + 1 &&
+            string.Equals(_campaign.MapId, MapCatalog.ActiveMapId, StringComparison.OrdinalIgnoreCase);
         foreach (var army in _campaign.Armies)
         {
-            if (!_campaign.GeneratedWorld && army.ProvinceId > 0) continue;
+            if (KeepArmyProvinceAtBind(army.ProvinceId, restoringMap)) continue;
             var x = Mathf.Clamp((int)((army.Longitude + 180f) / 360f * SourceEarthData.Width), 0, SourceEarthData.Width - 1);
             var y = Mathf.Clamp((int)((90f - army.Latitude) / 180f * SourceEarthData.Height), 0, SourceEarthData.Height - 1);
             var cell = y * SourceEarthData.Width + x;

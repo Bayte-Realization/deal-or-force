@@ -1,0 +1,15 @@
+{
+  "treasury.hold.start": "Satz für {0} Tage festlegen",
+  "treasury.hold.release": "Bindung aufheben",
+  "treasury.hold.week": "Satz {0} · etwa {1} pro Woche",
+  "treasury.hold.presets": "25, 50 und 75 % beziehen sich auf den Einstellbereich. ±5 ändert den Satz um 5 Prozentpunkte.",
+  "treasury.hold.disabled": "Die aktuellen Regeln lassen keine festen Sätze zu.",
+  "treasury.hold.live": "Noch {0} Tage. Sie können den Satz selbst ändern. Das Enddatum bleibt gleich.",
+  "treasury.hold.prepared": "Noch {0} Tage, auch bei manueller Verwaltung. Änderungen des Satzes verlängern die Frist nicht.",
+  "treasury.hold.auto": "Minister und automatischer Haushaltsausgleich lassen diesen Satz unverändert. Andere Ausgaben und Steuern können sich ändern.",
+  "treasury.hold.manual": "Die Frist beginnt sofort. Der automatische Ausgleich lässt diesen Satz unverändert. Bei Übergabe des Haushalts behält ihn der Minister bei.",
+  "treasury.hold.line": "{0} · {1} Tage",
+  "treasury.hold.summary": "Feste Sätze · {0}",
+  "treasury.hold.stop": "Wenn Sie den Haushalt wieder selbst verwalten, entfallen alle Bindungen.",
+  "treasury.hold.unchanged": "Bei der letzten Prüfung wurde kein Satz geändert."
+}

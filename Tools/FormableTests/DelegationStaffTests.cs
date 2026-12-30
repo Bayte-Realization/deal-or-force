@@ -165,11 +165,10 @@ static class DelegationStaffTests
     {
         Delegation.Set(n, Delegation.Industry, true);
         var civilian = ProductionProgramme.Lineable.Where(g => ProductionProgramme.PoolOf(g) == ProductionPool.Civilian).ToArray();
-        var military = ProductionProgramme.Lineable.Where(g => ProductionProgramme.PoolOf(g) == ProductionPool.Military).ToArray();
         Check(civilian.Length >= 3, "the civilian pool has goods to choose between");
         void Quote(Commodity good, float made, float wanted, float supplied) =>
-            n.Market[good] = new MarketQuote { Commodity = good, Production = made, Demand = wanted, Satisfaction = supplied, Price = 1f };
-        foreach (var good in military) Quote(good, 10f, 10f, 1f);
+            n.Market[good] = new MarketQuote { Commodity = good, Production = made, Demand = wanted, Stock = made > wanted ? 80f : 0f, Satisfaction = supplied, Price = 1f };
+        foreach (var good in CommodityCatalog.All) Quote(good, 100f, 20f, 1f);
         foreach (var good in civilian) Quote(good, 100f, 20f, 1f);
         var shortGood = civilian[1];
         Quote(shortGood, 50f, 100f, 0.6f);
