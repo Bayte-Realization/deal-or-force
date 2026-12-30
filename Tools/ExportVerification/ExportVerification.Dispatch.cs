@@ -84,6 +84,7 @@ public partial class ExportVerification
                 if (args.Contains(option)) throw new InvalidOperationException(message);
         }
         if (scenario || orders) SettingsCatalog.Store("fresh_world_each_game", false);
+        PrepareSeparateLandVerification(args);
     }
 
     private static IEnumerable<(string Option, string Message)> PrivateCampaignOptions()

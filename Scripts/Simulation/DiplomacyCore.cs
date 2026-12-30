@@ -450,7 +450,10 @@ public static class CampaignDiplomacy
     {
         var leader = campaign.NationById(defending ? war.DefenderId : war.AttackerId);
         if (leader is null || joiner is null) return false;
-        return leader.AnswersTo(joiner.Id) || joiner.AnswersTo(leader.Id);
+        if (leader.AnswersTo(joiner.Id)) return true;
+        // A junior may itself rise later. Its senior cannot conscript it to suppress
+        // another junior and leave it fighting both for and against the same senior.
+        return joiner.AnswersTo(leader.Id) && (defending || !war.SubjectRebellion);
     }
 
     /// <summary>
@@ -508,8 +511,25 @@ public static class CampaignDiplomacy
     /// </summary>
     public static StrategicWar DeclareWar(Campaign campaign, int attackerId, int defenderId,
         int claimedStateMapIndex = -1, string justification = null, bool onOwnInitiative = true,
-        bool limited = false)
+        bool limited = false) =>
+        DeclareWarCore(campaign, attackerId, defenderId,
+            new WarOpening(claimedStateMapIndex, justification, onOwnInitiative, limited));
+
+    private readonly record struct WarOpening(int Claim, string Cause, bool Initiative, bool Limited)
     {
+        public bool SubjectRebellion { get; init; }
+    }
+
+    internal static StrategicWar DeclareSubjectRebellion(Campaign campaign, Nation senior, Nation local)
+    {
+        var claim = campaign.StatesOf(local).FirstOrDefault()?.MapIndex ?? -1;
+        var opening = new WarOpening(claim, "secession", false, false) { SubjectRebellion = true };
+        return DeclareWarCore(campaign, senior.Id, local.Id, opening);
+    }
+
+    private static StrategicWar DeclareWarCore(Campaign campaign, int attackerId, int defenderId, WarOpening opening)
+    {
+        var (claimedStateMapIndex, justification, onOwnInitiative, limited) = opening;
         if (!CanDeclareWar(campaign, attackerId, defenderId, out _, onOwnInitiative)) return null;
         var attacker = campaign.NationById(attackerId);
         var defender = campaign.NationById(defenderId);
@@ -547,7 +567,8 @@ public static class CampaignDiplomacy
             AiNegotiationUnlockDay = justification is "secession" or "uprising"
                 ? campaign.ElapsedDays + Math.Max(0, campaign.Defines.CivilWarNegotiationDays) : 0,
             ClaimedStateMapIndex = ResolveWarGoal(campaign, defender.MapIndex, claimedStateMapIndex),
-            Limited = limited
+            Limited = limited,
+            SubjectRebellion = opening.SubjectRebellion
         };
         campaign.Wars.Add(war);
         campaign.MarkWarsChanged();

@@ -1,5 +1,5 @@
 using System;
-using System.Buffers;
+using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Linq;
 using RBush;
@@ -23,10 +23,54 @@ public static partial class AiStatecraft
           (LostLands.HasClaimedLand(campaign, nation, rival, includeEmptyHomeland: true) ||
            BorderShape.Grievance(campaign, nation, rival) > 0.25f)));
 
-    private static IEnumerable<int> DiplomacyStages(Campaign campaign, Nation nation, DueSlot slot = null,
-        HashSet<int> mutatedNations = null, HashSet<long> mutatedPairs = null, bool worldInvalidated = false,
-        bool? nationInWar = null, bool? intelligenceEnabled = null, int standingMultiMask = -1)
+    // A worker's slot belongs to one turn until NeighbourReview.Clear, including
+    // pauses at the frame boundary. Only its actor consumes these prechecks.
+    private readonly struct LiveCircle(CircleContext context, CircleActor actor, DueSlot slot)
     {
+        internal void RefreshChanged(NeighbourReview review)
+        {
+            var id = actor.Country.Id;
+            var rows = CollectionsMarshal.AsSpan(slot.Prechecks);
+            for (int i = 0; i < slot.Circle.Count; i++)
+            {
+                var partner = slot.Circle[i];
+                if (partner is null || partner.Id == id) continue;
+                if (!review.MutatedNations.Contains(partner.Id) &&
+                    !review.MutatedPairs.Contains(WeeklyPairKey(id, partner.Id))) continue;
+                rows[i] = PrecheckWeeklyPair(context.World, context.Memory, actor.Country, partner,
+                    actor.Borders(partner.MapIndex), actor.Strength, context.Rules.IdentityOn,
+                    context.Rules.IntelligenceOn, context.Rules.StandingMultiMask);
+            }
+        }
+
+        internal void Rebuild()
+        {
+            var count = slot.Circle.Count;
+            actor.Country.CachedSocialKey();
+            for (int i = 0; i < count; i++) slot.Circle[i]?.CachedSocialKey();
+            CollectionsMarshal.SetCount(slot.Prechecks, count);
+            if (count >= 96 && DeterministicParallel.Enabled(context.World))
+                DeterministicParallel.ForRange(context.World, 0, count, Fill, minItems: 48);
+            else Fill(0, count);
+        }
+
+        private void Fill(int from, int to)
+        {
+            // No worker snapshot, no deferred cadence or packed scorer. Each
+            // entry, including null and self, is overwritten before commit.
+            var batch = new CircleBatch(context, actor, CollectionsMarshal.AsSpan(slot.Circle)[from..to],
+                CollectionsMarshal.AsSpan(slot.Prechecks)[from..to]);
+            batch.Review();
+        }
+    }
+
+    private static IEnumerable<int> DiplomacyStages(NeighbourReview review, int index, bool worldInvalidated, bool inWar)
+    {
+        var campaign = review.World;
+        var nation = review.Due[index].Nation;
+        var slot = review.Slots[index];
+        var mutatedNations = review.MutatedNations;
+        var mutatedPairs = review.MutatedPairs;
         var defines = campaign.Defines;
         Nation bestFriend = null;
         Nation worstRival = null;
@@ -34,143 +78,74 @@ public static partial class AiStatecraft
         DiplomaticRelation worstRivalRelation = null;
         var bestOpinion = float.MinValue;
         var worstOpinion = float.MaxValue;
-        var canUseSlot = !worldInvalidated && slot is not null && (mutatedNations is null || !mutatedNations.Contains(nation.Id));
+        var canUseSlot = !worldInvalidated && !mutatedNations.Contains(nation.Id);
         var neighbours = NeighboursOf(campaign, nation.MapIndex);
         var myStrength = M.Max(0.01f, Strength(campaign, nation));
         var identityOn = campaign.FeatureEnabled("state_identity");
-        var intelligenceOn = intelligenceEnabled ?? campaign.FeatureEnabled("intelligence");
-        var inWar = nationInWar ?? InAnyWar(campaign, nation.Id);
         var scanMemory = WeeklyScanOf(campaign);
-        List<Nation> circle;
+        var circle = slot.Circle;
 
         using (SimProfiler.Measure("  ai:diplomacy"))
         {
             using (SimProfiler.Measure("    dip:circle"))
             {
-                if (canUseSlot)
-                {
-                    circle = slot.Circle;
-                }
-                else
-                {
-                    BuildCircle(campaign, nation, campaign.NationById(nation.WarPlanTargetId));
-                    circle = Circle;
-                }
+                if (!canUseSlot)
+                    BuildCircle(campaign, nation, campaign.NationById(nation.WarPlanTargetId), circle);
             }
             if (circle.Count == 0)
             {
-                if (TryOfferCrisisGrant(campaign, nation)) { mutatedNations?.Add(nation.Id); yield break; }
-                if (TryHedgeSupply(campaign, nation)) mutatedNations?.Add(nation.Id);
+                if (TryOfferCrisisGrant(campaign, nation)) { mutatedNations.Add(nation.Id); yield break; }
+                if (TryHedgeSupply(campaign, nation)) mutatedNations.Add(nation.Id);
                 yield break;
             }
         }
 
         var circleCount = circle.Count;
-        var slots = System.Buffers.ArrayPool<WeeklyPairPrecheck>.Shared.Rent(circleCount);
-        var usePrechecks = canUseSlot && slot.Prechecks.Count == circleCount;
-        try
+        var slots = slot.Prechecks;
+        var usePrechecks = canUseSlot && slots.Count == circleCount;
+        using (SimProfiler.Measure("  ai:diplomacy"))
+        using (SimProfiler.Measure(ProfileDiplomacyBoundary ? "    dip:precheck-batch" : "    dip:opinions"))
         {
-            using (SimProfiler.Measure("  ai:diplomacy"))
-            using (SimProfiler.Measure(ProfileDiplomacyBoundary ? "    dip:precheck-batch" : "    dip:opinions"))
-            {
-                if (usePrechecks)
-                {
-                    var borderSet = neighbours as HashSet<int>;
-                    for (var i = 0; i < circleCount; i++)
-                    {
-                        var partner = circle[i];
-                        if (partner is null || partner.Id == nation.Id ||
-                            ((mutatedNations is null || !mutatedNations.Contains(partner.Id)) &&
-                             (mutatedPairs is null || !mutatedPairs.Contains(WeeklyPairKey(nation.Id, partner.Id)))))
-                        {
-                            slots[i] = slot.Prechecks[i];
-                            continue;
-                        }
-                        var borders = borderSet is not null
-                            ? borderSet.Contains(partner.MapIndex)
-                            : neighbours.Contains(partner.MapIndex);
-                        slots[i] = PrecheckWeeklyPair(campaign, scanMemory, nation, partner, borders, myStrength,
-                            identityOn, intelligenceOn, standingMultiMask);
-                    }
-                }
-                else
-                {
-                    nation.CachedSocialKey();
-                    for (var ci = 0; ci < circleCount; ci++) circle[ci]?.CachedSocialKey();
-                    var borderSet = neighbours as HashSet<int>;
-                    if (circleCount >= 96 && DeterministicParallel.Enabled(campaign))
-                    {
-                        DeterministicParallel.ForRange(campaign, 0, circleCount, (from, to) =>
-                        {
-                            for (var i = from; i < to; i++)
-                            {
-                                var partner = circle[i];
-                                if (partner is null || partner.Id == nation.Id)
-                                {
-                                    slots[i] = new WeeklyPairPrecheck { Unchanged = true };
-                                    continue;
-                                }
-                                var borders = borderSet is not null
-                                    ? borderSet.Contains(partner.MapIndex)
-                                    : neighbours.Contains(partner.MapIndex);
-                                slots[i] = PrecheckWeeklyPair(campaign, scanMemory, nation, partner, borders, myStrength,
-                                    identityOn, intelligenceOn, standingMultiMask);
-                            }
-                        }, minItems: 48);
-                    }
-                    else
-                    {
-                        for (var i = 0; i < circleCount; i++)
-                        {
-                            var partner = circle[i];
-                            if (partner is null || partner.Id == nation.Id)
-                            {
-                                slots[i] = new WeeklyPairPrecheck { Unchanged = true };
-                                continue;
-                            }
-                            var borders = borderSet is not null
-                                ? borderSet.Contains(partner.MapIndex)
-                                : neighbours.Contains(partner.MapIndex);
-                            slots[i] = PrecheckWeeklyPair(campaign, scanMemory, nation, partner, borders, myStrength,
-                                identityOn, intelligenceOn, standingMultiMask);
-                        }
-                    }
-                }
-            }
+            var actor = new CircleActor(nation, neighbours, myStrength, 0);
+            var context = new CircleContext(campaign, scanMemory, review.Rules with { IdentityOn = identityOn }, null);
+            var live = new LiveCircle(context, actor, slot);
+            if (usePrechecks) live.RefreshChanged(review);
+            else live.Rebuild();
+        }
 
-            for (var ci = 0; ci < circleCount; ci++)
+        for (var ci = 0; ci < circleCount; ci++)
+        {
+            var other = circle[ci];
+            if (other is null || other.Id == nation.Id) continue;
+            var pre = slots[ci];
+            DiplomaticRelation relation;
+            if (pre.Unchanged)
             {
-                var other = circle[ci];
-                if (other is null || other.Id == nation.Id) continue;
-                var pre = slots[ci];
-                DiplomaticRelation relation;
-                if (pre.Unchanged)
-                {
-                    relation = pre.Peeked;
-                }
-                else
-                {
-                    // Only when the frame's slice is spent; the forced yield every eight written
-                    // pairs was a trip through every enclosing stage and its profiler scopes.
-                    if (Campaign.StageOverdue()) yield return 0;
-                    using (SimProfiler.Measure("  ai:diplomacy"))
-                    using (SimProfiler.Measure(ProfileDiplomacyBoundary ? "    dip:commit-opinion" : "    dip:opinions"))
-                    {
-                        var assessedDayBefore = other.AssessedDay;
-                        var assessedStrengthBefore = other.AssessedStrength;
-                        if (CommitWeeklyPair(campaign, scanMemory, nation, other, myStrength, identityOn, pre, out relation))
-                        {
-                            mutatedPairs?.Add(WeeklyPairKey(nation.Id, other.Id));
-                            if (other.AssessedDay != assessedDayBefore || other.AssessedStrength != assessedStrengthBefore)
-                                mutatedNations?.Add(other.Id);
-                        }
-                    }
-                    slots[ci].Peeked = relation;
-                }
-                if (relation is null || relation.Stance == DiplomaticStance.AtWar) continue;
-                if (relation.Opinion > bestOpinion) { bestOpinion = relation.Opinion; bestFriend = other; bestFriendRelation = relation; }
-                if (relation.Opinion < worstOpinion) { worstOpinion = relation.Opinion; worstRival = other; worstRivalRelation = relation; }
+                relation = pre.Peeked;
             }
+            else
+            {
+                // Only when the frame's slice is spent; the forced yield every eight written
+                // pairs was a trip through every enclosing stage and its profiler scopes.
+                if (Campaign.StageOverdue()) yield return 0;
+                using (SimProfiler.Measure("  ai:diplomacy"))
+                using (SimProfiler.Measure(ProfileDiplomacyBoundary ? "    dip:commit-opinion" : "    dip:opinions"))
+                {
+                    var assessedDayBefore = other.AssessedDay;
+                    var assessedStrengthBefore = other.AssessedStrength;
+                    if (CommitWeeklyPair(campaign, scanMemory, nation, other, myStrength, identityOn, pre, out relation))
+                    {
+                        mutatedPairs.Add(WeeklyPairKey(nation.Id, other.Id));
+                        if (other.AssessedDay != assessedDayBefore || other.AssessedStrength != assessedStrengthBefore)
+                            mutatedNations.Add(other.Id);
+                    }
+                }
+                CollectionsMarshal.AsSpan(slots)[ci].Peeked = relation;
+            }
+            if (relation is null || relation.Stance == DiplomaticStance.AtWar) continue;
+            if (relation.Opinion > bestOpinion) { bestOpinion = relation.Opinion; bestFriend = other; bestFriendRelation = relation; }
+            if (relation.Opinion < worstOpinion) { worstOpinion = relation.Opinion; worstRival = other; worstRivalRelation = relation; }
+        }
 
         using (SimProfiler.Measure("  ai:diplomacy"))
         {
@@ -209,8 +184,8 @@ public static partial class AiStatecraft
             for (var fi = 0; fi < limit; fi++)
             {
                 var (friend, _, ci) = pairs[fi];
-                var friendMutated = (mutatedNations is not null && mutatedNations.Contains(friend.Id)) ||
-                                    (mutatedPairs is not null && mutatedPairs.Contains(WeeklyPairKey(nation.Id, friend.Id)));
+                var friendMutated = mutatedNations.Contains(friend.Id) ||
+                                    mutatedPairs.Contains(WeeklyPairKey(nation.Id, friend.Id));
                 if (usePrechecks && slots[ci].Unchanged && !friendMutated)
                 {
                     if (slots[ci].SkipFriendly) continue;
@@ -224,8 +199,8 @@ public static partial class AiStatecraft
                 }
                 if (TryFriendlyMove(campaign, nation, friend, missionScan, allianceScan, inWar))
                 {
-                    mutatedNations?.Add(nation.Id);
-                    mutatedNations?.Add(friend.Id);
+                    mutatedNations.Add(nation.Id);
+                    mutatedNations.Add(friend.Id);
                     if (!canConfrontRival) yield break;
                     didFriendlyMove = true;
                     break;
@@ -242,23 +217,18 @@ public static partial class AiStatecraft
                     if (relation.LastActionDay != lastAction)
                     {
                         Count("denounced");
-                        mutatedNations?.Add(nation.Id);
-                        mutatedNations?.Add(worstRival.Id);
+                        mutatedNations.Add(nation.Id);
+                        mutatedNations.Add(worstRival.Id);
                     }
                 }
                 else if (relation.Stance != DiplomaticStance.Truce && ActShortOfWar(campaign, nation, worstRival))
                 {
-                    mutatedNations?.Add(nation.Id);
-                    mutatedNations?.Add(worstRival.Id);
+                    mutatedNations.Add(nation.Id);
+                    mutatedNations.Add(worstRival.Id);
                 }
                 yield break;
             }
         }
-        }
-        }
-        finally
-        {
-            System.Buffers.ArrayPool<WeeklyPairPrecheck>.Shared.Return(slots, clearArray: true);
         }
         using (SimProfiler.Measure("  ai:diplomacy"))
         {
@@ -281,7 +251,7 @@ public static partial class AiStatecraft
             Strength(campaign, nation) * defines.AiCounterweightFear &&
             AskForShelter(campaign, nation, worstRival))
         {
-            mutatedNations?.Add(nation.Id);
+            mutatedNations.Add(nation.Id);
             yield break;
         }
 
@@ -291,8 +261,8 @@ public static partial class AiStatecraft
             GetWorstRivalStrength() > Strength(campaign, nation) * defines.AiCounterweightFear &&
             TryBuyShelter(campaign, nation, worstRival, out var shelterPatronId))
         {
-            mutatedNations?.Add(nation.Id);
-            if (shelterPatronId >= 0) mutatedNations?.Add(shelterPatronId);
+            mutatedNations.Add(nation.Id);
+            if (shelterPatronId >= 0) mutatedNations.Add(shelterPatronId);
             yield break;
         }
 
@@ -315,8 +285,8 @@ public static partial class AiStatecraft
             (neighbours.Contains(worstRival.MapIndex) || CanStageWar(campaign, worstRival, nation)) &&
             BuyPeace(campaign, nation, worstRival))
         {
-            mutatedNations?.Add(nation.Id);
-            mutatedNations?.Add(worstRival.Id);
+            mutatedNations.Add(nation.Id);
+            mutatedNations.Add(worstRival.Id);
             yield break;
         }
 
@@ -325,8 +295,8 @@ public static partial class AiStatecraft
         if (worstRival is not null && worstRivalRelation is not { Stance: DiplomaticStance.AtWar } &&
             TryRecogniseBorder(campaign, nation, worstRival))
         {
-            mutatedNations?.Add(nation.Id);
-            mutatedNations?.Add(worstRival.Id);
+            mutatedNations.Add(nation.Id);
+            mutatedNations.Add(worstRival.Id);
             yield break;
         }
 
@@ -335,8 +305,8 @@ public static partial class AiStatecraft
         using (SimProfiler.Measure("    dip:kindred"))
         if (TryBuyKindredLand(campaign, nation, out var kindredSellerId))
         {
-            mutatedNations?.Add(nation.Id);
-            if (kindredSellerId >= 0) mutatedNations?.Add(kindredSellerId);
+            mutatedNations.Add(nation.Id);
+            if (kindredSellerId >= 0) mutatedNations.Add(kindredSellerId);
             yield break;
         }
 
@@ -345,16 +315,16 @@ public static partial class AiStatecraft
         using (SimProfiler.Measure("    dip:subject_deals"))
         if (TryBuyFreedom(campaign, nation, out var freedomOverlordId))
         {
-            mutatedNations?.Add(nation.Id);
-            if (freedomOverlordId >= 0) mutatedNations?.Add(freedomOverlordId);
+            mutatedNations.Add(nation.Id);
+            if (freedomOverlordId >= 0) mutatedNations.Add(freedomOverlordId);
             yield break;
         }
         using (SimProfiler.Measure("    dip:subject_deals"))
         if (TryKindredSubject(campaign, nation, out var subjectHolderId, out var bargainedSubjectId))
         {
-            mutatedNations?.Add(nation.Id);
-            if (subjectHolderId >= 0) mutatedNations?.Add(subjectHolderId);
-            if (bargainedSubjectId >= 0) mutatedNations?.Add(bargainedSubjectId);
+            mutatedNations.Add(nation.Id);
+            if (subjectHolderId >= 0) mutatedNations.Add(subjectHolderId);
+            if (bargainedSubjectId >= 0) mutatedNations.Add(bargainedSubjectId);
             yield break;
         }
 
@@ -363,8 +333,8 @@ public static partial class AiStatecraft
         using (SimProfiler.Measure("    dip:crisis_grant"))
         if (TryOfferCrisisGrant(campaign, nation, out var grantClientId))
         {
-            mutatedNations?.Add(nation.Id);
-            if (grantClientId >= 0) mutatedNations?.Add(grantClientId);
+            mutatedNations.Add(nation.Id);
+            if (grantClientId >= 0) mutatedNations.Add(grantClientId);
             yield break;
         }
 
@@ -373,8 +343,8 @@ public static partial class AiStatecraft
         using (SimProfiler.Measure("    dip:supply_hedge"))
         if (TryHedgeSupply(campaign, nation, out var hedgedPartnerId))
         {
-            mutatedNations?.Add(nation.Id);
-            if (hedgedPartnerId >= 0) mutatedNations?.Add(hedgedPartnerId);
+            mutatedNations.Add(nation.Id);
+            if (hedgedPartnerId >= 0) mutatedNations.Add(hedgedPartnerId);
             yield break;
         }
 
@@ -398,16 +368,16 @@ public static partial class AiStatecraft
                 if (relation.LastActionDay != lastAction)
                 {
                     Count("denounced");
-                    mutatedNations?.Add(nation.Id);
-                    mutatedNations?.Add(worstRival.Id);
+                    mutatedNations.Add(nation.Id);
+                    mutatedNations.Add(worstRival.Id);
                     yield break;
                 }
             }
 
             if (relation.Stance != DiplomaticStance.Truce && ActShortOfWar(campaign, nation, worstRival))
             {
-                mutatedNations?.Add(nation.Id);
-                mutatedNations?.Add(worstRival.Id);
+                mutatedNations.Add(nation.Id);
+                mutatedNations.Add(worstRival.Id);
                 yield break;
             }
         }
@@ -424,8 +394,8 @@ public static partial class AiStatecraft
                 // neighbour for a decade and end exactly where it started, which is why in
                 // two years of a world running itself not one alliance was ever signed.
                 new ImproveRelationsCommand { IssuerId = nation.Id, TargetId = bestFriend.Id }.Apply(campaign);
-                mutatedNations?.Add(nation.Id);
-                mutatedNations?.Add(bestFriend.Id);
+                mutatedNations.Add(nation.Id);
+                mutatedNations.Add(bestFriend.Id);
                 yield break;
             }
         }

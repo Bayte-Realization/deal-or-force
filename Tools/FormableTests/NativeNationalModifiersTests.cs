@@ -152,6 +152,7 @@ internal static partial class NativeNationalModifiersTests
         n.YoungShare = .5f;
         n.WorkingShare = .64f;
         n.Modifiers.Add(new ActiveModifier { Id = "war_economy", ExpiresDay = 200 });
+        n.Modifiers.Add(new ActiveModifier { Id = "provincial_charters", ExpiresDay = 365 });
         n.GrandProjectModifierSlices = new()
         {
             new("project", new ReadOnlyDictionary<string,float>(new Dictionary<string,float>

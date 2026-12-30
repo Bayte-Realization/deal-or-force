@@ -14,6 +14,10 @@
   // What a quiet week adds. 0.001 is about nineteen years from nothing to home - a generation, and
   // half of the fifty years foreign ground needed before. 0 switches acceptance off.
   "AcceptanceWeekly": 0.001,
+  // Previously earned acceptance belongs to the former country. Each period away halves
+  // its remaining value. A return uses that balance before any crushed-rising penalty.
+  // 0 disables memory and reproduces the previous transfer rules.
+  "AcceptanceMemoryHalfLifeYears": 12,
   // A people of the holder's own family of peoples ("group" in cultures/00_cultures.json) accepts
   // half as fast again: for Serbia the Yugoslav peoples and the Bulgarians alike.
   "AcceptanceKindredFactor": 1.5,

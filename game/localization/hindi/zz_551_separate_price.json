@@ -1,0 +1,14 @@
+{
+  "peace.separate.base": "मूल सहमति",
+  "peace.separate.cost": "गिना गया मूल्य",
+  "peace.separate.overrun": "पूरे देश पर कब्ज़े से मूल सहमति {0} अंक होती है। युद्ध का स्कोर अलग है।",
+  "peace.separate.member": "युद्ध छोड़ने वाले देश की मूल सहमति · {0} अंक",
+  "peace.separate.leader": "विरोधी पक्ष के नेता की मूल सहमति · {0} अंक। माँगों का पूरा मूल्य गिना जाता है।",
+  "peace.separate.occupied": "कब्ज़े की ज़मीन · {0} ÷ {1} → {2} (अधिकतम {3})",
+  "peace.separate.other": "ज़मीन का बाकी मूल्य {0}",
+  "peace.separate.land": "ज़मीन {0}",
+  "peace.separate.clauses": "संधि की शर्तें {0}",
+  "peace.separate.offer": "हमारा प्रस्ताव +{0}",
+  "peace.separate.balance": "शेष · {0} ≈ {1}",
+  "Separate peace": "अलग शांति"
+}

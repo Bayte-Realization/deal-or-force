@@ -1,0 +1,17 @@
+{
+  "strain.severity": "目前過度擴張度 · {0}",
+  "strain.adjusted": "國家修正生效前後的過度擴張度 · {0} → {1}",
+  "strain.preview": "如果其他條件不變，過度擴張度會降至{0}。",
+  "strain.ceiling": "負擔跌至{1}以下之前，過度擴張度會維持在{0}。",
+  "strain.total": "行政負擔 {0} · 承受上限 {1}",
+  "strain.acceptance": "非核心地區 · {0}。佔比最大嘅係{1}（{2}）",
+  "strain.political": "政治離心度 · {0}。佔比最大嘅係{1}（{2}）",
+  "strain.subjects": "附屬國共 {0} 個。頭兩個唔計，其餘負擔係 {1}\n{2}",
+  "strain.grant": "最能減輕負擔嘅辦法係畀{0}自治，負擔即時減少 {1}。要用 {2} 點政治點數，每星期另付 {3}。",
+  "strain.settle": "預計最能減輕負擔嘅辦法係喺{0}推行安撫。其他條件不變嘅話，負擔可以喺 {2} 日內減少約 {1}。費用係 {3}。",
+  "strain.none": "目前可用嘅自治同安撫措施都減輕唔到呢項負擔。",
+  "strain.review": "睇措施",
+  "strain.local_politics": "政治離心度造成嘅負擔 · {0}",
+  "strain.local_acceptance": "呢個非核心地區造成嘅負擔 · {0}",
+  "strain.local_autonomy": "地區保留 {0} 嘅稅收。自治唔會直接減輕政治離心度造成嘅負擔。"
+}

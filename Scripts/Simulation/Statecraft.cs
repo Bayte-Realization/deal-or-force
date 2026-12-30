@@ -623,8 +623,27 @@ public static partial class Statecraft
             if (SubjectCatalog.Of(nation.SubjectType) is not { DraggedIntoWars: true }) continue;
             if (!result.Contains(nation.Id)) result.Add(nation.Id);
         }
+        FilterRebellionCalls(campaign, war, callerId, result);
         result.Sort();
         return result;
+    }
+
+    private static void FilterRebellionCalls(Campaign c, StrategicWar war, int callerId, List<int> ids)
+    {
+        if (!war.SubjectRebellion) return;
+        var defending = war.IsDefending(callerId);
+        for (int i = ids.Count - 1; i >= 0; i--)
+            if (!CampaignDiplomacy.MayJoinCivilWar(c, war, c.NationById(ids[i]), defending))
+                ids.RemoveAt(i);
+    }
+
+    private static string AllyUnavailable(Campaign c, StrategicWar war, int callerId, Nation ally)
+    {
+        if (ally is null) return Loc.Get("Invalid target.");
+        if (war.Involves(ally.Id)) return Loc.Format("{0} is already in this war.", ally.Name);
+        if (war.SubjectRebellion && !CampaignDiplomacy.MayJoinCivilWar(c, war, ally, war.IsDefending(callerId)))
+            return Loc.Get("This internal conflict does not permit foreign belligerents.");
+        return "";
     }
 
     /// <summary>Why this country cannot be asked at all, or an empty string when it can.</summary>
@@ -633,8 +652,8 @@ public static partial class Statecraft
         if (campaign is null || war is null || war.Ended) return Loc.Get("That war is over.");
         if (!war.Involves(callerId)) return Loc.Get("You are not in that war.");
         var ally = campaign.NationById(allyId);
-        if (ally is null) return Loc.Get("Invalid target.");
-        if (war.Involves(allyId)) return Loc.Format("{0} is already in this war.", ally.Name);
+        var unavailable = AllyUnavailable(campaign, war, callerId, ally);
+        if (unavailable.Length > 0) return unavailable;
 
         // Somebody they are not allowed to fight. The ordinary refusals - a truce, a pact,
         // an ocean and no ships - are exactly the ones that apply here.

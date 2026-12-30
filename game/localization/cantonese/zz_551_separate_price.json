@@ -1,0 +1,14 @@
+{
+  "peace.separate.base": "基本意願",
+  "peace.separate.cost": "計入嘅代價",
+  "peace.separate.overrun": "全境被佔領，基本意願係 {0} 點。戰爭分數另外計。",
+  "peace.separate.member": "退出戰爭一方嘅基本意願係 {0} 點",
+  "peace.separate.leader": "敵方領袖嘅基本意願係 {0} 點。要求照足全價計。",
+  "peace.separate.occupied": "已佔領土地 · {0} ÷ {1} → {2}（上限 {3}）",
+  "peace.separate.other": "其他土地費用 {0}",
+  "peace.separate.land": "土地 {0}",
+  "peace.separate.clauses": "條約條款 {0}",
+  "peace.separate.offer": "我方讓步 +{0}",
+  "peace.separate.balance": "結餘 · {0} ≈ {1}",
+  "Separate peace": "單獨媾和"
+}

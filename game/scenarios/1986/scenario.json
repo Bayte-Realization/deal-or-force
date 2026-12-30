@@ -49,7 +49,9 @@
     "ServicePoolEnabled": true,
     "ScenarioWarNegotiationLockDays": 240,
     "OpeningOccupationKeepsFigure": false,
-    "OpeningSubjectTenureDays": 0
+    "OpeningSubjectTenureDays": 0,
+    "SubjectLocalConsent": true,
+    "SubjectPoliticalReview": true
   },
   "exclude_paths": [
     "events/99_wave6g_flashpoints.json",

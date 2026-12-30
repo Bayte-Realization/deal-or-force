@@ -30,6 +30,7 @@ internal static class SubjectConsent
 
     public static bool Ready(Campaign c, Nation senior, Nation local)
     {
+        if (SubjectPolitics.Reviewed(c)) return SubjectPolitics.Ready(c, senior, local);
         if (!Active(c)) return true;
         if (SubjectInteractions.PlayedSubject(c, local) ||
             c.ElapsedDays - local.SubjectSinceDay < (SubjectCatalog.Of(local.SubjectType)?.GraceDays ?? 0)) return false;
@@ -50,7 +51,7 @@ internal static class SubjectConsent
     {
         float threshold = c.Defines.SubjectRebellionThreshold;
         if (local.LibertyDesire < MathF.Max(c.Defines.SubjectSabotageThreshold, threshold) ||
-            c.ElapsedDays - local.SubjectSinceDay <= 180 || !Ready(c, senior, local)) return 0f;
+            SubjectPolitics.Settling(c, senior, local, 181) || !Ready(c, senior, local)) return 0f;
         float excess = M.Clamp01((local.LibertyDesire - threshold) / Math.Max(.01f, 1f - threshold));
         return (.012f + .08f * excess + (local.SubjectConspiring ? .018f : 0f)) *
             (1f - Local(c, senior, local));

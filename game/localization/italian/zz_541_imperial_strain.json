@@ -1,0 +1,17 @@
+{
+  "strain.severity": "Sovraestensione attuale · {0}",
+  "strain.adjusted": "Sovraestensione prima e dopo i modificatori nazionali · {0} → {1}",
+  "strain.preview": "A parità di condizioni la sovraestensione scenderebbe al {0}.",
+  "strain.ceiling": "La sovraestensione resterà al {0} finché il carico non scenderà sotto {1}.",
+  "strain.total": "Carico amministrativo {0} · capacità {1}",
+  "strain.acceptance": "Regioni non nazionali · {0}. Contributo maggiore · {1} ({2})",
+  "strain.political": "Divergenza politica · {0}. Contributo maggiore · {1} ({2})",
+  "strain.subjects": "Paesi dipendenti · {0}. Carico oltre i primi due · {1}\n{2}",
+  "strain.grant": "Riduzione maggiore · autonomia per {0}. Il carico cala subito di {1}. Costo · {2} punti politici e {3} a settimana.",
+  "strain.settle": "Riduzione stimata maggiore · pacificazione nella regione {0}. A parità di condizioni il carico calerebbe di {1} in {2} giorni. Costo · {3}.",
+  "strain.none": "Nessuna misura disponibile di autonomia o pacificazione ridurrebbe il carico.",
+  "strain.review": "Esamina misura",
+  "strain.local_politics": "Carico dovuto alla divergenza politica · {0}",
+  "strain.local_acceptance": "Carico di questa regione non nazionale · {0}",
+  "strain.local_autonomy": "Quota delle imposte trattenuta dalla regione · {0}. L’autonomia non riduce direttamente il carico dovuto alla divergenza politica."
+}

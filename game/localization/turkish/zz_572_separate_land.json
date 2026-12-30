@@ -1,0 +1,15 @@
+{
+  "peace.separate.land_limit": "Toprak bedeli {0} puan. Sınır {1}. Daha az toprak seçin.",
+  "peace.separate.land_giving": "Bizim toprağımız · {0}/{1} puan · {2}",
+  "peace.separate.land_taking": "Karşı tarafın toprağı · {0}/{1} puan · {2}",
+  "peace.separate.land_left": "{0} kaldı",
+  "peace.separate.land_over": "{0} fazla",
+  "peace.separate.land_size": "{0} km² · {1} kişi",
+  "peace.separate.land_rule": "Her {0} km² için 1, her {1} kişi için 1 puan. Tüm alıcılara verilen toprakların bedeli toplanır ve yalnızca toplam yukarı yuvarlanır.",
+  "peace.separate.land_no_scale": "Bu haritanın ölçeği yok. Her {0} kişi için 1 puan sayılır ve toplam yukarı yuvarlanır.",
+  "peace.separate.land_weights": "Alan ≈{0} puan · nüfus ≈{1} puan",
+  "peace.separate.choose_part": "Sınıra uyan kısmı seç",
+  "peace.separate.no_part": "Sınıra uyan bitişik bir bölge yok. Seçiminiz korundu.",
+  "peace.separate.weight": "Ağırlık {0}",
+  "peace.separate.show_all": "Tüm bölgeleri göster ({0})"
+}

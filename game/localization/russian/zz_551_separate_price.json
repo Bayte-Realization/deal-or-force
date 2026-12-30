@@ -1,0 +1,14 @@
+{
+  "peace.separate.base": "Их готовность",
+  "peace.separate.cost": "Вес требований",
+  "peace.separate.overrun": "Полная оккупация · готовность {0} очк. Счёт войны показан отдельно.",
+  "peace.separate.member": "Готовность страны выйти из войны · {0} очк.",
+  "peace.separate.leader": "Готовность лидера противника · {0} очк. Требования по полной цене.",
+  "peace.separate.occupied": "Занятая земля · {0} ÷ {1} → {2} (предел {3})",
+  "peace.separate.other": "За землю без скидки {0}",
+  "peace.separate.land": "Земля {0}",
+  "peace.separate.clauses": "Дипломатические условия {0}",
+  "peace.separate.offer": "Предлагаем +{0}",
+  "peace.separate.balance": "Итог · {0} ≈ {1}",
+  "Separate peace": "Сепаратный мир"
+}

@@ -431,8 +431,16 @@ public static class StabilityCore
         if (campaign is null || nation is null) return 0f;
         var capacity = campaign.Defines?.BaseImperialCapacity ?? 4;
         var strainedStates = StrainedWeight(campaign, nation, week);
-        if (strainedStates <= capacity) return 0f;
-        return MathF.Min(1.0f, (strainedStates - capacity) * 0.08f);
+        return LoadPenalty(strainedStates, capacity, NationalModifiers.OfSlot(nation, NationalModifiers.SlotOverstretch));
+    }
+
+    internal const float OverstretchPerUnit = .08f;
+
+    // A temporary charter changes the capped result, never last week's stored value.
+    internal static float LoadPenalty(float weight, int capacity, float adjustment)
+    {
+        float baseline = M.Clamp01((weight - capacity) * OverstretchPerUnit);
+        return M.Clamp01(baseline + adjustment);
     }
 
     /// <summary>
@@ -444,7 +452,8 @@ public static class StabilityCore
     /// </summary>
     public static float StrainedWeight(Campaign campaign, Nation nation) => StrainedWeight(campaign, nation, null);
 
-    private static float StrainedWeight(Campaign campaign, Nation nation, WeekIndex week)
+    internal static float StrainedWeight(Campaign campaign, Nation nation, WeekIndex week,
+        ImperialStrainReport report = null)
     {
         if (campaign is null || nation is null) return 0f;
         var strainedStates = 0f;
@@ -457,20 +466,38 @@ public static class StabilityCore
             if (state is null || state.Unclaimed) continue;
             var isHomeland = TerritorialClaims.TitleOf(campaign, nation, state) == TerritorialTitle.Homeland;
             if (!isHomeland && EconomySystem.ForeignShare(state, nation.Tag) >= ConquestAcceptance.UnentitledForeignShare)
-                strainedStates += ConquestAcceptance.StrainWeight(campaign, state, nation);
-            else if (campaign.ElapsedDays > 0 && state.MapIndex != nation.CapitalStateMapIndex &&
-                     state.PoliticalDivergence >= 0.50f)
-                strainedStates += continuous
-                    ? MathF.Min(.5f, 10f * Math.Max(0L, state.Population) / Math.Max(1L, nation.Population)) *
-                      M.Clamp01((state.PoliticalDivergence - .5f) / .30f)
-                    : .5f;
+            {
+                var weight = ConquestAcceptance.StrainWeight(campaign, state, nation);
+                strainedStates += weight;
+                report?.Region(new(state, weight, report.Acceptance));
+            }
+            else if (campaign.ElapsedDays > 0 && state.MapIndex != nation.CapitalStateMapIndex)
+            {
+                var weight = PoliticalWeight(continuous, nation, state, state.PoliticalDivergence);
+                strainedStates += weight;
+                report?.Region(new(state, weight, report.Politics));
+            }
         }
         if (campaign.ElapsedDays > 0)
         {
             var subjects = week?.Subjects(campaign, nation.Id) ?? SubjectSystem.SubjectCount(campaign, nation);
-            if (subjects > 2) strainedStates += (subjects - 2) * 0.5f;
+            if (subjects > 2)
+            {
+                var weight = (subjects - 2) * 0.5f;
+                strainedStates += weight;
+                report?.Dependencies((subjects, weight));
+            }
         }
         return strainedStates;
+    }
+
+    internal static float PoliticalWeight(bool continuous, Nation nation, ScenarioState state, float divergence)
+    {
+        if (!(divergence >= .50f)) return 0f;
+        return continuous
+            ? MathF.Min(.5f, 10f * Math.Max(0L, state.Population) / Math.Max(1L, nation.Population)) *
+              M.Clamp01((divergence - .5f) / .30f)
+            : .5f;
     }
 
     /// <summary>

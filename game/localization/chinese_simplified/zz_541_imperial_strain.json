@@ -1,0 +1,17 @@
+{
+  "strain.severity": "当前过度扩张度 · {0}",
+  "strain.adjusted": "国家修正生效前后的过度扩张度 · {0} → {1}",
+  "strain.preview": "若其他条件不变，过度扩张度将降至{0}。",
+  "strain.ceiling": "负担降至{1}以下之前，过度扩张度将维持在{0}。",
+  "strain.total": "行政负担 {0} · 承载上限 {1}",
+  "strain.acceptance": "非核心地区 · {0}。占比最高的是{1}（{2}）",
+  "strain.political": "政治离心度 · {0}。占比最高的是{1}（{2}）",
+  "strain.subjects": "附属国共 {0} 个。前两个不计，其余负担为 {1}\n{2}",
+  "strain.grant": "减负最多的措施是给予{0}自治权，负担立即减少 {1}。需支付 {2} 点政治点数，每周另付 {3}。",
+  "strain.settle": "预计减负最多的措施是在{0}推行安抚。其他条件不变时，负担可在 {2} 天内减少约 {1}。费用为 {3}。",
+  "strain.none": "目前可用的自治或安抚措施都无法减轻这项负担。",
+  "strain.review": "查看措施",
+  "strain.local_politics": "政治离心度造成的负担 · {0}",
+  "strain.local_acceptance": "该非核心地区造成的负担 · {0}",
+  "strain.local_autonomy": "本地区保留 {0} 的税收。自治无法直接减轻政治离心度造成的负担。"
+}

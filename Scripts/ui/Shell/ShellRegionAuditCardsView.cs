@@ -24,7 +24,7 @@ internal static class ShellRegionAuditCardsView
         var audit = CardTelemetryAudit.ReadRegionAudit(world, owner, state, provinceId, canInspectAll);
 
         AddMovementsCard(ctx, bodyRows, audit.Movements);
-        AddGovernanceAndStatusCard(ctx, bodyRows, owner, audit);
+        AddGovernanceAndStatusCard(ctx, bodyRows, FormerRuleHint.Read(world, state, canInspectAll), audit);
         AddDamageAndCrisesCard(ctx, bodyRows, audit);
         AddConnectivityStrip(ctx, bodyRows, audit);
     }
@@ -255,8 +255,18 @@ internal static class ShellRegionAuditCardsView
         col.AddChild(bar);
     }
 
+    private static void AddFormerRuleHint(ShellContext ctx, VBoxContainer card, string text)
+    {
+        if (text.Length == 0) return;
+        var note = ShellRegionVisualsView.MakeLabel(ctx, text, "shell.sans", 12, "shell.paper");
+        note.Name = FormerRuleHint.LabelName;
+        ShellRegionVisualsView.WrapLabel(note);
+        note.MouseFilter = Control.MouseFilterEnum.Ignore;
+        card.AddChild(note);
+    }
+
     private static void AddGovernanceAndStatusCard(
-        ShellContext ctx, VBoxContainer bodyRows, Nation owner, CardTelemetryAudit.RegionAuditSnapshot a)
+        ShellContext ctx, VBoxContainer bodyRows, string formerRule, CardTelemetryAudit.RegionAuditSnapshot a)
     {
         var titleStr = a.OwnerTitle switch
         {
@@ -295,6 +305,8 @@ internal static class ShellRegionAuditCardsView
                     ? $"{Loc.Get("shell.audit.conquest_acceptance")}{DealOrForce.Simulation.Loc.Colon}{Fmt.Percent(a.ConquestAcceptanceShare)}\n{Loc.Get(a.ConquestStallReason)}"
                     : Loc.Get("shell.audit.conquest_acceptance_tip"));
         }
+
+        AddFormerRuleHint(ctx, card, formerRule);
 
         if (a.SecessionPressure >= 0.02f)
         {

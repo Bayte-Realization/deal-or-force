@@ -1,0 +1,15 @@
+{
+  "peace.separate.land_limit": "Il territorio costa {0} pt. Il limite è {1}. Riduci la selezione.",
+  "peace.separate.land_giving": "Nostre terre · {0}/{1} pt · {2}",
+  "peace.separate.land_taking": "Loro terre · {0}/{1} pt · {2}",
+  "peace.separate.land_left": "{0} rimasti",
+  "peace.separate.land_over": "{0} in eccesso",
+  "peace.separate.land_size": "{0} km² · {1} abitanti",
+  "peace.separate.land_rule": "1 punto ogni {0} km² e 1 ogni {1} abitanti. Somma le cessioni a tutti i destinatari, poi arrotonda il totale per eccesso.",
+  "peace.separate.land_no_scale": "La mappa è senza scala. Conta 1 punto ogni {0} abitanti e arrotonda il totale per eccesso.",
+  "peace.separate.land_weights": "Superficie ≈{0} pt · popolazione ≈{1} pt",
+  "peace.separate.choose_part": "Scegli una parte entro il limite",
+  "peace.separate.no_part": "Nessuna zona contigua rientra nel limite. La selezione resta invariata.",
+  "peace.separate.weight": "Peso {0}",
+  "peace.separate.show_all": "Mostra tutte le regioni ({0})"
+}

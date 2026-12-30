@@ -74,11 +74,14 @@ public static partial class SaveSystem
             campaign.EraNorms.RestoreFromSave(EraNorms);
             if (ScenarioRules is null)
             {
+                RestoreSubjectReview(campaign.Defines);
                 campaign.Defines.AiBuildExportMines = ExportMinesActive == true;
                 campaign.Defines.SecondaryIndustryEnabled = SecondaryIndustryActive == true;
                 campaign.Defines.ServicePoolEnabled = ServicePoolActive == true;
                 // The legacy path also uses the growth and mobilisation coefficients.
                 ServicePoolRules?.Restore(campaign.Defines);
+                campaign.Defines.AcceptanceMemoryHalfLifeYears = AcceptanceMemoryYears ??
+                    campaign.Defines.AcceptanceMemoryHalfLifeYears;
             }
         }
 

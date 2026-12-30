@@ -8,6 +8,7 @@ public static partial class CampaignFingerprint
 {
     private static void MixHomelandsAndGlobalWorldRules(Campaign campaign, ref ulong hash)
     {
+        MixAcceptancePolicy(campaign.Defines, ref hash);
         // Homelands that moved in play (HomelandIntegration); nothing mixed while none has, so
         // older worlds keep their fingerprints.
         if (campaign.HomelandChanges > 0)
@@ -444,6 +445,7 @@ public static partial class CampaignFingerprint
     {
         Mix(ref hash, state.RememberedOwner); Mix(ref hash, state.SettledBorderDays); Mix(ref hash, state.LastBorderReviewDay);
         MixFloat(ref hash, state.BorderHabit);
+        MixFormerAcceptance(state, ref hash);
         if (state.Acceptance != 0f || state.ExhaustedUntilDay != -1 || state.AutonomousSinceDay != -1 ||
             state.AutonomyRevokedDay != -1 || state.AcceptanceOf != -1)
         {

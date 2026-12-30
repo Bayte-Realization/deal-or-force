@@ -43,6 +43,9 @@ internal static class NativeEconomyStabilityTests
             NativeEconomyStability.Enabled = true;
             Compare(modern, available);
             Compare(early, available);
+            Check(ModifierSystem.Grant(modern, modern.Nations[0], "provincial_charters"), "grant temporary strain relief");
+            Compare(modern, available);
+            Check(ModifierSystem.Revoke(modern, modern.Nations[0], "provincial_charters"), "revoke temporary strain relief");
             Mutate(modern, available);
             Compare(early, available);
             CheckYield(false);

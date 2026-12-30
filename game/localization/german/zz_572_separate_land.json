@@ -1,0 +1,15 @@
+{
+  "peace.separate.land_limit": "Das Land kostet {0} Pkt. Höchstens {1} sind erlaubt. Auswahl verkleinern.",
+  "peace.separate.land_giving": "Unser Land · {0}/{1} Pkt. · {2}",
+  "peace.separate.land_taking": "Ihr Land · {0}/{1} Pkt. · {2}",
+  "peace.separate.land_left": "{0} frei",
+  "peace.separate.land_over": "{0} zu viel",
+  "peace.separate.land_size": "{0} km² · {1} Einwohner",
+  "peace.separate.land_rule": "1 Punkt je {0} km² und 1 je {1} Einwohner. Alle Gebietsabtretungen zusammenrechnen und erst die Summe aufrunden.",
+  "peace.separate.land_no_scale": "Diese Karte hat keinen Maßstab. 1 Punkt je {0} Einwohner. Nur die Summe wird aufgerundet.",
+  "peace.separate.land_weights": "Fläche ≈{0} Pkt. · Bevölkerung ≈{1} Pkt.",
+  "peace.separate.choose_part": "Passendes Teilgebiet wählen",
+  "peace.separate.no_part": "Kein zusammenhängendes Teilgebiet passt ins Limit. Die Auswahl bleibt erhalten.",
+  "peace.separate.weight": "Gewicht {0}",
+  "peace.separate.show_all": "Alle Regionen anzeigen ({0})"
+}

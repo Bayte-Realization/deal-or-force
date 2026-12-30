@@ -230,6 +230,10 @@ internal sealed class NativeEconomyStability
 
     internal float Apply(Campaign campaign, Nation nation, int index, Breakdown drivers)
     {
+        // The v1 row has no field for an additive offset. Recalculate just this country
+        // so the target, drivers and stored strain use the same order of float operations.
+        if (NationalModifiers.OfSlot(nation, NationalModifiers.SlotOverstretch) != 0f)
+            return StabilityCore.Target(campaign, nation, drivers);
         ref readonly var result = ref _countries[index];
         var start = index == 0 ? 0 : (int)_countries[index - 1].End;
         var states = campaign.StatesOf(nation.MapIndex);

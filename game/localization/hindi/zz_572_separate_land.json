@@ -1,0 +1,15 @@
+{
+  "peace.separate.land_limit": "ज़मीन की कीमत {0} अंक है। सीमा {1} है। कम ज़मीन चुनें।",
+  "peace.separate.land_giving": "हमारी ज़मीन · {0}/{1} अंक · {2}",
+  "peace.separate.land_taking": "उनकी ज़मीन · {0}/{1} अंक · {2}",
+  "peace.separate.land_left": "{0} शेष",
+  "peace.separate.land_over": "{0} ज़्यादा",
+  "peace.separate.land_size": "{0} किमी² · {1} लोग",
+  "peace.separate.land_rule": "हर {0} किमी² का 1 अंक और हर {1} लोगों का 1 अंक। सभी पक्षों को दी जाने वाली ज़मीन की कीमत जोड़ें, फिर कुल को ऊपर की ओर पूर्णांक में बदलें।",
+  "peace.separate.land_no_scale": "इस नक्शे का पैमाना तय नहीं है। हर {0} लोगों का 1 अंक गिनें और कुल को ऊपर की ओर पूर्णांक में बदलें।",
+  "peace.separate.land_weights": "क्षेत्रफल ≈{0} अंक · आबादी ≈{1} अंक",
+  "peace.separate.choose_part": "सीमा के भीतर का हिस्सा चुनें",
+  "peace.separate.no_part": "कोई जुड़ा हुआ हिस्सा सीमा में नहीं आता। आपका चयन बरकरार है।",
+  "peace.separate.weight": "भार {0}",
+  "peace.separate.show_all": "सभी क्षेत्र दिखाएँ ({0})"
+}

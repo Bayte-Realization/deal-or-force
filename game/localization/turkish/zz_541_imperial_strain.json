@@ -1,0 +1,17 @@
+{
+  "strain.severity": "Mevcut aşırı genişleme · {0}",
+  "strain.adjusted": "Ulusal etkilerden önce ve sonra aşırı genişleme · {0} → {1}",
+  "strain.preview": "Diğer koşullar aynı kalırsa aşırı genişleme {0} düzeyine iner.",
+  "strain.ceiling": "Yük {1} eşiğinin altına inene kadar aşırı genişleme {0} düzeyinde kalır.",
+  "strain.total": "İdari yük {0} · kapasite {1}",
+  "strain.acceptance": "Anayurt dışındaki bölgeler · {0}. En büyük pay · {1} ({2})",
+  "strain.political": "Siyasi ayrışma · {0}. En büyük pay · {1} ({2})",
+  "strain.subjects": "Bağlı ülkeler · {0}. İlk ikiden sonraki yük · {1}\n{2}",
+  "strain.grant": "En büyük düşüş · {0} bölgesine özerklik. Yük hemen {1} azalır. Bedeli · {2} siyasi puan ve haftada {3}.",
+  "strain.settle": "En büyük tahmini düşüş · {0} bölgesinde yatıştırma. Diğer koşullar değişmezse yük {2} günde yaklaşık {1} azalır. Bedeli · {3}.",
+  "strain.none": "Şu anda uygulanabilecek hiçbir özerklik veya yatıştırma önlemi bu yükü azaltmaz.",
+  "strain.review": "Önlemi incele",
+  "strain.local_politics": "Siyasi ayrışmanın yükü · {0}",
+  "strain.local_acceptance": "Anayurt dışındaki bu bölgenin yükü · {0}",
+  "strain.local_autonomy": "Bölge vergilerinin {0} kadarını elinde tutar. Özerklik siyasi ayrışmanın yükünü doğrudan azaltmaz."
+}

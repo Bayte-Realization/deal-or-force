@@ -98,18 +98,19 @@ public partial class DealOrForceGame
             .OrderByDescending(row => PoliticalCohorts.UnrestHeat(row.Region)).ThenByDescending(row => row.SecessionPressure)
             .ThenBy(row => row.Region.DisplayName, StringComparer.Ordinal).ToArray();
         var maximum = (int)Math.Clamp(Ui.Metric("crises.regions_shown", 40), 5, 150);
-        // The people come before the provinces: who lives here, and which way each group leans,
-        // is the summary the regional detail below is evidence for.
-        DemographyMoodBlock(_policyOptions, nation);
-        PolicyHeading(_policyOptions, "REGIONAL PRESSURES");
-        PolicyText(_policyOptions, "Regions are ordered by how hot they are on the unrest map: radicalism, the pull to leave, and a government the region has stopped accepting. Select one to inspect the causes and locate it on the map.");
-        if (regions.Length == 0) PolicyText(_policyOptions, "No matching governed regions. Clear the search.");
         if (!situation.Regions.Any(row => row.Region.MapIndex == _crisisSelectedRegion))
         {
             _crisisSelectedRegion = (query.Length == 0 ? pressure.Priority?.MapIndex : null) ??
                 regions.FirstOrDefault()?.Region.MapIndex ?? -1;
             _crisisResponseConfirmation = "";
         }
+        var strain = AddImperialStrain(nation, query);
+        // The people come before the provinces: who lives here, and which way each group leans,
+        // is the summary the regional detail below is evidence for.
+        DemographyMoodBlock(_policyOptions, nation);
+        PolicyHeading(_policyOptions, "REGIONAL PRESSURES");
+        PolicyText(_policyOptions, "Regions are ordered by how hot they are on the unrest map: radicalism, the pull to leave, and a government the region has stopped accepting. Select one to inspect the causes and locate it on the map.");
+        if (regions.Length == 0) PolicyText(_policyOptions, "No matching governed regions. Clear the search.");
         foreach (var row in regions.Take(maximum))
         {
             var card = new PanelContainer { Name = "CrisisRegion_" + row.Region.MapIndex };
@@ -162,6 +163,7 @@ public partial class DealOrForceGame
         if (selected is not null)
         {
             PolicyHeading(_policyPreview, selected.Region.DisplayName);
+            ShowRegionStrain(strain);
             PolicyText(_policyPreview, RadicalismTooltip(selected.Region));
             _policyPreview.AddChild(ActionButton("Inspect region on map", () =>
             {
@@ -202,10 +204,7 @@ public partial class DealOrForceGame
                 var refusal = mayRespond ? RegionalAutonomy.Refusal(_campaign, nation, region) : Tr("obs.ui.action.readonly");
                 PolicyStat(_policyPreview, "Grant autonomy", Simulation.Loc.Format("{0} political points · {1} a week",
                     d.AutonomyPoliticalCost.ToString("0"), Fmt.Money(RegionalAutonomy.WeeklyPrice(_campaign, nation, region))), "agenda");
-                PolicyText(_policyPreview, Simulation.Loc.Format(
-                    "Costs {0} political points now and {1} a week: the region keeps {2} of its taxes. It weighs {3} as much in imperial overstretch, takes in less grievance and comes to accept the state twice as fast.",
-                    d.AutonomyPoliticalCost.ToString("0"), Fmt.Money(RegionalAutonomy.WeeklyPrice(_campaign, nation, region)),
-                    Fmt.Percent(d.AutonomyRevenueShare), Fmt.Percent(d.AutonomyOverstretchWeight)));
+                DescribeRegionalAutonomy(nation, region);
                 var armed = _crisisResponseConfirmation == "autonomy";
                 var grant = ActionButton(armed ? Simulation.Loc.Format("Confirm: grant autonomy to {0}", region.DisplayName) : "Grant autonomy", () =>
                 {

@@ -179,6 +179,14 @@ public static class ModifierCatalog
 
 public static class ModifierSystem
 {
+    internal static bool ShiftsOverstretch(string id) =>
+        ModifierCatalog.Get(id)?.Modifiers.ContainsKey(NationalModifiers.OverstretchPoints) == true;
+
+    private static void RefreshOverstretch(Campaign campaign, Nation nation)
+    {
+        if (campaign is not null) nation.ImperialOverstretch = StabilityCore.Overstretch(campaign, nation);
+    }
+
     /// <summary>Attach a modifier, or refresh its timer if the country already has it.</summary>
     public static bool Grant(Campaign campaign, Nation nation, string id, int daysOverride = 0)
     {
@@ -188,17 +196,7 @@ public static class ModifierSystem
         var days = daysOverride > 0 ? daysOverride : definition.Days;
         var expires = days > 0 ? campaign.ElapsedDays + days : 0;
 
-        ActiveModifier existing = null;
-        var mods = nation.Modifiers;
-        for (var i = 0; i < mods.Count; i++)
-        {
-            if (string.Equals(mods[i].Id, definition.Id, StringComparison.OrdinalIgnoreCase))
-            {
-                existing = mods[i];
-                break;
-            }
-        }
-
+        var existing = Find(nation, definition.Id);
         if (existing is not null)
         {
             // Re-granting refreshes rather than stacks: two copies of "war economy" is a
@@ -215,7 +213,15 @@ public static class ModifierSystem
             GrantedDay = campaign.ElapsedDays,
             ExpiresDay = expires
         });
+        if (ShiftsOverstretch(definition.Id)) RefreshOverstretch(campaign, nation);
         return true;
+    }
+
+    public static bool Revoke(Campaign campaign, Nation nation, string id)
+    {
+        var removed = Revoke(nation, id);
+        if (removed && ShiftsOverstretch(id)) RefreshOverstretch(campaign, nation);
+        return removed;
     }
 
     public static bool Revoke(Nation nation, string id)
@@ -232,12 +238,13 @@ public static class ModifierSystem
         return removed;
     }
 
-    public static bool Has(Nation nation, string id)
+    public static bool Has(Nation nation, string id) => nation is not null && Find(nation, id) is not null;
+
+    private static ActiveModifier Find(Nation nation, string id)
     {
-        if (nation is null) return false;
-        for (var i = 0; i < nation.Modifiers.Count; i++)
-            if (string.Equals(nation.Modifiers[i].Id, id, StringComparison.OrdinalIgnoreCase)) return true;
-        return false;
+        foreach (var active in nation.Modifiers)
+            if (string.Equals(active.Id, id, StringComparison.OrdinalIgnoreCase)) return active;
+        return null;
     }
 
     /// <summary>
@@ -264,16 +271,7 @@ public static class ModifierSystem
             var nation = nations[ni];
             if (++ticked % 16 == 0 && Campaign.StageOverdue()) yield return 0;
             if (nation.Modifiers.Count == 0) continue;
-            var changed = false;
-            for (var index = nation.Modifiers.Count - 1; index >= 0; index--)
-            {
-                var active = nation.Modifiers[index];
-                if (active.IsPermanent || active.ExpiresDay > campaign.ElapsedDays &&
-                    !FrontPressure.RetiredOpening(campaign, nation, active)) continue;
-                nation.Modifiers.RemoveAt(index);
-                changed = true;
-            }
-            if (changed) NationalModifiers.Invalidate(nation);
+            Expire(campaign, nation);
         }
         // Every day: what the modifiers add up to, and the weekly ones paid a day at a time.
         foreach (var _ in NationalModifiers.TickStages(campaign)) yield return 0;
@@ -294,5 +292,27 @@ public static class ModifierSystem
                 ModifierCatalog.Get(active.Id)?.Effects.Apply(campaign, nation);
             }
         }
+    }
+
+    private static void Expire(Campaign campaign, Nation nation)
+    {
+        var before = nation.Modifiers.Count;
+        var refresh = false;
+        for (var index = before - 1; index >= 0; index--)
+        {
+            var active = nation.Modifiers[index];
+            if (!Ended(campaign, nation, active)) continue;
+            refresh |= ShiftsOverstretch(active.Id);
+            nation.Modifiers.RemoveAt(index);
+        }
+        if (before == nation.Modifiers.Count) return;
+        NationalModifiers.Invalidate(nation);
+        if (refresh) RefreshOverstretch(campaign, nation);
+    }
+
+    private static bool Ended(Campaign campaign, Nation nation, ActiveModifier active)
+    {
+        if (active.IsPermanent) return false;
+        return active.ExpiresDay <= campaign.ElapsedDays || FrontPressure.RetiredOpening(campaign, nation, active);
     }
 }

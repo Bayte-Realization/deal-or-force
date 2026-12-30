@@ -30,6 +30,7 @@ public static partial class CampaignFingerprint
     private static void MixDiplomacyRules(Campaign campaign, ref ulong hash)
     {
         var diplomacyRules = campaign.Defines;
+        MixSubjectPolitics(diplomacyRules, ref hash);
         if (!diplomacyRules.AiFormableProclamations || diplomacyRules.AiFormableReviewDays != 30 ||
             diplomacyRules.AiFormableEarliestDay != 120 || diplomacyRules.AiFormableMinimumIntervalDays != 1825 ||
             diplomacyRules.AiFormableCrisisRecoveryDays != 180 || diplomacyRules.AiFormableTreasuryReserveShare != .02f ||
@@ -380,6 +381,7 @@ public static partial class CampaignFingerprint
 
     private static void MixNationSubjectState(Nation nation, ref ulong hash)
     {
+        MixBackingTerms(nation, ref hash);
         if (!nation.HasCustomSubjectState) return;
         MixText(ref hash, "subject_interactions");
         Mix(ref hash, nation.SubjectIntegrating ? 1 : 0); MixFloat(ref hash, nation.SubjectIntegrationProgress);

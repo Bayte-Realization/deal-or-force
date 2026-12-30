@@ -438,7 +438,7 @@ public static class SubjectSystem
         subject.SubjectIntegrating = false;
         subject.SubjectIntegrationProgress = 0f;
         subject.SubjectConspiring = false;
-        subject.SubjectForeignBackers.Clear();
+        SubjectBacking.End(campaign, subject);
 
         if (overlord is not null && !annexed)
             OpinionSystem.Remember(campaign, CampaignDiplomacy.Get(campaign, subject.Id, overlord.Id),
@@ -582,13 +582,13 @@ public static class SubjectSystem
         // of subjects is when they have bound themselves together in a secret liberty pact.
         var theirs = Math.Max(1L, overlord.Population);
         var effectivePop = subject.Population;
-        if (subject.SubjectConspiring)
+        if (SubjectPolitics.PactMember(campaign, overlord, subject))
         {
             var conspirators = 0;
             long pactPop = 0;
             foreach (var peer in campaign.Nations)
             {
-                if (!peer.AnswersTo(overlord.Id) || !peer.SubjectConspiring) continue;
+                if (!SubjectPolitics.PactMember(campaign, overlord, peer)) continue;
                 conspirators++;
                 pactPop += Math.Max(0L, peer.Population);
             }
@@ -627,17 +627,7 @@ public static class SubjectSystem
 
         // Foreign powers actively agitating or sponsoring this subject's independence.
         if (subject.SubjectForeignBackers.Count > 0)
-        {
-            var backerBoost = 0f;
-            foreach (var backerId in subject.SubjectForeignBackers)
-            {
-                var backer = campaign.NationById(backerId);
-                if (backer is null || backer.Id == overlord.Id || backer.IsSubject || !campaign.HasOwnedLand(backer)) continue;
-                var weight = M.Clamp(backer.Population / (float)theirs, 0.25f, 1.5f);
-                backerBoost += 0.18f + 0.08f * weight;
-            }
-            want += Math.Min(0.55f, backerBoost);
-        }
+            want += SubjectBacking.Pressure(campaign, overlord, subject, theirs);
 
         // Against all of which: being small and held by something enormous is an argument.
         var ratio = effectivePop <= 0 ? 1f : M.Clamp01(effectivePop / (float)theirs);
@@ -651,13 +641,14 @@ public static class SubjectSystem
     }
 
     internal static bool HistoricalReviews(Campaign c) =>
+        SubjectPolitics.Reviewed(c) ||
         c.Defines.HistoricalSubjectReviewDays > 0 && EstateCouncil.BeforeMassPolitics(c);
 
     // One review week per overlord per interval. Subjects from a bookmark can
     // all reach their tenure on the same day. No saved timer or RNG is needed.
     internal static bool ReviewDue(Campaign c, Nation senior)
     {
-        long weeks = (c.Defines.HistoricalSubjectReviewDays + 6L) / 7L;
+        long weeks = (SubjectPolitics.ReviewDays(c) + 6L) / 7L;
         return weeks > 0 && c.ElapsedDays / 7 % weeks == (uint)senior.Id % weeks;
     }
 
@@ -767,20 +758,20 @@ public static class SubjectSystem
             }
 
             // And what it thinks about all that.
-            bool review = reviewed is null || (!reviewed.Contains(overlord.Id) && ReviewDue(campaign, overlord));
+            SubjectBacking.Refresh(campaign, subject);
+            bool review = SubjectPolitics.ReviewAvailable(campaign, overlord, reviewed, week);
             bool integrating = subject.SubjectIntegrating;
             using (SimProfiler.Measure("  sub:week"))
                 SubjectInteractions.TickSubjectWeek(campaign, overlord, subject, week, review);
-            if (reviewed is not null && (!subject.IsSubject || !integrating && subject.SubjectIntegrating))
+            if (reviewed is not null && SubjectPolitics.UsedReview(campaign, overlord, subject, integrating))
                 reviewed.Add(overlord.Id);
             if (!subject.IsSubject) continue;
             // In its grace period a subject does not start wanting out - and what agitation
             // stirred up settles back towards the kind's own level rather than staying for
             // twenty years, which is what let foreign money build a rebellion out of nothing.
-            if (campaign.ElapsedDays - subject.SubjectSinceDay < type.GraceDays)
+            if (SubjectPolitics.Settling(campaign, overlord, subject, type.GraceDays))
             {
-                if (subject.LibertyDesire > type.LibertyDesire)
-                    subject.LibertyDesire = Math.Max(type.LibertyDesire, subject.LibertyDesire - SubjectCatalog.Weights.DriftPerWeek);
+                SubjectPolitics.EaseDuringGrace(campaign, subject, type, week);
                 continue;
             }
             var compact = SubjectConsent.Active(campaign);
@@ -814,11 +805,11 @@ public static class SubjectSystem
             // Every person's country, not only the one this machine looks through: in a network game
             // campaign.Player differs from machine to machine, and the computer took the decision for
             // the other players.
-            if (overlord.IsHuman) continue;
+            if (overlord.IsHuman || !review) continue;
             var wasReleased = subject.ReleasedFromId == overlord.Id || subject.SecededFromId == overlord.Id;
             var sizeCap = wasReleased ? Math.Max(weights.AnnexSizeLimit, 0.55f) : weights.AnnexSizeLimit;
             if (subject.Population > overlord.Population * sizeCap) continue;
-            if (reviewed is not null && (!review || reviewed.Contains(overlord.Id) ||
+            if (reviewed is not null && (reviewed.Contains(overlord.Id) ||
                 subject.SubjectIntegrating || !CanAbsorb(campaign, overlord, subject))) continue;
             if (MayAnnexQuiet(campaign, overlord, subject))
             {

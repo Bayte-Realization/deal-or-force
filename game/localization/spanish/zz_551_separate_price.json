@@ -1,0 +1,14 @@
+{
+  "peace.separate.base": "Base de aceptación",
+  "peace.separate.cost": "Coste aplicado",
+  "peace.separate.overrun": "La ocupación total fija la base en {0} puntos. La puntuación de guerra es independiente.",
+  "peace.separate.member": "Base del país que se retira · {0} puntos",
+  "peace.separate.leader": "Base del líder rival · {0} puntos. Las exigencias cuentan por su valor íntegro.",
+  "peace.separate.occupied": "Territorio ocupado · {0} ÷ {1} → {2} (máx. {3})",
+  "peace.separate.other": "Otros costes territoriales {0}",
+  "peace.separate.land": "Territorio {0}",
+  "peace.separate.clauses": "Cláusulas del tratado {0}",
+  "peace.separate.offer": "Nuestra oferta +{0}",
+  "peace.separate.balance": "Balance · {0} ≈ {1}",
+  "Separate peace": "Paz por separado"
+}

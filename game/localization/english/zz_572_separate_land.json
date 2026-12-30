@@ -1,0 +1,15 @@
+{
+  "peace.separate.land_limit": "Land costs {0} pts. The limit is {1}. Select less land.",
+  "peace.separate.land_giving": "Our land · {0}/{1} pts · {2}",
+  "peace.separate.land_taking": "Their land · {0}/{1} pts · {2}",
+  "peace.separate.land_left": "{0} left",
+  "peace.separate.land_over": "{0} over",
+  "peace.separate.land_size": "{0} km² · {1} people",
+  "peace.separate.land_rule": "1 point per {0} km² plus 1 per {1} people. Add the land ceded to all recipients, then round up once.",
+  "peace.separate.land_no_scale": "This map has no scale. Count 1 point per {0} people and round up the total.",
+  "peace.separate.land_weights": "Area ≈{0} pts · population ≈{1} pts",
+  "peace.separate.choose_part": "Select an affordable part",
+  "peace.separate.no_part": "No connected part fits the limit. Your selection is unchanged.",
+  "peace.separate.weight": "Weight {0}",
+  "peace.separate.show_all": "Show all regions ({0})"
+}

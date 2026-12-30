@@ -1,0 +1,15 @@
+{
+  "peace.separate.base": "Base willingness",
+  "peace.separate.cost": "Counted cost",
+  "peace.separate.overrun": "Full occupation sets the base to {0} pts. War score is separate.",
+  "peace.separate.member": "Leaving country’s base willingness · {0} pts",
+  "peace.separate.leader": "Enemy leader’s base · {0} pts. Demands count in full.",
+  "peace.separate.occupied": "Occupied land · {0} ÷ {1} → {2} (max {3})",
+  "peace.separate.other": "Other land costs {0}",
+  "peace.separate.land": "Land {0}",
+  "peace.separate.clauses": "Diplomatic terms {0}",
+  "peace.separate.offer": "Our offer +{0}",
+  "peace.separate.balance": "Balance · {0} ≈ {1}",
+  "Separate peace": "Separate peace",
+  "Leave on the old lines": "Leave on the old lines"
+}

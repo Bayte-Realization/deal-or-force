@@ -968,6 +968,7 @@ public sealed partial class PeaceLedger
 
         var capitals = _surveyCapitalsScratch ??= new Dictionary<int, (int Province, float Distance)>();
         capitals.Clear();
+        SurveyMemberOccupation();
         var control = StartControlSurvey();
         for (var province = 1; province <= topology.ProvinceCount; province++)
         {
@@ -1099,7 +1100,7 @@ public sealed partial class PeaceLedger
         // (TerritorialCoherence.Penalty); peace demands did not, so a winner could spend its whole
         // war score on islands of somebody else's land and call it a victory. Priced, not banned,
         // and never charged to a state writing back its own territory in a civil war.
-        if (terms.Detached)
+        if (ChargeDetached(terms, held))
         {
             cost *= Math.Max(1f, defines.PeaceCostDetachedFactor);
             if (explain) reason += ", detached from our own ground";
@@ -1107,6 +1108,9 @@ public sealed partial class PeaceLedger
 
         return new PeaceConference.ProvinceCost(province, cost, reason);
     }
+
+    private bool ChargeDetached(LandPriceTerms terms, bool held) =>
+        terms.Detached && !(held && _overrunMember);
 
     private LandDiscount DiscountFor(Nation beneficiary, Nation holder, int regionId)
     {
@@ -1287,6 +1291,21 @@ public sealed partial class PeaceLedger
         return M.Clamp01(taken / total);
     }
 
+    // A separate peace's side holds what any of its countries stands on.
+    private bool OnHoldingSide(ushort index) => _heldBy is not null ? _heldBy.Contains(index) : index == _proposer.MapIndex;
+
+    private HashSet<int> HeldClaims(PeaceDemand demand, ProvinceTopology map, ushort[] control)
+    {
+        var held = new HashSet<int>();
+        foreach (var province in demand.Provinces)
+        {
+            if (province <= 0 || province > map.ProvinceCount || province >= control.Length) continue;
+            if (OnHoldingSide(control[province]) && _enemies.ContainsKey(map.ProvinceToNation[province]))
+                held.Add(province);
+        }
+        return held;
+    }
+
     /// <summary>
     /// Provinces in the demand the proposer already controls and that touch the proposer's
     /// own country, through each other. A pocket that does not touch home is not this.
@@ -1297,18 +1316,9 @@ public sealed partial class PeaceLedger
         var map = _campaign.ProvinceMap;
         var control = _campaign.ProvinceController;
         if (map is null || control is null || _proposer is null || demand is null) return kept;
-        var flag = (ushort)_proposer.MapIndex;
-        // A separate peace's side holds what any of its countries stands on, joined to any of their ground.
-        bool Ours(ushort index) => _heldBy is not null ? _heldBy.Contains(index) : index == flag;
-        var held = new HashSet<int>();
-        foreach (var province in demand.Provinces)
-        {
-            if (province <= 0 || province > map.ProvinceCount || province >= control.Length) continue;
-            if (!Ours(control[province])) continue;
-            if (!_enemies.ContainsKey(map.ProvinceToNation[province])) continue;
-            held.Add(province);
-        }
-        if (held.Count == 0) return kept;
+        var held = HeldClaims(demand, map, control);
+        // Already occupied land cannot attract unoccupied resistance just because it is overseas.
+        if (held.Count == 0 || OverrunMember) return held;
         var queue = new Queue<int>();
         foreach (var province in held)
         {
@@ -1316,7 +1326,7 @@ public sealed partial class PeaceLedger
             // Drawn borders, not crossings: what a country keeps is ground joined to its own on the
             // map, and a ferry to it is not a border (ProvinceTopology.LandNeighbors).
             foreach (var neighbour in map.LandNeighbors[province])
-                if (neighbour > 0 && neighbour <= map.ProvinceCount && Ours(map.ProvinceToNation[neighbour]))
+                if (neighbour > 0 && neighbour <= map.ProvinceCount && OnHoldingSide(map.ProvinceToNation[neighbour]))
                 { home = true; break; }
             if (home && kept.Add(province)) queue.Enqueue(province);
         }

@@ -13,7 +13,7 @@ using DealOrForce.Simulation;
 /// autonomy, and the lever has a price the computer pays too. (docs/design/gameplay-2026-11-17/
 /// conquest-aftermath.md, section 9.)
 /// </summary>
-static class ConquestAftermathTests
+static partial class ConquestAftermathTests
 {
     static void Check(bool ok, string note)
     { if (!ok) throw new Exception("conquest aftermath: " + note); Console.WriteLine("PASS conquest aftermath: " + note); }
@@ -113,6 +113,7 @@ static class ConquestAftermathTests
         {
             Unions();
             Risings();
+            FormerGovernments();
             Acceptance();
             Autonomy();
             Persistence();

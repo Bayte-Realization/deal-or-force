@@ -1,0 +1,9 @@
+{
+  "provincial_charters": {
+    "name": "Provincial charters",
+    "description": "Provincial councils collect local taxes. The reduction lasts until the charters expire.",
+    "days": 365,
+    "positive": true,
+    "modifiers": { "imperial_overstretch_points": -0.06 }
+  }
+}

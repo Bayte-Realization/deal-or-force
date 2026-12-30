@@ -533,7 +533,7 @@ public static partial class PeacefulFormation
             foreach (var order in campaign.SupportOrders.Where(a => a.NationId == partner.Id)) order.NationId = founder.Id;
             foreach (var order in campaign.Recruitment.Where(a => a.NationId == partner.Id)) order.NationId = founder.Id;
             foreach (var project in campaign.Construction.Where(a => a.NationId == partner.Id)) project.NationId = founder.Id; campaign.Construction.Touch();
-            foreach (var child in campaign.Nations.Where(n => n.AnswersTo(partner.Id))) child.OverlordId = founder.Id;
+            foreach (var child in campaign.Nations.Where(n => n.AnswersTo(partner.Id))) SubjectPolitics.Reparent(campaign, child, founder.Id);
             SubjectSystem.Release(campaign, partner);
             partner.CapitalStateMapIndex = 0; partner.CapitalProvinceId = 0;
             partner.GovernmentSeatProvinceId = 0;
@@ -619,7 +619,7 @@ public static partial class PeacefulFormation
         foreach (var order in campaign.SupportOrders.Where(a => a.NationId == partner.Id)) order.NationId = founder.Id;
         foreach (var order in campaign.Recruitment.Where(a => a.NationId == partner.Id)) order.NationId = founder.Id;
         foreach (var project in campaign.Construction.Where(a => a.NationId == partner.Id)) project.NationId = founder.Id; campaign.Construction.Touch();
-        foreach (var child in campaign.Nations.Where(n => n.AnswersTo(partner.Id))) child.OverlordId = founder.Id;
+        foreach (var child in campaign.Nations.Where(n => n.AnswersTo(partner.Id))) SubjectPolitics.Reparent(campaign, child, founder.Id);
         SubjectSystem.Release(campaign, partner);
         partner.CapitalStateMapIndex = 0; partner.CapitalProvinceId = 0;
         partner.GovernmentSeatProvinceId = 0;

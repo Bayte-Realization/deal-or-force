@@ -68,8 +68,10 @@ public static class NationalModifiers
         new("war_support_weekly", "War support a week", "Added to war support every week, in points.", Weekly: true),
         new("radicalism_weekly", "Radicalism a week", "Added to radicalism in every region every week, in points.", HigherIsBetter: false, Weekly: true),
         new("living_weekly", "Standard of living a week", "Added to the standard of living in every region every week, in points.", Weekly: true),
+        new(OverstretchPoints, "Imperial overstretch (pp)", "Adjusts current imperial overstretch in percentage points.", HigherIsBetter: false),
     };
 
+    internal const string OverstretchPoints = "imperial_overstretch_points";
     private static readonly FrozenDictionary<string, Key> ById =
         Keys.ToFrozenDictionary(key => key.Id, StringComparer.OrdinalIgnoreCase);
 
@@ -95,6 +97,7 @@ public static class NationalModifiers
     internal static readonly int SlotWarSupportWeekly = SlotIndex("war_support_weekly");
     internal static readonly int SlotRadicalismWeekly = SlotIndex("radicalism_weekly");
     internal static readonly int SlotLivingWeekly = SlotIndex("living_weekly");
+    internal static readonly int SlotOverstretch = SlotIndex(OverstretchPoints);
 
     private sealed class CompiledDictionary
     {
@@ -460,7 +463,7 @@ public static class NationalModifiers
         foreach (var key in Keys)
         {
             if (!modifiers.TryGetValue(key.Id, out var value) || value == 0f) continue;
-            var text = key.Weekly
+            var text = key.Weekly || key.Id == OverstretchPoints
                 ? (value * 100f).ToString("+0.##;-0.##", culture)
                 : (value * 100f).ToString("+0.#;-0.#", culture) + "%";
             lines.Add(Loc.Format("{0}: {1}", Loc.Get(key.Name), text));

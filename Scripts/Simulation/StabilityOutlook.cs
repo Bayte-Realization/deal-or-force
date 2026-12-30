@@ -29,9 +29,9 @@ public sealed record StabilityOutlook(float Current, float Target, float NextRev
         var target = StabilityCore.Preview(campaign, nation, drivers);
         if (!float.IsFinite(target)) return null;
         var change = StabilityCore.NextReview(campaign, nation, target) - nation.Stability;
-        var note = StabilityCore.Overstretch(campaign, nation) > 0f
-            ? Loc.Format("Unaccepted regions weigh {0:0.0} against a capacity of {1}; autonomy and acceptance lower the weight.",
-                StabilityCore.StrainedWeight(campaign, nation), campaign.Defines.BaseImperialCapacity)
+        var weight = StabilityCore.StrainedWeight(campaign, nation);
+        var note = weight > campaign.Defines.BaseImperialCapacity
+            ? ImperialStrainReport.Summary(weight, campaign.Defines.BaseImperialCapacity)
             : "";
         return new(nation.Stability, target, change, drivers) { OverstretchNote = note };
     }

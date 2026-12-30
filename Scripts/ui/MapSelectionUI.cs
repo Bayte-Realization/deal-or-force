@@ -48,6 +48,9 @@ public partial class DealOrForceGame
     private Nation _mapSelectionNation;
     private double _mapSelectionSinceRefresh;
     private long _mapSelectionRefreshedHour = long.MinValue;
+    private (Nation Viewer, int? Owner) _regionPerspective;
+    private (Nation Viewer, int? Owner) RegionPerspective =>
+        (FormerRuleHint.Viewer(_campaign, _observerMode), _selectedState?.NationMapIndex);
 
     private bool MapSelectionShowing => _mapSelectionOpen && _countryCard is { Visible: true };
 
@@ -301,6 +304,7 @@ public partial class DealOrForceGame
         _regionCard.Visible = _selectedState is not null || _selectedProvinceId > 0;
         if (_regionCard.Visible) ShowRegionCard();
         _mapSelectionRefreshedHour = _campaign.ElapsedHours;
+        _regionPerspective = RegionPerspective;
         _mapSelectionSinceRefresh = 0d;
         // A country-only pick has no ShowRegionCard call to perform this layout.
         // It still needs the real translated rail footprint, not the authored inset.
@@ -327,8 +331,14 @@ public partial class DealOrForceGame
             return;
         }
         _mapSelectionSinceRefresh += delta;
-        if (_mapSelectionSinceRefresh < 0.5d || _campaign.ElapsedHours == _mapSelectionRefreshedHour) return;
-        ShowMapSelectionContent();
+        if (MapSelectionChanged()) ShowMapSelectionContent();
+    }
+
+    private bool MapSelectionChanged()
+    {
+        // Switching chairs or entering observer mode can happen while paused.
+        if (_regionCard.Visible && _regionPerspective != RegionPerspective) return true;
+        return _mapSelectionSinceRefresh >= 0.5d && _campaign.ElapsedHours != _mapSelectionRefreshedHour;
     }
 
     private void HideMapSelection(bool dropHighlight)
@@ -654,6 +664,8 @@ public partial class DealOrForceGame
                     string.Join("\n", towns.Take(12).Select(town => CityCatalog.DisplayName(_campaign, town))));
             CardRow(_regionCardRegionRows, "GDP (estimate)", Fmt.Money(RegionalStatistics.EstimatedGdp(_campaign, state)),
                 Tr(RegionalStatistics.GdpExplanation));
+            // Our own past rule stays known through fog. Current foreign conditions stay below the visibility check.
+            AddFormerRuleHint(state, observing);
             // A half-state: owned by one country, held by another by lease or by troops without a war.
             if (LandArrangementSystem.Covering(_campaign, state.MapIndex) is { } arranged)
             {

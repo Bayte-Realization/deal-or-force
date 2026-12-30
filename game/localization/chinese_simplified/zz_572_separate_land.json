@@ -1,0 +1,15 @@
+{
+  "peace.separate.land_limit": "领土需要 {0} 点，上限为 {1} 点。请缩小范围。",
+  "peace.separate.land_giving": "我方割让 · {0}/{1} 点 · {2}",
+  "peace.separate.land_taking": "对方割让 · {0}/{1} 点 · {2}",
+  "peace.separate.land_left": "剩余 {0}",
+  "peace.separate.land_over": "超出 {0}",
+  "peace.separate.land_size": "{0} 平方公里 · {1} 人",
+  "peace.separate.land_rule": "每 {0} 平方公里计 1 点，每 {1} 人再计 1 点。先合计向各方割让的领土，再将总额向上取整。",
+  "peace.separate.land_no_scale": "此地图没有比例尺。仅按每 {0} 人 1 点计算，总额向上取整。",
+  "peace.separate.land_weights": "面积约 {0} 点 · 人口约 {1} 点",
+  "peace.separate.choose_part": "选择限额内的部分",
+  "peace.separate.no_part": "没有符合限额的连片领土。已保留原来的选择。",
+  "peace.separate.weight": "权重 {0}",
+  "peace.separate.show_all": "显示全部地区（{0}）"
+}

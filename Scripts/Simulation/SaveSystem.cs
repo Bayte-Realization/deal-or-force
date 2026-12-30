@@ -736,6 +736,8 @@ public static partial class SaveSystem
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public ServiceRules? ServicePoolRules;
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? AcceptanceMemoryYears;
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<SchemaOverrideRecord> SchemaOverrides;
         public bool NoHumanAuthority;
         public Dictionary<string, string> Settings = new();

@@ -199,12 +199,12 @@ public static partial class SeparatePeace
     {
         if (Refusal(c, war, memberId).Length > 0) return 0f;
         var member = c.NationById(memberId);
-        if (c?.Defines is { ForcePeaceOnTotalOccupationOrFullScore: true } && member is not null &&
-            terms == SeparatePeaceTerms.Concede && PeaceNegotiation.IsTotallyOccupiedInWar(c, war, member))
-            return 100f;
         var enemyLeader = c.NationById(war.EnemyLeaderOf(memberId));
         if (member is null || enemyLeader is null) return 0f;
         var rounded = Round(c, war, Draft(c, war, memberId, terms));
+        if (SeparateLandBudget.Measure(c, rounded).Over) return 0f;
+        if (terms == SeparatePeaceTerms.Concede && c.Defines.ForcePeaceOnTotalOccupationOrFullScore &&
+            PeaceNegotiation.IsTotallyOccupiedInWar(c, war, member)) return 100f;
         var value = Math.Clamp(50f + OtherSideBalance(c, war, rounded), 0f, 100f);
         return enemyLeader.IsHuman ? value : AiTemper.Accepting(c, value);
     }
@@ -313,7 +313,7 @@ public static partial class SeparatePeace
                     if (leading) continue;
                     if (enemyLeader.IsHuman && !c.NobodyPlays)
                         PeaceAnnexation.OfferTotallyOccupiedSeparatePeace(c, war, enemyLeader, member, cooldownKey, d.SeparatePeaceCooldownDays);
-                    else Sign(c, war, memberId, SeparatePeaceTerms.Concede);
+                    else SurrenderOccupied(c, war, memberId);
                     continue;
                 }
 
@@ -390,6 +390,7 @@ public static partial class SeparatePeace
     internal static void Offer(Campaign c, StrategicWar war, Nation to, Nation from, SeparatePeaceTerms terms, bool fromMember)
     {
         var memberId = fromMember ? from.Id : to.Id;
+        if (terms == SeparatePeaceTerms.Concede && OverConcessionLimit(c, war, memberId)) return;
         if (c.PendingEvents.Any(e => e.NationId == to.Id && e.Options.Any(o => o.SeparatePeaceWarId == war.Id && o.SeparatePeaceMemberId == memberId)))
             return;
         var id = c.PendingEvents.Count == 0 ? 1 : c.PendingEvents.Max(e => e.Id) + 1;
@@ -470,7 +471,7 @@ public sealed class SeparatePeaceCommand : ICampaignCommand
             else war.LastNegotiation = Loc.Format("{0} refused to let {1} go on those terms.", enemyLeader.DisplayName, member.DisplayName);
             return;
         }
-        if (!war.Opposes(IssuerId, MemberId)) return;
+        if (IssuerId != enemyLeader.Id) return;
         if (member.IsHuman && !campaign.NobodyPlays) { SeparatePeace.Offer(campaign, war, member, campaign.NationById(IssuerId), Terms, fromMember: false); return; }
         // The other side's offer, written out and weighed by the member as any separate peace is.
         if (!SeparatePeace.SignWritten(campaign, war, SeparatePeace.Draft(campaign, war, MemberId, Terms, proposerId: IssuerId)))

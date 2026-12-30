@@ -425,13 +425,7 @@ public static class StatePartition
     internal static float PeopleShare(Campaign campaign, ProvinceTopology topology, ScenarioState state,
         IReadOnlyCollection<int> piece, IReadOnlyCollection<int> whole)
     {
-        var weights = Weights.GetValue(topology, map =>
-        {
-            var cells = new int[map.ProvinceCount + 1];
-            foreach (var province in map.CellToProvince)
-                if (province > 0 && province <= map.ProvinceCount) cells[province]++;
-            return Tuple.Create(cells, Townspeople(map));
-        });
+        var weights = PopulationWeights(topology);
         long Sum(IEnumerable<int> provinces, long[] values) { long total = 0; foreach (var p in provinces) total += values[p]; return total; }
         long Count(IEnumerable<int> provinces) { long total = 0; foreach (var p in provinces) total += weights.Item1[p]; return total; }
         var ground = Count(whole);
@@ -439,6 +433,20 @@ public static class StatePartition
         var town = Sum(whole, weights.Item2);
         if (town <= 0) return (float)groundShare;
         var townShare = Sum(piece, weights.Item2) / (double)town;
+        return UrbanShare(state, groundShare, townShare);
+    }
+
+    internal static Tuple<int[], long[]> PopulationWeights(ProvinceTopology topology) =>
+        Weights.GetValue(topology, map =>
+        {
+            var cells = new int[map.ProvinceCount + 1];
+            foreach (var province in map.CellToProvince)
+                if (province > 0 && province <= map.ProvinceCount) cells[province]++;
+            return Tuple.Create(cells, Townspeople(map));
+        });
+
+    internal static float UrbanShare(ScenarioState state, double groundShare, double townShare)
+    {
         var urban = Math.Clamp(state.Urbanization, 0f, 1f);
         return (float)Math.Clamp(urban * townShare + (1 - urban) * groundShare, 0, 1);
     }
@@ -771,6 +779,7 @@ public static class StatePartition
         // Acceptance is of one state: what the piece earned of somebody else is not added to what
         // the whole has of its holder, it counts as none.
         var owner = campaign.NationByMapIndex(parent.NationMapIndex);
+        AcceptanceMemory.Merge(campaign, parent, child, owner);
         parent.Acceptance = Blend(ConquestAcceptance.Of(parent, owner), ConquestAcceptance.Of(child, owner));
         if (owner is not null && (parent.AcceptanceOf >= 0 || child.AcceptanceOf >= 0)) parent.AcceptanceOf = owner.Id;
         parent.ExhaustedUntilDay = Math.Max(parent.ExhaustedUntilDay, child.ExhaustedUntilDay);
@@ -922,6 +931,7 @@ public static class StatePartition
             // autonomy was made to the region as it was and does not follow a piece of it.
             Acceptance = parent.Acceptance,
             AcceptanceOf = parent.AcceptanceOf,
+            FormerAcceptance = AcceptanceMemory.Copy(parent),
             ExhaustedUntilDay = parent.ExhaustedUntilDay
         };
 

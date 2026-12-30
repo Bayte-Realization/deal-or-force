@@ -100,7 +100,7 @@ public static class SubjectInteractions
         var list = new List<Nation>();
         if (campaign is null || overlord is null) return list;
         foreach (var nation in campaign.Nations)
-            if (nation.AnswersTo(overlord.Id) && nation.SubjectConspiring)
+            if (SubjectPolitics.PactMember(campaign, overlord, nation))
                 list.Add(nation);
         return list;
     }
@@ -110,7 +110,8 @@ public static class SubjectInteractions
     {
         if (campaign is null || subjectA is null || subjectB is null || subjectA.Id == subjectB.Id) return false;
         if (!subjectA.IsSubject || !subjectB.IsSubject || subjectA.OverlordId != subjectB.OverlordId) return false;
-        var newlyFormed = !subjectA.SubjectConspiring || !subjectB.SubjectConspiring;
+        bool joinedA = !subjectA.SubjectConspiring, joinedB = !subjectB.SubjectConspiring;
+        var newlyFormed = joinedA || joinedB;
         subjectA.SubjectConspiring = true;
         subjectB.SubjectConspiring = true;
         var rel = CampaignDiplomacy.Get(campaign, subjectA.Id, subjectB.Id);
@@ -118,10 +119,8 @@ public static class SubjectInteractions
         rel.Opinion = MathF.Max(rel.Opinion, 45f);
         if (newlyFormed)
         {
-            subjectA.SubjectLibertyModifier = MathF.Min(0.95f, subjectA.SubjectLibertyModifier + 0.08f);
-            subjectB.SubjectLibertyModifier = MathF.Min(0.95f, subjectB.SubjectLibertyModifier + 0.08f);
-            subjectA.LibertyDesire = M.Clamp01(subjectA.LibertyDesire + 0.10f);
-            subjectB.LibertyDesire = M.Clamp01(subjectB.LibertyDesire + 0.10f);
+            SubjectPolitics.Commit(campaign, subjectA, joinedA);
+            SubjectPolitics.Commit(campaign, subjectB, joinedB);
             campaign.MarkStrategicChange();
         }
         return true;
@@ -153,9 +152,7 @@ public static class SubjectInteractions
         var overlord = campaign.NationById(subject.OverlordId);
         var cost = AgitationCost(campaign, sponsor, subject);
         { var ledgerBefore = sponsor.Treasury; sponsor.Treasury -= cost; MoneyLedger.Book(sponsor, MoneyFlow.Tribute, sponsor.Treasury - ledgerBefore); }
-        if (!subject.SubjectForeignBackers.Contains(sponsor.Id))
-            subject.SubjectForeignBackers.Add(sponsor.Id);
-        subject.LastForeignAgitationDay = campaign.ElapsedDays;
+        SubjectBacking.Record(campaign, sponsor, subject);
 
         var boost = 0.24f;
         if (overlord is not null && CampaignDiplomacy.Peek(campaign, sponsor.Id, overlord.Id)?.Stance == DiplomaticStance.Rival)
@@ -171,12 +168,7 @@ public static class SubjectInteractions
         {
             var overlordRel = CampaignDiplomacy.Get(campaign, sponsor.Id, overlord.Id);
             OpinionSystem.Remember(campaign, overlordRel, "covert_operation_against_us");
-            foreach (var peer in campaign.Nations)
-            {
-                if (peer.Id == subject.Id || !peer.AnswersTo(overlord.Id)) continue;
-                peer.SubjectLibertyModifier = MathF.Min(0.95f, peer.SubjectLibertyModifier + 0.08f);
-                peer.LibertyDesire = M.Clamp01(peer.LibertyDesire + 0.08f);
-            }
+            SubjectPolitics.AlertPeers(campaign, overlord, subject);
             TrySpreadConspiracy(campaign, overlord, subject);
             if (subject.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold && SubjectConsent.Ready(campaign, overlord, subject))
             {
@@ -199,6 +191,7 @@ public static class SubjectInteractions
     {
         if (campaign is null || overlord is null || subject is null || !subject.AnswersTo(overlord.Id))
             return null;
+        if (!SubjectPolitics.MayAct(campaign, subject)) return null;
         // A kind that does not leave by war leaves by vote (SubjectType.ArmedRebellion).
         if (SubjectCatalog.Of(subject.SubjectType) is { ArmedRebellion: false })
         {
@@ -210,22 +203,16 @@ public static class SubjectInteractions
 
         var coRebels = new List<Nation>();
         foreach (var peer in campaign.Nations)
-        {
-            if (peer.Id == subject.Id || !peer.AnswersTo(overlord.Id)) continue;
-            if (SubjectCatalog.Of(peer.SubjectType) is { ArmedRebellion: false }) continue;
-            if (SubjectConsent.Active(campaign) && (peer.LibertyDesire < campaign.Defines.SubjectSabotageThreshold ||
-                !SubjectConsent.Ready(campaign, overlord, peer))) continue;
-            if ((subject.SubjectConspiring && peer.SubjectConspiring) ||
-                peer.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold * 0.85f)
-            {
-                coRebels.Add(peer);
-            }
-        }
+            if (SubjectPolitics.Joins(campaign, overlord, subject, peer)) coRebels.Add(peer);
 
+        SubjectBacking.Refresh(campaign, subject);
         var backers = new List<int>(subject.SubjectForeignBackers);
         foreach (var peer in coRebels)
+        {
+            SubjectBacking.Refresh(campaign, peer);
             foreach (var b in peer.SubjectForeignBackers)
                 if (!backers.Contains(b)) backers.Add(b);
+        }
 
         var allRebels = new List<Nation> { subject };
         foreach (var ally in coRebels)
@@ -253,8 +240,7 @@ public static class SubjectInteractions
         StrategicWar war = null;
         foreach (var reb in allRebels)
         {
-            var claimed = campaign.StatesOf(reb).FirstOrDefault()?.MapIndex ?? -1;
-            war = CampaignDiplomacy.DeclareWar(campaign, overlord.Id, reb.Id, claimed, "secession", onOwnInitiative: false);
+            war = CampaignDiplomacy.DeclareSubjectRebellion(campaign, overlord, reb);
             if (war is not null) break;
         }
         if (war is null)
@@ -268,6 +254,7 @@ public static class SubjectInteractions
                 ClaimedStateMapIndex = claimed,
                 Justification = "secession",
                 CivilConflict = true,
+                SubjectRebellion = true,
                 StartedDay = campaign.ElapsedDays,
                 AttackerWarSupport = overlord.WarSupport,
                 DefenderWarSupport = subject.WarSupport
@@ -279,8 +266,6 @@ public static class SubjectInteractions
             rel.LastActionDay = campaign.ElapsedDays;
         }
 
-        war.CivilConflict = true;
-        war.SubjectRebellion = true;
         var rebelAttacking = war.IsAttacking(war.AttackerId == overlord.Id ? war.DefenderId : war.AttackerId);
         foreach (var ally in allRebels)
         {
@@ -337,10 +322,7 @@ public static class SubjectInteractions
         {
             // Pay to accelerate reunification only where there is an existing
             // link. Other neighbours may join after serving their full tenure.
-            if (!wasReleased && !TerritorialClaims.HoldsOurHomeland(campaign, overlord, subject) &&
-                (string.IsNullOrEmpty(overlord.DeclaredCulture) ||
-                 !string.Equals(overlord.DeclaredCulture, subject.DeclaredCulture, StringComparison.OrdinalIgnoreCase)))
-                return false;
+            if (!wasReleased && !SubjectPolitics.LocalLink(campaign, overlord, subject)) return false;
             float cost = MathF.Max(0f, subject.Gdp * campaign.Defines.SubjectIntegrationTreasuryWeeklyShare);
             if (!SubjectSystem.CanAbsorb(campaign, overlord, subject, cost)) return false;
         }
@@ -602,14 +584,14 @@ public static class SubjectInteractions
                 var purgeCost = SubsidyCost(campaign, subject) * 0.5f;
                 { var ledgerBefore = overlord.Treasury; overlord.Treasury -= purgeCost; MoneyLedger.Book(overlord, MoneyFlow.Tribute, overlord.Treasury - ledgerBefore); }
                 overlord.Stability = M.Clamp01(overlord.Stability - 0.015f);
-                if (subject.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold)
+                if (SubjectPolitics.WouldRevolt(campaign, subject))
                 {
                     TriggerSubjectRebellion(campaign, overlord, subject);
                     feedback = Loc.Format("{0} resisted the purge and launched a coordinated independence uprising!", subject.DisplayName);
                     return true;
                 }
                 subject.SubjectConspiring = false;
-                subject.SubjectForeignBackers.Clear();
+                SubjectBacking.Clear(subject);
                 subject.SubjectLibertyModifier = MathF.Max(-0.55f, subject.SubjectLibertyModifier - 0.10f);
                 subject.LibertyDesire = MathF.Max(0f, subject.LibertyDesire - 0.12f);
                 var remainingConspirators = ConspiringSubjectsOf(campaign, overlord);
@@ -631,14 +613,9 @@ public static class SubjectInteractions
                     var spike = 0.20f + (wasReleased ? 0.10f : 0f);
                     subject.SubjectLibertyModifier = MathF.Min(0.95f, subject.SubjectLibertyModifier + spike);
                     subject.LibertyDesire = M.Clamp01(subject.LibertyDesire + spike);
-                    foreach (var peer in campaign.Nations)
-                    {
-                        if (peer.Id == subject.Id || !peer.AnswersTo(overlord.Id)) continue;
-                        peer.SubjectLibertyModifier = MathF.Min(0.95f, peer.SubjectLibertyModifier + 0.08f);
-                        peer.LibertyDesire = M.Clamp01(peer.LibertyDesire + 0.08f);
-                    }
+                    SubjectPolitics.AlertPeers(campaign, overlord, subject);
                     TrySpreadConspiracy(campaign, overlord, subject);
-                    if (subject.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold)
+                    if (SubjectPolitics.WouldRevolt(campaign, subject))
                     {
                         TriggerSubjectRebellion(campaign, overlord, subject);
                         feedback = Loc.Format("{0} refused integration and rose in rebellion against {1}!", subject.DisplayName, overlord.DisplayName);
@@ -654,8 +631,9 @@ public static class SubjectInteractions
             case SubjectInteractionKind.CompleteAnnexation:
             {
                 var revoltThreshold = campaign.Defines.SubjectAnnexationRevoltThreshold;
-                if (subject.LibertyDesire >= revoltThreshold ||
-                    (subject.SubjectConspiring && ConspiringSubjectsOf(campaign, overlord).Count >= 2 && subject.LibertyDesire >= 0.45f))
+                bool refuses = subject.LibertyDesire >= revoltThreshold ||
+                    (subject.SubjectConspiring && ConspiringSubjectsOf(campaign, overlord).Count >= 2 && subject.LibertyDesire >= 0.45f);
+                if (refuses && SubjectPolitics.MayAct(campaign, subject))
                 {
                     TriggerSubjectRebellion(campaign, overlord, subject);
                     feedback = Loc.Format("{0} rejected annexation and declared an armed war of independence!", subject.DisplayName);
@@ -725,7 +703,7 @@ public static class SubjectInteractions
                 subject.SubjectIntegrationProgress = M.Clamp01(subject.SubjectIntegrationProgress + 0.12f);
                 subject.LastSubjectInteractionDay = campaign.ElapsedDays;
                 TrySpreadConspiracy(campaign, overlord, subject);
-                if (subject.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold)
+                if (SubjectPolitics.WouldRevolt(campaign, subject))
                 {
                     TriggerSubjectRebellion(campaign, overlord, subject);
                     feedback = Loc.Format("{0} revolted rather than accept tighter subjugation!", subject.DisplayName);
@@ -773,7 +751,7 @@ public static class SubjectInteractions
                 OpinionSystem.Remember(campaign, relation, "denounced_us");
                 subject.LastSubjectInteractionDay = campaign.ElapsedDays;
                 TrySpreadConspiracy(campaign, overlord, subject);
-                if (subject.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold)
+                if (SubjectPolitics.WouldRevolt(campaign, subject))
                 {
                     TriggerSubjectRebellion(campaign, overlord, subject);
                     feedback = Loc.Format("Treasury extraction pushed {0} into open rebellion!", subject.DisplayName);
@@ -793,7 +771,7 @@ public static class SubjectInteractions
                 subject.LibertyDesire = M.Clamp01(subject.LibertyDesire + 0.18f);
                 subject.LastSubjectInteractionDay = campaign.ElapsedDays;
                 TrySpreadConspiracy(campaign, overlord, subject);
-                if (subject.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold)
+                if (SubjectPolitics.WouldRevolt(campaign, subject))
                 {
                     TriggerSubjectRebellion(campaign, overlord, subject);
                     feedback = Loc.Format("Forced conscription pushed {0} into open rebellion!", subject.DisplayName);
@@ -812,11 +790,11 @@ public static class SubjectInteractions
         if (campaign is null || overlord is null) return;
         foreach (var peer in campaign.Nations.ToArray())
         {
-            if (!peer.AnswersTo(overlord.Id)) continue;
+            if (!SubjectPolitics.SharesShock(campaign, overlord, peer)) continue;
             peer.SubjectLibertyModifier = MathF.Min(0.95f, peer.SubjectLibertyModifier + 0.14f);
             peer.LibertyDesire = M.Clamp01(peer.LibertyDesire + 0.15f);
             TrySpreadConspiracy(campaign, overlord, peer);
-            if (peer.LibertyDesire >= campaign.Defines.SubjectRebellionThreshold)
+            if (SubjectPolitics.WouldRevolt(campaign, peer))
             {
                 TriggerSubjectRebellion(campaign, overlord, peer);
                 break;
@@ -865,14 +843,7 @@ public static class SubjectInteractions
                 state.SecessionPressure = MathF.Max(0f, state.SecessionPressure - 0.020f);
         }
 
-        // Gradual decay of temporary liberty modifiers toward 0
-        if (MathF.Abs(subject.SubjectLibertyModifier) > 0.001f)
-        {
-            if (subject.SubjectLibertyModifier > 0f)
-                subject.SubjectLibertyModifier = MathF.Max(0f, subject.SubjectLibertyModifier - 0.005f);
-            else
-                subject.SubjectLibertyModifier = MathF.Min(0f, subject.SubjectLibertyModifier + 0.005f);
-        }
+        SubjectPolitics.SettlePressure(campaign, overlord, subject, compact);
 
         // Disgruntled subjects of the same overlord form a secret liberty conspiracy ("сговор")
         if (subject.LibertyDesire >= campaign.Defines.SubjectConspiracyThreshold)
@@ -929,7 +900,7 @@ public static class SubjectInteractions
         // Disloyal subject hostile actions against overlord (sabotage, withholding, armed rebellion).
         // Not for a subject somebody plays: a war of independence is the player's to declare.
         if (subject.LibertyDesire >= campaign.Defines.SubjectSabotageThreshold &&
-            campaign.ElapsedDays - subject.SubjectSinceDay > 180 && !PlayedSubject(campaign, subject))
+            !SubjectPolitics.Settling(campaign, overlord, subject, 181) && !PlayedSubject(campaign, subject))
         {
             var roll = Escalation.Roll(campaign.Seed, subject.Id, 0x5B7, campaign.ElapsedDays, 0x4);
             var isLargeFedVassal = campaign.StatesOf(subject).Length >= 2 || subject.Population >= overlord.Population * 0.18f;
@@ -984,6 +955,7 @@ public static class SubjectInteractions
                 var atWar = CampaignDiplomacy.AtWar(campaign, sponsor.Id, overlord.Id);
                 var hostile = rel is not null && rel.Opinion <= -40f;
                 if (!rival && !atWar && !hostile) continue;
+                if (!SubjectBacking.AiOpportunity(campaign, sponsor, subject)) continue;
                 if (!CanInteract(campaign, sponsor, subject, SubjectInteractionKind.AgitateIndependence, out _)) continue;
                 var score = subject.LibertyDesire + (subject.SubjectConspiring ? 0.25f : 0f) + (atWar ? 0.35f : rival ? 0.20f : 0.05f);
                 if (score > bestScore)

@@ -62,6 +62,7 @@ public partial class DealOrForceGame
         _peaceDemandValue = demand.GetNode<Label>("FigureValue");
         _peaceLeverageCaption = leverage.GetNode<Label>("FigureCaption");
         _peaceDemandCaption = demand.GetNode<Label>("FigureCaption");
+        BuildPeaceLandBudget(rows);
         _peaceBudget = Title("", 12, Ui.Colour("text.muted"));
         _peaceBudget.Name = "PeaceBudgetSummary";
         _peaceBudget.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -69,7 +70,7 @@ public partial class DealOrForceGame
         _peaceVerdict = Title("", 13, Ui.Colour("state.warning"));
         _peaceVerdict.Name = "PeaceSigningStatus";
         _peaceVerdict.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        rows.AddChild(_peaceVerdict);
+        BuildPeaceVerdictRow(rows);
         var actions = new HBoxContainer(); actions.AddThemeConstantOverride("separation", 6); rows.AddChild(actions);
         _conferenceWhitePeaceButton = ActionButton("White peace", ProposeConferenceWhitePeace, 0, 38);
         _conferenceWhitePeaceButton.Name = "ConferenceWhitePeace";

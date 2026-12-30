@@ -38,6 +38,9 @@ public partial class ExportVerification
         yield return new("--verify-blocked-actions-only", () => VerifyBlockedActions(game));
         yield return new("--verify-dispatch-style-only", () => VerifyDispatchStyle(game));
         yield return new("--verify-region-ink-only", () => VerifyRegionInk(game));
+        yield return new("--verify-former-rule-only", () => VerifyFormerRule(game))
+            { ProfileError = "Former rule checks require an isolated documents profile.",
+              RenderingError = "Former rule checks require a rendered window." };
         yield return new("--verify-households-only", () => VerifyHouseholds(game));
         yield return new("--verify-trade-demand-only", () => VerifyTradeDemand(game), CheckAccess.IsolatedDevelopment);
         yield return new("--verify-army-strip-only", () => VerifyArmyStrip(game));
@@ -68,7 +71,7 @@ public partial class ExportVerification
         yield return new("--verify-sway-response-only", () => VerifySwayResponse(game));
         yield return new("--verify-small-economy-only", () => VerifySmallEconomy(game));
         yield return new("--verify-war-continuation-only", () => VerifyWarContinuation(game), CheckAccess.Isolated);
-        yield return new("--verify-peace-review-only", () => VerifyPeaceReview(game));
+        yield return new("--verify-peace-review-only", () => VerifyRequestedPeaceReview(game));
         yield return new("--verify-succession-brief-only", () => VerifySuccessionBrief(game));
         yield return new("--verify-era-choices-only", () => VerifyEraChoices(game));
         yield return new("--verify-region-touch-only", () => VerifyRegionTouch(game));

@@ -1,0 +1,14 @@
+{
+  "peace.separate.base": "Temel isteklilik",
+  "peace.separate.cost": "Sayılan bedel",
+  "peace.separate.overrun": "Tam işgal, temel değeri {0} puana çıkarır. Savaş puanı ayrıdır.",
+  "peace.separate.member": "Savaştan çekilen ülkenin temel değeri · {0} puan",
+  "peace.separate.leader": "Karşı tarafın lideri için temel değer {0} puan. Talepler tam bedelle sayılır.",
+  "peace.separate.occupied": "İşgal altındaki toprak · {0} ÷ {1} → {2} (en çok {3})",
+  "peace.separate.other": "Diğer toprak bedelleri {0}",
+  "peace.separate.land": "Toprak {0}",
+  "peace.separate.clauses": "Antlaşma maddeleri {0}",
+  "peace.separate.offer": "Teklifimiz +{0}",
+  "peace.separate.balance": "Denge · {0} ≈ {1}",
+  "Separate peace": "Ayrı barış"
+}

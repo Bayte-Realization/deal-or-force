@@ -1,0 +1,17 @@
+{
+  "strain.severity": "Sobrecarga atual · {0}",
+  "strain.adjusted": "Sobrecarga antes e depois dos modificadores nacionais · {0} → {1}",
+  "strain.preview": "Se nada mais mudar, a sobrecarga cairá para {0}.",
+  "strain.ceiling": "A sobrecarga continuará em {0} até a carga cair abaixo de {1}.",
+  "strain.total": "Carga administrativa {0} · capacidade {1}",
+  "strain.acceptance": "Regiões não nacionais · {0}. Maior parcela · {1} ({2})",
+  "strain.political": "Divergência política · {0}. Maior parcela · {1} ({2})",
+  "strain.subjects": "Países dependentes · {0}. Carga a partir do terceiro · {1}\n{2}",
+  "strain.grant": "Maior redução · autonomia para {0}. A carga cai de imediato em {1}. Custo · {2} pontos políticos e {3} por semana.",
+  "strain.settle": "Maior redução estimada · pacificação em {0}. Mantidas as condições, a carga cairia em {1} ao longo de {2} dias. Custo · {3}.",
+  "strain.none": "Nenhuma medida disponível de autonomia ou pacificação reduziria a carga.",
+  "strain.review": "Ver medida",
+  "strain.local_politics": "Carga por divergência política · {0}",
+  "strain.local_acceptance": "Carga desta região não nacional · {0}",
+  "strain.local_autonomy": "A região fica com {0} dos impostos. A autonomia não reduz diretamente a carga por divergência política."
+}

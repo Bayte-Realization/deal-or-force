@@ -4,6 +4,27 @@ using Godot;
 
 namespace DealOrForce;
 
+// A region's present government and the chair reading the card can be different.
+// ViewAs can point Player at an AI country without giving the viewer its seat.
+internal static class FormerRuleHint
+{
+    internal const string LabelName = "FormerRuleAcceptance";
+
+    internal static Nation Viewer(Campaign world, bool watching) =>
+        !watching && world is { ObserverMode: false, Player: { IsPlayer: true, IsHuman: true } seat } ? seat : null;
+
+    internal static string Read(Campaign world, ScenarioState region, bool watching)
+    {
+        if (Viewer(world, watching) is not { } player) return "";
+        var credit = AcceptanceMemory.Read(world, player, region);
+        if (!credit.Known || credit.Remaining <= 0f) return "";
+        // Show the condition on the card itself. Suppressing a rising can reduce
+        // the balance when the region actually changes hands.
+        return Loc.Format("rule.former.acceptance", Fmt.Percent(credit.Remaining), credit.DaysAway) + "\n" +
+               Loc.Format("rule.former.decay", Fmt.Percent(credit.AtLoss), world.Defines.AcceptanceMemoryHalfLifeYears);
+    }
+}
+
 /// <summary>
 /// What the region card says about conquered ground: how far its people have accepted the state,
 /// what is holding that back, whether it governs itself, and whether it is still exhausted after a
@@ -12,6 +33,17 @@ namespace DealOrForce;
 /// </summary>
 public partial class DealOrForceGame
 {
+    private void AddFormerRuleHint(ScenarioState state, bool observing)
+    {
+        var text = FormerRuleHint.Read(_campaign, state, observing);
+        if (text.Length == 0) return;
+        var note = Title(text, 13, Ui.Colour("text.bright"));
+        note.Name = FormerRuleHint.LabelName;
+        note.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        note.MouseFilter = MouseFilterEnum.Ignore;
+        _regionCardRegionRows.AddChild(note);
+    }
+
     private void AddConquestAftermathRows(Nation owner, ScenarioState state)
     {
         if (owner is null || state is null) return;

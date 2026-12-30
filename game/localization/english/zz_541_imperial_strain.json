@@ -1,0 +1,17 @@
+{
+  "strain.severity": "Current overstretch · {0}",
+  "strain.adjusted": "Overstretch before and after national modifiers · {0} → {1}",
+  "strain.preview": "If other conditions hold, overstretch would fall to {0}.",
+  "strain.ceiling": "Overstretch stays at {0} until the load falls below {1}.",
+  "strain.total": "Administrative load {0} · capacity {1}",
+  "strain.acceptance": "Non-core regions · {0}. Largest share · {1} ({2})",
+  "strain.political": "Political divergence · {0}. Largest share · {1} ({2})",
+  "strain.subjects": "Subject countries · {0}. Load beyond the first two · {1}\n{2}",
+  "strain.grant": "Largest reduction · autonomy in {0}. Load falls by {1} now. Cost · {2} political points and {3} a week.",
+  "strain.settle": "Largest estimated reduction · settlement in {0}. Load could fall by {1} over {2} days if other conditions hold. Cost · {3}.",
+  "strain.none": "No available grant of autonomy or settlement would reduce this load.",
+  "strain.review": "Review measure",
+  "strain.local_politics": "Load from political divergence · {0}",
+  "strain.local_acceptance": "Load from this non-core region · {0}",
+  "strain.local_autonomy": "The region keeps {0} of its taxes. Autonomy does not directly reduce the load from political divergence."
+}

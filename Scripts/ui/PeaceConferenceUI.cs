@@ -370,6 +370,7 @@ public partial class DealOrForceGame
         EnsureScreen("peace", BuildPeaceConference);
         _peaceWar = war;
         _peaceOutcomeExpanded = false;
+        _showAllSeparateOffers = false;
         _peaceSeparateMember = separateMemberId >= 0 && war.Involves(separateMemberId) ? separateMemberId : -1;
         ForgetSeparateExitFigures();
         _peaceDemand = new PeaceDemand { WarId = war.Id, ProposerId = _campaign.Player.Id, SeparateMemberId = _peaceSeparateMember };
@@ -542,9 +543,10 @@ public partial class DealOrForceGame
                         _campaign.ProvinceMap.ProvinceToNation[p] == (ushort)_campaign.Player.MapIndex)
             .ToList();
         if (provinces.Count == 0) return;
-        var allOffered = provinces.All(_peaceDemand.OfferProvinces.Contains);
+        // The explicit territorial picker may offer only part of a region. A marked row removes it.
+        var remove = PeaceOfferMarked(provinces.Count(_peaceDemand.OfferProvinces.Contains), provinces.Count);
         foreach (var p in provinces)
-            if (allOffered) _peaceDemand.OfferProvinces.Remove(p);
+            if (remove) _peaceDemand.OfferProvinces.Remove(p);
             else _peaceDemand.OfferProvinces.Add(p);
         RefreshPeaceConference();
     }
@@ -628,7 +630,7 @@ public partial class DealOrForceGame
         }
         if (_campaign.Commands.SubmitInterceptor is not null && !delivered && note.Length == 0)
         {
-            _peaceVerdict.Text = Tr("Order sent to the host. Awaiting confirmation.");
+            ShowPeaceOrderNote(Tr("Order sent to the host. Awaiting confirmation."));
             return;
         }
         if (delivered)
@@ -641,6 +643,13 @@ public partial class DealOrForceGame
             return;
         }
         RefreshPeaceConference();
+        ShowPeaceOrderNote(note);
+    }
+
+    private void ShowPeaceOrderNote(string note)
+    {
+        // A message about another draft must never replace the current refusal.
+        if (PeaceIsSeparate && _conferenceProposeButton.Disabled) return;
         if (note.Length > 0) _peaceVerdict.Text = note;
     }
 
@@ -660,7 +669,7 @@ public partial class DealOrForceGame
             _peaceDemand = keep;
             ForgetSeparateExitFigures();
             RefreshPeaceConference();
-            if (note.Length > 0) _peaceVerdict.Text = note;
+            ShowPeaceOrderNote(note);
             return;
         }
         ProposePeace(war, PeaceTerms.WhitePeace);
@@ -687,10 +696,11 @@ public partial class DealOrForceGame
         _conferenceAnnex.TooltipText = Ui.Tip(Tr(limited ? "peace.frontier.rule" : "peace.annex.conference_tip"));
         if (PeaceIsSeparate)
         {
-            _peaceOutcomeNote.Visible = _peaceOutcomeToggle.Visible = false;
+            _peaceOutcomeToggle.Visible = false;
             RefreshSeparatePeaceTable();
             return;
         }
+        HidePeaceLandBudget();
         Recaption(_peaceLeverageCaption, "War leverage", upper: true);
         Recaption(_peaceDemandCaption, "Settlement cost", upper: true);
         Recaption(_conferenceWhitePeaceButton, "White peace");
@@ -915,7 +925,7 @@ public partial class DealOrForceGame
                 $"  {entry.Claimed}/{entry.Total} · " + (unheld > 0
                     ? Simulation.Loc.Format("{0} held", entry.Held)
                     : Tr("all held")) +
-                $"  ·  {entry.Cost:0.0}",
+                $"  ·  {PeaceNegotiationWeight(entry.Cost)}",
                 () => TogglePeaceRegion(entry.MapIndex), 0, 42);
             row.Alignment = HorizontalAlignment.Left;
             row.ClipText = true;
@@ -934,6 +944,7 @@ public partial class DealOrForceGame
                         "You occupy {0}; the other {1} are still theirs on the ground, which is most of what this region is costing you.",
                         entry.Held, unheld)
                     : Tr("Every province claimed here is already under your occupation, which is why it is cheap.")));
+            WrapSeparatePeaceRow(row);
             _peaceLedgerRows.AddChild(row);
         }
     }
@@ -962,7 +973,8 @@ public partial class DealOrForceGame
         var topology = _campaign.ProvinceMap;
         var playerMap = (ushort)_campaign.Player.MapIndex;
         var shown = 0;
-        for (var i = 0; i < offerable.Count && shown < 16; i++)
+        int limit = _showAllSeparateOffers ? offerable.Count : 16;
+        for (var i = 0; i < offerable.Count && shown < limit; i++)
         {
             var state = offerable[i];
             var provinces = PeaceConference.ProvincesOfState(topology, state.MapIndex)
@@ -970,23 +982,27 @@ public partial class DealOrForceGame
                 .ToList();
             if (provinces.Count == 0) continue;
 
-            var offered = provinces.All(_peaceDemand.OfferProvinces.Contains);
-            var credit = 0f;
-            for (var k = 0; k < provinces.Count; k++)
-                credit += _peaceLedgerModel.OfferProvinceCredit(provinces[k]);
-            var stateIdx = state.MapIndex;
-            var label = $"{(offered ? "▣" : "◇")} {state.DisplayName}  +{credit:0.0}";
-            var row = ActionButton(label, () => TogglePeaceOfferRegion(stateIdx), 0, 36);
-            row.Alignment = HorizontalAlignment.Left;
-            row.ClipText = true;
-            row.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            row.AddThemeFontOverride("font", PresentationFonts.Tabular());
-            StyleButton(row, offered);
-            row.TooltipText = Ui.Tip(Simulation.Loc.Format(
-                offered ? "peace.bilateral.ui.offer_region_remove_tip_fmt" : "peace.bilateral.ui.offer_region_add_tip_fmt",
-                state.DisplayName, provinces.Count, credit));
-            _peaceOfferStateRows.AddChild(row);
+            _peaceOfferStateRows.AddChild(PeaceOfferRegionRow(state, provinces));
             shown++;
         }
+        AddRemainingPeaceOffers(offerable.Count);
+    }
+
+    private Button PeaceOfferRegionRow(ScenarioState state, List<int> provinces)
+    {
+        var (offered, count, credit, mark) = DescribePeaceOffer(provinces);
+        var line = PeaceIsSeparate ? "\n" : "  ";
+        var caption = $"{mark} {state.DisplayName}{line}{PeaceNegotiationWeight(credit, credit: true)}";
+        var row = ActionButton(caption, () => TogglePeaceOfferRegion(state.MapIndex), 0, 36);
+        row.Alignment = HorizontalAlignment.Left;
+        row.ClipText = true;
+        row.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddThemeFontOverride("font", PresentationFonts.Tabular());
+        StyleButton(row, offered);
+        WrapSeparatePeaceRow(row);
+        row.TooltipText = Ui.Tip(Loc.Format(
+            offered ? "peace.bilateral.ui.offer_region_remove_tip_fmt" : "peace.bilateral.ui.offer_region_add_tip_fmt",
+            state.DisplayName, count, credit));
+        return row;
     }
 }

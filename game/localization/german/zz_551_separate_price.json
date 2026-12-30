@@ -1,0 +1,14 @@
+{
+  "peace.separate.base": "Grundwert",
+  "peace.separate.cost": "Gewertete Kosten",
+  "peace.separate.overrun": "Vollständige Besetzung · Grundwert {0} Punkte. Der Kriegsstand zählt gesondert.",
+  "peace.separate.member": "Grundwert des austretenden Staates · {0} Punkte",
+  "peace.separate.leader": "Grundwert des gegnerischen Anführers · {0} Punkte. Forderungen zählen voll.",
+  "peace.separate.occupied": "Besetztes Land · {0} ÷ {1} → {2} (max. {3})",
+  "peace.separate.other": "Übrige Gebietskosten {0}",
+  "peace.separate.land": "Gebiete {0}",
+  "peace.separate.clauses": "Vertragsklauseln {0}",
+  "peace.separate.offer": "Unser Angebot +{0}",
+  "peace.separate.balance": "Bilanz · {0} ≈ {1}",
+  "Separate peace": "Sonderfrieden"
+}

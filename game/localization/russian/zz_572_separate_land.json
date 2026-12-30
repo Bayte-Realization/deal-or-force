@@ -1,0 +1,15 @@
+{
+  "peace.separate.land_limit": "Земля стоит {0} очк. Предел {1}. Сократите выбор.",
+  "peace.separate.land_giving": "Наша земля · {0}/{1} очк. · {2}",
+  "peace.separate.land_taking": "Их земля · {0}/{1} очк. · {2}",
+  "peace.separate.land_left": "осталось {0}",
+  "peace.separate.land_over": "сверх лимита {0}",
+  "peace.separate.land_size": "{0} км² · {1} чел.",
+  "peace.separate.land_rule": "1 очко за каждые {0} км² и 1 за {1} жителей. Складываем уступки всем получателям и округляем итог вверх.",
+  "peace.separate.land_no_scale": "Масштаб карты не задан. Считаем по 1 очку за {0} жителей и округляем итог вверх.",
+  "peace.separate.land_weights": "Площадь ≈{0} очк. · население ≈{1} очк.",
+  "peace.separate.choose_part": "Выбрать доступную часть",
+  "peace.separate.no_part": "Связная часть не помещается в лимит. Ваш выбор сохранён.",
+  "peace.separate.weight": "Вес {0}",
+  "peace.separate.show_all": "Показать все регионы ({0})"
+}

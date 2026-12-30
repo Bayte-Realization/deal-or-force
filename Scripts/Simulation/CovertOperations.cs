@@ -442,28 +442,7 @@ public static class CovertOperations
         var d = c.Defines;
         var power = definition.Power;
         if (definition.Effect is "sabotage" or "unrest" or "opposition")
-        {
-            if (target.IsSubject)
-            {
-                var agitate = 0.18f * power;
-                target.SubjectLibertyModifier = MathF.Min(0.95f, target.SubjectLibertyModifier + agitate);
-                target.LibertyDesire = M.Clamp01(target.LibertyDesire + agitate);
-                if (!target.SubjectForeignBackers.Contains(owner.Id))
-                    target.SubjectForeignBackers.Add(owner.Id);
-                target.LastForeignAgitationDay = c.ElapsedDays;
-            }
-            else
-            {
-                foreach (var subject in SubjectSystem.SubjectsOf(c, target))
-                {
-                    var agitate = (definition.Effect == "opposition" ? 0.16f : 0.10f) * power;
-                    subject.SubjectLibertyModifier = MathF.Min(0.95f, subject.SubjectLibertyModifier + agitate);
-                    subject.LibertyDesire = M.Clamp01(subject.LibertyDesire + agitate);
-                    if (definition.Effect is "opposition" or "unrest" && !subject.SubjectForeignBackers.Contains(owner.Id))
-                        subject.SubjectForeignBackers.Add(owner.Id);
-                }
-            }
-        }
+            SubjectBacking.CovertPressure(c, owner, target, definition);
         switch (definition.Effect)
         {
             case "sabotage":
@@ -530,12 +509,7 @@ public static class CovertOperations
             {
                 region.Radicalism = M.Clamp01(region.Radicalism + power * (d.CovertArmInsurgentsRadicalism + d.CovertArmInsurgentsRadicalismPerStrength * strength));
                 region.Stability = M.Clamp01(region.Stability - power * (d.CovertArmInsurgentsOrder + d.CovertArmInsurgentsOrderPerStrength * strength));
-                if (target.IsSubject)
-                {
-                    target.LibertyDesire = M.Clamp01(target.LibertyDesire + 0.20f * power);
-                    target.SubjectLibertyModifier = MathF.Min(0.95f, target.SubjectLibertyModifier + 0.20f * power);
-                    if (!target.SubjectForeignBackers.Contains(owner.Id)) target.SubjectForeignBackers.Add(owner.Id);
-                }
+                if (target.IsSubject) SubjectBacking.Direct(c, owner, target, .20f * power);
                 var movement = StrongestMovementIn(c, target);
                 if (movement is not null)
                 {

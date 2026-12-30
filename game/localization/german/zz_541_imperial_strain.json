@@ -1,0 +1,17 @@
+{
+  "strain.severity": "Derzeitige Überdehnung · {0}",
+  "strain.adjusted": "Überdehnung vor und nach nationalen Modifikatoren · {0} → {1}",
+  "strain.preview": "Unter sonst gleichen Bedingungen sinkt die Überdehnung auf {0}.",
+  "strain.ceiling": "Die Überdehnung bleibt bei {0}, bis die Belastung unter {1} sinkt.",
+  "strain.total": "Verwaltungslast {0} · Kapazität {1}",
+  "strain.acceptance": "Gebiete außerhalb des Kernlands · {0}. Größter Anteil · {1} ({2})",
+  "strain.political": "Politische Abweichung · {0}. Größter Anteil · {1} ({2})",
+  "strain.subjects": "Abhängige Staaten · {0}. Last ab dem dritten Staat · {1}\n{2}",
+  "strain.grant": "Größte Entlastung · Autonomie für {0}. Die Last sinkt sofort um {1}. Kosten · {2} politische Punkte und {3} pro Woche.",
+  "strain.settle": "Größte erwartete Entlastung · Befriedung in {0}. Bei sonst gleichen Bedingungen sinkt die Last in {2} Tagen um etwa {1}. Kosten · {3}.",
+  "strain.none": "Keine verfügbare Autonomie- oder Befriedungsmaßnahme würde die Last senken.",
+  "strain.review": "Maßnahme prüfen",
+  "strain.local_politics": "Last durch politische Abweichung · {0}",
+  "strain.local_acceptance": "Last dieses Gebiets außerhalb des Kernlands · {0}",
+  "strain.local_autonomy": "Die Region behält {0} ihrer Steuern. Die Last durch politische Abweichung sinkt durch Autonomie nicht unmittelbar."
+}

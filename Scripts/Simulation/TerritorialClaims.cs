@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace DealOrForce.Simulation;
 
@@ -54,17 +56,20 @@ public static class TerritorialClaims
 
     // A caller scanning several states can look up the claimant's list once.
     // The list is live and is never retained between decisions or yields.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static TerritorialTitle TitleWithHomelands(Nation nation, ScenarioState region, List<int> home)
     {
         if (region is null || region.Unclaimed) return TerritorialTitle.None;
+        ReadOnlySpan<int> titles = CollectionsMarshal.AsSpan(home);
         var origin = Origin(region);
         if (nation.RenouncedTerritoryOrigins.Count != 0 && nation.RenouncedTerritoryOrigins.Contains(origin))
             return TerritorialTitle.None;
-        if (ContainsTag(region.CoreTags, nation.Tag) ||
-            (home is not null && (home.Contains(region.MapIndex) ||
-                (origin != region.MapIndex && home.Contains(origin))))) return TerritorialTitle.Homeland;
-        return ContainsTag(region.Claims, nation.Tag) ? TerritorialTitle.Claim : TerritorialTitle.None;
+        if (Named(region.CoreTags, nation.Tag) || titles.Contains(region.MapIndex) ||
+            (origin != region.MapIndex && titles.Contains(origin))) return TerritorialTitle.Homeland;
+        return Named(region.Claims, nation.Tag) ? TerritorialTitle.Claim : TerritorialTitle.None;
     }
+
+    private static bool Named(List<string> tags, string target) => tags.Count != 0 && ContainsTag(tags, target);
 
     public static bool HoldsOurHomeland(Campaign c, Nation nation, Nation holder)
     {

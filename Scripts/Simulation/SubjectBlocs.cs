@@ -178,7 +178,7 @@ public static class SubjectBlocs
         foreach (var order in campaign.SupportOrders.Where(order => order.NationId == absorb.Id)) order.NationId = keep.Id;
         foreach (var order in campaign.Recruitment.Where(order => order.NationId == absorb.Id)) order.NationId = keep.Id;
         foreach (var project in campaign.Construction.Where(project => project.NationId == absorb.Id)) project.NationId = keep.Id; campaign.Construction.Touch();
-        foreach (var child in absorbChildren) child.OverlordId = keep.Id;
+        foreach (var child in absorbChildren) SubjectPolitics.Reparent(campaign, child, keep.Id);
 
         SubjectSystem.Release(campaign, absorb);
         absorb.OverlordId = 0;
@@ -226,7 +226,7 @@ public static class SubjectBlocs
     // the ordinary CanMerge checks, including protection of played subjects.
     internal static bool MayConsolidateAutomatically(Campaign campaign, Nation owner, Nation keep, Nation absorb)
     {
-        if (!SubjectConsent.Active(campaign)) return true;
+        if (!SubjectPolitics.Guarded(campaign)) return true;
         if (!string.Equals(keep.SubjectType, absorb.SubjectType, StringComparison.OrdinalIgnoreCase) ||
             SubjectCatalog.Of(absorb.SubjectType) is not { AnnexAfterDays: >= 0 }) return false;
         var commonCulture = !string.IsNullOrEmpty(keep.DeclaredCulture) && !string.IsNullOrEmpty(absorb.DeclaredCulture)

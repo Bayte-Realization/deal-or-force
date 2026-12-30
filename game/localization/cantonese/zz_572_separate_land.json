@@ -1,0 +1,15 @@
+{
+  "peace.separate.land_limit": "割地要 {0} 點，上限係 {1} 點。請揀少啲地。",
+  "peace.separate.land_giving": "我方割地 · {0}/{1} 點 · {2}",
+  "peace.separate.land_taking": "對方割地 · {0}/{1} 點 · {2}",
+  "peace.separate.land_left": "仲有 {0}",
+  "peace.separate.land_over": "超出 {0}",
+  "peace.separate.land_size": "{0} 平方公里 · {1} 人",
+  "peace.separate.land_rule": "每 {0} 平方公里計 1 點，每 {1} 人再計 1 點。先將割畀各方嘅土地加埋，最後先將總數向上取整。",
+  "peace.separate.land_no_scale": "呢幅地圖冇比例尺。淨係按每 {0} 人 1 點計，總數向上取整。",
+  "peace.separate.land_weights": "面積約 {0} 點 · 人口約 {1} 點",
+  "peace.separate.choose_part": "揀限額內嘅部分",
+  "peace.separate.no_part": "冇連埋一片嘅土地符合限額。你揀嘅範圍冇變。",
+  "peace.separate.weight": "比重 {0}",
+  "peace.separate.show_all": "顯示全部地區（{0}）"
+}

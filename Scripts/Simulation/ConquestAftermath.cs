@@ -168,6 +168,7 @@ public static class ConquestAcceptance
         // count for the one that governs it now.
         if (state.AcceptanceOf != owner.Id)
         {
+            AcceptanceMemory.PreserveLegacy(c, state);
             if (state.AcceptanceOf >= 0) state.Acceptance = 0f;
             state.AcceptanceOf = owner.Id;
         }
@@ -195,25 +196,28 @@ public static class ConquestAcceptance
     /// to terms with its holder is not a garrison - and a region that runs itself (RegionalAutonomy)
     /// weighs as little as the calmest one does. Tools/SimBench/ConquestReport reads this same sum.
     /// </summary>
-    public static float StrainWeight(Campaign c, ScenarioState state, Nation owner = null)
+    public static float StrainWeight(Campaign c, ScenarioState state, Nation owner = null) =>
+        StrainWeight(c, state, owner, (state.Radicalism, RegionalAutonomy.Autonomous(state)));
+
+    internal static float StrainWeight(Campaign c, ScenarioState state, Nation owner,
+        (float Radicalism, bool Autonomous) conditions)
     {
-        var weight = 0.4f + 0.6f * M.Clamp01(state.Radicalism / 0.4f);
+        var weight = 0.4f + 0.6f * M.Clamp01(conditions.Radicalism / 0.4f);
         var d = c?.Defines;
         var accepted = Of(state, owner);
         if (accepted > 0f)
             weight *= 1f - M.Clamp01(d?.AcceptanceOverstretchRelief ?? 0.6f) * accepted;
-        if (RegionalAutonomy.Autonomous(state)) weight *= MathF.Max(0f, d?.AutonomyOverstretchWeight ?? 0.4f);
+        if (conditions.Autonomous) weight *= MathF.Max(0f, d?.AutonomyOverstretchWeight ?? 0.4f);
         return weight;
     }
 
     /// <summary>
     /// The region changed hands inside StatePartition.Annex. One place decides what the people of it
     /// carry across, because there are twenty roads into Annex and each would otherwise decide alone.
-    /// Acceptance is of one state, so in every case but a return it starts again for the new holder:
+    /// Each government can recover its own remaining acceptance. Otherwise the ordinary rules apply:
     ///   taken back, by force, from a breakaway that took it from this state - RisingAftermath.Crushed;
     ///   the same ground rejoining of its own accord - a reunion, and it keeps what it had;
-    ///   left with a breakaway or a movement - kept, still counted toward the state it left, so that
-    ///     crushing it later halves what it had and a reunion keeps it;
+    ///   left with a breakaway or a movement - the departing state's balance is its own;
     ///   handed over by agreement of both governments (a deal, a union, a grant to a subject) -
     ///     AcceptancePeacefulStart of how settled it was under the state that gave it up;
     ///   anything else - a war, an ultimatum yielded to, a release - from nothing. Ground given up
@@ -227,26 +231,35 @@ public static class ConquestAcceptance
         if (c is null || region is null || owner is null) return;
         region.AutonomousSinceDay = -1;
         region.AutonomyRevokedDay = -1;
-        // Only ground that was this state's before its breakaway took it is a rising put down or a
-        // reunion. The breakaway's own conquests are an ordinary war's spoils, and a country this
-        // state released of its own accord is not a rising: taking either is a conquest like any other.
-        if (former is not null && Reintegration.IsBreakawayOf(former, owner) && former.ReleasedFromId != owner.Id &&
-            WasHeldBy(c, region, owner))
+        var restored = AcceptanceMemory.Exchange(c, region, former, owner);
+        if (ReturningFromRising(c, region, former, owner))
         {
-            if (byConsent) region.AcceptanceOf = owner.Id;
-            else RisingAftermath.Crushed(c, owner, region);
+            Reunite(c, region, owner, byConsent);
             return;
         }
+        if (restored) return;
         if (former is not null && (owner.Movement is not null || Reintegration.IsBreakawayOf(owner, former)))
         {
             if (region.AcceptanceOf < 0) region.AcceptanceOf = former.Id;
+            if (AcceptanceMemory.Enabled(c)) region.Acceptance = 0f;
             return;
         }
-        var carried = !asConquest && byConsent && former is not null
-            ? Settled(c, region, former) * M.Clamp01(c.Defines.AcceptancePeacefulStart)
+        region.Acceptance = !asConquest && byConsent && former is not null
+            ? Settled(c, region, former, owner) * M.Clamp01(c.Defines.AcceptancePeacefulStart)
             : 0f;
-        region.Acceptance = carried;
         region.AcceptanceOf = owner.Id;
+    }
+
+    private static bool ReturningFromRising(Campaign c, ScenarioState region, Nation former, Nation owner) =>
+        former is not null && Reintegration.IsBreakawayOf(former, owner) && former.ReleasedFromId != owner.Id &&
+        WasHeldBy(c, region, owner);
+
+    private static void Reunite(Campaign c, ScenarioState region, Nation owner, bool byConsent)
+    {
+        // A breakaway that has earned acceptance of its own cannot donate it to its parent.
+        if (AcceptanceMemory.Enabled(c) && region.AcceptanceOf != owner.Id) region.Acceptance = 0f;
+        if (byConsent) region.AcceptanceOf = owner.Id;
+        else RisingAftermath.Crushed(c, owner, region);
     }
 
     /// <summary>
@@ -261,8 +274,13 @@ public static class ConquestAcceptance
     /// How settled the region was under the state giving it up: its homeland is settled ground; a
     /// region it was still digesting is as settled as its people had come to accept it.
     /// </summary>
-    static float Settled(Campaign c, ScenarioState region, Nation former) =>
-        TerritorialClaims.TitleOf(c, former, region) == TerritorialTitle.Homeland ? 1f : Of(region, former);
+    static float Settled(Campaign c, ScenarioState region, Nation former, Nation owner)
+    {
+        // A subject cannot turn a fresh grant into a full homeland bonus on its way back.
+        if (AcceptanceMemory.Enabled(c) && region.AcceptanceOf == former.Id)
+            if (former.AnswersTo(owner.Id)) return 0f;
+        return TerritorialClaims.TitleOf(c, former, region) == TerritorialTitle.Homeland ? 1f : Of(region, former);
+    }
 
     /// <summary>What the region card shows about how far a region is digested, and why it is not moving.</summary>
     public readonly record struct Outlook(bool Shown, float Acceptance, float WeeklyGain, int YearsLeft,

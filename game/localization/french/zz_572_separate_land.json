@@ -1,0 +1,15 @@
+{
+  "peace.separate.land_limit": "Le territoire coûte {0} pts. La limite est de {1}. Réduisez la sélection.",
+  "peace.separate.land_giving": "Nos terres · {0}/{1} pts · {2}",
+  "peace.separate.land_taking": "Leurs terres · {0}/{1} pts · {2}",
+  "peace.separate.land_left": "reste {0}",
+  "peace.separate.land_over": "dépassement de {0}",
+  "peace.separate.land_size": "{0} km² · {1} hab.",
+  "peace.separate.land_rule": "1 point par tranche de {0} km² et 1 par tranche de {1} habitants. Additionnez toutes les cessions, puis arrondissez le total à l’entier supérieur.",
+  "peace.separate.land_no_scale": "Cette carte est sans échelle. Comptez 1 point pour {0} habitants et arrondissez le total à l’entier supérieur.",
+  "peace.separate.land_weights": "Superficie ≈{0} pts · population ≈{1} pts",
+  "peace.separate.choose_part": "Choisir une part dans la limite",
+  "peace.separate.no_part": "Aucune zone d’un seul tenant ne respecte la limite. Votre sélection est conservée.",
+  "peace.separate.weight": "Poids {0}",
+  "peace.separate.show_all": "Afficher toutes les régions ({0})"
+}

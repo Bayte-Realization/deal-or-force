@@ -55,10 +55,10 @@ public static partial class AiStatecraft
     private static List<Nation> Circle => _circleScratch ??= new();
     private static CircleBuilder Circles => _circleBuilder ??= new CircleBuilder();
 
-    private static void BuildCircle(Campaign campaign, Nation nation, Nation worstRival)
+    private static void BuildCircle(Campaign campaign, Nation nation, Nation worstRival, List<Nation> destination = null)
     {
         EnsureDailyTables(campaign);
-        Circles.Fill(campaign, nation, worstRival, NeighboursOf(campaign, nation.MapIndex), Circle);
+        Circles.Fill(campaign, nation, worstRival, NeighboursOf(campaign, nation.MapIndex), destination ?? Circle);
     }
 
     /// <summary>Each worker needs only one membership buffer and one set of
@@ -246,24 +246,23 @@ public static partial class AiStatecraft
 
     // The human player's foreign ministry acts on the weekly cadence, while
     // other delegated portfolios retain their monthly review.
-    private static void DelegatedTurn(NeighbourReview review, DueEntry entry, DueSlot slot, bool nationInWar)
+    private static void DelegatedTurn(NeighbourReview review, int index, bool worldInvalidated, bool nationInWar)
     {
         var campaign = review.World;
+        var entry = review.Due[index];
         if (entry.EconomyDue)
             using (SimProfiler.Measure("  ai:delegated")) Delegation.Tick(campaign, entry.Nation, scheduled: true);
         if (!entry.DiplomacyDue) return;
         using (SimProfiler.Measure("  ai:delegated"))
-            foreach (var _ in DiplomacyStages(campaign, entry.Nation, slot, review.MutatedNations, review.MutatedPairs,
-                slot is null, nationInWar, review.Rules.IntelligenceOn, review.Rules.StandingMultiMask)) { }
+            foreach (var _ in DiplomacyStages(review, index, worldInvalidated, nationInWar)) { }
     }
 
     private static IEnumerable<int> ThinkTodayStages(NeighbourReview review, int index, bool worldInvalidated, bool nationInWar)
     {
         var entry = review.Due[index];
-        var slot = worldInvalidated ? null : review.Slots[index];
         if (entry.IsHuman)
         {
-            DelegatedTurn(review, entry, slot, nationInWar);
+            DelegatedTurn(review, index, worldInvalidated, nationInWar);
             yield break;
         }
 
@@ -271,8 +270,7 @@ public static partial class AiStatecraft
         var nation = entry.Nation;
         if (entry.DiplomacyDue)
         {
-            foreach (var _ in DiplomacyStages(campaign, nation, slot, review.MutatedNations, review.MutatedPairs,
-                worldInvalidated, nationInWar, review.Rules.IntelligenceOn, review.Rules.StandingMultiMask)) yield return 0;
+            foreach (var _ in DiplomacyStages(review, index, worldInvalidated, nationInWar)) yield return 0;
             if (Campaign.StageOverdue()) yield return 0;
         }
         if (entry.EconomyDue)
@@ -286,6 +284,7 @@ public static partial class AiStatecraft
         }
         if (!entry.WarmakingDue) yield break;
 
+        var slot = worldInvalidated ? null : review.Slots[index];
         using var warSteps = WarmakingStages(campaign, nation, slot, review.MutatedNations,
             review.MutatedPairs, worldInvalidated).GetEnumerator();
         while (AdvanceStage(warSteps, "  ai:warmaking")) yield return 0;

@@ -1,0 +1,14 @@
+{
+  "peace.separate.base": "基础意愿",
+  "peace.separate.cost": "计入的代价",
+  "peace.separate.overrun": "全境被占领，基础意愿为 {0} 点。战争分数另计。",
+  "peace.separate.member": "退出战争一方的基础意愿为 {0} 点",
+  "peace.separate.leader": "敌方领袖的基础意愿为 {0} 点。要求按全价计算。",
+  "peace.separate.occupied": "已占领土地 · {0} ÷ {1} → {2}（上限 {3}）",
+  "peace.separate.other": "其他土地费用 {0}",
+  "peace.separate.land": "土地 {0}",
+  "peace.separate.clauses": "条约条款 {0}",
+  "peace.separate.offer": "我方让步 +{0}",
+  "peace.separate.balance": "结余 · {0} ≈ {1}",
+  "Separate peace": "单独媾和"
+}

@@ -435,11 +435,20 @@ public static partial class ScriptedEffects
         internal void ApplyDecision(Campaign campaign, Nation nation) =>
             ApplyCore(campaign, nation, callUp: ServicePool.Enabled(campaign) && nation?.Movement is null);
 
+        // A decision may also calm the regions. Their new radicalism is part of
+        // the base on which a temporary overstretch adjustment is calculated.
+        private void GrantSpirits(Campaign campaign, Nation nation, bool afterRegions)
+        {
+            foreach (var (id, days) in _grants)
+                if (ModifierSystem.ShiftsOverstretch(id) == afterRegions)
+                    ModifierSystem.Grant(campaign, nation, id, days);
+        }
+
         private void ApplyCore(Campaign campaign, Nation nation, bool callUp)
         {
             if (nation is null) return;
-            foreach (var id in _revokes) ModifierSystem.Revoke(nation, id);
-            foreach (var (id, days) in _grants) ModifierSystem.Grant(campaign, nation, id, days);
+            foreach (var id in _revokes) ModifierSystem.Revoke(campaign, nation, id);
+            GrantSpirits(campaign, nation, afterRegions: false);
             List<ScenarioState> owned = null;
 
             foreach (var entry in _entries)
@@ -556,6 +565,7 @@ public static partial class ScriptedEffects
                 foreach (var state in owned)
                     field.SetState(state, Combine(field.GetState(state), entry.Value, operation, field));
             }
+            GrantSpirits(campaign, nation, afterRegions: true);
             foreach (var person in _people) person.Apply(campaign, nation);
             if (_incomePenalties is not null)
                 foreach (var (share, days, source) in _incomePenalties)

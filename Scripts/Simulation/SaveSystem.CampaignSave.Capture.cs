@@ -77,10 +77,12 @@ public static partial class SaveSystem
             }
 
             // Old 2024 saves inherit the scenario defaults, with sparse switches.
+            CaptureSubjectReview(campaign);
             if (campaign.Defines.SecondaryIndustryEnabled) SecondaryIndustryActive = true;
             if (campaign.Defines.AiBuildExportMines) ExportMinesActive = true;
             if (ServicePool.Enabled(campaign)) ServicePoolActive = true;
             ServicePoolRules = ServiceRules.Overrides(campaign);
+            AcceptanceMemoryYears = AcceptanceMemory.SaveOverride(campaign);
         }
 
         private void CaptureEra(Campaign campaign)

@@ -87,6 +87,16 @@ public static partial class DomesticCrises
         return "";
     }
 
+    internal static int ConciliationDuration(Defines d) => Math.Max(1, d.CrisisConciliationDays);
+
+    internal static float SettledRadicalism(Defines d, ScenarioState region, int days) =>
+        M.Clamp01(region.Radicalism - days * MathF.Max(0f, d.CrisisConciliationRadicalismPerDay));
+
+    internal static float SettledDivergence(Defines d, ScenarioState region, int days) =>
+        region.PoliticalDivergence >= 0f && region.GovernmentApproval >= 0f
+            ? MathF.Max(0f, region.PoliticalDivergence - days * MathF.Max(0f, d.CrisisConciliationDivergencePerDay))
+            : region.PoliticalDivergence;
+
     internal static void ReviewConciliation(Campaign c, Nation n, int days)
     {
         var memory = n.DomesticCrisis;
@@ -97,10 +107,10 @@ public static partial class DomesticCrises
         {
             var d = c.Defines;
             region.SecessionPressure = MathF.Max(0f, region.SecessionPressure - active * MathF.Max(0f, d.CrisisConciliationPressurePerDay));
-            region.Radicalism = M.Clamp01(region.Radicalism - active * MathF.Max(0f, d.CrisisConciliationRadicalismPerDay));
+            region.Radicalism = SettledRadicalism(d, region, active);
             if (region.PoliticalDivergence >= 0f && region.GovernmentApproval >= 0f)
             {
-                region.PoliticalDivergence = MathF.Max(0f, region.PoliticalDivergence - active * MathF.Max(0f, d.CrisisConciliationDivergencePerDay));
+                region.PoliticalDivergence = SettledDivergence(d, region, active);
                 region.GovernmentApproval = M.Clamp01(region.GovernmentApproval + active * MathF.Max(0f, d.CrisisConciliationApprovalPerDay));
             }
         }
@@ -183,7 +193,7 @@ public sealed class ConciliateRegionCommand : ICampaignCommand
         var memory = nation.DomesticCrisis ??= new();
         { var ledgerBefore = nation.Treasury; nation.Treasury -= DomesticCrises.ConciliationCost(c, nation, region); MoneyLedger.Book(nation, MoneyFlow.EventsAndDecisions, nation.Treasury - ledgerBefore); }
         memory.ConciliationRegion = region.MapIndex;
-        memory.ConciliationUntilDay = c.ElapsedDays + Math.Max(1, c.Defines.CrisisConciliationDays);
+        memory.ConciliationUntilDay = c.ElapsedDays + DomesticCrises.ConciliationDuration(c.Defines);
         c.Chronicle.Record(c, "conciliation_started", nation.Id, 0, region.MapIndex.ToString());
         c.MarkStrategicChange();
     }

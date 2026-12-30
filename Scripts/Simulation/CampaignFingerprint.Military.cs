@@ -166,6 +166,19 @@ public static partial class CampaignFingerprint
         }
         if (MathF.Abs(nation.ImperialOverstretch) > 0.0001f)
         { MixText(ref hash, "imperial_overstretch"); MixFloat(ref hash, nation.ImperialOverstretch); }
+        MixOverstretchClocks(nation, ref hash);
+    }
+
+    private static void MixOverstretchClocks(Nation nation, ref ulong hash)
+    {
+        foreach (var active in nation.Modifiers)
+        {
+            if (!ModifierSystem.ShiftsOverstretch(active.Id)) continue;
+            MixText(ref hash, NationalModifiers.OverstretchPoints);
+            MixText(ref hash, active.Id);
+            Mix(ref hash, active.GrantedDay);
+            Mix(ref hash, active.ExpiresDay);
+        }
     }
 
     private static void MixFrontLinesAndArmyGroups(Campaign campaign, ref ulong hash)

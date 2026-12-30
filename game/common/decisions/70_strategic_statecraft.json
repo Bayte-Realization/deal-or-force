@@ -72,12 +72,12 @@
   "provincial_autonomy_charter": {
     "name": "Grant provincial autonomy charters",
     "resource_costs": {"political_points": 40},
-    "description": "Devolve local tax collection and regional assemblies to outlying provinces to relieve imperial overstretch before separatist movements harden.",
+    "description": "Let provincial councils collect local taxes. Imperial overstretch falls by 6 percentage points for 365 days.",
     "cooldown_days": 450,
     "gdp_cost_share": 0.0020,
     "unavailable": "Provincial autonomy charters are only needed when governing overstretched outlying territories",
     "trigger": { "min_imperial_overstretch": 0.10, "use": [ "solvent" ] },
-    "effects": { "imperial_overstretch": -0.06, "stability": 0.018, "state.radicalism": -0.015 },
+    "effects": { "add_modifier": { "provincial_charters": 0 }, "stability": 0.018, "state.radicalism": -0.015 },
     "ai_will_do": "ai_provincial_autonomy"
   },
   "diplomatic_detente_summit": {
