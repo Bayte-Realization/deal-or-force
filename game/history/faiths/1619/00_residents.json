@@ -1,0 +1,20 @@
+{
+  "countries": {
+    "AUG": {
+      "peoples": {
+        "german": {
+          "faiths": {
+            "protestant": 4,
+            "catholic": 1
+          }
+        }
+      }
+    }
+  },
+  "source": {
+    "place": "Free Imperial City of Augsburg",
+    "period": "late 16th century",
+    "measure": "Resident estimate of about one fifth Catholic before the war. The council seats measure officeholders separately.",
+    "url": "https://www.stadtlexikon-augsburg.de/stadtlexikon-augsburg/aufsaetze-zur-stadtgeschichte/vom-augsburger-religionsfrieden-bis-zum-ende-der-reichsfreiheit"
+  }
+}

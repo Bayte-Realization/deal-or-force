@@ -441,7 +441,7 @@ public static partial class EconomySystem
             for (var c = 0; c < compCount; c++)
             {
                 var (culture, share) = fallback ? (fallbackCulture!, 1f) : composition![c];
-                var faith = DemographyCatalog.FaithOf(culture, state.Id, nation?.Tag);
+                var faith = OpeningFaithMix.For(culture, state.Id, nation);
                 var people = (long)(population * share);
                 if (people <= 0) continue;
                 PlaceCultureGroups(state, trades, weights, weightTotal, culture, faith, people, floor, ref placed, ref largest);
@@ -450,7 +450,7 @@ public static partial class EconomySystem
             if (largest is null)
             {
                 var firstCulture = fallback ? fallbackCulture! : composition![0].Culture;
-                largest = Add(state, firstCulture, DemographyCatalog.FaithOf(firstCulture, state.Id, nation?.Tag)[0].Religion,
+                largest = Add(state, firstCulture, OpeningFaithMix.For(firstCulture, state.Id, nation).Families[0].Religion,
                     trades[0].Id, trades[0].Class, trades[0].Sector, 0,
                     trades[0].Employment, trades[0].Wealth);
             }
@@ -528,7 +528,7 @@ public static partial class EconomySystem
         ReadOnlySpan<float> weights,
         float weightTotal,
         string culture,
-        IReadOnlyList<(string Religion, float Share)> faith,
+        OpeningFaithMix mix,
         long people,
         long floor,
         ref long placed,
@@ -539,10 +539,12 @@ public static partial class EconomySystem
             var trade = trades[index];
             var ofTrade = (long)(people * (weights[index] / weightTotal));
             if (ofTrade < floor) continue;
+            var faith = mix.Families;
+            ofTrade = mix.Credited(ofTrade, floor);
             for (var f = 0; f < faith.Count; f++)
             {
-                var (religion, faithShare) = faith[f];
-                var size = (long)(ofTrade * faithShare);
+                var religion = faith[f].Religion;
+                var size = mix.Share(f, ofTrade, floor);
                 if (size < floor) continue;
                 var group = Add(state, culture, religion, trade.Id, trade.Class,
                     trade.Sector, size, trade.Employment, trade.Wealth);

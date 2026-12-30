@@ -29,7 +29,7 @@ public partial class DealOrForceGame
     private readonly PendingEventHeading _eventHeading = new();
     private WorkspaceAppearance _eventAppearance;
     private (int Day, int Revision) _eventPreviewStamp;
-    private readonly List<(Button Button, Label Summary)> _eventChoiceViews = new();
+    private readonly List<(Button Button, Label Summary, EventChoiceCaption Caption)> _eventChoiceViews = new();
 
     /// <summary>Where the player last put the window, and the grab a drag is in.</summary>
     private Vector2? _eventPlaced;
@@ -298,7 +298,7 @@ public partial class DealOrForceGame
         {
             { Bureau: not null } => ResearchBureaus.Article(campaign, pending),
             { Muster: not null } => LevyHarvest.Article(campaign, pending),
-            _ => PortCourt.Article(campaign, pending)
+            _ => LostLandText.Read(campaign, pending)?.Description ?? PortCourt.Article(campaign, pending)
         };
 
     private void PresentEventArticle(Campaign campaign, PendingCampaignEvent pending)
@@ -319,10 +319,10 @@ public partial class DealOrForceGame
         for (var i = 0; i < pending.Options.Length; i++)
         {
             var option = pending.Options[i];
-            var (button, summary) = _eventChoiceViews[i];
+            var (button, summary, caption) = _eventChoiceViews[i];
             summary.Text = EventChoiceSummary(campaign, player, option, pending, i);
             summary.Visible = summary.Text.Length > 0;
-            SetEventChoiceName(button, option, summary.Text);
+            SetEventChoiceName(button, caption, summary.Text);
             SetEventTerms(button, campaign, pending, i);
         }
     }
@@ -331,7 +331,8 @@ public partial class DealOrForceGame
     {
         if (pending.Bureau != null) button.Disabled = ResearchBureaus.Refusal(campaign, pending, index).Length > 0;
         else if (pending.Muster != null) button.Disabled = LevyHarvest.Blocked(campaign, pending, index);
-        button.TooltipText = Ui.Tip(OptionTooltip(campaign, campaign.Player, pending.Options[index]));
+        button.TooltipText = Ui.Tip(OptionTooltip(campaign, campaign.Player, pending.Options[index],
+            _eventChoiceViews[index].Caption));
     }
 
     private void BuildEventChoices(Campaign campaign, Nation player, PendingCampaignEvent pending, bool isTouch)
@@ -343,17 +344,19 @@ public partial class DealOrForceGame
             child.QueueFree();
         }
         int choiceHeight = isTouch ? 64 : 58;
+        var territory = LostLandText.Read(campaign, pending);
         for (var index = 0; index < pending.Options.Length; index++)
         {
             var captured = index;
             var option = pending.Options[index];
             var summary = EventChoiceSummary(campaign, player, option, pending, index);
-            var button = ActionButton(option.Title, () => ResolveShownEvent(pending, captured), 0, choiceHeight, index == 0);
+            var words = territory?.Choice(index) ?? new EventChoiceCaption(option);
+            var button = ActionButton(words.Title, () => ResolveShownEvent(pending, captured), 0, choiceHeight, index == 0);
             button.Name = $"EventChoice{index}";
             button.ClipContents = true;
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            var label = AttachEventChoiceLabels(button, option, summary, index == 0, isTouch);
-            _eventChoiceViews.Add((button, label));
+            var label = AttachEventChoiceLabels(button, words, summary, index == 0, isTouch);
+            _eventChoiceViews.Add((button, label, words));
             SetEventTerms(button, campaign, pending, index);
             _eventOptions.AddChild(button);
             if (index == 0) continue;
@@ -390,13 +393,13 @@ public partial class DealOrForceGame
         if (_eventPictureFrame.Region != region) _eventPictureFrame.Region = region;
     }
 
-    private static void SetEventChoiceName(Button button, CampaignEventOption option, string summary)
+    private static void SetEventChoiceName(Button button, EventChoiceCaption option, string summary)
     {
         var consequence = string.IsNullOrWhiteSpace(option.Consequence) ? "" : " · " + Loc.Get(option.Consequence);
         button.AccessibilityName = button.Text + consequence + (summary.Length == 0 ? "" : " · " + summary);
     }
 
-    private Label AttachEventChoiceLabels(Button button, CampaignEventOption option,
+    private Label AttachEventChoiceLabels(Button button, EventChoiceCaption option,
         string summary, bool primary, bool isTouch)
     {
         // One target per answer. A finger can start a swipe on any of its lines.
@@ -559,9 +562,9 @@ public partial class DealOrForceGame
     }
 
     // Built only by SetEventTerms within RefreshEventInterface's campaign read lock.
-    private static string OptionTooltip(Campaign campaign, Nation player, CampaignEventOption option)
+    private static string OptionTooltip(Campaign campaign, Nation player, CampaignEventOption option, EventChoiceCaption caption)
     {
-        var text = Loc.Get(option.Consequence);
+        var text = Loc.Get(caption.Consequence);
         if (option.NextDays > 0 && !string.IsNullOrEmpty(option.Next))
             text += "\n" + EventFollowUpText(campaign, option, compact: false);
         if (option.Effect is null && option.Modifiers.Length == 0) return text;

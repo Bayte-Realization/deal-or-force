@@ -460,6 +460,7 @@ public sealed partial class Campaign
         var politicalOverrides = ScenarioWorld.Flag(this, ScenarioWorld.UsesOwnershipTable) && topology.ProvinceCount > 1000
             ? ProvinceOwnership.Apply(this, topology, ProvinceController) : 0;
         if (politicalOverrides > 0) PoliticalOverridesApplied = politicalOverrides;
+        ApplyOpeningCoast(freshWorld);
         // A scenario that brings its own world lays its own map over that: its regions to their owners,
         // the ground of the countries it does not have to their heirs, and its own province rows.
         // In a complete historical partition an absent modern country is only
@@ -826,6 +827,24 @@ public sealed partial class Campaign
     }
 
     internal ushort[] PendingProvinceController => _pendingProvinceController;
+
+    // Only the generator can authorize these rows. A world file or save can have
+    // the same scenario ID, date and map, but already owns its political history.
+    private bool _shippedCoast;
+
+    internal void IdentifyOpeningCoast(string manifest)
+    {
+        _shippedCoast = CoastalOpening.Original(this, manifest);
+    }
+
+    private void ApplyOpeningCoast(bool freshWorld)
+    {
+        if (!_shippedCoast || !freshWorld) return;
+        _shippedCoast = false;
+        if (_pendingProvinceOwner is not null || _pendingProvinceState is not null) return;
+        CoastalOpening.Apply(this);
+    }
+
     private ushort[] _pendingProvinceOwner;
     private ushort[] _pendingProvinceState;
     // Only disk loads request these checks. Joining peers keep the host's state.

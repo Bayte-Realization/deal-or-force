@@ -57,7 +57,7 @@ public partial class DealOrForceGame
             RequestLine(PeaceOffers.Describe(_campaign, war));
         }
         else if (_campaign.PendingEvents.Find(e => e.Id == item.Id && e.NationId == _dealAnswerSeat) is { } pending)
-            RequestLine(Tr(pending.Description));
+            RequestLine(LostLandText.StoryFor(_campaign, pending));
 
         var peace = item.Kind == LetterKind.Peace;
         RequestAction("ReadDecision", Tr(peace ? "Read the peace terms" : "mail.event.open"), () =>

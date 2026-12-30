@@ -291,6 +291,7 @@ public static class ScenarioCatalog
 
         LastWorldErrors = new List<string>();
         var (campaign, world, neutral) = PrepareRules(seed, manifestPath, scenarioSwitches, LastWorldErrors);
+        campaign.IdentifyOpeningCoast(manifestPath);
         if (startSwitches is { Count: > 0 }) MechanicPlan.ApplyAtCreation(campaign, startSwitches);
         var playerTag = ScenarioPlayerTag(manifestPath);
         if (playerTag.Length == 0) playerTag = DefaultPlayerTag;

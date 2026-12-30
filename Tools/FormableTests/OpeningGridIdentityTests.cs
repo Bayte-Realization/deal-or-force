@@ -253,6 +253,198 @@ internal static partial class OpeningGridIdentityTests
         File.WriteAllText(Path.Combine(target, "map.json"), "{}");
     }
 
+    [TestSuite("--coastal-pockets-only", IncludeInDefaultRun = false,
+        Description = "Check both Abkhazian coastal points after ownership and partition on a stock opening.")]
+    private static void CoastalPockets(string[] args)
+    {
+        using var scope = new ScenarioCatalogScope();
+        using var policy = ModOverlayPolicy.PushScope(Array.Empty<ModLayerSpec>(), out _);
+        string Option(string prefix, string fallback) =>
+            args.FirstOrDefault(a => a.StartsWith(prefix, StringComparison.Ordinal))?[prefix.Length..] ?? fallback;
+        var start = Option("--coast-start=", "2024");
+        var family = Option("--coast-map=", MapCatalog.TacticalId);
+        var entry = ScenarioLibrary.Discover(Array.Empty<string>(), null).Single(x => x.Id == start);
+        Select(family);
+        OpeningMap.Select(entry);
+        var campaign = Create(entry, MapCatalog.ActiveMapId);
+        var coast = CoastalDistricts(campaign);
+        foreach (var province in coast) CheckCoastalOwner(campaign, province);
+        CheckCoastalHistory(campaign, entry, CoastRoute(args));
+        Console.WriteLine($"PASS coastal points {start} {campaign.MapId}: {coast[0]} {coast[1]}");
+    }
+
+    private static int[] CoastalDistricts(Campaign campaign)
+    {
+        // The data file names these locations, not the changing province numbers.
+        int west = CoastalProvince(campaign, (40.65625, 43.09375));
+        int east = CoastalProvince(campaign, (40.90625, 43.03125));
+        Check(west != east, "the two source points must still identify two provinces");
+        return [west, east];
+    }
+
+    private static int CoastalProvince(Campaign campaign, (double Longitude, double Latitude) point)
+    {
+        var map = campaign.ProvinceMap;
+        int x = (int)((point.Longitude + 180) * map.Width / 360);
+        int y = (int)((90 - point.Latitude) * map.Height / 180);
+        int p = map.CellToProvince[y * map.Width + x];
+        Check(p > 0 && !map.IsWater(p), "source point is on land");
+        return p;
+    }
+
+    private static string CoastalTag(Campaign campaign) =>
+        campaign.ScenarioId switch
+        {
+            "2024" or "2024_neutral" or "1619" => "ABK",
+            "1854" => "RUS",
+            "1986" or "1986_neutral" => "SOV",
+            _ => throw new ArgumentException("Expected a stock opening")
+        };
+
+    private static void CheckCoastalOwner(Campaign campaign, int province)
+    {
+        string tag = CoastalTag(campaign);
+        var map = campaign.ProvinceMap;
+        var owner = campaign.NationByTag(tag).MapIndex;
+        var label = $"{campaign.ScenarioId} {campaign.MapId} #{province} expected {tag}";
+        Check(map.ProvinceToNation[province] == owner && campaign.ProvinceController[province] == owner, label);
+        if (campaign.ScenarioId is not ("2024" or "2024_neutral")) return;
+        var region = map.ProvinceToState[province];
+        Check(campaign.StateByMapIndex(region)?.NationMapIndex == owner, label + " regional owner");
+        var shore = map.LandNeighbors[province].Where(p => p > 0 && !map.IsWater(p)).ToArray();
+        Check(shore.Length > 0 && shore.All(p => map.ProvinceToState[p] == region),
+              label + " must join the adjacent region, without a detached partition");
+    }
+
+    private static void CheckCoastalHistory(Campaign campaign, ScenarioEntry entry, CoastHistory route)
+    {
+        if (route == CoastHistory.None) return;
+        Check(campaign.ScenarioId is "2024" or "2024_neutral", "use a modern opening for the snapshot");
+        using var files = new SaveFixtureDirectory("coastal-history");
+        var coast = CoastalDistricts(campaign);
+        var other = campaign.NationByTag("GEO");
+        StatePartition.Annex(campaign, coast, other);
+        var regions = coast.ToDictionary(p => p, p => campaign.ProvinceMap.ProvinceToState[p]);
+        var copy = ReadCoastalHistory(files, campaign, entry, route);
+        Check(ScenarioWorldCheck.AttachMap(copy, out var error), error);
+        foreach (var p in coast)
+            Check(copy.ProvinceMap.ProvinceToNation[p] == other.MapIndex &&
+                  copy.ProvinceController[p] == other.MapIndex && copy.ProvinceMap.ProvinceToState[p] == regions[p],
+                  "a saved split must survive " + route + " at " + p);
+        files.Passed();
+    }
+
+    private enum CoastHistory { None, Snapshot, Disk, Scenario }
+
+    private static CoastHistory CoastRoute(string[] args)
+    {
+        if (args.Contains("--coast-snapshot")) return CoastHistory.Snapshot;
+        if (args.Contains("--coast-slot")) return CoastHistory.Disk;
+        if (args.Contains("--coast-world")) return CoastHistory.Scenario;
+        return CoastHistory.None;
+    }
+
+    private static Campaign ReadCoastalHistory(SaveFixtureDirectory files, Campaign c, ScenarioEntry entry, CoastHistory route)
+    {
+        if (route == CoastHistory.Scenario)
+        {
+            var path = Path.Combine(files.Folder, "world.json");
+            File.WriteAllText(path, SaveSystem.ExportScenarioJson(c, entry.Id));
+            return ScenarioLibrary.Create(entry with { WorldFile = path }, 42);
+        }
+        SaveLoadResult result;
+        if (route == CoastHistory.Disk)
+        {
+            SaveSystem.Save(files.Folder, "coast", c, "");
+            result = SaveSystem.Load(files.Folder, "coast", "", c.ProvinceMap.ProvinceCount);
+        }
+        else result = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, ""), "");
+        Check(result.Success, result.Warning);
+        return result.Campaign;
+    }
+
+    [TestSuite("--coastal-layers-only", IncludeInDefaultRun = false,
+        Description = "A repeated map load clears stale rows but honours a fresh override, even an unchanged tag.")]
+    private static void CoastalLayers(string[] args)
+    {
+        using var scope = new ScenarioCatalogScope();
+        using var policy = ModOverlayPolicy.PushScope(Array.Empty<ModLayerSpec>(), out _);
+        using var files = new SaveFixtureDirectory("coastal-layers");
+        Select(MapCatalog.TacticalId);
+        var mode = LayerMode(args);
+        var campaign = mode == CoastLayer.Custom ? CustomOpening(files) : Campaign.CreateBootstrap(42);
+        var loader = new ModLoader();
+        loader.ApplyCampaignData(campaign);
+        ProvinceOwnership.Merge("9456;GEO\n@40.90625,43.03125;GEO", "previous mod", null);
+        loader.ApplyCampaignData(campaign);
+        try
+        {
+            VerifyCoastalLayer(files, campaign, mode);
+            files.Passed();
+        }
+        finally { ProvinceOwnership.ResetCatalog(); }
+    }
+
+    private static Campaign CustomOpening(SaveFixtureDirectory files)
+    {
+        var entry = ScenarioLibrary.Discover(Array.Empty<string>(), null).Single(x => x.Id == "2024");
+        var path = Path.Combine(files.Folder, "scenario.json");
+        File.WriteAllText(path, """{"id":"2024","name":"Other opening","player_country":"SRB"}""");
+        return ScenarioLibrary.Create(entry with { ManifestFile = path }, 42);
+    }
+
+    private static CoastLayer LayerMode(string[] args)
+    {
+        if (args.Contains("--coast-custom")) return CoastLayer.Custom;
+        if (args.Contains("--coast-clean")) return CoastLayer.Clean;
+        if (args.Contains("--coast-exclude")) return CoastLayer.Excluded;
+        return args.Contains("--coast-point") ? CoastLayer.Point : CoastLayer.Numeric;
+    }
+
+    private static void VerifyCoastalLayer(SaveFixtureDirectory files, Campaign campaign, CoastLayer mode)
+    {
+        var excluded = mode == CoastLayer.Excluded;
+        var layers = excluded ? new[] { new ModLayerSpec("coast", false, Array.Empty<string>(),
+            new[] { "history/provinces/zz_abkhazia_coastal_pockets.csv" }) } : Array.Empty<ModLayerSpec>();
+        using var policy = ModOverlayPolicy.PushScope(layers, out var errors);
+        Check(errors.Count == 0, "valid coast exclusion");
+        if (mode is CoastLayer.Point or CoastLayer.Numeric) AddCoastalLayer(files, mode);
+        Check(ScenarioWorldCheck.AttachMap(campaign, out var error), error);
+        VerifyCoastalPriority(campaign, mode);
+    }
+
+    private enum CoastLayer { Numeric, Point, Excluded, Custom, Clean }
+
+    private static void AddCoastalLayer(SaveFixtureDirectory files, CoastLayer mode)
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(files.Folder, MapCatalog.TacticalId));
+        var record = mode == CoastLayer.Numeric ? "9456;GEO" : "@40.90625,43.03125;GEO";
+        File.WriteAllText(Path.Combine(folder.FullName, "override.csv"), "province;owner\n" + record);
+        var messages = new System.Collections.Generic.List<string>();
+        ProvinceOwnership.LoadDirectory(files.Folder, messages, MapCatalog.TacticalId);
+        Check(messages.Count == 0, "valid point or ID layer");
+    }
+
+    private static void VerifyCoastalPriority(Campaign campaign, CoastLayer mode)
+    {
+        var coast = CoastalDistricts(campaign);
+        Check(coast.SequenceEqual(new[] { 9456, 9484 }), "Tactical point fixture");
+        var expected = mode switch
+        {
+            CoastLayer.Numeric => ("GEO", "ABK"),
+            CoastLayer.Point => ("ABK", "GEO"),
+            CoastLayer.Clean => ("ABK", "ABK"),
+            _ => ("GEO", "GEO")
+        };
+        CheckLayerOwner(campaign, coast[0], campaign.NationByTag(expected.Item1));
+        CheckLayerOwner(campaign, coast[1], campaign.NationByTag(expected.Item2));
+        Console.WriteLine("PASS coastal layers: " + mode);
+    }
+
+    private static void CheckLayerOwner(Campaign campaign, int province, Nation expected) =>
+        Check(campaign.ProvinceMap.ProvinceToNation[province] == expected.MapIndex &&
+              campaign.ProvinceController[province] == expected.MapIndex, "explicit priority at " + province);
+
     private static void Select(string id) => Check(MapCatalog.SetActiveMap(id), "activate " + id);
 
     private static void Check(bool success, string reason)

@@ -1,0 +1,21 @@
+{
+  "countries": {
+    "HAM": {
+      "peoples": {
+        "german": {
+          "faiths": {
+            "protestant": 95.45,
+            "jewish": 3.15,
+            "catholic": 0.9
+          }
+        }
+      }
+    }
+  },
+  "source": {
+    "place": "State of Hamburg",
+    "period": "1862 estimate",
+    "measure": "The Protestant family combines the Lutheran and Mennonite estimates. Published categories sum to 99.5 and are normalised by the reader.",
+    "url": "https://www.hgisg-ekompendium.ieg-mainz.de/Dokumentation_Datensaetze/Multimedia/Staaten/Hamburg.php"
+  }
+}

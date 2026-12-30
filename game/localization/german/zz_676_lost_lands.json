@@ -1,0 +1,5 @@
+{
+  "event.lost_land.story": "{0} gehörte uns, und nun hält es {1} – {2} Menschen auf Boden, den jede unserer Karten noch innerhalb unserer Grenzen zieht. Wir sind ihnen jetzt überlegen. Das Kabinett will wissen, was das Land nun tun will.",
+  "event.lost_land.reconquest": "Krieg gegen {0}, erklärt um {1} als Rückeroberung.",
+  "event.lost_land.renounce": "{0} ist für uns endgültig kein Anspruch mehr. Das Land wird dadurch ruhiger."
+}

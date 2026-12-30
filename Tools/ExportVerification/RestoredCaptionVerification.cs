@@ -24,7 +24,9 @@ public partial class ExportVerification
         var stamp = CampaignFingerprint.Of(c);
         try
         {
-            game.VerificationContinuityView(false, location.Latitude, location.Longitude, 5.55f);
+            var wide = owner.FoundNameKind is "culture" or "culture_adj";
+            game.VerificationContinuityView(false, location.Latitude, location.Longitude, wide ? 9f : 5.55f);
+            GD.Print($"RESTORED_FLAG country={owner.Tag} displayed={game.VerificationMapFlag(owner.Tag)}");
             await ReadCaption(game, owner, hit, "english");
             await ReadCaption(game, owner, hit, "russian");
             Check(c.IsPaused && stamp == CampaignFingerprint.Of(c), "reading map names preserves the campaign");
@@ -56,4 +58,9 @@ public partial class ExportVerification
 public sealed partial class GlobePresentation
 {
     internal string VerificationVisibleTitle(int mapId) => _lastLabelNames.GetValueOrDefault(mapId);
+}
+
+public partial class DealOrForceGame
+{
+    internal string VerificationMapFlag(string tag) => FlagSprite(tag, out _);
 }

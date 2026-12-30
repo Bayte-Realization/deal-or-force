@@ -262,6 +262,7 @@ public static class ScenarioWorldBuilder
         /// <summary>A country of the map that is gone, and whose its ground is now (0 for nobody).</summary>
         public readonly Dictionary<int, ushort> IndexMap = new();
         public ScenarioWorld World;
+        public bool PopulationOverlay;
         public List<RosterRow> Roster = new();
         /// <summary>The map index of a country whose ground another holds under occupation, to the holder's.</summary>
         public readonly Dictionary<int, ushort> ControllerByMapIndex = new();
@@ -940,6 +941,14 @@ public static class ScenarioWorldBuilder
         foreach (var nation in campaign.Nations)
             if (provinces.TryGetValue(nation.MapIndex, out var list))
                 campaign.ScenarioTerritories[nation.Tag] = list.ToArray();
+    }
+
+    internal static ScenarioWorld PopulationOpening(Campaign campaign) =>
+        Plans.TryGetValue(campaign, out var plan) && !plan.PopulationOverlay ? plan.World : null;
+
+    internal static void PreferPackagePopulation(Campaign campaign)
+    {
+        if (Plans.TryGetValue(campaign, out var plan)) plan.PopulationOverlay = true;
     }
 
     /// <summary>Whether a campaign is an own world whose map has still to be laid (a new world, before its first attach).</summary>

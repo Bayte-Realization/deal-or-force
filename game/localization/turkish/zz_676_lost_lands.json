@@ -1,0 +1,5 @@
+{
+  "event.lost_land.story": "{0} bizimdi ve şimdi {1} elinde tutuyor — her haritamızın hâlâ sınırlarımız içinde gösterdiği toprakta {2} insan yaşıyor. Artık onlardan güçlüyüz. Kabine, bu ülkenin bu konuda ne yapacağını bilmek istiyor.",
+  "event.lost_land.reconquest": "{1} için yeniden fetih olarak {0} ile savaş ilan edildi.",
+  "event.lost_land.renounce": "{0} üzerindeki hak iddiamız kalıcı olarak sona erer. Ülke bununla birlikte sakinleşir."
+}

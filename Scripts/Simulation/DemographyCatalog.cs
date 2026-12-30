@@ -186,7 +186,7 @@ public sealed class CultureShare
 /// for the regions it does not write one by one. Everything here is data; the simulation reads
 /// it and has no opinion of its own about who anybody is.
 /// </summary>
-public static class DemographyCatalog
+public static partial class DemographyCatalog
 {
     private static readonly Dictionary<string, CultureDefinition> CultureById = new(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, ReligionDefinition> ReligionById = new(StringComparer.OrdinalIgnoreCase);

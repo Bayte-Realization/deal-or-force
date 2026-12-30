@@ -31,6 +31,13 @@ public static class ProvinceOwnership
     public readonly record struct Entry(int Province, string Owner, string Controller);
 
     private static readonly Dictionary<int, Entry> Entries = new();
+    // A mod can deliberately repeat the original GEO row. The last tag alone
+    // cannot tell it apart from an untouched compiler-owned province.
+    private static HashSet<int> _afterPack;
+
+    internal static bool IsPackRow(int province) =>
+        _afterPack is not null && !_afterPack.Contains(province) && Entries.ContainsKey(province);
+
     private static Dictionary<string, int[]> _byOwner;
     private static Dictionary<string, HashSet<int>> _setByOwner;
 
@@ -97,6 +104,7 @@ public static class ProvinceOwnership
     {
         Entries.Clear();
         PointEntries.Clear();
+        _afterPack = null;
         _byOwner = null;
         _setByOwner = null;
     }
@@ -112,14 +120,12 @@ public static class ProvinceOwnership
     /// <summary>Reload the base-game political map. Mods layer on top afterwards.</summary>
     public static void ResetCatalog()
     {
-        Entries.Clear();
-        PointEntries.Clear();
-        _byOwner = null;
-        _setByOwner = null;
+        Clear();
         var packOwnership = MapCatalog.ResolveOwnershipPath();
         if (!string.IsNullOrEmpty(packOwnership) && File.Exists(packOwnership))
         {
             Merge(File.ReadAllText(packOwnership), $"maps/{MapCatalog.ActiveMapId}/ownership.csv", null);
+            _afterPack = new();
             return;
         }
         var directory = FindDirectory();
@@ -171,12 +177,25 @@ public static class ProvinceOwnership
         if (string.IsNullOrEmpty(text)) return;
         _byOwner = null;
         _setByOwner = null;
-        ParseRows(text, context, errors, entry => Entries[entry.Province] = entry, point => PointEntries.Add(point));
+        ParseRows(text, context, errors, entry =>
+        {
+            Entries[entry.Province] = entry;
+            _afterPack?.Add(entry.Province);
+        }, PointEntries.Add);
     }
 
     /// <summary>Use the generator's CSV dialect in the editor, including point corrections.</summary>
     internal static void ValidateTable(string text) =>
         ParseRows(text, "", null, static _ => { }, static _ => { }, strict: true);
+
+    internal static int At(ProvinceTopology topology, float longitude, float latitude)
+    {
+        var column = (int)((longitude + 180f) / 360f * topology.Width);
+        var row = (int)((90f - latitude) / 180f * topology.Height);
+        column = (column % topology.Width + topology.Width) % topology.Width;
+        row = Math.Clamp(row, 0, topology.Height - 1);
+        return topology.CellToProvince[row * topology.Width + column];
+    }
 
     /// <summary>The rows of one file, by id and by point, in the order they are written.</summary>
     internal static void ParseRows(string text, string context, List<string> errors, Action<Entry> onEntry,
@@ -428,11 +447,7 @@ public static class ProvinceOwnership
         }
         foreach (var (longitude, latitude, ownerTag, controllerTag) in PointEntries)
         {
-            var column = (int)((longitude + 180f) / 360f * topology.Width);
-            var row = (int)((90f - latitude) / 180f * topology.Height);
-            column = (column % topology.Width + topology.Width) % topology.Width;
-            row = Math.Clamp(row, 0, topology.Height - 1);
-            var province = topology.CellToProvince[row * topology.Width + column];
+            var province = At(topology, longitude, latitude);
             if (province <= 0 || topology.IsWater(province) || !byTag.TryGetValue(ownerTag, out var owner)) continue;
             topology.ProvinceToNation[province] = owner;
             if (controllers is not null && province < controllers.Length)
@@ -465,11 +480,7 @@ public static class ProvinceOwnership
         if (topology is null) return result;
         foreach (var (longitude, latitude, ownerTag, _) in PointEntries)
         {
-            var column = (int)((longitude + 180f) / 360f * topology.Width);
-            var row = (int)((90f - latitude) / 180f * topology.Height);
-            column = (column % topology.Width + topology.Width) % topology.Width;
-            row = Math.Clamp(row, 0, topology.Height - 1);
-            var province = topology.CellToProvince[row * topology.Width + column];
+            var province = At(topology, longitude, latitude);
             if (province > 0) result[province] = ownerTag;
         }
         return result;
@@ -500,5 +511,135 @@ public static class ProvinceOwnership
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         for (var depth = 0; depth < 7 && directory is not null; depth++, directory = directory.Parent)
             yield return directory.FullName;
+    }
+}
+
+internal static class CoastalOpening
+{
+    private const string Table = "history/provinces/zz_abkhazia_coastal_pockets.csv";
+    private readonly record struct Change(int Province, ushort State, ushort Owner);
+
+    private static bool Modern(Campaign c) => c is
+        { ScenarioId: "2024" or "2024_neutral", HistoryFolder: ScenarioHistory.BaseFolder, GeneratedWorld: true };
+
+    internal static bool Original(Campaign campaign, string manifest)
+    {
+        if (!Modern(campaign) || campaign.MapId == MapCatalog.StandardId) return false;
+        if (string.IsNullOrEmpty(manifest)) return campaign.ScenarioId == ScenarioHistory.BaseScenarioId;
+        if (!Path.IsPathFullyQualified(manifest)) return false;
+        var root = GameDataLoader.DataFolder();
+        return root is not null && Path.GetFullPath(manifest) ==
+            Path.GetFullPath(Path.Combine(root, "scenarios", campaign.ScenarioId, "scenario.json"));
+    }
+
+    private static bool ActivePack(Campaign c, MapPackEntry pack)
+    {
+        if (pack is not { IsShippedWorld: true,
+                          Id: MapCatalog.CompactId or MapCatalog.TacticalId or MapCatalog.GeographicId }) return false;
+        if (pack.Id != c.MapId) return false;
+        if (pack.CompiledProvinceCount != c.ProvinceMap.ProvinceCount) return false;
+        return pack.ProvincesPath == MapRasterCatalog.ProvincePath && pack.DefinitionPath == MapRasterCatalog.DefinitionPath;
+    }
+
+    private static string TablePath(MapPackEntry pack)
+    {
+        // Only the active game's own maps and the one explicitly authored table.
+        if (ModOverlayPolicy.IsBaseFileExcluded(Table)) return null;
+        if (ModOverlayPolicy.IsBaseFileExcluded($"maps/{pack.Id}/ownership.csv")) return null;
+        var root = GameDataLoader.DataFolder();
+        if (root is null || Path.GetFullPath(pack.Directory) != Path.GetFullPath(Path.Combine(root, "maps", pack.Id))) return null;
+        return Path.Combine(root, Table);
+    }
+
+    private static string ReadTable(MapPackEntry pack)
+    {
+        if (TablePath(pack) is not { } file) return null;
+        try
+        {
+            if (!File.Exists(file)) return null;
+            ContentWorkbench.RejectLinks(file);
+            return File.ReadAllText(file);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    private readonly record struct Target(int Province, string Owner);
+    private static List<Target> Resolve(ProvinceTopology map, string rows)
+    {
+        var targets = new List<Target>(2);
+        ProvinceOwnership.ParseRows(rows, Table, null, _ => { }, point =>
+        {
+            if (point.Owner == point.Controller)
+                targets.Add(new Target(ProvinceOwnership.At(map, point.Longitude, point.Latitude), point.Owner));
+        });
+        return targets;
+    }
+
+    private static bool UsesPack(Campaign c, MapPackEntry pack)
+    {
+        if (!Modern(c) || c.ScenarioMeta?.TotalConversion == true) return false;
+        if (ModOverlayPolicy.IsBaseFileExcluded($"scenarios/{c.ScenarioId}/scenario.json")) return false;
+        return ScenarioWorld.Flag(c, ScenarioWorld.UsesOwnershipTable) && ActivePack(c, pack);
+    }
+
+    internal static void Apply(Campaign c)
+    {
+        var pack = MapCatalog.ActiveEntry;
+        if (!UsesPack(c, pack) || ReadTable(pack) is not { } rows) return;
+        var targets = Resolve(c.ProvinceMap, rows);
+        if (targets.Count != 2 || targets[0].Province == targets[1].Province) return;
+        Commit(c, SelectChanges(c, targets));
+    }
+
+    private static void Commit(Campaign c, List<Change> changes)
+    {
+        foreach (var change in changes)
+        {
+            c.ProvinceMap.ProvinceToState[change.Province] = change.State;
+            c.ProvinceMap.ProvinceToNation[change.Province] = change.Owner;
+            c.ProvinceController[change.Province] = change.Owner;
+        }
+        if (changes.Count > 0) c.ProvinceMap.InvalidateStateProvinces();
+    }
+
+    private static List<Change> SelectChanges(Campaign c, List<Target> targets)
+    {
+        // Explicit IDs and points win even when a mod deliberately keeps the old tag.
+        // Validate every untouched point before editing the campaign's topology.
+        var points = ProvinceOwnership.PointCorrections(c.ProvinceMap);
+        var changes = new List<Change>(2);
+        foreach (var target in targets)
+        {
+            if (points.ContainsKey(target.Province) || !ProvinceOwnership.IsPackRow(target.Province)) continue;
+            if (Candidate(c, target) is not { } change) return [];
+            changes.Add(change);
+        }
+        return changes;
+    }
+
+    private static Change? Candidate(Campaign c, Target target)
+    {
+        int p = target.Province;
+        var map = c.ProvinceMap;
+        if (!Land(map, p)) return null;
+        if (map.ProvinceToNation[p] != c.NationByTag("GEO")?.MapIndex) return null;
+        if (c.ProvinceController[p] != map.ProvinceToNation[p]) return null;
+        if (c.NationByTag(target.Owner) is not { } owner) return null;
+        var state = ShoreState(c, target, owner);
+        return state == 0 ? null : new Change(p, state, (ushort)owner.MapIndex);
+    }
+
+    private static bool Land(ProvinceTopology map, int p) => p > 0 && p <= map.ProvinceCount && !map.IsWater(p);
+
+    private static ushort ShoreState(Campaign c, Target target, Nation owner)
+    {
+        var map = c.ProvinceMap;
+        var land = map.LandNeighbors[target.Province].Where(n => Land(map, n)).ToArray();
+        if (land.Any(n => map.ProvinceToNation[n] != owner.MapIndex || c.ProvinceController[n] != owner.MapIndex)) return 0;
+        var states = land.Select(n => map.ProvinceToState[n]).Distinct().ToArray();
+        return states.Length == 1 ? states[0] : (ushort)0;
     }
 }

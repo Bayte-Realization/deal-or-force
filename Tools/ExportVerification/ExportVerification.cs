@@ -823,6 +823,10 @@ public partial class ExportVerification : Node
                 $"{label} requested {pixels}, window {GetTree().Root.Size}, pixels {image.GetSize()}");
         Check(image.SavePng(System.IO.Path.Combine(_captureDirectory, "export-" + label + ".png")) == Error.Ok,
             "capture " + label);
+        // Store pages use the same rendered frame. Preserve the lossless verification image.
+        if (OS.GetCmdlineUserArgs().Contains("--verify-docs-images") && HasIsolatedDocuments)
+            Check(image.SaveJpg(System.IO.Path.Combine(_captureDirectory, "export-" + label + ".jpg"), .94f) == Error.Ok,
+                "documentation capture " + label);
     }
 }
 

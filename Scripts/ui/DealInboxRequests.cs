@@ -11,9 +11,13 @@ public partial class DealOrForceGame
     private string MailSender(PlayerLetter item) => item.Kind switch
     {
         LetterKind.Vote or LetterKind.Invitation => _campaign.Organizations.Find(o => o.Id == item.Id)?.Name ?? "?",
-        LetterKind.Event => Tr(_campaign.PendingEvents.Find(e => e.Id == item.Id)?.Title ?? "Event"),
+        LetterKind.Event => EventLetterTitle(item),
         _ => _campaign.NationById(item.From)?.DisplayName ?? "?"
     };
+
+    private string EventLetterTitle(PlayerLetter item) =>
+        _campaign.PendingEvents.Find(e => e.Id == item.Id && e.NationId == item.From) is { } pending
+            ? LostLandText.TitleFor(_campaign, pending) : Tr("Event");
 
     private string RequestHeading(PlayerLetter item) => item.Kind switch
     {

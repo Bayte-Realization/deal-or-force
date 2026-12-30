@@ -324,6 +324,7 @@ public sealed partial class ModLoader
         // already dealt out before any mod was read. Seeding again is the only honest
         // answer; it is skipped entirely when nothing touched the census, which is almost
         // always, so the cost falls on the mods that asked for it.
+        PreferAuthoredPopulation(campaign, reseed);
         if (reseed) EconomySystem.Seed(campaign);
 
         // History last, and after the reseed: `history/states` corrects particular regions,
@@ -338,6 +339,28 @@ public sealed partial class ModLoader
         DefinesLayers.AfterMods(campaign);
         foreach (var warning in GameDataLoader.DrainWarnings()) Write(warning);
     }
+
+    private void PreferAuthoredPopulation(Campaign campaign, bool reseed)
+    {
+        if (_packages.Count == 0 || !DemographyCatalog.HasOpeningProfiles(campaign)) return;
+        if (reseed || _packages.Any(AuthorsPopulation))
+            ScenarioWorldBuilder.PreferPackagePopulation(campaign);
+    }
+
+    private static bool AuthorsPopulation(ModPackage package)
+    {
+        if (ChangesLayers(package.Manifest)) return true;
+        var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+        foreach (var category in new[] { "history", "scenarios", "patches", "map_data", "common/countries" })
+        {
+            var directory = Path.Combine(package.PhysicalRoot, category);
+            if (Directory.Exists(directory) && Directory.EnumerateFiles(directory, "*", options).Any()) return true;
+        }
+        return false;
+    }
+
+    private static bool ChangesLayers(ModManifest manifest) =>
+        manifest.TotalConversion || manifest.ReplacePaths is { Count: > 0 } || manifest.ExcludePaths is { Count: > 0 };
 
     private void ApplyBuildings(ModPackage package) =>
         ApplyCatalogue(package, "buildings", "building", ApplyBuilding);

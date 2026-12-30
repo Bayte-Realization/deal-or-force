@@ -23,6 +23,13 @@ public sealed record CampaignAlert(string Id, CampaignAlertGroup Group, string T
 /// No initialization, speculative forecasts or global news. Snoozing is local UI memory.</summary>
 public static class CampaignAlerts
 {
+    internal static CampaignAlert EventAlert(Campaign world, PendingCampaignEvent item)
+    {
+        var text = LostLandText.Read(world, item);
+        return new("event:" + item.Id, CampaignAlertGroup.Must, text?.Title ?? Loc.Get(item.Title),
+            text?.Description ?? Loc.Get(item.Description), CampaignAlertRoute.Event, item.Id);
+    }
+
     public static string GroupName(CampaignAlertGroup group) => group switch
     {
         CampaignAlertGroup.Must => "Must do", CampaignAlertGroup.Should => "Should do",
@@ -47,7 +54,7 @@ public static class CampaignAlerts
             result.Add(new(item.Id, group, item.Title, item.Summary, CampaignAlertRoute.Situation, item.TargetId, item));
         }
         foreach (var e in c.PendingEvents.Where(e => e.NationId == n.Id).OrderBy(e => e.ExpiresDay).ThenBy(e => e.Id).Take(4))
-            result.Add(new("event:" + e.Id, CampaignAlertGroup.Must, Loc.Get(e.Title), Loc.Get(e.Description), CampaignAlertRoute.Event, e.Id));
+            result.Add(EventAlert(c, e));
         if (ElectoralPolitics.Enabled(c) && ElectoralPolitics.Eligible(n) && n.Elections is { } election)
         {
             if (election.TransferOnDay >= c.ElapsedDays)

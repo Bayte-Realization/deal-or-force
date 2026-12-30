@@ -222,49 +222,55 @@ public static partial class LostLands
         }
         if (region is null) return null;
 
-        var id = -(campaign.ElapsedDays * 1000 + nation.Id) - 1;
+        var id = QuestionId(campaign.ElapsedDays, nation.Id);
         for (var i = 0; i < campaign.PendingEvents.Count; i++)
             if (campaign.PendingEvents[i].Id == id) return null;
         nation.LostLandAskedDay = campaign.ElapsedDays;
-        var item = new PendingCampaignEvent
+        var item = Question(campaign.ElapsedDays, nation.Id, region, holder);
+        campaign.PendingEvents.Add(item);
+        campaign.MarkStrategicChange();
+        DiagnosticLogs.Write("simulation", $"LOST_LAND_ASKED nation={nation.Tag} region={region.Id} holder={holder.Tag} day={campaign.ElapsedDays}");
+        return item;
+    }
+
+    internal const int ReplyDays = 60;
+    internal static int QuestionId(int day, int recipient) => -(day * 1000 + recipient) - 1;
+
+    internal static PendingCampaignEvent Question(int day, int recipient, ScenarioState region, Nation holder)
+    {
+        var words = LostLandText.Issue(region, holder);
+        return new PendingCampaignEvent
         {
-            Id = id,
-            NationId = nation.Id,
-            Title = Loc.Format("{0} is still ours", region.DisplayName),
-            Description = Loc.Format(
-                "{0} was ours, and {1} holds it - {2} people, on ground every map of ours still draws inside the border. " +
-                "We are stronger than they are now. The cabinet wants to know what this country means to do about it.",
-                region.DisplayName, holder.Name, region.Population.ToString("N0")),
-            CreatedDay = campaign.ElapsedDays,
-            ExpiresDay = campaign.ElapsedDays + 60,
+            Id = QuestionId(day, recipient),
+            NationId = recipient,
+            Title = words.Title,
+            Description = words.Description,
+            CreatedDay = day,
+            ExpiresDay = day + ReplyDays,
             Options = new[]
             {
                 new CampaignEventOption
                 {
-                    Title = Loc.Get("Take it back"),
-                    Consequence = Loc.Format("War with {0}, declared over {1} as a reconquest.", holder.Name, region.DisplayName),
+                    Title = LostLandText.Take,
+                    Consequence = words.War,
                     Effect = ScriptedEffects.From(("war_support", 0.04f)),
                     DeclareWarOn = holder.Id,
                     WarGoalStateMapIndex = region.MapIndex
                 },
                 new CampaignEventOption
                 {
-                    Title = Loc.Get("Not yet"),
-                    Consequence = Loc.Get("The claim stands. The question will come back."),
+                    Title = LostLandText.Later,
+                    Consequence = LostLandText.Keep,
                 },
                 new CampaignEventOption
                 {
-                    Title = Loc.Get("Let it go"),
-                    Consequence = Loc.Format("{0} stops being ours to claim - for good. The country is calmer for it.", region.DisplayName),
+                    Title = LostLandText.Drop,
+                    Consequence = words.Release,
                     Effect = ScriptedEffects.From(("stability", 0.02f)),
                     RenouncesClaimOn = region.MapIndex
                 }
             }
         };
-        campaign.PendingEvents.Add(item);
-        campaign.MarkStrategicChange();
-        DiagnosticLogs.Write("simulation", $"LOST_LAND_ASKED nation={nation.Tag} region={region.Id} holder={holder.Tag} day={campaign.ElapsedDays}");
-        return item;
     }
 
     /// <summary>Strike a region off a country's homeland: it is not theirs to claim any more.</summary>

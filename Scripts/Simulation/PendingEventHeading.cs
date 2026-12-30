@@ -25,7 +25,7 @@ internal sealed class PendingEventHeading
         if (source is null)
         {
             Clear();
-            return Loc.Get(item.Title);
+            return LostLandText.TitleFor(world, item);
         }
 
         var pattern = Loc.Get(source.Template);

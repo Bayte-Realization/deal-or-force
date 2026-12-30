@@ -26,13 +26,16 @@ public static partial class EconomySystem
     {
         var written = HistoryDataLoader.StatedRegions(c);
         var towns = partitionTowns ?? StatePartition.Townspeople(map);
+        var profiles = DemographyCatalog.OpeningProfiles(c);
         foreach (var n in c.Nations)
         {
             if (n.Movement is not null || n.Population <= 0) continue;
             var regions = c.StatesOf(n);
             if (regions.Length == 0) continue;
             var counts = HistoricalCounts(n, regions, written, map, towns);
-            SeedRegionalEconomy(c, n, regions, counts, written);
+            n.OpeningFaith = profiles?.GetValueOrDefault(n.Tag);
+            try { SeedRegionalEconomy(c, n, regions, counts, written); }
+            finally { n.OpeningFaith = null; }
         }
 
         SeedHistoricalResources(c, written);

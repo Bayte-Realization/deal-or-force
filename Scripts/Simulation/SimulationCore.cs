@@ -956,6 +956,7 @@ public sealed partial class Campaign
         var entry = ScenarioLibrary.Discover(scenarioRoots ?? Array.Empty<string>(), null)
             .FirstOrDefault(e => string.Equals(e.Id, campaign.ScenarioId, StringComparison.OrdinalIgnoreCase));
         campaign.SkinOverlay = entry?.Skin ?? "";
+        campaign.IdentifyOpeningCoast(entry?.ManifestFile);
         // The direct 2024 start shares the chosen scenario's opt-in. A replacement
         // manifest without this key retains legacy recruiting.
         if (entry?.Manifest is { DefinesJson.Length: > 0 } manifest)

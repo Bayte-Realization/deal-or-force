@@ -1,0 +1,5 @@
+{
+  "event.lost_land.story": "{0} era nossa terra, e {1} a mantém sob seu domínio — {2} habitantes, em um território que todo mapa nosso ainda traça dentro da fronteira. Agora somos mais fortes do que eles. O gabinete quer saber o que este país pretende fazer a respeito.",
+  "event.lost_land.reconquest": "Guerra com {0}, declarada por {1} como reconquista.",
+  "event.lost_land.renounce": "Deixamos de reivindicar {0} — em definitivo. O país fica mais calmo com isso."
+}
