@@ -6,20 +6,21 @@ Order a single ship, see who leads a war at a glance and pick a share of land yo
 
 - You can order a single ship, even if your country has no fleet. Pick a home port and an order size. The yard shows how many ships are in reserve, the first payment, the outstanding bill and when the next ship will be ready if the money holds out.
 - Prices and build times change with the era. A standard order for five ships in Scotland at the start of 1619 costs $463,500, with $103,500 due now. In Prussia in 1854, the same order costs $1,854,000, with $414,000 due now. If the treasury runs dry, work pauses until payments resume.
-- Ships ready to join the fleet immediately come from a national reserve. Changing ports, disbanding a squadron or reloading a save cannot refill it. Rush orders cost more and reduce stability.
+- Ships ready to join the fleet immediately come from a national reserve. Changing ports, disbanding a squadron or reloading a save cannot refill it. Faster construction costs more. A rapid call-up reduces stability.
 - If rounding takes a little more from the treasury than a day's work costs, the yard credits it towards future work. The estimate now shows small daily payments too.
 - Losing a fleet preserves work already paid for. Merging fleets can no longer change the contract. We corrected launch dates and when the AI can rebuild a lost fleet.
+- Automatic orders for existing fleets now draw the same materials from stock as manual orders. This applies to your ministry and to other countries.
 - Aberdeen and Danzig have new port decisions. Look for distinct sailing ships and steamships on the map.
 
 ## Early campaigns
 
-- Countries start with different tax rates. Moving the court, appointing ministers and setting up spy networks now cost less in early campaigns. The cost of caring for the sick depends on the size of the economy and the severity of the outbreak.
+- Countries start with different revenue rates. Moving the capital, appointing ministers and setting up spy networks now have lower minimum fees. The cost of caring for the sick depends on the size of the economy and the severity of the outbreak.
 - The game now estimates initial demand once it knows which regions each country owns. We added sources of cotton, fish, metals and other goods, along with workshops and arsenals. Check the market to see who produces a good and where your imports come from.
 - In new early campaigns, further deposits come into production as markets develop. Mods can set deposits and tax rates.
 - Starting forces use the scenario's own figures. We revised seats of government, garrisons, ports and names of countries, regions and cities. We corrected ownership of Alaska in 1854 and Edinburgh on the compact map.
 - The chronicle uses the date of the event. Dispatches on the outcome of world crises now read correctly in older saves too. The semiconductor race can no longer start in the seventeenth century.
 - Sending troops into a foreign region without declaring war requires ready units, a route and grounds for intervention. A shared culture alone no longer lets a neighbour take a peaceful region. A claim to one part of a divided region does not extend to the next.
-- The owner gets a warning about foreign troops and the time left before a possible vote. An alternative annexation order can no longer bypass an agreement. Votes held under occupation now give different results in different regions.
+- The owner gets a warning about foreign troops and the time left before a possible vote. An alternative annexation order can no longer bypass an agreement. Local ties and chance affect the result announced after a vote under occupation.
 
 ## Peace and government
 
@@ -37,14 +38,15 @@ Order a single ship, see who leads a war at a glance and pick a share of land yo
 - Fixed missed diplomacy clicks while time was running. The game checks the recipient, terms and price again before sending an offer.
 - The war entry in the briefing shows the score and which side leads. Allies see the score from their side.
 - Preview an attack under Orders to see who can enter the first line, who stays in reserve and where terrain limits the attack. Previewing gives no marching orders.
-- When wars share a border, each front stays visible and troops are assigned separately. We corrected the counts of soldiers, losses, prisoners and loaned formations during mobilisation and when splitting units.
+- When two wars share a border, both show the front. The AI assigns troops to each shared stretch only once. We corrected the counts of soldiers, losses, prisoners and loaned formations during mobilisation and when splitting units.
 - Corrected province connections at the borders of Pakistan, Iran and Afghanistan, and of Togo, Burkina Faso and Ghana. Loading a save preserves the army's province number even when the outline has changed.
 - Borders obscure less of small countries at regional zoom. On touchscreens, tapping water next to a tiny island offers a button to select it. Leaving a campaign frees more map textures.
 
-## Also included from the 0.12.2.1 previews
+## More changes in 0.12
 
-- Leaving World mechanics returns to the workshop. The neutral 1986 start is below the historical one. Create a scenario in a mod, edit diplomatic relations and set a country's tax rates.
+- Leaving World mechanics returns to the workshop. The neutral 1986 start is below the historical one. Create a scenario in a mod, edit diplomatic relations and set a country’s starting revenue rates.
 - The archive uses the date and country name in the save. Your own titles stay as you wrote them.
+- In the campaign archive on the main menu, choose Export to save a copy of a campaign, including an earlier save. Choose Import to preview the country and date. Once you confirm, the campaign gets a new slot. Your original stays intact.
 - Minimise an event and reopen it from the reminder. Minimising leaves the decision pending. The deadline still approaches if time is running. The illustration stays in the article. The separate full-screen viewer has been removed.
 - The division list uses more of the phone screen. Selection by type opens separately. Fire support arrows track their positions as you move the camera.
 - The new Geographic map has 34,000 provinces, larger polar provinces and a more even density. Existing map options remain available.

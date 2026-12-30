@@ -283,7 +283,7 @@ public static class Changelog
                 var parts = Path.GetFileNameWithoutExtension(path).Split('_');
                 if (parts.Length != 3 || parts[2] is not ("RU" or "EN") ||
                     !Version.TryParse(parts[1], out var version) || version.ToString() != parts[1] ||
-                    version is not { Major: 0, Minor: 10 or 11, Build: >= 0 }) continue;
+                    version is not { Major: 0, Minor: 10 or 11 or 12, Build: >= 0 }) continue;
                 versions.Add(version);
             }
         }

@@ -8,6 +8,15 @@ function Assert-Notice([bool]$Condition, [string]$Caption) {
     if (-not $Condition) { throw $Caption }
     Write-Host "PASS $Caption"
 }
+function Assert-HistoricalCredits([string]$Copy, [string]$Root) {
+    Assert-Notice ($Copy.Contains('© ESA 2010 and UCLouvain')) 'map attribution retained'
+    Assert-Notice ($Copy.Contains('World Urbanization Prospects')) 'urbanisation data credited'
+    Assert-Notice ($Copy.Contains('UNESCO Institute for Statistics')) 'literacy data credited'
+    foreach ($file in @('game/common/flag_pictures/CREDITS.md','game/scenarios/_eras/modern_history/sources_and_licenses.csv')) {
+        Assert-Notice ($Copy.Contains($file)) "shipped credit reference $file"
+        Assert-Notice (Test-Path -LiteralPath (Join-Path $Root $file) -PathType Leaf) "credit source exists $file"
+    }
+}
 $sourceHash = (Get-FileHash (Join-Path $project 'README.md')).Hash
 foreach ($notice in @('README.md', 'README.ru.md', 'LICENSE-EXCEPTIONS.md')) {
     Copy-Item -LiteralPath (Join-Path $project $notice) -Destination $testRoot
@@ -15,7 +24,7 @@ foreach ($notice in @('README.md', 'README.ru.md', 'LICENSE-EXCEPTIONS.md')) {
 Write-PlayerNotices $project $testRoot
 $path = Join-Path $testRoot 'THIRD_PARTY_NOTICES.md'
 $actual = [IO.File]::ReadAllText($path)
-Assert-Notice ($actual.Contains('© ESA 2010 and UCLouvain')) 'map attribution retained'
+Assert-HistoricalCredits $actual $project
 Assert-Notice ($actual.Contains('Distribute that file alongside') -and $actual.Contains('Keep the credited licence on adaptations')) 'flag attribution instructions retained'
 Assert-Notice ($actual.Contains('(game/gfx/CREDITS.md)') -and (Test-Path -LiteralPath (Join-Path $project 'game/gfx/CREDITS.md') -PathType Leaf)) 'register links resolve from build root'
 Assert-Notice ($actual.Trim() -ceq [IO.File]::ReadAllText((Join-Path $project 'game/THIRD_PARTY_NOTICES.md')).Trim()) 'reviewed player register retained in full'

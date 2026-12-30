@@ -506,9 +506,13 @@ Local workspace editor plugins under `addons/` include `Fennara` (MIT), `LimboAI
 
 ---
 
-## Historical Scenarios, Demographics & Borders (Commercial / Google Play Attribution)
+## Historical scenarios, demographics and borders
 
-Historical scenarios (`1986`, `1854`, `1619`), long-term demographic/macro corridors, and character registers rely strictly on commercially compatible open datasets and public facts. Non-commercial datasets (`CShapes 2.0`, `SIPRI`, `Correlates of War`, `Polity5`, `Clio-Infra`) are excluded from shipping builds.
+Bayte Realization adapted data for the 1619, 1854 and 1986 scenarios, the historical
+benchmarks and the character registers. See
+`game/scenarios/_eras/modern_history/sources_and_licenses.csv` for the sources,
+the uses of each dataset and the review status of the underlying material.
+None of the named organisations endorses the game.
 
 | Dataset | Scope | Licence & Attribution | Terms & Notes |
 |---|---|---|---|
@@ -516,12 +520,18 @@ Historical scenarios (`1986`, `1854`, `1619`), long-term demographic/macro corri
 | **Wikidata** | Structured dates, historical titles, office terms, Q-IDs | **CC0 1.0 Public Domain Dedication** (`wikidata.org`) | Structured entity statements/IDs only; no Wikipedia article prose or Commons portraits |
 | **Maddison Project Database 2023** | Historical GDP per capita & population (`1619`, `1854`, `1986`, corridors) | **CC BY 4.0 International** (Bolt & van Zanden, University of Groningen) | Adapted into campaign scenario figures with required author attribution |
 | **UN World Population Prospects 2024** | National & global demographics (`1950–2024`, `1986` scenario) | `Copyright © 2024 by United Nations`, **CC BY 3.0 IGO** (`creativecommons.org/licenses/by/3.0/igo/`) | Adapted for campaign figures and age/growth curves; UN does not endorse this software |
+| **UN DESA, Population Division** | [World Urbanization Prospects, 2018 Revision](https://population.un.org/wup/) | Copyright © 2019 United Nations, [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/) | Adapted urbanisation figures. |
+| **UNESCO Institute for Statistics** | [Literacy benchmarks](https://uis.unesco.org/) | [CC BY-SA 3.0 IGO](https://creativecommons.org/licenses/by-sa/3.0/igo/), [source terms](https://uis.unesco.org/terms-and-conditions) | Adapted literacy figures are shared under the same licence. The source register marks the early benchmarks for further review. |
 | **World Bank Open Data / WDI** | Macro indicators, urbanization, literacy & defence figures (`1960–2024`, `1986`) | **CC BY 4.0 International** (`datacatalog.worldbank.org/public-licenses`) | Adapted macro profiles with attribution; subject to standard World Bank portal disclaimer |
 | **HYDE v3.5** | Historical population & land-use weights (`1600–2000`) | **CC BY 4.0 International** (Copernicus Land Change Lab, Utrecht University) | Regional demographic & urbanization corridor reference, adapted |
 | **US Govt ACDA — WMEAT 1987** | Regular armed force strengths (`1985–1986`) & public naval registers | **Public Domain (`17 U.S.C. § 105`)** (U.S. Federal Government work) | Unrestricted historical public military strength figures for `1986` |
 | **`aourednik/historical-basemaps`** | Reference historical boundary overlays (`1600`, `1815`, `1880`) | **GNU General Public License v3.0 (`GPL-3.0`)** | Used alongside OpenHistoricalMap & Natural Earth; compatible with GPL-3.0 release |
 
 ---
+
+## Historical flag artwork
+
+See `game/common/flag_pictures/CREDITS.md` for individual credits, dates, sources, modifications and licences. These include the Brandenburg banner and the Neapolitan composite under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), the papal composite under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), CC0 works and public-domain material. Those terms apply to the individual images.
 
 ## Packaging
 

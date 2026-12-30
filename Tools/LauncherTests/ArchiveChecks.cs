@@ -9,7 +9,7 @@ internal static class ArchiveChecks
 {
     public static void SwitchReleases(Action<bool, string> check, string temporary)
     {
-        const string current = "0.11.8.10";
+        const string current = "0.12.4.4";
         var root = Path.Combine(temporary, "release archive");
         var docs = Path.Combine(root, "docs");
         var shipped = Path.Combine(root, "changelogs");
@@ -27,16 +27,16 @@ internal static class ArchiveChecks
         void Write(string folder, string id, string text) => File.WriteAllText(Path.Combine(folder, $"CHANGELOG_{id}.md"), text);
         Write(docs, current + "_RU", "development RU");
         Write(shipped, current + "_RU", "installed RU");
-        Write(shipped, "0.11.8.9_EN", "previous EN");
-        Write(shipped, "0.11.8.9_RU", "previous RU");
+        Write(shipped, "0.12.2.1_EN", "previous EN");
+        Write(docs, "0.12.2.1_RU", "previous RU");
         Write(shipped, "0.11.8.8_RU", "only RU");
         Write(docs, "0.10.2.10_EN", "ten EN");
         Write(shipped, "0.10.2.2_EN", "two EN");
         foreach (var invalid in new[] { "0.9.4.3_EN", "0.11.2.2_FR", "0.10.foo_RU", "0.11.8.10-test_RU", "0.11.3.2_EN_copy" })
             Write(shipped, invalid, "ignore");
         var releases = Load();
-        check(releases.Select(r => r.Label).SequenceEqual([current + "-test", "0.11.8.9", "0.11.8.8", "0.10.2.10", "0.10.2.2"]),
-            "One row per release, installed first, numeric order in 0.10 and 0.11, no decoys");
+        check(releases.Select(r => r.Label).SequenceEqual([current + "-test", "0.12.2.1", "0.11.8.8", "0.10.2.10", "0.10.2.2"]),
+            "One row per release, installed first, numeric order in 0.10 through 0.12, no decoys");
         check(releases[0].Read(true)?.Markdown == "installed RU" && releases[0].Read(false)?.Markdown == "root EN" &&
               releases[1].Read(false)?.Markdown == "previous EN" && releases[1].Read(true)?.Markdown == "previous RU" &&
               releases[3].Read(false)?.Markdown == "ten EN" && releases[0].Read(true)?.Markdown == "installed RU",
@@ -53,10 +53,13 @@ internal static class ArchiveChecks
     {
         var archive = Changelog.Archive(root, GameBuildInfo.Version, GameBuildInfo.VersionSuffix);
         var files = Directory.GetFiles(Path.Combine(root, "docs"), "CHANGELOG_*.md")
-            .Where(p => Regex.IsMatch(Path.GetFileName(p), @"^CHANGELOG_0\.1[01]\.\d+\.\d+_(EN|RU)\.md$")).ToList();
-        check(archive[0].Current && archive[0].Label == GameBuildInfo.Version + GameBuildInfo.VersionSuffix &&
-              archive.Any(r => r.Number.StartsWith("0.10.")) && archive.Any(r => r.Number.StartsWith("0.11.")) &&
-              files.Count == archive.Count * 2, "All historical versions have English and Russian source files");
+            .Where(p => Regex.IsMatch(Path.GetFileName(p), @"^CHANGELOG_0\.1[012]\.\d+\.\d+_(EN|RU)\.md$")).ToList();
+        check(archive.Any(r => !r.Current && r.Number == "0.12.2.1"), "0.12.2.1 remains a separate historical entry");
+        check(archive[0].Current && archive[0].Label == GameBuildInfo.Version + GameBuildInfo.VersionSuffix,
+            "The installed release comes first");
+        check(archive.Any(r => r.Number.StartsWith("0.10.")), "0.10 notes are still available");
+        check(archive.Any(r => r.Number.StartsWith("0.11.")), "0.11 notes are still available");
+        check(files.Count == archive.Count * 2, "All historical versions have English and Russian source files");
         foreach (var entry in archive)
         foreach (var ru in new[] { true, false })
         {
