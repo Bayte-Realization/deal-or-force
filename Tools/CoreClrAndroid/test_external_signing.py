@@ -28,14 +28,19 @@ class StorePackagingTests(unittest.TestCase):
         self.root = Path(work.name)
         self.enterContext(patch.object(build, "tool", side_effect=str))
         self.enterContext(patch.object(build, "run", side_effect=sdk_command))
-        self.pack = self.enterContext(patch.object(build, "coreclr_pack", return_value=(b"pack", {"libcoreclr.so": b"core"})))
+        libraries = {"libcoreclr.so": b"core", "libmonosgen-2.0.so": b"shim"}
+        self.pack = self.enterContext(patch.object(build, "coreclr_pack", return_value=(b"pack", libraries)))
         self.apk_sign = self.enterContext(patch.object(build, "sign_debug_apk"))
         self.aab_sign = self.enterContext(patch.object(build, "sign_bundle"))
 
     def fixture(self, suffix):
         path = self.root / ("source." + suffix)
         module = "assetPackInstallTime/" if suffix == "aab" else ""
+        lib = ("base/" if suffix == "aab" else "") + build.LIB
         with ZipFile(path, "w") as archive:
+            archive.writestr(lib + "libmonosgen-2.0.so", b"mono")
+            archive.writestr(lib + "libmono-component-debugger.so", b"debugger")
+            archive.writestr(lib + "libgodot_android.so", b"engine")
             archive.writestr("META-INF/OLD.RSA", b"test")
             archive.writestr("META-INF/terms.txt", b"regular")
             archive.writestr(module + build.PUBLISH + "Game.dll", b"assembly")
@@ -57,6 +62,11 @@ class StorePackagingTests(unittest.TestCase):
             self.assertEqual(archive.read("META-INF/terms.txt"), b"regular")
             self.assertEqual(archive.getinfo(prefix + "assets/coreclr.pack").compress_type, ZIP_STORED)
             self.assertEqual(archive.getinfo(prefix + build.LIB + "libcoreclr.so").compress_type, compression)
+            lib = prefix + build.LIB
+            self.assertEqual(archive.namelist().count(lib + "libmonosgen-2.0.so"), 1)
+            self.assertEqual(archive.read(lib + "libmonosgen-2.0.so"), b"shim")
+            self.assertNotIn(lib + "libmono-component-debugger.so", archive.namelist())
+            self.assertEqual(archive.read(lib + "libgodot_android.so"), b"engine")
 
     def test_external_apk(self):
         dst = self.root / "game-unsigned.apk"

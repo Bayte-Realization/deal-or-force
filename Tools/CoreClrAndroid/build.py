@@ -251,6 +251,11 @@ def copy_resource(out, info, data):
     out.writestr(entry, data)
 
 
+def is_mono_library(name, prefix=""):
+    """The shim replaces libmonosgen. The other Mono components are unused."""
+    return name.startswith(prefix + LIB + "libmono")
+
+
 def install_coreclr(a, out, files, prefix=""):
     blob, libraries = coreclr_pack(files, a.work, a.r2r)
     out.writestr(zipfile.ZipInfo(prefix + "assets/coreclr.pack"), blob, zipfile.ZIP_STORED)
@@ -263,7 +268,6 @@ def bundle(a):
     """A Google Play bundle. The pack goes into the base module: the shim looks for it in base.apk, which is where
     Google Play puts it whatever splits a phone gets. The bundle's own rules must leave 'pack' uncompressed."""
     publish = "assetPackInstallTime/" + PUBLISH
-    lib = "base/" + LIB
     files = {}
     with zipfile.ZipFile(a.source) as source, zipfile.ZipFile(a.out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as out:
         rules = source.read("BundleConfig.pb")
@@ -275,7 +279,7 @@ def bundle(a):
         for info in entries_to_copy(source, a.kernels, "base/"):
             name = info.filename
             data = source.read(name)
-            if collect(name, data, publish, files):
+            if is_mono_library(name, "base/") or collect(name, data, publish, files):
                 continue
             copy_resource(out, info, data)
         install_coreclr(a, out, files, "base/")
@@ -355,7 +359,7 @@ def apk_asset(a, name, data, files):
         data = with_arguments(data, a.arg)
         a.arg = []
     elif a.runtime == "coreclr":
-        if name.startswith(LIB + "libmono") or collect(name, data, PUBLISH, files):
+        if is_mono_library(name) or collect(name, data, PUBLISH, files):
             return None
     return data
 
