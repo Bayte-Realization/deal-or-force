@@ -171,6 +171,7 @@ static class ModReachTests
         Directory.CreateDirectory(temp);
         try
         {
+            OpeningFaithTests.VerifyBookmarkOverlays(new DirectoryInfo(temp).CreateSubdirectory("opening_faiths"));
             var bootstrap = WarmAllCatalogs();
             var baseRecipeCount = ProductionChains.RecipeCount;
             var basePopCountryCount = DemographyCatalog.CountryCount;
@@ -208,6 +209,8 @@ static class ModReachTests
 
             VerifyStartingTechnologies(Path.Combine(temp, "starting_technologies"));
             tested.Add("common/starting_technologies");
+            tested.Add("history/faiths/1619");
+            tested.Add("history/faiths/1854");
 
             // Fail if ANY folder requested through GameDataLoader.Asked lacks an explicit reach test.
             // In the default run Asked holds what every earlier suite read, not only what the warm-up

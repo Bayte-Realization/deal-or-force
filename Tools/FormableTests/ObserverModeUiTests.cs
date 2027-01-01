@@ -245,7 +245,7 @@ public static class ObserverModeUiTests
                     "obs_outliner:war:" + war.Id,
                     "obs_war:" + war.Id,
                     WarNames.Of(campaign, war),
-                    Fmt.Pc($"{war.WarScore:+#;-#;0}%"),
+                    WarScoreBadge.Read(campaign, war).Text,
                     war.Intensity >= 2 ? ShellAlertSeverity.Critical : ShellAlertSeverity.Warning,
                     "Wars",
                     war.Id));
@@ -508,6 +508,18 @@ public static class ObserverModeUiTests
         Check(fpBefore == CampaignFingerprint.Of(c), "Observer summary/outliner/visibility queries preserve CampaignFingerprint");
     }
 
+    private static void TestObserverMail()
+    {
+        var mail = Source("Scripts/ui/DealInboxUI.cs");
+        var refresh = ExtractMember(mail, "void RefreshDealInbox(");
+        Check(refresh.Contains("if (_observerMode || _campaign?.ObserverMode != false) { CloseDealComposer(); return; }") &&
+              refresh.Contains("DrawCurrentMail(force)"), "an observer cannot act on another country's mail");
+        var inbox = ExtractMember(mail, "void DrawCurrentMail(");
+        Check(inbox.Contains("var player = _campaign?.Player;") && inbox.Contains("var playerId = player?.Id ?? -1;") &&
+              inbox.Contains("if (player is null)") && inbox.Contains("obs.ui.inbox.no_player"),
+            "DealInboxUI shows the no-player message if the seat changes during a redraw");
+    }
+
     private static void TestAuditedUiContracts()
     {
         // 1. ObserverUiRules.cs.uid validity & uniqueness
@@ -573,10 +585,7 @@ public static class ObserverModeUiTests
             "SaveLoadUI supports saving Observer campaigns without Player");
         Check(Source("Scripts/ui/MapSelectionUI.cs").Contains("if (_campaign is null || pick.Nation is null) return;"),
             "MapSelectionUI permits clicking countries/regions in Observer mode when Player is null");
-        var inbox = ExtractMember(Source("Scripts/ui/DealInboxUI.cs"), "void RefreshDealInbox(");
-        Check(inbox.Contains("var player = _campaign?.Player;") && inbox.Contains("var playerId = player?.Id ?? -1;") &&
-              inbox.Contains("if (player is null)") && inbox.Contains("obs.ui.inbox.no_player"),
-            "DealInboxUI avoids per-frame NRE and shows clear observer message when Player is null");
+        TestObserverMail();
         Check(Source("Scripts/ui/BattleDossierUI.cs").Contains("CanSeeBattleAsViewer"),
             "BattleDossierUI uses ObserverUiRules.CanSeeBattleAsViewer");
         Check(Source("Scripts/ui/FogOfWarUI.cs").Contains("CanInspectAsViewer"),

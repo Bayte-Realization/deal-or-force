@@ -33,6 +33,23 @@ internal static class OpeningFaithTests
         }
     }
 
+    // Load both dates with and without a package hiding only that date's residents.
+    // Exercise the same opening data route used by the campaign, including the mod policy.
+    internal static void VerifyBookmarkOverlays(DirectoryInfo root)
+    {
+        using var scope = new ScenarioCatalogScope();
+        try
+        {
+            CheckResidentMajority(Open(root));
+            CheckHamburg(root);
+            var augsburg = Open(root, "excluded");
+            Check(DemographyCatalog.OpeningProfiles(augsburg)?.ContainsKey("AUG") != true, "exclude 1619 residents");
+            var hamburg = Open(root, "excluded_hamburg", hamburg: true);
+            Check(DemographyCatalog.OpeningProfiles(hamburg)?.ContainsKey("HAM") != true, "exclude 1854 residents");
+        }
+        finally { Reset(); }
+    }
+
     private static void Reset()
     {
         ScenarioHistory.UseBase();
@@ -81,8 +98,12 @@ internal static class OpeningFaithTests
     private static void WritePackage(DirectoryInfo directory, string id)
     {
         var replace_paths = id == "replaced" ? new[] { "history/faiths" } : Array.Empty<string>();
-        var exclude_paths = id == "excluded"
-            ? new[] { "history/faiths/1619/00_residents.json" } : Array.Empty<string>();
+        var exclude_paths = id switch
+        {
+            "excluded" => new[] { "history/faiths/1619/00_residents.json" },
+            "excluded_hamburg" => new[] { "history/faiths/1854/00_residents.json" },
+            _ => Array.Empty<string>()
+        };
         var manifest = new { id, name = id, enabled = true, replace_paths, exclude_paths };
         File.WriteAllText(Path.Combine(directory.FullName, "manifest.json"), JsonSerializer.Serialize(manifest));
         var folder = directory.CreateSubdirectory("history/faiths");
