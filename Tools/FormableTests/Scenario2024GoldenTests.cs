@@ -77,8 +77,10 @@ public static class Scenario2024GoldenTests
         // Previous series and paired controls in Tools/SimBench/reference/archive/2026-12-29-pre-support.
         // 30 December 2026. Owner-approved 0.12.4.4 map and rule changes.
         // Previous series and rollback checks in Tools/SimBench/reference/archive/2026-12-30-pre-0.12.4.4.
-        (1, 9040860883137105947UL, 2278401713803679587UL, 15720052961558331029UL),
-        (42, 5484823775942257770UL, 18254643577209661093UL, 3874579547979012358UL),
+        // 1 January 2027. Entry requests and mainland pressure. Both opening states are unchanged.
+        // Previous series and rollback checks in Tools/SimBench/reference/archive/2027-01-01-pre-entry-and-mainland.
+        (1, 9040860883137105947UL, 12023746092585381964UL, 14136038520144574485UL),
+        (42, 5484823775942257770UL, 18254643577209661093UL, 13906700708782960695UL),
     };
 
     [TestSuite("--scenario-2024-golden-only", Order = 3100, IncludeInDefaultRun = true,
