@@ -46,6 +46,7 @@ public sealed record MapPackEntry(
 
     private bool HasRequiredMapData()
     {
+        if (OpeningMap.IsCoastal(Id)) return CoastalGrid.HasFiles(this);
         if (Id != MapCatalog.GeographicId || !IsShippedWorld) return true;
         // A missing file would let ProvinceOwnership apply Standard province IDs.
         return CompiledProvinceCount > 0 && File.Exists(OwnershipPath);
@@ -167,7 +168,9 @@ public static class MapCatalog
     {
         if (!string.IsNullOrWhiteSpace(rawMapId)) return rawMapId.Trim();
         var legacy = MapIdForProvinceCount(null, provinceCount);
-        return legacy.Length > 0 ? legacy : fallbackMapId?.Trim() ?? "";
+        var fallback = fallbackMapId?.Trim() ?? "";
+        if (OpeningMap.IsCoastal(fallback)) fallback = OpeningMap.Family(fallback);
+        return legacy.Length > 0 ? legacy : fallback;
     }
 
     /// <summary>
@@ -226,6 +229,11 @@ public static class MapCatalog
 
         if (changed) InvalidateMapCaches();
         return true;
+    }
+
+    internal static string[] LoadedModRoots()
+    {
+        lock (Sync) return ModLoaderRoots.ToArray();
     }
 
     /// <summary>Replace the mod root list supplied by <c>ModLoader</c> and refresh the catalog.</summary>
@@ -538,7 +546,7 @@ public static class MapCatalog
         }
     }
 
-    // The finer grids are addressable by a save or a scenario, not extra
+    // Bookmark grids are addressable by a save or a scenario, not extra
     // choices in the map format menu. Look only under the winning base root.
     private static void RegisterEditionsLocked()
     {
@@ -550,7 +558,13 @@ public static class MapCatalog
     private static MapPackEntry? ReadEdition(MapPackEntry parent, OpeningMap.Grid grid)
     {
         if (!parent.IsShippedWorld) return null;
-        var directory = Path.Combine(parent.Directory, grid.Year);
+        var folder = parent.Directory;
+        if (parent.Id == StandardId)
+        {
+            if (GameDataLoader.DataFolder() is not { } root) return null;
+            folder = Path.Combine(root, "maps", StandardId);
+        }
+        var directory = Path.Combine(folder, grid.Year);
         var manifest = Path.Combine(directory, ManifestFile);
         if (!File.Exists(manifest)) return null;
         var pack = TryLoadManifest(directory, manifest, isBuiltIn: true, isMod: false);

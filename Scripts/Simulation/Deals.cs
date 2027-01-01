@@ -118,7 +118,7 @@ public static partial class Ultimatum
         return Bare(deal.From) && Bare(deal.To);
     }
 
-    public sealed record DealOutcome(bool Accepted, string Note, int PendingOfferId = 0);
+    public sealed partial record DealOutcome(bool Accepted, string Note, int PendingOfferId = 0);
 
     /// <summary>Utility points, not currency or predicted profit. Cash is paid only at face value.</summary>
     public sealed record DealValuation(float Cash, float Land, float Treaties, float Borders = 0f)
@@ -779,6 +779,7 @@ public static partial class Ultimatum
                 .Where(p => side.Regions.Contains(c.ProvinceMap.ProvinceToState[p])).ToArray();
         var fromGround = Ground(deal.From);
         var toGround = Ground(deal.To);
+        var land = DealFootprint.Capture(c, deal, fromGround, toGround);
         // Cash moves once, both ways, and is conserved: the settlement's own rule.
         var fromCash = (float)((double)from.Treasury - deal.From.Cash + deal.To.Cash);
         var toCash = (float)((double)to.Treasury - deal.To.Cash + deal.From.Cash);
@@ -902,9 +903,9 @@ public static partial class Ultimatum
             relation.TruceUntil = Math.Max(relation.TruceUntil,
                 c.ElapsedDays + Math.Clamp(c.Defines.DealSettlementTruceDays, 0, 3650));
         relation.LastActionDay = c.ElapsedDays;
-        c.Chronicle.Record(c, "deal_signed", from.Id, to.Id, subject: summary);
+        c.Chronicle.RecordFact(c, from.Id, to.Id, new("deal_signed", summary) { Land = land });
         c.MarkStrategicChange();
-        return new(true, summary);
+        return new(true, summary) { Land = land };
     }
 
     /// <summary>What was agreed, as one line for the chronicle and the ledger. The sides

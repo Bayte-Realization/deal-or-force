@@ -211,27 +211,13 @@ public static partial class MapBootCache
         return null;
     }
 
-    private static bool IsStandardMapActive =>
-        string.Equals(MapCatalog.ActiveMapId, MapCatalog.StandardId, StringComparison.Ordinal);
-
     private static string ScopeDirectoryForActiveMap(string directory) =>
         MapCacheScope.DirectoryFor(directory, MapCatalog.ActiveEntry);
 
     private static bool CanUseShippedFallback(string fileName, string shippedFallbackPath)
     {
         if (string.IsNullOrWhiteSpace(shippedFallbackPath) || !File.Exists(shippedFallbackPath)) return false;
-        if (IsStandardMapActive) return true;
-        if (string.Equals(fileName, FileName, StringComparison.Ordinal) ||
-            string.Equals(fileName, PoliticalRasterFileName, StringComparison.Ordinal))
-            return false;
-        if (string.Equals(fileName, HydrologyFileName, StringComparison.Ordinal))
-            return MapCatalog.ActiveEntry?.InheritsBaseHydrology ?? true;
-        var resolvedStates = MapCatalog.ResolveMapFile("source_states.png");
-        var resolvedControl = MapCatalog.ResolveMapFile("source_control.png");
-        var baseStates = GameDataLoader.FindDataFile("map_data", "source_states.png");
-        var baseControl = GameDataLoader.FindDataFile("map_data", "source_control.png");
-        return string.Equals(resolvedStates, baseStates, StringComparison.OrdinalIgnoreCase) &&
-               string.Equals(resolvedControl, baseControl, StringComparison.OrdinalIgnoreCase);
+        return MapCacheScope.CanShareStandard(fileName, MapCatalog.ActiveEntry);
     }
 
     /// <summary>Resolve the best readable cache file path across writable user cache and shipped fallback.</summary>
@@ -323,13 +309,15 @@ public static partial class MapBootCache
         // map before Berlin was cut would have been taken for this one, and its saves refused.
         var provinces = expectedWidth == WorldMapSource.Width && expectedHeight == WorldMapSource.Height
             ? MapCatalog.ActiveEntry?.CompiledProvinceCount ?? 0 : 0;
+        bool ReadCurrentMap(string path, out MapBootCacheData loaded, out string message) =>
+            TryReadFile(path, expectedFingerprint, expectedWidth, expectedHeight, out loaded, out message, attachCrossings, halfTerrain) &&
+            OfThisMap(loaded, provinces);
+
         if (TryResolveReadableWritable(writableCacheDirectory, FileName, out var writable) &&
-            TryReadFile(writable, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, attachCrossings, halfTerrain) &&
-            OfThisMap(data, provinces))
+            ReadCurrentMap(writable, out data, out reason))
             return true;
         if (CanUseShippedFallback(FileName, shippedFallbackPath) &&
-            TryReadFile(shippedFallbackPath, expectedFingerprint, expectedWidth, expectedHeight, out data, out reason, attachCrossings, halfTerrain) &&
-            OfThisMap(data, provinces))
+            ReadCurrentMap(shippedFallbackPath, out data, out reason))
             return true;
 
         data = null;

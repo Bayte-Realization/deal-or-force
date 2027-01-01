@@ -87,7 +87,7 @@ internal sealed class MenuCycleProbe
         if (DisplayServer.GetName() == "headless" || string.IsNullOrEmpty(_documents) ||
             GamePaths.Folders is null || !string.Equals(GamePaths.Root, GameFolders.For(_documents)?.Root, StringComparison.Ordinal))
             throw new InvalidOperationException("M02 requires a rendered, isolated QA profile");
-        GD.Print($"M02_BEGIN passes={Passes} short={Bit(_short)} diagnostic={Bit(diagnostic)} scenario={Scenario} map={MapCatalog.CompactId} player={Country}");
+        GD.Print($"M02_BEGIN passes={Passes} short={Bit(_short)} diagnostic={Bit(diagnostic)} scenario={Scenario} map=world_compact_2024 player={Country}");
         for (_pass = 1; _pass <= Passes; _pass++)
         {
             await Until("menu", MenuReady);
@@ -345,8 +345,8 @@ public sealed partial class DealOrForceGame
 
     internal (int Seed, int States, int Nations, int Provinces) CycleOpening(string scenario, string country)
     {
-        if (!CycleHudReady || _campaign.ScenarioId != scenario || _campaign.MapId != MapCatalog.CompactId ||
-            _campaign.Player is not { IsHuman: true } player || player.Tag != country || _campaign.ProvinceMap is null ||
+        if (!CycleHudReady || _campaign.ScenarioId != scenario || _campaign.MapId != "world_compact_2024" ||
+            _campaign.Player is not { IsHuman: true } player || player.Tag != country || _campaign.ProvinceMap is not { ProvinceCount: 10368 } ||
             _campaign.ElapsedHours != 0 || !_campaign.IsPaused || SaveRoot != GamePaths.Saves)
             throw new InvalidOperationException("M02 expected the same isolated, paused opening");
         return (_campaign.Seed, _campaign.States.Count, _campaign.Nations.Count, _campaign.ProvinceMap.ProvinceCount);

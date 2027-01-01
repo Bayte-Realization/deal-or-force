@@ -1,0 +1,7 @@
+{
+  "deal.places.show": "在地图上查看 · {0}",
+  "deal.places.previous": "上一块领土",
+  "deal.places.next": "下一块领土",
+  "dispatch.inbox.land_missing": "存档中缺少部分领土的确切位置。",
+  "dispatch.inbox.land_today": "地图上标出了转让的省份。地区名称以当前边界为准。"
+}

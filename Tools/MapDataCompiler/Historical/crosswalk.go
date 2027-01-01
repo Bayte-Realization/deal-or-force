@@ -122,6 +122,10 @@ func (site Site) salvadorWalk(pack string, target Files) []byte {
 	from, to := labels(source, 34140), labels(target, 10371)
 	require(matchesSalvador(from, to), "Compact 1986 must follow Standard 29478 and 29525 exactly")
 	tables := walkTables(from, to, 34140, 10371)
+	return packedWalk(pack, source, target, tables)
+}
+
+func packedWalk(pack string, source, target Files, tables []byte) []byte {
 	doc := crosswalk{
 		Format: "DOFXWALK1", From: "world_standard", To: pack,
 		Inputs: inputSHA(source, target), TablesSHA: strings.ToUpper(digest(tables)), Tables: tables,

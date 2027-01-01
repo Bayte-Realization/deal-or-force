@@ -1,0 +1,7 @@
+{
+  "deal.places.show": "Carte · {0}",
+  "deal.places.previous": "Territoire précédent",
+  "deal.places.next": "Territoire suivant",
+  "dispatch.inbox.land_missing": "La sauvegarde ne permet pas de situer précisément certains territoires.",
+  "dispatch.inbox.land_today": "La carte met en évidence les provinces cédées. Les régions portent leur nom actuel."
+}

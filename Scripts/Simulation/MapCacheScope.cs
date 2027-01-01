@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System;
 using System.IO;
 
 namespace DealOrForce.Simulation;
@@ -6,6 +7,19 @@ namespace DealOrForce.Simulation;
 /// <summary>Keep writable caches separate when map packs use different province numbers.</summary>
 internal static class MapCacheScope
 {
+    internal static bool CanShareStandard(string fileName, MapPackEntry pack)
+    {
+        if (pack is null or { Id: MapCatalog.StandardId }) return true;
+        if (fileName == MapBootCache.HydrologyFileName) return pack.InheritsBaseHydrology;
+        if (fileName is MapBootCache.FileName or MapBootCache.PoliticalRasterFileName) return false;
+        // Coastal grids repair three cells after reading the shared source images.
+        if (OpeningMap.IsCoastal(pack.Id)) return false;
+        return SameSource("source_states.png") && SameSource("source_control.png");
+    }
+
+    private static bool SameSource(string file) => string.Equals(MapCatalog.ResolveMapFile(file),
+        GameDataLoader.FindDataFile("map_data", file), StringComparison.OrdinalIgnoreCase);
+
     internal static string DirectoryFor(string directory, MapPackEntry pack)
     {
         if (string.IsNullOrWhiteSpace(directory)) return directory;

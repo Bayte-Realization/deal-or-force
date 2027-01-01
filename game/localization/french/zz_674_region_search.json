@@ -1,0 +1,10 @@
+{
+  "navigator.region.guide": "Saisis une partie du nom ou le nom anglais de la région indiqué dans l’accord.",
+  "navigator.region.placeholder": "Écran, pays, ville ou région",
+  "navigator.region.only": "Régions seules",
+  "navigator.region.group": "Régions",
+  "navigator.region.focus": "Voir la carte",
+  "navigator.region.touch": "Appuie sur « Voir la carte » pour situer la région.",
+  "navigator.region.previous": "Précédent",
+  "navigator.region.next": "Suivant"
+}

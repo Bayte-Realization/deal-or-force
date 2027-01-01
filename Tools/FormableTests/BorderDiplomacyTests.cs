@@ -7,7 +7,7 @@ using DealOrForce.Simulation;
 /// Ugly borders fixed without a war (BorderDiplomacy, BorderShape.Relief, the deal valuation):
 /// a fair swap accepted, an enclave bought, and a refusal that turns into pressure.
 /// </summary>
-static class BorderDiplomacyTests
+static partial class BorderDiplomacyTests
 {
     static void Check(bool ok, string note)
     { if (!ok) throw new Exception("border diplomacy: " + note); Console.WriteLine("PASS border diplomacy: " + note); }
@@ -88,7 +88,9 @@ static class BorderDiplomacyTests
         Check(assessment.Acceptable && assessment.ToValuation.Borders > 0f,
             $"counting the cleaner border, B accepts the fair swap from the other side (borders +{assessment.ToValuation.Borders:0.0})");
 
+        var expected = new[] { ExpectedLand(c, a, b, Region(7, 2)), ExpectedLand(c, b, a, Region(1, 1)) };
         var result = BorderDiplomacy.Approach(c, a, b, BorderShape.Grievance(c, a, b));
+        CheckReportedLand(c, "border_swap", expected);
         Check(result == "swap" && Owner(c, Region(1, 1)) == a.MapIndex && Owner(c, Region(7, 2)) == b.MapIndex,
             $"the cheapest working means is the swap, and it is signed ({result})");
         Check(BorderShape.Grievance(c, a, b) == 0f && BorderShape.Grievance(c, b, a) == 0f, "both borders are clean afterwards");
@@ -102,7 +104,9 @@ static class BorderDiplomacyTests
         var (c, a, b) = World(new[] { (1, 1) }, Array.Empty<(int, int)>(), enclavePopulation: 3_000_000);
         Check(BorderShape.Grievance(c, a, b) > 0.3f, "A resents B's enclave inside it (fixture precondition)");
         var before = (a.Treasury, b.Treasury);
+        var expected = ExpectedLand(c, b, a, Region(1, 1));
         var result = BorderDiplomacy.Approach(c, a, b, BorderShape.Grievance(c, a, b));
+        CheckReportedLand(c, "border_purchase", expected);
         Check(result == "purchase" && Owner(c, Region(1, 1)) == a.MapIndex, $"with no pocket of its own to offer, A buys the enclave ({result})");
         Check(a.Treasury < before.Item1 && b.Treasury > before.Item2 && Math.Abs(a.Treasury + b.Treasury - before.Item1 - before.Item2) < 0.001f,
             $"the price moves from buyer to seller and no money is made or lost ({before.Item1 - a.Treasury:0.00})");
@@ -130,8 +134,10 @@ static class BorderDiplomacyTests
             "a human buyer gets no automatic offer of protected land");
         buyer.IsHuman = false;
         c.Defines.DealForeignPocketSales = true;
+        var expected = ExpectedLand(c, seller, buyer, region);
         Check(BorderDiplomacy.Approach(c, seller, buyer, grievance) == "sale" && Owner(c, region) == buyer.MapIndex,
             "the foreign pocket exception still permits a sale");
+        CheckReportedLand(c, "border_sale", expected);
     }
 
     /// <summary>No money and no swap: the weaker side lodges a dispute, the stronger one demands the land.</summary>

@@ -43,7 +43,7 @@ public partial class ExportVerification
     private async Task StartIslandSeat(DealOrForceGame game, string language)
     {
         var world = game.VerificationWorld;
-        if (world is not { ScenarioId: "2024", MapId: MapCatalog.GeographicId, ProvinceMap.ProvinceCount: 34000 })
+        if (world is not { ScenarioId: "2024", MapId: "world_geographic_2024", ProvinceMap.ProvinceCount: 33998 })
             throw new InvalidOperationException($"ISLAND needs Geographic 2024, got {world.ScenarioId}/{world.MapId}/{world.ProvinceMap?.ProvinceCount}.");
         game.VerificationPause();
         world.AccessGate.EnterWrite();

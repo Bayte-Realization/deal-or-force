@@ -1,0 +1,23 @@
+{
+  "author": "Bayte Realization",
+  "cells_per_province": 162,
+  "cover_opening_fronts": true,
+  "definition": "definition.csv",
+  "description": "33,998 provinces. Land is divided more evenly by area, with larger provinces toward both poles.",
+  "description_en": "33,998 provinces. Land is divided more evenly by area, with larger provinces toward both poles.",
+  "description_ru": "33 998 провинций. Площадь провинций распределена равномернее, к обоим полюсам они становятся крупнее.",
+  "disputed_cells_per_province": 162,
+  "id": "world_geographic_2024",
+  "inherit_base_hydrology": true,
+  "minimum_province_cells": 24,
+  "name": "Geographic",
+  "name_en": "Geographic",
+  "name_ru": "Географическая",
+  "ownership": "ownership.csv",
+  "polar_from_latitude": 42,
+  "polar_multiplier": 3.846153846153846,
+  "populated_share": 0.72,
+  "prefer_connected_deployment": true,
+  "provinces": "provinces.png",
+  "siberia_multiplier": 1
+}

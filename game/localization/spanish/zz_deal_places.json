@@ -1,0 +1,7 @@
+{
+  "deal.places.show": "Mapa · {0}",
+  "deal.places.previous": "Territorio anterior",
+  "deal.places.next": "Territorio siguiente",
+  "dispatch.inbox.land_missing": "La partida no conserva la ubicación exacta de algunos territorios.",
+  "dispatch.inbox.land_today": "El mapa destaca las provincias cedidas. Las regiones figuran con sus nombres actuales."
+}

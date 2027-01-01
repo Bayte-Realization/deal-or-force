@@ -298,7 +298,7 @@ public static class NewsFeed
         return found;
     }
 
-    private static ChronicleEntry Stored(Campaign campaign, long sequence)
+    internal static ChronicleEntry Stored(Campaign campaign, long sequence)
     {
         var entries = campaign.Chronicle.Entries;
         for (var index = entries.Count - 1; index >= 0; index--)

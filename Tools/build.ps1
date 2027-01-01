@@ -452,20 +452,24 @@ if ($linux) {
 }
 
 function Get-RequiredMapFiles {
+    $coastalFamilies = 'world_standard', 'world_compact', 'world_tactical', 'world_geographic'
     foreach ($asset in 'map.json', 'compiled.json', 'definition.csv', 'ownership.csv', 'provinces.png', 'region_fingerprint.txt') {
         "game\maps\world_geographic\$asset"
         "game\maps\world_compact\1619\$asset"
         "game\maps\world_compact\1986\$asset"
         "game\maps\world_tactical\1619\$asset"
+        foreach ($family in $coastalFamilies) { "game\maps\$family\2024\$asset" }
     }
     "game\maps\world_compact\1619\source_states.png"
     "game\maps\world_compact\1986\source_states.png"
+    "game\maps\world_compact\2024\source_states.png"
     "game\history\provinces\1619\world_compact_1619\95_districts.csv"
     "game\history\provinces\1619\world_tactical_1619\95_districts.csv"
     "game\common\map_crosswalks\world_standard-world_compact_1619.json"
     "game\common\map_crosswalks\world_standard-world_compact_1986.json"
     "game\common\map_crosswalks\world_standard-world_tactical_1619.json"
     "game\common\map_crosswalks\world_standard-world_geographic.json"
+    foreach ($family in $coastalFamilies) { "game\common\map_crosswalks\world_standard-${family}_2024.json" }
 }
 
 # Where the game will look: its own folder, then up to seven parents. Anything below the

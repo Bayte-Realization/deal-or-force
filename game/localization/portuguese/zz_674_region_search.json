@@ -1,0 +1,10 @@
+{
+  "navigator.region.guide": "Procure por parte do nome ou pelo nome da região em inglês que aparece no acordo.",
+  "navigator.region.placeholder": "Tela, país, cidade ou região",
+  "navigator.region.only": "Só regiões",
+  "navigator.region.group": "Regiões",
+  "navigator.region.focus": "Ver no mapa",
+  "navigator.region.touch": "Toque em «Ver no mapa» para localizar a região.",
+  "navigator.region.previous": "Anterior",
+  "navigator.region.next": "Próxima"
+}

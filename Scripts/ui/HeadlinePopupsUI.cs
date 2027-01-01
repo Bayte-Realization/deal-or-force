@@ -165,6 +165,7 @@ public partial class DealOrForceGame
         }
         if (!_newShellBuilt) BuildNewShell();
         _shell?.Alerts.CollectClassicDispatches(_campaign);
+        _shell?.Messages.RetryDispatchRefresh();
         if (IsAnyShellModalOpen() || TouchDossierOpen() || _classicOrdersActive)
         {
             if (_headlineStack is not null && IsInstanceValid(_headlineStack)) _headlineStack.Visible = false;
@@ -212,7 +213,12 @@ public partial class DealOrForceGame
             _headlineQueue.Offer(line, tie, importance);
         }
         _headlineSeen = newest;
+        if (!InterfaceInteractionGuard.PressIn(_headlineStack)) AdvanceHeadlineCards(delta);
+        SyncClassicDispatchBar(false);
+    }
 
+    private void AdvanceHeadlineCards(double delta)
+    {
         var mouse = GetViewport().GetMousePosition();
         var anyHovered = false;
         for (var i = 0; i < _headlineCards.Count; i++)
@@ -247,7 +253,6 @@ public partial class DealOrForceGame
             card.QueueFree();
             _headlineCards.RemoveAt(index);
         }
-        SyncClassicDispatchBar(false);
     }
 
     private void BuildHeadlineStack()
@@ -268,7 +273,6 @@ public partial class DealOrForceGame
         var line = next.Line;
         // The flag of the country the headline is about for this player (HeadlinePopups.Judge).
         var subject = HeadlinePopups.Judge(_campaign, line).Through;
-        var other = subject;
 
         var card = new PanelContainer { Name = "Headline", MouseFilter = MouseFilterEnum.Stop };
         card.AddThemeStyleboxOverride("panel", ShellPanelStyle());
@@ -280,14 +284,7 @@ public partial class DealOrForceGame
         var text = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         text.AddThemeConstantOverride("separation", 2);
         row.AddChild(text);
-        var reason = Title(HeadlinePopups.Reason(next.Tie, other?.DisplayName ?? ""), 11, Ui.Colour(next.Tie switch
-        {
-            HeadlineTie.Own => "text.accent",
-            HeadlineTie.Enemy => "state.negative",
-            HeadlineTie.Ally => "state.positive",
-            HeadlineTie.Neighbour => "state.warning",
-            _ => "text.caption"
-        }));
+        var reason = HeadlineReason(next.Tie, subject);
         text.AddChild(reason);
         var current = DispatchText.Present(_campaign, line);
         var sentence = next.Count > 1
@@ -307,7 +304,9 @@ public partial class DealOrForceGame
         var buttons = new VBoxContainer();
         buttons.AddThemeConstantOverride("separation", 4);
         row.AddChild(buttons);
-        if (subject is not null)
+        var locations = new VBoxContainer { Name = "HeadlinePlaces", Visible = false };
+        text.AddChild(locations);
+        if (DealPlaceLinks.Fill(locations, _campaign, line, FocusDealProvinceOnMap) == false && subject is not null)
         {
             var place = subject;
             buttons.AddChild(ActionButton("Show", () =>
@@ -320,4 +319,14 @@ public partial class DealOrForceGame
         _headlineStack.AddChild(card);
         _headlineCards.Add((card, 0d));
     }
+
+    private static Label HeadlineReason(HeadlineTie tie, Nation subject) =>
+        Title(HeadlinePopups.Reason(tie, subject?.DisplayName ?? ""), 11, Ui.Colour(tie switch
+        {
+            HeadlineTie.Own => "text.accent",
+            HeadlineTie.Enemy => "state.negative",
+            HeadlineTie.Ally => "state.positive",
+            HeadlineTie.Neighbour => "state.warning",
+            _ => "text.caption"
+        }));
 }

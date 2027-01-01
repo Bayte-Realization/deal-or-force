@@ -322,12 +322,17 @@ public partial class DealOrForceGame
         _ => mapId
     };
 
+    // A package can use the default id. Keep its exact source through a
+    // change of grid, seed or mechanics instead of rebuilding stock 2024.
+    private static bool DefaultOpening(ScenarioEntry entry) =>
+        entry.Id == "2024" && OpeningMap.IsStockModern(entry);
+
     private string BuiltInMapSummaryText(string mapId) => mapId switch
     {
         MapCatalog.CompactId => MapSizeSummary(mapId, "map_pack.compact_tip"),
         MapCatalog.TacticalId => MapSizeSummary(mapId, "map_pack.tactical_tip"),
         MapCatalog.StandardId => MapSizeSummary(mapId, "map_pack.standard_tip"),
-        MapCatalog.GeographicId => Tr("map_pack.geographic_detail"),
+        MapCatalog.GeographicId => MapSizeSummary(mapId, "map_pack.geographic_detail"),
         _ => ""
     };
 
@@ -336,8 +341,16 @@ public partial class DealOrForceGame
         var active = MapCatalog.ActiveMapId;
         var id = OpeningMap.Family(active) == family ? active : OpeningMap.ForNewGame(family, _pickerScenarioEntry, ScenarioRoots);
         if (!MapCatalog.TryGet(id, out var map) || !map.IsShippedWorld) return "";
+        var detail = Tr(tip);
+        if (family == MapCatalog.GeographicId)
+        {
+            // The original Geographic caption includes the size before the separator.
+            if (!OpeningMap.IsCoastal(id)) return detail;
+            var separator = detail.IndexOf(" · ", StringComparison.Ordinal);
+            if (separator >= 0) detail = detail[(separator + 3)..];
+        }
         var count = map.CompiledProvinceCount.ToString("N0", Loc.InterfaceCulture);
-        return Loc.Format("{0} prov.", count) + " · " + Tr(tip);
+        return Loc.Format("{0} prov.", count) + " · " + detail;
     }
 
     private void SyncPickerMapSelection()

@@ -1,0 +1,7 @@
+{
+  "deal.places.show": "在地圖上查看 · {0}",
+  "deal.places.previous": "上一塊領土",
+  "deal.places.next": "下一塊領土",
+  "dispatch.inbox.land_missing": "存檔中缺少部分領土的確切位置。",
+  "dispatch.inbox.land_today": "地圖上標出了轉讓的省份。地區名稱以目前邊界為準。"
+}

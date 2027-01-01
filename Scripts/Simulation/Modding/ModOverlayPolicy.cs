@@ -137,6 +137,10 @@ public static class ModOverlayPolicy
     internal static bool ReplacesHistoricalMap(string year) => _modLayers.Any(layer =>
         layer.TotalConversion || (layer.ReplacePaths?.Any(path => ChangesProvinceTables(path, year)) ?? false));
 
+    internal static bool ReplacesCoastalGrid() => _modLayers.Any(layer =>
+        layer.TotalConversion || layer.ReplacePaths?.Any(CoastalGrid.ExcludedInput) == true ||
+        layer.ExcludePaths?.Any(CoastalGrid.ExcludedInput) == true);
+
     private static bool ChangesProvinceTables(string path, string year)
     {
         var root = (path ?? "").Trim().Replace('\\', '/').Trim('/');

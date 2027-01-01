@@ -64,7 +64,7 @@ func main() {
 	var site Site
 	flag.StringVar(&site.source, "game", "", "read-only source game directory")
 	flag.StringVar(&site.masks, "masks", ".", "directory containing the masks")
-	flag.StringVar(&site.year, "year", early, "scenario to build (1619 or 1986)")
+	flag.StringVar(&site.year, "year", early, "scenario to build (1619, 1986 or 2024)")
 	flag.StringVar(&site.output, "out", "", "separate output game directory")
 	flag.BoolVar(&site.verify, "verify", false, "rebuild in memory and compare every file")
 	flag.Parse()
@@ -74,6 +74,10 @@ func main() {
 		os.Exit(2)
 	}
 	site.guard()
+	if site.year == "2024" {
+		site.coastalMaps()
+		return
+	}
 	if site.year == "1986" {
 		site.generate(layer{"world_compact", 10370, 1})
 		return

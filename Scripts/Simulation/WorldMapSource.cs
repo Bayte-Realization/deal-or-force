@@ -56,14 +56,7 @@ public static class WorldMapSource
         if (string.IsNullOrWhiteSpace(MapRasterCatalog.SourceControlPath) || !File.Exists(MapRasterCatalog.SourceControlPath) ||
             string.IsNullOrWhiteSpace(MapRasterCatalog.SourceStatesPath) || !File.Exists(MapRasterCatalog.SourceStatesPath))
             return false;
-        if (ModOverlayPolicy.IsActive)
-        {
-            var baseControl = GameDataLoader.FindDataFile("map_data", "source_control.png");
-            var baseStates = GameDataLoader.FindDataFile("map_data", "source_states.png");
-            if (!string.Equals(MapRasterCatalog.SourceControlPath, baseControl, StringComparison.OrdinalIgnoreCase) ||
-                !string.Equals(MapRasterCatalog.SourceStatesPath, baseStates, StringComparison.OrdinalIgnoreCase))
-                return false;
-        }
+        if (ModOverlayPolicy.IsActive && !StockInputs()) return false;
 
         var control = ControlLayer.Value ?? Read(MapRasterCatalog.SourceControlPath, "source_control");
         var states = StateLayer.Value ?? Read(MapRasterCatalog.SourceStatesPath, "source_states");
@@ -74,6 +67,16 @@ public static class WorldMapSource
         StateLayer.Value = states;
         requested = loadControl ? control : states;
         return true;
+    }
+
+    private static bool StockInputs()
+    {
+        var control = GameDataLoader.FindDataFile("map_data", "source_control.png");
+        var states = MapCatalog.ActiveMapId == OpeningMap.Compact2024
+            ? Path.Combine(MapCatalog.ActiveEntry.Directory, "source_states.png")
+            : GameDataLoader.FindDataFile("map_data", "source_states.png");
+        return string.Equals(MapRasterCatalog.SourceControlPath, control, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(MapRasterCatalog.SourceStatesPath, states, StringComparison.OrdinalIgnoreCase);
     }
 
     private static ushort[] Read(string path, string layer)

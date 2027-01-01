@@ -186,7 +186,7 @@ public static class ScenarioLibrary
         // The running campaign can still refer to the grid used before switching formats.
         var count = version.Target.CompiledProvinceCount;
         if (!version.NeedsConversion)
-            return SaveSystem.ImportScenarioFile(path, entry.Id, count > 0 && version.Count == count ? count : expected, seed);
+            return SaveSystem.ImportScenarioFile(path, entry.Id, version.ImportSize(expected, running), seed);
         var json = ScenarioMapConversion.ForMap(File.ReadAllText(path), version.Target.Id, running, out var report);
         LastConversion = report;
         return SaveSystem.ImportScenarioJson(json, entry.Id, count > 0 && report?.ToCount == count ? count : expected, seed);

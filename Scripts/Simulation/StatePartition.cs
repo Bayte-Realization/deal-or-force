@@ -473,14 +473,18 @@ public static class StatePartition
         {
             if (root.ValueKind != System.Text.Json.JsonValueKind.Object ||
                 !root.TryGetProperty("provinces", out var count) || !count.TryGetInt32(out var provinces) ||
-                provinces != map.ProvinceCount ||
                 !root.TryGetProperty("townspeople", out var table) || table.ValueKind != System.Text.Json.JsonValueKind.Object)
                 return;
+            bool translate = CoastalGrid.TranslateTowns(provinces, map.ProvinceCount);
+            if (provinces != map.ProvinceCount && !translate) return;
             measured = true;
             foreach (var entry in table.EnumerateObject())
-                if (int.TryParse(entry.Name, out var province) && province > 0 && province <= map.ProvinceCount &&
-                    entry.Value.TryGetInt64(out var people))
-                    weights[province] = Math.Max(0, people);
+            {
+                if (!int.TryParse(entry.Name, out var id)) continue;
+                if (id <= 0 || id > provinces) continue;
+                var province = translate ? CoastalGrid.TownIndex(id) : id;
+                if (province > 0 && entry.Value.TryGetInt64(out var people)) weights[province] = Math.Max(0, people);
+            }
         }
         foreach (var document in GameDataLoader.DataDocuments("map_data", "townspeople"))
             using (document) Read(document.RootElement);

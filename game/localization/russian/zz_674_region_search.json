@@ -1,0 +1,10 @@
+{
+  "navigator.region.guide": "Ищи по части названия или по английскому названию региона из сделки.",
+  "navigator.region.placeholder": "Экран, страна, город или регион",
+  "navigator.region.only": "Только регионы",
+  "navigator.region.group": "Регионы",
+  "navigator.region.focus": "На карту",
+  "navigator.region.touch": "Нажми «На карту», чтобы увидеть регион.",
+  "navigator.region.previous": "Назад",
+  "navigator.region.next": "Далее"
+}

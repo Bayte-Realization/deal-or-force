@@ -13,14 +13,15 @@ public static partial class SaveSystem
     private static string PrepareMap(CampaignSave payload, SaveMetadata metadata, int activeProvinceCount)
     {
         CheckVersion(payload);
-        CarryOverCuts(payload, activeProvinceCount);
+        var named = MapLabel(payload, metadata);
+        // A 34,138-province Standard save means pre-Berlin unless it explicitly
+        // names the new edition. The currently displayed grid is not evidence.
+        var liveFamilyCount = OpeningMap.IsCoastal(MapCatalog.ActiveMapId) ? 0 : activeProvinceCount;
+        CarryOverCuts(payload, liveFamilyCount);
         if (!payload.HasControlLayer())
             throw new InvalidDataException(Loc.Get("save.load.incomplete"));
-        var named = !string.IsNullOrWhiteSpace(payload.MapId)
-            ? payload.MapId : payload.EmbeddedMetadata?.MapId ?? metadata?.MapId;
         var hint = MapCatalog.ResolveSaveMapId(named, payload.ProvinceCount, MapCatalog.ActiveMapId);
-        CheckFamilyLabel(hint, payload.ProvinceCount);
-        var requested = MapCatalog.MapIdForProvinceCount(hint, payload.ProvinceCount);
+        var requested = ResolveFamilyLabel(hint, payload.ProvinceCount, liveFamilyCount);
         if (!MapCatalog.TryGet(requested, out var pack) || !pack.IsPlayable)
             throw MapCatalog.MissingPack(requested);
 
@@ -32,16 +33,27 @@ public static partial class SaveSystem
         return pack.Id;
     }
 
+    private static string MapLabel(CampaignSave payload, SaveMetadata metadata)
+    {
+        if (!string.IsNullOrWhiteSpace(payload.MapId)) return payload.MapId;
+        var label = payload.EmbeddedMetadata?.MapId;
+        if (string.IsNullOrWhiteSpace(label)) label = metadata?.MapId;
+        if (OpeningMap.IsCoastal(label)) payload.MapId = label;
+        return label;
+    }
+
     // A snapshot has no live count. Reject this conflict before legacy count lookup
     // can pick an unrelated mod pack of the same size.
-    private static void CheckFamilyLabel(string label, int count)
+    private static string ResolveFamilyLabel(string label, int count, int liveFamilyCount)
     {
         bool SameEditionSize(OpeningMap.Grid grid) => grid.Family == label &&
             MapCatalog.TryGet(grid.Id, out var edition) && edition.CompiledProvinceCount == count;
 
-        if (!OpeningMap.Editions.Any(SameEditionSize)) return;
-        if (MapCatalog.TryGet(label, out var family) && family.IsShippedWorld)
-            throw new InvalidDataException(Loc.Format("save.load.count", count, family.CompiledProvinceCount));
+        if (!OpeningMap.Editions.Any(SameEditionSize) || !MapCatalog.IsShippedWorld(label))
+            return MapCatalog.MapIdForProvinceCount(label, count);
+        if (count == liveFamilyCount && CoastalGrid.ReplacedRaster(label)) return label;
+        MapCatalog.TryGet(label, out var family);
+        throw new InvalidDataException(Loc.Format("save.load.count", count, family.CompiledProvinceCount));
     }
 
     private static void CheckVersion(CampaignSave payload)

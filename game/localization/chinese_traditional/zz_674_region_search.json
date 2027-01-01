@@ -1,0 +1,10 @@
+{
+  "navigator.region.guide": "輸入部分名稱，或輸入交易中出現的地區英文名稱。",
+  "navigator.region.placeholder": "畫面、國家、城市或地區",
+  "navigator.region.only": "只搜尋地區",
+  "navigator.region.group": "地區",
+  "navigator.region.focus": "地圖定位",
+  "navigator.region.touch": "點選「地圖定位」查看地區的位置。",
+  "navigator.region.previous": "上一頁",
+  "navigator.region.next": "下一頁"
+}

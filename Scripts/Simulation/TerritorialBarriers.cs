@@ -506,7 +506,7 @@ public static partial class TerritorialTopology
 
     private static void KeepAuthoredGeographicRepairs(ProvinceTopology topology, List<SliverHealSummary> heals)
     {
-        if (MapCatalog.ActiveEntry is not { Id: MapCatalog.GeographicId, IsShippedWorld: true } pack) return;
+        if (MapCatalog.ActiveEntry is not { Id: MapCatalog.GeographicId or OpeningMap.Geographic2024, IsShippedWorld: true } pack) return;
         if (topology.ProvinceCount != pack.CompiledProvinceCount || MapRasterCatalog.ProvincePath != pack.ProvincesPath) return;
 
         // Geographic can give a detached piece its own province. Moving it to

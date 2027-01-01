@@ -1,0 +1,14 @@
+{
+  "id": "world_standard_2024",
+  "name": "Standard World",
+  "name_en": "Standard World",
+  "name_ru": "Стандартный мир",
+  "description": "Standard high-detail 34,138-province world map.",
+  "description_en": "Standard high-detail 34,138-province world map.",
+  "description_ru": "Стандартная детализированная карта мира (34 138 провинций).",
+  "author": "Bayte Realization",
+  "inherit_base_hydrology": true,
+  "provinces": "provinces.png",
+  "definition": "definition.csv",
+  "ownership": "ownership.csv"
+}

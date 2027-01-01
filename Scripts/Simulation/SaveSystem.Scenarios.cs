@@ -87,6 +87,29 @@ public static partial class SaveSystem
     internal static Campaign PreviewScenarioJson(string json, string scenarioId, int expectedProvinceCount = 0) =>
         Preview(ReadScenario(json, scenarioId, expectedProvinceCount, null));
 
+    // Keep an author's extra JSON properties while carrying the same province
+    // cuts into the editable document that were validated for the preview.
+    internal static JsonObject ReadDraftWorld(string json, string id, int expected)
+    {
+        var payload = ReadScenario(json, id, expected, null);
+        var world = JsonNode.Parse(json, documentOptions: GameDataLoader.ForgivingJson).AsObject();
+        if (world["ProvinceCount"]?.GetValue<int>() != payload.ProvinceCount) CopyProvinceCuts(payload, world);
+        Preview(payload);
+        return world;
+    }
+
+    private static void CopyProvinceCuts(CampaignSave payload, JsonObject world)
+    {
+        world["ProvinceCount"] = payload.ProvinceCount;
+        world["ProvinceOwner"] = JsonSerializer.SerializeToNode(payload.ProvinceOwner);
+        world["ProvinceState"] = JsonSerializer.SerializeToNode(payload.ProvinceState);
+        world["ProvinceController"] = JsonSerializer.SerializeToNode(payload.ProvinceController);
+        world["ProvinceOccupation"] = JsonSerializer.SerializeToNode(payload.ProvinceOccupation);
+        world["ScenarioTerritories"] = JsonSerializer.SerializeToNode(payload.ScenarioTerritories);
+        for (int i = 0; i < payload.Wars.Count; i++)
+            world["Wars"][i]["OriginalController"] = JsonSerializer.SerializeToNode(payload.Wars[i].OriginalController);
+    }
+
     private static Campaign Preview(CampaignSave payload)
     {
         using var catalogs = new ScenarioCatalogScope(declarePeoples: false);

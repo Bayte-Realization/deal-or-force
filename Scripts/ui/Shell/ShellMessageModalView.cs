@@ -26,6 +26,7 @@ internal sealed partial class ShellMessageModalView
     private Label _countBadgeLabel;
     private Button _closeBtn;
     private VBoxContainer _newsRows;
+    private bool _dispatchRefreshPending;
     private int _activeTab;
     private const int ChaptersTab = 3;
     private static readonly string[] TabKeys = { "Recent world news", "DEFCON", "shell.great_powers", "shell.ws.modal.tab_chapters" };
@@ -424,9 +425,18 @@ internal sealed partial class ShellMessageModalView
     private int _lastChromeSig;
     private bool _hasChromeSig;
 
+    // Pressing a link can span several news deliveries. Keep its original target
+    // until release, then coalesce the waiting updates into a single refresh.
+    internal void RetryDispatchRefresh()
+    {
+        if (_dispatchRefreshPending && IsVisible) Refresh();
+    }
+
     public void Refresh()
     {
         if (_panel is null || !_panel.Visible) return;
+        _dispatchRefreshPending = InterfaceInteractionGuard.PressIn(_newsRows);
+        if (_dispatchRefreshPending) return;
         if (!SameReader(_ctx.World)) { Close(); return; }
         RefreshCauseLink();
 
@@ -717,6 +727,13 @@ internal sealed partial class ShellMessageModalView
         pinBtn.AddChild(pinIcon);
         metaRow.AddChild(pinBtn);
 
+        AddDispatchBody(col, world, line);
+        BindStopCard(line, card, catLbl);
+        _newsRows.AddChild(card);
+    }
+
+    private void AddDispatchBody(VBoxContainer col, Campaign world, NewsFeed.Line line)
+    {
         var txt = new Label
         {
             Name = "ShellDispatchText",
@@ -728,9 +745,13 @@ internal sealed partial class ShellMessageModalView
         txt.AddThemeFontSizeOverride("font_size", Ui.Text(13));
         txt.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         col.AddChild(txt);
+        if (!DealPlaceLinks.AddArchive(col, world, line, ShowDispatchPlace)) _dispatchRefreshPending = true;
+    }
 
-        BindStopCard(line, card, catLbl);
-        _newsRows.AddChild(card);
+    private void ShowDispatchPlace(int province)
+    {
+        Close();
+        _ctx.ShowDealProvince(province);
     }
 
     private static (string LabelKey, string AccentToken) ResolveCategoryVisual(ShellMessageEvent evt) => evt switch

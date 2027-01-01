@@ -1,0 +1,10 @@
+{
+  "navigator.region.guide": "नाम का कोई हिस्सा या समझौते में दिया गया क्षेत्र का अंग्रेज़ी नाम लिखें।",
+  "navigator.region.placeholder": "स्क्रीन, देश, शहर या क्षेत्र",
+  "navigator.region.only": "केवल क्षेत्र",
+  "navigator.region.group": "क्षेत्र",
+  "navigator.region.focus": "नक्शे पर देखें",
+  "navigator.region.touch": "क्षेत्र खोजने के लिए «नक्शे पर देखें» पर टैप करें।",
+  "navigator.region.previous": "पिछला",
+  "navigator.region.next": "अगला"
+}

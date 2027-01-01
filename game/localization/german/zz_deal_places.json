@@ -1,0 +1,7 @@
+{
+  "deal.places.show": "Zur Karte · {0}",
+  "deal.places.previous": "Voriges Gebiet",
+  "deal.places.next": "Nächstes Gebiet",
+  "dispatch.inbox.land_missing": "Für einige Gebiete fehlt im Spielstand die genaue Lage.",
+  "dispatch.inbox.land_today": "Die Karte hebt die abgetretenen Provinzen hervor. Die Regionen tragen ihre heutigen Namen."
+}

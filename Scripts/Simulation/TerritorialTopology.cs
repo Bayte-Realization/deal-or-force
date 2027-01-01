@@ -640,6 +640,7 @@ public static partial class TerritorialTopology
         ApplyCellTransferRules(campaign, control, states, width, height, summaries);
         lakeCount = LakeRegions.Apply(campaign, control, states, width, height);
         ApplyAdjacencyCorridors(campaign, control, states, width, height, summaries);
+        CoastalGrid.ApplyCoast(control, states);
         MapRasterCatalog.ReconcileCrossArchitectureRegions(states, control, width, height);
     }
 
@@ -1048,6 +1049,7 @@ public static partial class TerritorialTopology
         hash = MixRegionRules(hash);
         hash = MixPartitions(hash);
         hash = MixCellTransfers(hash);
+        if (OpeningMap.IsCoastal(MapCatalog.ActiveMapId)) hash = MixString(hash, "coastal_2024_v1");
         contentKey = hash;
         sourcePngKey = ResolveSourcePngKey();
     }
@@ -1368,7 +1370,7 @@ public static partial class TerritorialTopology
         {
             if (topology.IsWater(p) || states[p] != kp06 || nations[p] != kr41Owner) continue;
             var (lat, lon) = topology.CenterOf(p);
-            var isStandardGanghwa = p == 20893 && MapCatalog.ActiveMapId == MapCatalog.StandardId;
+            var isStandardGanghwa = p == 20893 && OpeningMap.Family(MapCatalog.ActiveMapId) == MapCatalog.StandardId;
             var inGanghwaBox = lat is >= 37.55f and <= 38.05f && lon is >= 126.15f and <= 126.65f;
             if (!isStandardGanghwa && !inGanghwaBox) continue;
 

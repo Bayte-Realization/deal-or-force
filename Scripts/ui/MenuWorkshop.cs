@@ -149,7 +149,7 @@ public partial class DealOrForceGame
         _menuRulesScope = new ScenarioCatalogScope(declarePeoples: false);
         TreeExiting += ReleaseMenuRules;
         _campaign = ScenarioLibrary.ReadMechanics(entry);
-        _pickerScenarioEntry = entry.Id == "2024" ? null : entry;
+        _pickerScenarioEntry = DefaultOpening(entry) ? null : entry;
         draft.Select(entry);
         _menuRulesDraft = draft;
         _workshopMechanics = draft.Plan;

@@ -365,7 +365,7 @@ public partial class DealOrForceGame
             _campaign.Changed -= Refresh;
             _campaign = next;
             ApplySkinOverlay();
-            _pickerScenarioEntry = entry.Id == "2024" && entry.WorldFile.Length == 0 ? null : entry;
+            _pickerScenarioEntry = DefaultOpening(entry) ? null : entry;
             _campaignSeed = next.Seed;
             if (_pickerSeed is not null) _pickerSeed.Text = _campaignSeed.ToString();
             _campaign.Changed += Refresh;

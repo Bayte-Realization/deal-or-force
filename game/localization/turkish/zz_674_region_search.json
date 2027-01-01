@@ -1,0 +1,10 @@
+{
+  "navigator.region.guide": "Adın bir kısmını veya bölgenin anlaşmada geçen İngilizce adını yaz.",
+  "navigator.region.placeholder": "Ekran, ülke, şehir veya bölge",
+  "navigator.region.only": "Yalnız bölgeler",
+  "navigator.region.group": "Bölgeler",
+  "navigator.region.focus": "Haritada gör",
+  "navigator.region.touch": "Bölgeyi bulmak için «Haritada gör» düğmesine dokun.",
+  "navigator.region.previous": "Önceki",
+  "navigator.region.next": "Sonraki"
+}

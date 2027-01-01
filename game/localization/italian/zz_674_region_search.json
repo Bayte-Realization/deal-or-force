@@ -1,0 +1,10 @@
+{
+  "navigator.region.guide": "Cerca parte del nome o il nome inglese della regione riportato nell’accordo.",
+  "navigator.region.placeholder": "Schermata, paese, città o regione",
+  "navigator.region.only": "Solo regioni",
+  "navigator.region.group": "Regioni",
+  "navigator.region.focus": "Sulla mappa",
+  "navigator.region.touch": "Tocca «Sulla mappa» per trovare la regione.",
+  "navigator.region.previous": "Indietro",
+  "navigator.region.next": "Avanti"
+}

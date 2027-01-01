@@ -36,9 +36,27 @@ internal readonly struct ScenarioMapVersion((int ProvinceCount, string MapId) so
     private static MapPackEntry MatchingPack(MapPackEntry selected, string home, int count)
     {
         if (!selected.IsShippedWorld || !MapCatalog.TryGet(home, out var map)) return selected;
+        if (selected.Id == OpeningMap.Standard2024 && BeforeBerlin(home, count)) return map;
         return map.IsShippedWorld && map.IsPlayable && map.CompiledProvinceCount == count ? map : selected;
     }
 
-    internal int EditorSize(int expected) => Target.Id == MapCatalog.ActiveMapId ? expected : Count;
+    private static bool BeforeBerlin(string home, int count) =>
+        home == MapCatalog.StandardId && count == CoastalGrid.StandardCount;
+
+    // The caller can still be displaying Standard 2024 while importing an
+    // older Standard world. Its old number of districts cannot select the grid.
+    internal int ImportSize(int expected, MapProvinceGrid? running)
+    {
+        var count = Target.CompiledProvinceCount;
+        if (count > 0 && Count == count) return count;
+        if (!UsesCurrentStandard) return expected;
+        return running?.MapId == Home && running.ProvinceCount == Count ? Count : count;
+    }
+
+    private bool UsesCurrentStandard => Target.Id == Home && BeforeBerlin(Home, Count) &&
+        Target.IsShippedWorld && !CoastalGrid.ReplacedRaster(Home);
+
+    internal int EditorSize(int expected) => UsesCurrentStandard ? Target.CompiledProvinceCount :
+        Target.Id == MapCatalog.ActiveMapId ? expected : Count;
     internal bool NeedsConversion => ScenarioMapConversion.NeedsConversion(Home, Count, Target.Id);
 }

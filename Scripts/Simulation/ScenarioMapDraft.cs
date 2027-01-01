@@ -67,8 +67,8 @@ public sealed partial class ScenarioMapDraft
         if (string.IsNullOrWhiteSpace(id) || id.Length > 96 || id.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_' && c != '-'))
             throw new InvalidDataException("Scenario ID must contain only letters, numbers, underscores or hyphens.");
         // The same validator used by the game must accept a draft before it can be edited.
-        SaveSystem.PreviewScenarioJson(json, id, expectedProvinceCount);
-        _world = JsonNode.Parse(json, documentOptions: GameDataLoader.ForgivingJson).AsObject(); Id = id;
+        _world = SaveSystem.ReadDraftWorld(json, id, expectedProvinceCount);
+        Id = id;
         Settings = ReadSettings(new JsonObject { ["Name"] = "My scenario", ["Description"] = "",
             ["Date"] = _world["Date"].DeepClone(), ["Seed"] = _world["Seed"].DeepClone() });
         _owners = ReadArray<int>("ProvinceOwner"); _states = ReadArray<int>("ProvinceState");

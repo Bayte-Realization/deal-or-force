@@ -97,8 +97,8 @@ internal static partial class OpeningGridIdentityTests
         Check(ScenarioMapVersion.Key(grid.Family, [grid.Edition]) == grid.Edition, "unique authored edition");
         Check(ScenarioMapVersion.Key(grid.Family, [grid.Edition, OpeningMap.Compact1619]) == grid.Family, "ambiguous editions");
         OpeningMap.Select(modern);
-        var world = Create(modern, grid.Family);
-        Check(world.ProvinceMap.ProvinceCount == grid.LegacyCount && world.HasOwnedLand(world.NationByTag("SDF")), "2024 and SDF");
+        var world = Create(modern, OpeningMap.Compact2024);
+        Check(world.ProvinceMap.ProvinceCount == grid.LegacyCount - 2 && world.HasOwnedLand(world.NationByTag("SDF")), "2024 and SDF");
         Check(world.NationByTag("FML") == null, "1986 faction does not leak into 2024");
     }
 

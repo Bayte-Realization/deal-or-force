@@ -10,6 +10,7 @@ public sealed record ChronicleEntry(long Sequence, int Day, GameDate Date, strin
     int ActorId, int TargetId, string ActorName, string TargetName, string Subject, string Place, bool Public)
 {
     internal SuccessionBrief Handover { get; init; }
+    internal DealFootprint Land { get; init; }
 }
 
 public sealed partial class WorldChronicle
@@ -57,13 +58,22 @@ public sealed partial class WorldChronicle
     }
 
     public void Record(Campaign campaign, string kind, int actorId, int targetId = -1,
-        string subject = "", string place = "", bool isPublic = true)
+        string subject = "", string place = "", bool isPublic = true) =>
+        RecordFact(campaign, actorId, targetId, new(kind, subject, place, isPublic));
+
+    internal readonly record struct Fact(string Kind, string Subject, string Place = "", bool Public = true)
     {
+        internal DealFootprint Land { get; init; }
+    }
+
+    internal void RecordFact(Campaign campaign, int actorId, int targetId, Fact fact)
+    {
+        var (kind, subject, place, isPublic) = fact;
         var actor = campaign.NationById(actorId);
         if (actor is null) return;
         var target = campaign.NationById(targetId);
         Push(new(_next++, campaign.ElapsedDays, campaign.Date, kind, actorId, targetId,
-            actor.Name, target?.Name ?? "", subject, place, isPublic));
+            actor.Name, target?.Name ?? "", subject, place, isPublic) { Land = fact.Land });
         if (!isPublic) return;
         SocialMemory.Witness(campaign, kind, actorId, targetId);
         NationalCourses.Witness(campaign, kind, actor, target);

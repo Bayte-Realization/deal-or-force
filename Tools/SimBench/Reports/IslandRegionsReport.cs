@@ -34,16 +34,19 @@ internal static class IslandRegionsReport
         int failures = 0, checkedCount = 0;
         foreach (var sample in Samples)
         {
-            var provinces = map.ProvinceCount switch
+            // The merged coast only reuses two IDs outside the sampled islands.
+            var provinces = (c.MapId, map.ProvinceCount) switch
             {
-                34140 => sample.Standard, 10370 => sample.Compact, 18493 => sample.Tactical,
+                (MapCatalog.StandardId, 34140) or (OpeningMap.Standard2024, 34138) => sample.Standard,
+                (MapCatalog.CompactId, 10370) or (OpeningMap.Compact2024, 10368) => sample.Compact,
+                (MapCatalog.TacticalId, 18493) or (OpeningMap.Tactical2024, 18491) => sample.Tactical,
                 _ => throw new InvalidOperationException("This check needs a shipped world map")
             };
             string expectedOwner = c.ScenarioId switch
             {
                 "1619" => sample.Early,
                 "1854" => sample.Industrial,
-                "1986" or "2024" => sample.Modern,
+                "1986" or "2024" or "2024_neutral" => sample.Modern,
                 _ => throw new InvalidOperationException("This check needs a shipped scenario")
             };
             foreach (int p in provinces)

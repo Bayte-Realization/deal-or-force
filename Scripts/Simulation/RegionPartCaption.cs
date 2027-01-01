@@ -7,15 +7,17 @@ namespace DealOrForce.Simulation;
 /// <summary>Render the exact names produced by StatePartition without changing a saved name.</summary>
 internal static class RegionPartCaption
 {
-    internal static string For(Campaign c, ScenarioState part)
+    internal static string For(Campaign c, ScenarioState part, HistoricalMapLettering lettering = null)
     {
-        if (part is not { ParentMapIndex: > 0, Name.Length: > 0 } || c is null) return null;
-        if (c.ScenarioMeta?.TotalConversion == true) return null;
+        if (part is not { ParentMapIndex: > 0, Name.Length: > 0 }) return null;
+        if (c is null or { ScenarioMeta.TotalConversion: true }) return null;
         var source = c.StateByMapIndex(part.ParentMapIndex);
         if (source is not { ParentMapIndex: 0, Name.Length: > 0 }) return null;
         if (!GeneratedId(source, part)) return null;
-        if (Loc.Has($"region.{part.Id}.name") || Loc.Has(part.Name)) return null;
-        return Caption(part.Name, source.Name, RegionNames.DisplayName(c, source));
+        if (Loc.Has(part.NameLookupKey) || Loc.Has(part.Name)) return null;
+        // A search reads many parts from one refreshed set of map captions.
+        var title = lettering?.RegionName(source) ?? RegionNames.DisplayName(c, source);
+        return Caption(part.Name, source.Name, title);
     }
 
     private static bool GeneratedId(ScenarioState source, ScenarioState part)

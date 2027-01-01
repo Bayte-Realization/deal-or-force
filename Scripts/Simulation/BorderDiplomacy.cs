@@ -226,8 +226,9 @@ public static class BorderDiplomacy
                     case Means.Purchase: Purchases++; break;
                     default: Sales++; break;
                 }
-                c.Chronicle.Record(c, bestMeans switch { Means.Swap => "border_swap", Means.Purchase => "border_purchase", _ => "border_sale" },
-                    nation.Id, other.Id, subject: summary);
+                c.Chronicle.RecordFact(c, nation.Id, other.Id, new(
+                    bestMeans switch { Means.Swap => "border_swap", Means.Purchase => "border_purchase", _ => "border_sale" },
+                    summary) { Land = outcome.Land });
                 return bestMeans.ToString().ToLowerInvariant();
             }
         }

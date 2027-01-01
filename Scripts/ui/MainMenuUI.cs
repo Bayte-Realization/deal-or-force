@@ -72,7 +72,7 @@ public partial class DealOrForceGame
     private void OpenNewCampaign()
     {
         var scenarios = ScenarioLibrary.Discover(ScenarioRoots, System.IO.Path.Combine(AuthorRoot, "scenarios")).ToList();
-        if (scenarios.Count == 1 && scenarios[0].Id == "2024" && scenarios[0].WorldFile.Length == 0)
+        if (scenarios.Count == 1 && DefaultOpening(scenarios[0]))
         {
             _pickerScenarioEntry = null;
             OpenCountryPicker();

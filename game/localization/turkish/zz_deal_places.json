@@ -1,0 +1,7 @@
+{
+  "deal.places.show": "Harita · {0}",
+  "deal.places.previous": "Önceki toprak",
+  "deal.places.next": "Sonraki toprak",
+  "dispatch.inbox.land_missing": "Kayıtta bazı toprakların kesin konumu bulunmuyor.",
+  "dispatch.inbox.land_today": "Haritada devredilen iller işaretlidir. Bölgeler bugünkü adlarıyla gösterilir."
+}

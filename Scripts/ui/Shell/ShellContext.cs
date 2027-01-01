@@ -95,6 +95,7 @@ internal sealed class ShellContext
     public Action<int> OpenRecruitment { get; set; }
     public Action ToggleNavigator { get; set; }
     public Action FocusOwnCapital { get; set; }
+    public Action<int> ShowDealProvince { get; set; }
     public Action<float, float, float> FocusLatLon { get; set; }
     public Func<float, float, Vector2?> ProjectToScreen { get; set; }
     public Action<IReadOnlySet<int>> SetMergedVisibleArmies { get; set; }

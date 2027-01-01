@@ -1,0 +1,10 @@
+{
+  "navigator.region.guide": "输入部分名称，或输入交易中出现的地区英文名。",
+  "navigator.region.placeholder": "界面、国家、城市或地区",
+  "navigator.region.only": "仅搜地区",
+  "navigator.region.group": "地区",
+  "navigator.region.focus": "地图定位",
+  "navigator.region.touch": "点击“地图定位”查看地区的位置。",
+  "navigator.region.previous": "上一页",
+  "navigator.region.next": "下一页"
+}

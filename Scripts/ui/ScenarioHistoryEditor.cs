@@ -54,7 +54,7 @@ public partial class DealOrForceGame
             BuildBorders();
             Footer();
             ShowSheet();
-            if (borders && draft.CanEditBorders) LoadBorders(MapCatalog.ActiveMapId);
+            if (borders && draft.CanEditBorders) LoadBorders(OpeningMap.Family(MapCatalog.ActiveMapId));
         }
 
         private static HBoxContainer Row(Container parent)
@@ -135,7 +135,7 @@ public partial class DealOrForceGame
             _tabs["sheet"] = AddButton(row, "HistorySheet", Loc.Get("scenario.sheet.tab"), ShowSheet);
             if (_draft.CanEditBorders)
                 _tabs["borders"] = AddButton(row, "HistoryBorders", Border("tab"),
-                    () => LoadBorders(_borderMap?.MapId ?? MapCatalog.ActiveMapId));
+                    () => LoadBorders(_borderMap?.MapId ?? OpeningMap.Family(MapCatalog.ActiveMapId)));
             foreach (var category in ScenarioHistorySource.Categories)
             {
                 var count = _draft.Paths.Count(p => In(p, category));

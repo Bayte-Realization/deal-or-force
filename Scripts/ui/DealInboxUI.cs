@@ -310,21 +310,15 @@ public partial class DealOrForceGame
         countries.AddChild(names); countries.AddChild(FlagBadge(to?.Tag ?? "", 26));
         var remaining = Math.Max(0, selected.ExpiresDay - _campaign.ElapsedDays);
         AddInboxDates(selected.Pending, selected.CreatedDay, selected.ExpiresDay, selected.ClosedDay, remaining);
-        _dealInboxDetail.AddChild(WrappedUltimatumText("Offered money is not reserved. Funds, territorial control and treaties are checked again when signing.", 13));
+        if (selected.Pending)
+            _dealInboxDetail.AddChild(WrappedUltimatumText("Offered money is not reserved. Funds, territorial control and treaties are checked again when signing.", 13));
         _dealInboxDetail.AddChild(new HSeparator());
         if (selected.SwayAsk.Length > 0) { ShowInfluenceAsk(selected, from, to, player, remaining, armed); return; }
-        var terms = WrappedUltimatumText(Ultimatum.DealSummary(_campaign, from, to, selected.Terms), 16);
-        terms.Name = "DiplomaticOfferTerms";
-        _dealInboxDetail.AddChild(terms);
-        var preview = new DealTerritoryPreview(); _dealInboxDetail.AddChild(preview);
-        var ours = selected.FromId == player.Id ? selected.From : selected.To;
-        var theirs = selected.FromId == player.Id ? selected.To : selected.From;
-        preview.Refresh(_campaign, ours.Regions, theirs.Regions, ours.ReleaseRegions, theirs.ReleaseRegions);
-        if (preview.Visible)
-            _dealInboxDetail.AddChild(WrappedUltimatumText("Gold: you give. Green: you receive. Hatched: becomes independent.", 12));
-        var legal = Ultimatum.ValidateNegotiatedDeal(_campaign, from, to, selected.Terms, out var refusal);
+        var refusal = "";
+        var legal = selected.Pending && Ultimatum.ValidateNegotiatedDeal(_campaign, from, to, selected.Terms, out refusal);
         if (legal && !DealNegotiations.SameGround(_campaign, selected))
         { legal = false; refusal = Tr("The selected regions changed shape. Send a new offer for the current territory."); }
+        AddOfferTerms(selected, player, (from, to), legal);
         if (selected.Pending && !legal) _dealInboxDetail.AddChild(WrappedUltimatumText(refusal, 14));
         else if (!selected.Pending && selected.Reason.Length > 0) _dealInboxDetail.AddChild(WrappedUltimatumText(Tr(selected.Reason), 14));
         if (legal && selected.Pending)

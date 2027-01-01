@@ -7,7 +7,7 @@ using Godot;
 namespace DealOrForce;
 
 /// <summary>
-/// One list of everywhere, opened with F1.
+/// One list of everywhere, opened from the magnifying glass or Ctrl+K.
 ///
 /// The campaign has more than twenty places a decision can be made in - the map, the situation
 /// desk, diplomacy, war, laws, research, doctrines, the ledger, the archive - and they are
@@ -32,9 +32,18 @@ public partial class DealOrForceGame
     private Label _navigatorCount;
     private readonly List<Button> _navigatorButtons = new();
     private int _navigatorIndex;
+    private ScrollContainer _navigatorScroll;
+    private Button _navigatorRegionsOnly, _navigatorPrevious, _navigatorNext;
+    private const int NavigatorPageSize = 24;
+    private readonly List<NavigatorEntry> _navigatorMatches = new();
+    private readonly NavigatorRegions _navigatorRegions = new();
+    private int _navigatorPage;
+    private bool _navigatorRegionsFirst, _navigatorRetry, _navigatorWaiting;
+    private static float NavigatorTouchHeight => MathF.Max(44f, Ui.Metric("atlas.touch", 44));
 
     /// <summary>What the index is made of: a group, a name, a purpose, and the door it opens.</summary>
-    private sealed record NavigatorEntry(string Group, string Name, string Purpose, Action Open, string Screen = null);
+    private sealed record NavigatorEntry(string Group, string Name, string Purpose, Action Open,
+        string Screen = null, int Region = 0, string Tag = null);
 
     /// <summary>
     /// Every destination, in the order a campaign is usually run through them.
@@ -96,27 +105,12 @@ public partial class DealOrForceGame
         var close = ActionButton("×", CloseNavigator, 36, 32);
         close.Name = "NavigatorClose";
         close.TooltipText = Ui.Tip(Tr("Close the index (Esc)."));
-        ScreenHeader(rows, "Where to", "Every screen in the campaign, every country and every city. Type to narrow it down.",
+        ScreenHeader(rows, "Where to", "navigator.region.guide",
             false, close);
 
-        var searchRow = new HBoxContainer();
-        searchRow.AddThemeConstantOverride("separation", Ui.Gap(8));
-        rows.AddChild(searchRow);
-        _navigatorSearch = new LineEdit
-        {
-            Name = "NavigatorSearch",
-            PlaceholderText = Tr("Search a screen, a country or a city"),
-            ClearButtonEnabled = true,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(0, 36)
-        };
-        _navigatorSearch.TextChanged += _ => FillNavigator();
-        _navigatorSearch.TextSubmitted += _ => ActivateNavigator();
-        searchRow.AddChild(_navigatorSearch);
-        _navigatorCount = Title("", (int)Ui.Metric("ui.font.caption", 11), Ui.Colour("text.faint"));
-        _navigatorCount.Name = "NavigatorCount";
-        _navigatorCount.AddThemeFontOverride("font", Ui.NumberFont);
-        searchRow.AddChild(_navigatorCount);
+        var touch = Platform.PlatformProfile.Current.IsTouchPrimary;
+        var fieldHeight = touch ? NavigatorTouchHeight : 36f;
+        BuildNavigatorSearch(rows, fieldHeight);
 
         var scroll = new ScrollContainer
         {
@@ -126,15 +120,62 @@ public partial class DealOrForceGame
             VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
             ClipContents = true
         };
+        _navigatorScroll = scroll;
         rows.AddChild(scroll);
         _navigatorRows = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _navigatorRows.AddThemeConstantOverride("separation", 2);
         scroll.AddChild(_navigatorRows);
+        BuildNavigatorPaging(rows, fieldHeight, touch);
+    }
 
-        var hint = Title("↑ ↓ choose · Enter open · Esc close", (int)Ui.Metric("ui.font.caption", 11),
-            Ui.Colour("text.faint"));
+    private void BuildNavigatorSearch(VBoxContainer rows, float fieldHeight)
+    {
+        var searchRow = new HBoxContainer();
+        searchRow.AddThemeConstantOverride("separation", Ui.Gap(8));
+        rows.AddChild(searchRow);
+        _navigatorSearch = new LineEdit
+        {
+            Name = "NavigatorSearch",
+            PlaceholderText = Tr("navigator.region.placeholder"),
+            ClearButtonEnabled = true,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(0, fieldHeight)
+        };
+        _navigatorSearch.TextChanged += _ => FillNavigator();
+        _navigatorSearch.TextSubmitted += _ => ActivateNavigator();
+        searchRow.AddChild(_navigatorSearch);
+        var filter = ActionButton("navigator.region.only", () =>
+        {
+            FillNavigator();
+            Ui.FocusInputIfDesktop(_navigatorSearch);
+        }, 0, fieldHeight);
+        filter.Name = "NavigatorRegionsOnly";
+        filter.ToggleMode = true;
+        _navigatorRegionsOnly = filter;
+        searchRow.AddChild(filter);
+        _navigatorCount = Title("", (int)Ui.Metric("ui.font.caption", 11), Ui.Colour("text.faint"));
+        _navigatorCount.Name = "NavigatorCount";
+        _navigatorCount.AddThemeFontOverride("font", Ui.NumberFont);
+        searchRow.AddChild(_navigatorCount);
+    }
+
+    private void BuildNavigatorPaging(VBoxContainer rows, float fieldHeight, bool touch)
+    {
+        var paging = new HBoxContainer { Name = "NavigatorPaging" };
+        paging.AddThemeConstantOverride("separation", Ui.Gap(8));
+        rows.AddChild(paging);
+        var hint = Title(touch ? "navigator.region.touch" : "↑ ↓ choose · Enter open · Esc close",
+            (int)Ui.Metric("ui.font.caption", 11), Ui.Colour("text.faint"));
         hint.Name = "NavigatorHint";
-        rows.AddChild(hint);
+        hint.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        hint.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        paging.AddChild(hint);
+        _navigatorPrevious = ActionButton("navigator.region.previous", () => TurnNavigatorPage(-1), 0, fieldHeight);
+        _navigatorPrevious.Name = "NavigatorPrevious";
+        paging.AddChild(_navigatorPrevious);
+        _navigatorNext = ActionButton("navigator.region.next", () => TurnNavigatorPage(1), 0, fieldHeight);
+        _navigatorNext.Name = "NavigatorNext";
+        paging.AddChild(_navigatorNext);
     }
 
     private void ToggleNavigator()
@@ -147,7 +188,9 @@ public partial class DealOrForceGame
     private void OpenNavigator()
     {
         if (_navigatorLayer is null) BuildNavigator();
-        _navigatorSearch!.Text = "";
+        _navigatorRegionsOnly.SetPressedNoSignal(false);
+        _navigatorSearch.PlaceholderText = Tr("navigator.region.placeholder");
+        _navigatorSearch.Text = "";
         FillNavigator();
         _navigatorLayer!.Visible = true;
         _navigatorLayer.MoveToFront();
@@ -158,6 +201,10 @@ public partial class DealOrForceGame
     {
         if (_navigatorLayer is null) return;
         _navigatorLayer.Visible = false;
+        _navigatorWaiting = false;
+        _navigatorMatches.Clear();
+        _navigatorRegions.Clear();
+        ClearNavigatorPage();
     }
 
     /// <summary>
@@ -167,60 +214,70 @@ public partial class DealOrForceGame
     /// </summary>
     private void FillNavigator()
     {
-        foreach (var child in _navigatorRows.GetChildren()) child.QueueFree();
-        _navigatorButtons.Clear();
-        _navigatorIndex = 0;
-
-        var needle = (_navigatorSearch?.Text ?? "").Trim();
-        var matches = NavigatorEntries()
-            .Where(entry => entry.Screen is null || NavigationDestinationEnabled(entry.Screen))
-            .Where(entry => needle.Length == 0 ||
-                            entry.Name.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
-                            entry.Group.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
-                            entry.Purpose.Contains(needle, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        matches.AddRange(NavigatorPlaces(needle));
-        _navigatorCount!.Text = matches.Count.ToString();
-
-        var group = "";
-        foreach (var entry in matches)
+        var world = _campaign;
+        var needle = _navigatorSearch.Text.Trim();
+        _navigatorWaiting = false;
+        _navigatorMatches.Clear();
+        _navigatorRegions.Clear();
+        bool read = world != null && !world.AccessGate.IsHeldByCurrentThread;
+        if (read && !world.TryEnterRead(8, requestWindowOnMiss: true))
         {
-            if (entry.Group != group)
-            {
-                group = entry.Group;
-                SectionRule(_navigatorRows, group);
-            }
-            var captured = entry;
-            var (row, _, _, action) = ActionRow("Nav_" + entry.Name.Replace(' ', '_'), entry.Name,
-                entry.Purpose, () => Choose(captured), Tr("Open"));
-            _navigatorRows.AddChild(row);
-            _navigatorButtons.Add(action);
+            WaitForNavigator();
+            return;
         }
-        if (_navigatorButtons.Count > 0) HighlightNavigator(0);
+        try { CollectNavigator(world, needle); }
+        finally { if (read) world.ExitRead(); }
+        DrawNavigator(0);
     }
 
-    /// <summary>Which row the keyboard is on. A dimmer modulate, because the arrow keys are not
-    /// focus and a navigator that steals the focus ring from the search field would stop the
-    /// player from typing.</summary>
-    private void HighlightNavigator(int index)
+    // Only while the runner is writing. Keep typing responsive and never allow
+    // Enter to invoke a stale row for a different query.
+    private void WaitForNavigator()
     {
-        if (_navigatorButtons.Count == 0) return;
-        _navigatorIndex = Math.Clamp(index, 0, _navigatorButtons.Count - 1);
-        for (var i = 0; i < _navigatorButtons.Count; i++)
-            _navigatorButtons[i].Modulate = i == _navigatorIndex ? Colors.White : new Color(.78f, .78f, .78f);
+        ClearNavigatorPage();
+        _navigatorWaiting = true;
+        _navigatorCount.Text = "…";
+        _navigatorPrevious.Visible = _navigatorNext.Visible = false;
+        if (_navigatorRetry) return;
+        _navigatorRetry = true;
+        GetTree().Connect(SceneTree.SignalName.ProcessFrame, Callable.From(RetryNavigator), (uint)ConnectFlags.OneShot);
     }
 
-    private void MoveNavigator(int step)
+    private void RetryNavigator()
     {
-        if (_navigatorButtons.Count == 0) return;
-        HighlightNavigator(_navigatorIndex + step);
+        _navigatorRetry = false;
+        if (_navigatorWaiting && _navigatorLayer is { Visible: true }) FillNavigator();
     }
 
-    private void ActivateNavigator()
+    private void CollectNavigator(Campaign world, string needle)
     {
-        if (_navigatorButtons.Count == 0) return;
-        _navigatorButtons[Math.Clamp(_navigatorIndex, 0, _navigatorButtons.Count - 1)]
-            .EmitSignal(Button.SignalName.Pressed);
+        var only = _navigatorRegionsOnly.ButtonPressed;
+        if (!only) _navigatorMatches.AddRange(NavigatorEntries().Where(entry => NavigatorMatches(entry, needle)));
+        if (world == null) return;
+        if (!only && needle.Length == 0) return;
+
+        var lettering = HistoricalMapLettering.ForMenu(world);
+        if (!only && needle.Length >= 2)
+        {
+            _navigatorMatches.AddRange(NavigatorCountries(needle));
+            _navigatorMatches.AddRange(NavigatorCities(needle, lettering));
+        }
+        _navigatorRegions.Find(world, lettering, needle);
+        _navigatorRegionsFirst = _navigatorRegions.ExactFirst && !HasExactDestination(needle);
+    }
+
+    private bool HasExactDestination(string needle) => _navigatorMatches.Any(entry =>
+        string.Equals(entry.Tag, needle, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(entry.Name, needle, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Tr(entry.Name), needle, StringComparison.OrdinalIgnoreCase));
+
+    private bool NavigatorMatches(NavigatorEntry entry, string needle)
+    {
+        if (entry.Screen != null && !NavigationDestinationEnabled(entry.Screen)) return false;
+        return needle.Length == 0 || Includes(entry.Name) || Includes(entry.Group) || Includes(entry.Purpose);
+
+        bool Includes(string key) => key.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
+            Tr(key).Contains(needle, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -228,9 +285,8 @@ public partial class DealOrForceGame
     /// frame their capital and select them, and cities, which frame the city. "Where is Kyiv"
     /// had no answer anywhere in the game but a hunt across the map.
     /// </summary>
-    private IEnumerable<NavigatorEntry> NavigatorPlaces(string needle)
+    private IEnumerable<NavigatorEntry> NavigatorCountries(string needle)
     {
-        if (_campaign is null || needle.Length < 2) yield break;
         var countries = 0;
         var search = new CountryNameSearch(needle, _campaign);
         foreach (var nation in _campaign.Nations
@@ -244,9 +300,12 @@ public partial class DealOrForceGame
             var captured = nation;
             yield return new NavigatorEntry("Countries", nation.DisplayName,
                 Loc.Format("{0} · capital {1}", nation.Tag, NavigatorCapital(captured)),
-                () => FocusNation(captured));
+                () => FocusNation(captured), Tag: captured.Tag);
         }
-        var names = HistoricalMapLettering.ForMenu(_campaign);
+    }
+
+    private IEnumerable<NavigatorEntry> NavigatorCities(string needle, HistoricalMapLettering names)
+    {
         foreach (var (city, name) in CityCatalog.All
                      .Select((c, i) => (City: c, Alias: names?.Caption(i)))
                      .Where(x => x.City.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
@@ -260,8 +319,8 @@ public partial class DealOrForceGame
             var province = Simulation.CityCatalog.ProvinceUnder(_campaign.ProvinceMap, city.Latitude, city.Longitude);
             var holder = province > 0 && province < _campaign.ProvinceController.Length
                 ? _campaign.NationByMapIndex(_campaign.ProvinceController[province]) : null;
-            var region = province > 0 ? _campaign.States.Find(s => s.MapIndex == _campaign.ProvinceMap.ProvinceToState[province]) : null;
-            var country = string.Join(" · ", new[] { RegionNames.DisplayName(_campaign, region), holder?.DisplayName }.Where(t => !string.IsNullOrEmpty(t)));
+            var region = province > 0 ? _campaign.StateByMapIndex(_campaign.ProvinceMap.ProvinceToState[province]) : null;
+            var country = string.Join(" · ", new[] { NavigatorRegions.Caption(_campaign, region, names), holder?.DisplayName }.Where(t => !string.IsNullOrEmpty(t)));
             yield return new NavigatorEntry("Cities", name, country,
                 () => _globe?.FocusOn(captured.Latitude, captured.Longitude, 7f));
         }
@@ -277,7 +336,8 @@ public partial class DealOrForceGame
     /// <summary>Frame a country's capital and select it, as a click on it would.</summary>
     private void FocusNation(Nation nation)
     {
-        if (_campaign is null || nation is null || _globe is null) return;
+        if (_campaign is null || _globe is null) return;
+        if (nation is null) return;
         if (CapitalCore.HasSeat(_campaign, nation))
             _globe.FocusOn(CapitalCore.EffectiveLatitude(_campaign, nation), CapitalCore.EffectiveLongitude(_campaign, nation), 11f);
         _selectedNation = nation;
@@ -287,7 +347,8 @@ public partial class DealOrForceGame
     /// <summary>Home: the player's own capital, framed close enough to read the front.</summary>
     private void FocusOwnCapital()
     {
-        if (_campaign?.Player is not { } player || _globe is null || !CapitalCore.HasSeat(_campaign, player)) return;
+        if (_campaign?.Player is not { } player || _globe is null) return;
+        if (!CapitalCore.HasSeat(_campaign, player)) return;
         _globe.FocusOn(CapitalCore.EffectiveLatitude(_campaign, player), CapitalCore.EffectiveLongitude(_campaign, player), 11f);
     }
 

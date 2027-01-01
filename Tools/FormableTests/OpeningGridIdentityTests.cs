@@ -265,12 +265,16 @@ internal static partial class OpeningGridIdentityTests
         var family = Option("--coast-map=", MapCatalog.TacticalId);
         var entry = ScenarioLibrary.Discover(Array.Empty<string>(), null).Single(x => x.Id == start);
         Select(family);
-        OpeningMap.Select(entry);
+        bool legacy = args.Contains("--coast-base");
+        if (!legacy) OpeningMap.Select(entry);
+        if (start is "2024" or "2024_neutral")
+            Check(MapCatalog.ActiveMapId == (legacy ? family : family + "_2024"), "expected coastal grid");
         var campaign = Create(entry, MapCatalog.ActiveMapId);
         var coast = CoastalDistricts(campaign);
         foreach (var province in coast) CheckCoastalOwner(campaign, province);
+        if (OpeningMap.IsCoastal(campaign.MapId)) CheckUnitedCoast(campaign);
         CheckCoastalHistory(campaign, entry, CoastRoute(args));
-        Console.WriteLine($"PASS coastal points {start} {campaign.MapId}: {coast[0]} {coast[1]}");
+        Console.WriteLine($"PASS coastal points {start} {campaign.MapId}: {string.Join(" ", coast)}");
     }
 
     private static int[] CoastalDistricts(Campaign campaign)
@@ -278,7 +282,12 @@ internal static partial class OpeningGridIdentityTests
         // The data file names these locations, not the changing province numbers.
         int west = CoastalProvince(campaign, (40.65625, 43.09375));
         int east = CoastalProvince(campaign, (40.90625, 43.03125));
-        Check(west != east, "the two source points must still identify two provinces");
+        if (OpeningMap.IsCoastal(campaign.MapId))
+        {
+            Check(west == east, "a single province on the new coast");
+            return [west];
+        }
+        Check(west != east, "the two source points must stay separate on earlier grids");
         return [west, east];
     }
 
@@ -311,6 +320,7 @@ internal static partial class OpeningGridIdentityTests
         if (campaign.ScenarioId is not ("2024" or "2024_neutral")) return;
         var region = map.ProvinceToState[province];
         Check(campaign.StateByMapIndex(region)?.NationMapIndex == owner, label + " regional owner");
+        if (OpeningMap.IsCoastal(campaign.MapId)) return;
         var shore = map.LandNeighbors[province].Where(p => p > 0 && !map.IsWater(p)).ToArray();
         Check(shore.Length > 0 && shore.All(p => map.ProvinceToState[p] == region),
               label + " must join the adjacent region, without a detached partition");
@@ -326,6 +336,7 @@ internal static partial class OpeningGridIdentityTests
         StatePartition.Annex(campaign, coast, other);
         var regions = coast.ToDictionary(p => p, p => campaign.ProvinceMap.ProvinceToState[p]);
         var copy = ReadCoastalHistory(files, campaign, entry, route);
+        Check(copy.MapId == campaign.MapId && MapCatalog.ActiveMapId == campaign.MapId, "saved grid");
         Check(ScenarioWorldCheck.AttachMap(copy, out var error), error);
         foreach (var p in coast)
             Check(copy.ProvinceMap.ProvinceToNation[p] == other.MapIndex &&
@@ -350,15 +361,24 @@ internal static partial class OpeningGridIdentityTests
         {
             var path = Path.Combine(files.Folder, "world.json");
             File.WriteAllText(path, SaveSystem.ExportScenarioJson(c, entry.Id));
-            return ScenarioLibrary.Create(entry with { WorldFile = path }, 42);
+            var authored = entry with { WorldFile = path };
+            SwitchCoast(c);
+            OpeningMap.Select(authored);
+            return ScenarioLibrary.Create(authored, 42);
         }
         SaveLoadResult result;
         if (route == CoastHistory.Disk)
         {
             SaveSystem.Save(files.Folder, "coast", c, "");
-            result = SaveSystem.Load(files.Folder, "coast", "", c.ProvinceMap.ProvinceCount);
+            SwitchCoast(c);
+            result = SaveSystem.Load(files.Folder, "coast", "", MapCatalog.ActiveEntry.CompiledProvinceCount);
         }
-        else result = SaveSystem.ImportNetworkSnapshot(SaveSystem.ExportNetworkSnapshot(c, ""), "");
+        else
+        {
+            var packet = SaveSystem.ExportNetworkSnapshot(c, "");
+            SwitchCoast(c);
+            result = SaveSystem.ImportNetworkSnapshot(packet, "");
+        }
         Check(result.Success, result.Warning);
         return result.Campaign;
     }

@@ -1,0 +1,7 @@
+{
+  "deal.places.show": "Map · {0}",
+  "deal.places.previous": "Previous territory",
+  "deal.places.next": "Next territory",
+  "dispatch.inbox.land_missing": "The save has no reliable location for some of this land.",
+  "dispatch.inbox.land_today": "The map highlights the provinces in the deal. Region names reflect today’s borders."
+}

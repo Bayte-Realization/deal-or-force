@@ -64,6 +64,7 @@ public partial class ExportVerification
     private static void PrepareVerificationSettings(string[] args)
     {
         PrepareIslandInspection(args);
+        PrepareCoastalUnion(args);
         string[] styles = {
             "--verify-map-styles", "--verify-player-feedback-only", "--verify-scenario-peer",
             "--verify-decision-documents-only", "--verify-nuclear-target-only", "--verify-construction-placement-only",

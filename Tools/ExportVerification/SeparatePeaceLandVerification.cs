@@ -36,7 +36,7 @@ public partial class ExportVerification
     {
         if (_captureDirectory.Length == 0 || DisplayServer.GetName() == "headless")
             throw new InvalidOperationException("Separate land review requires rendering and --verify-build-output.");
-        if (c.MapId != MapCatalog.StandardId || c.ProvinceMap?.ProvinceCount != 34140)
+        if (c is not { ScenarioId: "2024", MapId: "world_standard_2024", ProvinceMap.ProvinceCount: 34138 })
             throw new InvalidOperationException("The land control needs the standard 2024 world.");
     }
 

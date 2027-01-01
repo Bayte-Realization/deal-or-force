@@ -55,6 +55,7 @@ internal sealed partial class ShellAlertColumnView
     private double _newsRuleClock;
     private long _newsSeenSeq;
     private long _newsDisplayedSeq = -1;
+    private VBoxContainer _newsPlaces;
     private int _newsLanguage = -1;
     private int _newsDisplayedQueued = -1;
     private bool _newsDisplayedPinned;
@@ -251,6 +252,8 @@ internal sealed partial class ShellAlertColumnView
 
         BuildClippingHeader(col);
         BuildClippingBody(col);
+        _newsPlaces = new VBoxContainer { Name = "DispatchPlaces", Visible = false };
+        col.AddChild(_newsPlaces);
     }
 
     private void BuildClippingHeader(VBoxContainer col)
@@ -455,10 +458,17 @@ internal sealed partial class ShellAlertColumnView
         _newsLeadLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
         FitClippingHeader(touch);
         _newsQueueLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
-        _newsCard.ResetSize();
-        var cardHeight = Math.Clamp(_newsCard.GetCombinedMinimumSize().Y, compact ? 84f : 100f, compact ? 124f : 148f);
-        _newsCard.Size = new Vector2(profile.NewsCard.W, cardHeight);
+        FitNewsCard(profile.NewsCard.W, compact);
         _messages.ReservePinnedHeadline(!DispatchFolded && _newsPacer.IsPinned ? _newsCard : null);
+    }
+
+    private void FitNewsCard(float width, bool compact)
+    {
+        _newsCard.ResetSize();
+        var allowance = _newsPlaces.Visible ? _newsPlaces.GetCombinedMinimumSize().Y + 3f : 0f;
+        var cardHeight = Math.Clamp(_newsCard.GetCombinedMinimumSize().Y, compact ? 84f : 100f,
+            (compact ? 124f : 148f) + allowance);
+        _newsCard.Size = new Vector2(width, cardHeight);
     }
 
     private void FitSheetBounds()
@@ -658,11 +668,11 @@ internal sealed partial class ShellAlertColumnView
 
     private void StepNewsCardVisuals(double delta)
     {
+        _messages.RetryDispatchRefresh();
         // Freeze dwell time on both live and snapshot-only ticks. News ingestion and the inbox stay live.
         if (DispatchObscured()) { HideClipping(); return; }
-        var hovered = _profile?.TouchMode != true && _newsCard is { Visible: true } &&
-                      _newsCard.GetViewport() is { } vp && _newsCard.GetGlobalRect().HasPoint(vp.GetMousePosition());
-        var step = _newsPacer.Tick(delta, hovered, _ctx.IsPaused?.Invoke() ?? true);
+        if (InterfaceInteractionGuard.PressIn(_newsPlaces)) return;
+        var step = _newsPacer.Tick(delta, NewsCardHovered(), _ctx.IsPaused?.Invoke() ?? true);
         if (step.Current is null) { HideClipping(); _newsDisplayedSeq = -1; return; }
         if (step.Changed || NeedsNewHeadline(step.Current))
             PresentActiveNews(step.Current, playAudioCue: step.Changed);
@@ -674,6 +684,10 @@ internal sealed partial class ShellAlertColumnView
             if (_newsRuleClock >= 0.10) { _newsRuleClock = 0.0; _newsTimerRule.QueueRedraw(); }
         }
     }
+
+    private bool NewsCardHovered() =>
+        _profile?.TouchMode != true && _newsCard is { Visible: true } &&
+        _newsCard.GetViewport() is { } vp && _newsCard.GetGlobalRect().HasPoint(vp.GetMousePosition());
 
     private bool DispatchObscured() => DispatchFolded || _placementActive || _modalObscured ||
         _ctx.DossierCoversHeadlines?.Invoke() == true || _ctx.IsAnyModalOpen?.Invoke() == true;
@@ -699,9 +713,25 @@ internal sealed partial class ShellAlertColumnView
         _newsDateLabel.Text = dateTxt;
         _newsDateLabel.Visible = dateTxt.Length > 0;
 
-        // Split sentence into crisp headline + detail lead when possible
         var text = DispatchText.Present(world, line, out _newsLanguage) ?? "";
         _newsCard.AccessibilityName = $"{reasonTxt} {dateTxt}\n{text}";
+        PresentNewsBody(text);
+        if (DealPlaceLinks.Fill(_newsPlaces, world, line, _ctx.ShowDealProvince) is null)
+            _newsLanguage = -1;
+        _newsPrint.Present(DispatchPrintStyle.OriginalEra(world, line.Day));
+        PaintNewsControls();
+        SyncQueueLabel(_newsPacer.QueuedCount);
+        UpdateNewsPinVisual(force: true);
+        if (playAudioCue && _newsPacer.ShouldPlayNewsCue(_newsClock, item.Urgent))
+            _ctx.PlayCue?.Invoke("shell_dispatch_seal");
+        _newsCard.Visible = true;
+        // Fit after setting the new text and lead visibility, including a longer translated headline.
+        PlaceNewsCard();
+        _newsTimerRule.QueueRedraw();
+    }
+
+    private void PresentNewsBody(string text)
+    {
         var splitAt = text.IndexOf(". ", StringComparison.Ordinal);
         if (splitAt > 12 && splitAt < text.Length - 6)
         {
@@ -715,17 +745,6 @@ internal sealed partial class ShellAlertColumnView
             _newsLeadLabel.Text = "";
             _newsLeadLabel.Visible = false;
         }
-
-        _newsPrint.Present(DispatchPrintStyle.OriginalEra(world, line.Day));
-        PaintNewsControls();
-        SyncQueueLabel(_newsPacer.QueuedCount);
-        UpdateNewsPinVisual(force: true);
-        if (playAudioCue && _newsPacer.ShouldPlayNewsCue(_newsClock, item.Urgent))
-            _ctx.PlayCue?.Invoke("shell_dispatch_seal");
-        _newsCard.Visible = true;
-        // Fit after setting the new text and lead visibility, including a longer translated headline.
-        PlaceNewsCard();
-        _newsTimerRule.QueueRedraw();
     }
 
     private void SyncQueueLabel(int queued)

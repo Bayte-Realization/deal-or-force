@@ -1,0 +1,10 @@
+{
+  "navigator.region.guide": "Search by part of a name or by the region’s English name in a deal.",
+  "navigator.region.placeholder": "Screen, country, city or region",
+  "navigator.region.only": "Regions only",
+  "navigator.region.group": "Regions",
+  "navigator.region.focus": "Show on map",
+  "navigator.region.touch": "Tap Show on map to find the region.",
+  "navigator.region.previous": "Previous",
+  "navigator.region.next": "Next"
+}

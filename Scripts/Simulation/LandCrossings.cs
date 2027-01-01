@@ -359,7 +359,7 @@ public static class LandCrossings
         GameDataLoader.ApplyDefines(defines);
         var resolved = Resolve(map, LandCrossingCatalog.All, defines, problems);
         map.AttachCrossings(resolved);
-        var isCoarsePack = !string.Equals(MapCatalog.ActiveMapId, MapCatalog.StandardId, StringComparison.Ordinal);
+        var isCoarsePack = OpeningMap.Family(MapCatalog.ActiveMapId) != MapCatalog.StandardId;
         var found = new List<string>();
         for (var index = before; index < problems.Count; index++)
         {

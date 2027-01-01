@@ -697,7 +697,7 @@ public sealed class OpinionReasonConverter : JsonConverter<OpinionReason>
 /// <summary>
 /// A chronicle entry as a row of fourteen values: Sequence, Day, Year, Month, DateDay, Hour,
 /// Kind, ActorId, TargetId, ActorName, TargetName, Subject, Place, Public.
-/// Reads both row and legacy object forms.
+/// Public territorial deals may append their provincial footprint. Legacy objects have none.
 /// </summary>
 public sealed class ChronicleEntryConverter : JsonConverter<ChronicleEntry>
 {
@@ -706,6 +706,7 @@ public sealed class ChronicleEntryConverter : JsonConverter<ChronicleEntry>
         long sequence = 0;
         int day = 0, year = 2024, month = 1, dateDay = 1, hour = 0, actorId = 0, targetId = -1;
         string kind = "", actorName = "", targetName = "", subject = "", place = "";
+        DealFootprint land = null;
         var isPublic = true;
         if (reader.TokenType == JsonTokenType.StartArray)
         {
@@ -727,12 +728,13 @@ public sealed class ChronicleEntryConverter : JsonConverter<ChronicleEntry>
                     case 10: targetName = reader.GetString() ?? ""; break;
                     case 11: subject = reader.GetString() ?? ""; break;
                     case 12: place = reader.GetString() ?? ""; break;
-                    case 13: isPublic = reader.TokenType == JsonTokenType.Number ? reader.GetInt32() != 0 : reader.GetBoolean(); break;
+                    case 13: isPublic = ReadPublic(ref reader); break;
+                    case 14: land = DealFootprint.Read(ref reader, isPublic, kind); break;
                     default: SaveRowReader.SkipValue(ref reader); break;
                 }
             }
             return new ChronicleEntry(sequence, day, new GameDate { Year = year, Month = month, Day = dateDay, Hour = hour }, kind,
-                actorId, targetId, actorName, targetName, subject, place, isPublic);
+                actorId, targetId, actorName, targetName, subject, place, isPublic) { Land = land };
         }
         if (reader.TokenType != JsonTokenType.StartObject)
             throw new JsonException("A chronicle entry is a row of values or an object.");
@@ -761,6 +763,9 @@ public sealed class ChronicleEntryConverter : JsonConverter<ChronicleEntry>
         return new ChronicleEntry(sequence, day, date, kind, actorId, targetId, actorName, targetName, subject, place, isPublic);
     }
 
+    private static bool ReadPublic(ref Utf8JsonReader reader) =>
+        reader.TokenType == JsonTokenType.Number ? reader.GetInt32() != 0 : reader.GetBoolean();
+
     public override void Write(Utf8JsonWriter writer, ChronicleEntry entry, JsonSerializerOptions options)
     {
         writer.WriteStartArray();
@@ -778,6 +783,7 @@ public sealed class ChronicleEntryConverter : JsonConverter<ChronicleEntry>
         writer.WriteStringValue(entry.Subject ?? "");
         writer.WriteStringValue(entry.Place ?? "");
         writer.WriteBooleanValue(entry.Public);
+        DealFootprint.Write(writer, entry);
         writer.WriteEndArray();
     }
 }

@@ -143,6 +143,7 @@ public partial class DealOrForceGame
         ctx.OpenRecruitment = region => OpenRecruitment(region);
         ctx.ToggleNavigator = ToggleNavigator;
         ctx.FocusOwnCapital = FocusOwnCapital;
+        ctx.ShowDealProvince = FocusDealProvinceOnMap;
         ctx.FocusLatLon = (lat, lon, dist) => _globe?.FocusOn(lat, lon, dist);
         ctx.ProjectToScreen = (lat, lon) => _globe?.ProjectMapPointToScreen(lat, lon);
         ctx.SetMergedVisibleArmies = set => { if (_globe is not null) _globe.NewShellVisibleArmyIds = set; };

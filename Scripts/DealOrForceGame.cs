@@ -443,7 +443,7 @@ public partial class DealOrForceGame : Control
         if (entry is not null)
         {
             if (workshop) _workshopEntry = entry;
-            _pickerScenarioEntry = entry.Id == "2024" && entry.WorldFile.Length == 0 ? null : entry;
+            _pickerScenarioEntry = DefaultOpening(entry) ? null : entry;
             _campaignSeed = built.Seed;
             GD.Print($"[dof-boot] scenario={entry.Id} map={built.MapId}");
         }

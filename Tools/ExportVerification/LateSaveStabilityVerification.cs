@@ -42,6 +42,8 @@ public partial class ExportVerification
         if (index >= 0) return VerifyStoredCaption(game, world, int.Parse(args[index + 1]));
         var claim = Array.IndexOf(args, "--verify-late-save-land-name");
         if (claim >= 0) return VerifyRestoredClaim(game, world, int.Parse(args[claim + 1]));
+        var places = Array.IndexOf(args, "--verify-late-save-deal-places");
+        if (places >= 0) return VerifyTerritoryLinks(game, world, int.Parse(args[places + 1]));
         if (args.Contains("--verify-late-save-strain")) return VerifyStrainForecast(game, world);
         if (args.Contains("--verify-late-save-yards")) return VerifyLateShipyard(game, world);
         if (args.Contains("--verify-late-save-dispatch")) return VerifyStoredDispatch(game, world);
