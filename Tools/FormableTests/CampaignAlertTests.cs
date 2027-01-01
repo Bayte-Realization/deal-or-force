@@ -64,13 +64,20 @@ static class StaffPortfolioTests
         Check(Delegation.Holds(n,Delegation.Construction), "old delegated treasury retains construction");
         Delegation.Set(n,Delegation.Construction,false);
         Check(Delegation.Holds(n,Delegation.Budget) && !Delegation.Holds(n,Delegation.Construction), "building can be taken back without taking the budget");
-        Delegation.Set(n,Delegation.Budget,false); Delegation.Set(n,Delegation.Construction,true);
-        Check(Delegation.Holds(n,Delegation.Construction) && !Delegation.Holds(n,Delegation.Budget), "works ministry can run without delegated taxes");
+        Delegation.Set(n,Delegation.Budget,false);
         c.Construction.Clear(); n.Treasury=10000; n.DebtArrears=n.PaymentArrears=0;
+        // A peacetime ministry can reject a factory when inputs are scarce.
+        // Give both cases the same need for a university and funds to build it.
+        n.Literacy=.60f;
         var tax=n.TaxRate; var cash=n.Treasury;
         Delegation.Tick(c,n);
+        Check(!c.Construction.Any(p=>p.NationId==n.Id) && n.Treasury==cash, "manual construction starts no project and spends nothing");
+
+        Delegation.Set(n,Delegation.Construction,true);
+        Check(Delegation.Holds(n,Delegation.Construction) && !Delegation.Holds(n,Delegation.Budget), "works ministry can run without delegated taxes");
+        Delegation.Tick(c,n);
         Day(c,1); ConstructionSystem.Tick(c);
-        Check(c.Construction.Any(p=>p.NationId==n.Id) && n.Treasury<cash, "delegated construction starts and pays for a real project");
+        Check(c.Construction.Any(p=>p.NationId==n.Id && p.Paid>0f) && n.Treasury<cash, "delegated construction starts and pays for a real project");
         Check(n.TaxRate==tax, "works ministry does not set taxes");
         var projects=c.Construction.Count; Delegation.Set(n,Delegation.Construction,false); Delegation.Tick(c,n);
         Check(c.Construction.Count==projects, "revoking construction preserves existing projects");

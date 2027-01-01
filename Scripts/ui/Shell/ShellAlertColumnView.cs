@@ -46,8 +46,7 @@ internal sealed partial class ShellAlertColumnView
     private Label _newsPinText;
     private Button _newsCloseBtn;
     private Control _newsTimerRule;
-    private Label _newsHeadlineLabel;
-    private Label _newsLeadLabel;
+    private ShellDispatchBody _newsBody;
     private readonly ShellNewsPacer _newsPacer = new();
     private readonly ShellChapterWatch _chapterWatch = new();
     private readonly List<NewsFeed.Line> _newsBatchBuffer = new(12);
@@ -251,7 +250,8 @@ internal sealed partial class ShellAlertColumnView
         _newsCard.AddChild(col);
 
         BuildClippingHeader(col);
-        BuildClippingBody(col);
+        BuildClippingTimer(col);
+        _newsBody = new ShellDispatchBody(_ctx, col, _newsPrint);
         _newsPlaces = new VBoxContainer { Name = "DispatchPlaces", Visible = false };
         col.AddChild(_newsPlaces);
     }
@@ -302,6 +302,10 @@ internal sealed partial class ShellAlertColumnView
 
         AddNewspaperFold(kickRow);
         AddClippingClose(kickRow);
+        _newsPrint.Include(_newsKickerLabel, DispatchPrintView.Type.Accent);
+        _newsPrint.Include(_newsDateLabel, DispatchPrintView.Type.Ink);
+        _newsPrint.Include(_newsQueueLabel, DispatchPrintView.Type.Ink);
+        _newsPrint.Include(_newsPinText, DispatchPrintView.Type.Ink);
     }
 
     private void AddClippingClose(HBoxContainer kickRow)
@@ -332,7 +336,7 @@ internal sealed partial class ShellAlertColumnView
         _newsCloseBtn = closeBtn;
     }
 
-    private void BuildClippingBody(VBoxContainer col)
+    private void BuildClippingTimer(VBoxContainer col)
     {
         _newsTimerRule = new Control { CustomMinimumSize = new Vector2(0, 2), MouseFilter = Control.MouseFilterEnum.Ignore };
         _newsTimerRule.Draw += () =>
@@ -347,37 +351,6 @@ internal sealed partial class ShellAlertColumnView
             }
         };
         col.AddChild(_newsTimerRule);
-
-        _newsHeadlineLabel = new Label
-        {
-            Text = "",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            MaxLinesVisible = 3,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        _newsHeadlineLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif_bold"));
-        _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", Ui.Text(17));
-        _newsHeadlineLabel.AddThemeConstantOverride("line_spacing", 0);
-        _newsHeadlineLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.ink"));
-        col.AddChild(_newsHeadlineLabel);
-
-        _newsLeadLabel = new Label
-        {
-            Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, MaxLinesVisible = 2,
-            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        _newsLeadLabel.AddThemeFontOverride("font", _ctx.Font("shell.serif"));
-        _newsLeadLabel.AddThemeFontSizeOverride("font_size", Ui.Text(13));
-        _newsLeadLabel.AddThemeConstantOverride("line_spacing", 0);
-        _newsLeadLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.ink_muted"));
-        col.AddChild(_newsLeadLabel);
-        _newsPrint.Include(_newsKickerLabel, DispatchPrintView.Type.Accent);
-        _newsPrint.Include(_newsDateLabel, DispatchPrintView.Type.Ink);
-        _newsPrint.Include(_newsQueueLabel, DispatchPrintView.Type.Ink);
-        _newsPrint.Include(_newsPinText, DispatchPrintView.Type.Ink);
-        _newsPrint.Include(_newsHeadlineLabel, DispatchPrintView.Type.Headline);
-        _newsPrint.Include(_newsLeadLabel, DispatchPrintView.Type.Body);
     }
 
     public void ToggleOutliner()
@@ -454,8 +427,7 @@ internal sealed partial class ShellAlertColumnView
         _newsDateLabel.HorizontalAlignment = stackCaption ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         _newsKickerLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 13 : 14));
         _newsDateLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
-        _newsHeadlineLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 15 : 17));
-        _newsLeadLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
+        _newsBody.Fit(compact);
         FitClippingHeader(touch);
         _newsQueueLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
         FitNewsCard(profile.NewsCard.W, compact);
@@ -715,7 +687,7 @@ internal sealed partial class ShellAlertColumnView
 
         var text = DispatchText.Present(world, line, out _newsLanguage) ?? "";
         _newsCard.AccessibilityName = $"{reasonTxt} {dateTxt}\n{text}";
-        PresentNewsBody(text);
+        _newsBody.Present(text);
         if (DealPlaceLinks.Fill(_newsPlaces, world, line, _ctx.ShowDealProvince) is null)
             _newsLanguage = -1;
         _newsPrint.Present(DispatchPrintStyle.OriginalEra(world, line.Day));
@@ -728,23 +700,6 @@ internal sealed partial class ShellAlertColumnView
         // Fit after setting the new text and lead visibility, including a longer translated headline.
         PlaceNewsCard();
         _newsTimerRule.QueueRedraw();
-    }
-
-    private void PresentNewsBody(string text)
-    {
-        var splitAt = text.IndexOf(". ", StringComparison.Ordinal);
-        if (splitAt > 12 && splitAt < text.Length - 6)
-        {
-            _newsHeadlineLabel.Text = text[..splitAt];
-            _newsLeadLabel.Text = text[(splitAt + 2)..];
-            _newsLeadLabel.Visible = true;
-        }
-        else
-        {
-            _newsHeadlineLabel.Text = text;
-            _newsLeadLabel.Text = "";
-            _newsLeadLabel.Visible = false;
-        }
     }
 
     private void SyncQueueLabel(int queued)

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text;
 using DealOrForce.Simulation;
 
@@ -91,8 +92,7 @@ public static class CampaignChronicleTests
         var text = Joined(lines);
         Check(text.Contains("our front") && text.Contains("declares war") && text.Contains("January") && text.Contains("2024"),
             "a stored entry shows its date, the localised kind, and its subject: " + text.Trim());
-        Check(text.Contains("shed yard") && text.Contains("shed_note"),
-            "a kind with no translation is shown as stored, with its subject");
+        UnknownKind(lines.Single(line => line.Kind == "shed_note"), nation);
         Check(text.Contains("allied guns") && !text.Contains("neutral parcel") && !text.Contains("distant tariff") &&
               !text.Contains("quiet cellar"),
             "a war the country is in is listed; an outsider, a bystander, and a foreign secret are not");
@@ -100,6 +100,15 @@ public static class CampaignChronicleTests
               campaign.Chronicle.Entries.Count == entries && campaign.Wars.Count == wars &&
               CampaignFingerprint.Of(campaign) == hash,
             "reading the list does not add an entry and does not change the fingerprint");
+    }
+
+    static void UnknownKind(CampaignChronicle.Line note, Nation actor)
+    {
+        Check(note.Subject == "shed yard", "the unrecognised event keeps its subject");
+        Check(note.Text.Contains(note.Subject), "the note displays its stored subject");
+        Check(note.Text.Contains(Loc.Get("chronicle.recorded")), "the note uses the localised dispatch label");
+        Check(note.Text.Contains(actor.DisplayName), "the note identifies the participant");
+        Check(!note.Text.Contains(note.Kind), "the raw identifier stays out of the reader's text");
     }
 
     static void Capped()

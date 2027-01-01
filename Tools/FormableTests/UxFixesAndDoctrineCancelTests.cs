@@ -305,7 +305,7 @@ public static class UxFixesAndDoctrineCancelTests
             // MainMenu RESUME RECENT CAMPAIGN localization + live language relabel contract
             Check(Loc.Get("shell.hero_continue_title") == "ПРОДОЛЖИТЬ КАМПАНИЮ",
                 "RU translates shell.hero_continue_title to 'ПРОДОЛЖИТЬ КАМПАНИЮ'");
-            var mainMenuSrc = ReadText(root, "Scripts/MainMenuScene.cs");
+            var mainMenuSrc = ReadText(root, "Scripts/MainMenuScene.Continue.cs");
             Check(mainMenuSrc.Contains("heroTitle.SetMeta(SourceMeta, \"shell.hero_continue_title\");", StringComparison.Ordinal),
                 "MainMenuScene registers heroTitle with SourceMeta so language switches relabel RESUME RECENT CAMPAIGN");
 

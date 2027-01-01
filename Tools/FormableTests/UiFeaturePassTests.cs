@@ -290,7 +290,13 @@ static class UiFeaturePassTests
     {
         var workPanelCs = Read(root, "Scripts/ui/Shell/ShellWorkPanelView.cs");
         Check(Regex.IsMatch(workPanelCs,
-                @"public void Refresh\(bool priority = false\)\s*\{\s*if \(!IsVisible \|\| _ctx\.World is not \{ \} world\) return;[\s\S]{0,450}var entered = priority\s*\?\s*world\.AccessGate\.TryEnterPriorityRead\(60\)\s*:\s*world\.TryEnterRead\(0, requestWindowOnMiss: false\);\s*if \(!entered\) return;\s*bool lost = false;\s*try\s*\{\s*var state = _mode == DossierMode\.Region \? LiveRegion\(world\) : null;\s*lost = _mode == DossierMode\.Region && state is null;\s*if \(!lost\) RefreshLocked\(world, state\);\s*\}\s*finally\s*\{\s*world\.ExitRead\(\);\s*\}\s*if \(lost\) Close\(\);"),
+                @"private bool TryReadDossier\(Campaign world, bool priority\) => priority\s*" +
+                @"\? world\.AccessGate\.TryEnterPriorityRead\(60\)\s*" +
+                @": !HoldingAction && world\.TryEnterRead\(0, requestWindowOnMiss: false\);"),
+            "navigation can request a priority read and a held action defers periodic refresh");
+        Check(Regex.IsMatch(workPanelCs,
+                @"public void Refresh\(bool priority = false\)\s*\{\s*if \(!IsVisible \|\| _ctx\.World is not \{ \} world\) return;\s*" +
+                @"if \(!TryReadDossier\(world, priority\)\) return;\s*bool lost = false;\s*try\s*\{\s*var state = _mode == DossierMode\.Region \? LiveRegion\(world\) : null;\s*lost = _mode == DossierMode\.Region && state is null;\s*if \(!lost\) RefreshLocked\(world, state\);\s*\}\s*finally\s*\{\s*world\.ExitRead\(\);\s*\}\s*if \(lost\) Close\(\);"),
             "ShellWorkPanelView resolves the live region and refreshes under the read fence, closing a lost region only after release");
         Check(workPanelCs.Contains("var stamp = (world, world.ElapsedDays, world.MapRevision, world.WarRevision);") &&
               workPanelCs.Contains("if (_rankCacheStamp == stamp)") &&
