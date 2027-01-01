@@ -1,7 +1,6 @@
 // Deal or Force - the delegated finance and industry ministries (PortAlpha 0.9.3.8):
 // the production screen's summary and what each ministry did on its last month.
 {
-  "Units without a line work for every good of their pool; a line puts one good first and takes units from the others.": "Единицы без линии работают на все товары своего пула; линия ставит один товар первым и забирает единицы у остальных.",
   "The treasury sets the budget on its first month.": "Министерство финансов выставит бюджет в свой первый месяц.",
   "Bills are owed or the debt is in trouble, so the treasury aims for a surplus.": "Есть неоплаченные счета или долг в беде, поэтому министерство финансов копит профицит.",
   "Reserves are under comfort, so the treasury aims for a small surplus.": "Резервы ниже запаса прочности, поэтому министерство финансов держит небольшой профицит.",

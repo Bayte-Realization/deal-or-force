@@ -15,7 +15,6 @@
   "The treasury cannot pay the oldest site, so none of the {0} sites is being built. Raise income, cut spending or cancel sites.": "The treasury cannot pay the oldest site, so none of the {0} sites is being built. Raise income, cut spending or cancel sites.",
   "chronicle.army_raised_by_staff": "{0}: the army staff raised a division in {3} for {2} from the treasury.",
   "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.": "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.",
-  "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.": "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.",
   "No factories yet. Build {0} on the Economy screen: about {1} days each here, longer behind other sites.": "No factories yet. Build {0} on the Economy screen: about {1} days each here, longer behind other sites.",
   "All {0} civilian units are converted to military. Convert some back to open a civilian line.": "All {0} civilian units are converted to military. Convert some back to open a civilian line."
 }

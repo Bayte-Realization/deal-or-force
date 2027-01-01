@@ -13,7 +13,6 @@
   "The treasury cannot pay the oldest site, so none of the {0} sites is being built. Raise income, cut spending or cancel sites.": "O Tesouro não consegue pagar a obra mais antiga, portanto nenhuma das {0} obras está sendo construída. Aumente a receita, corte gastos ou cancele obras.",
   "chronicle.army_raised_by_staff": "{0}: o estado-maior recrutou uma divisão em {3} por {2} do Tesouro.",
   "Queued in {0}. Contract: {1}; {2}. Click another region or finish placement.": "Na fila em {0}. Contrato: {1}; {2}. Clique em outra região ou conclua a alocação.",
-  "A line reserves factory units for one good. It also keeps every unit nobody has claimed, so opening a line never lowers that good's output; it only takes units away from the other goods of its pool.": "Uma linha reserva unidades fabris para um único bem. Ela também retém todas as unidades não reivindicadas por ninguém, de modo que abrir uma linha nunca reduz a produção desse bem; apenas retira unidades dos outros bens do mesmo grupo.",
   "No factories yet. Build {0} on the Economy screen: about {1} days each here, longer behind other sites.": "Ainda não há fábricas. Construa “{0}” na tela Economia: cerca de {1} dias cada aqui, ou mais atrás de outras obras.",
   "All {0} civilian units are converted to military. Convert some back to open a civilian line.": "Todas as {0} unidades civis estão convertidas para o setor militar. Converta algumas de volta para abrir uma linha civil."
 }
