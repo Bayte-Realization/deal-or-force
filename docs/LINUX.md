@@ -16,10 +16,11 @@ test can and cannot tell. Russian version: `docs/LINUX_RU.md`.
 - No launcher: the launcher is WPF, which exists only on Windows. The game is started directly.
 - No in-game probe at build time: a Linux binary does not start on Windows. Run it on Linux (below).
 
-Build command (from the repository root, in PowerShell):
+Use the .NET 10 SDK, Godot 4.8 stable .NET and `4.8.stable.mono` export templates (see [BUILDING.md](BUILDING.md)).
+Run this from the repository root in PowerShell 7, adjusting the Godot path as needed.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Tools\build.ps1 -Platform linux -Godot "C:\GodotEngineNet 4.8-RC2\Godot_v4.8-rc2_mono_win64_console.exe"
+pwsh -File Tools\build.ps1 -Platform linux -Godot "C:\GodotEngineNet 4.8-stable\Godot_v4.8-stable_mono_win64.exe"
 ```
 
 **The first Linux build downloads the .NET runtime for Linux.** Godot runs

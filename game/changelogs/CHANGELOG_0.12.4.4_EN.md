@@ -24,13 +24,16 @@ Order a single ship, see who leads a war at a glance and pick a share of land yo
 - In 1619 and 1854, 49 councils and other governing bodies now appear under their own names, without a personal age or portrait. In 1619, Geneva is headed by its syndics.
 - Sending troops into a foreign region without declaring war requires ready units, a route and grounds for intervention. A shared culture alone no longer lets a neighbour take a peaceful region. A claim to one part of a divided region does not extend to the next.
 - The owner gets a warning about foreign troops and the time left before a possible vote. An alternative annexation order can no longer bypass an agreement. Local ties and chance affect the result announced after a vote under occupation.
+- A region’s owner can refuse a troop entry request straight away. The garrison stays in place and the owner keeps control while a reply is pending. An unanswered request expires after seven game days and counts as a refusal.
 
 ## Peace and government
 
 - A separate peace can transfer up to 100 points of land in each direction. Divide the area in square kilometres by 25,000, add the population in millions, then round the total up. The limit also applies under full occupation. Pick a smaller share and check the new border on the map before signing.
+- Select the land in an accepted deal to find it on the map, even after a regional merger. New dispatches let you step through all the regions that changed hands. You can also limit map searches to regions.
 - A region gradually loses its loyalty to a former ruler. If that country returns, some of the old rule acceptance may remain. The conqueror does not inherit it.
 - The domestic crises panel explains imperial overstretch, how far the burden has to fall to reduce the penalty and what you can afford to do. An autonomy charter gives a year's relief.
 - In the 1986 campaign, subjects weigh local conditions before rebelling. We adjusted how long outside support lasts and when overlords review each relationship. Simultaneous uprisings can no longer draw a subject into both sides through automatic calls to arms.
+- A small landing no longer fuels unrest across a whole country every week. Pressure on the government depends on how long the invader holds ground and how many people live there.
 - The production panel separates shared capacity from priority lines. Open the ministry's calculation to see why it did not open a line and which inputs are scarce. Goods drawn from stock no longer count as current output.
 - A single priority line can use some capacity that would otherwise make goods with no buyers. It still needs workers and materials.
 - You can protect any of six spending categories for 90 days and leave the rest of the budget to the ministry. Lift a restriction whenever you like. When choosing a building, the ministry takes available labour, power and work already under way into account.
@@ -42,8 +45,11 @@ Order a single ship, see who leads a war at a glance and pick a share of land yo
 - The war entry in the briefing shows the score and which side leads. Allies see the score from their side.
 - Preview an attack under Orders to see who can enter the first line, who stays in reserve and where terrain limits the attack. Previewing gives no marching orders.
 - When two wars share a border, both show the front. The AI assigns troops to each shared stretch only once. We corrected the counts of soldiers, losses, prisoners and loaned formations during mobilisation and when splitting units.
+- Military access now lets a fleet pick up troops from a friendly coast. Automatic embarkation checks your own ports first.
 - Corrected province connections at the borders of Pakistan, Iran and Afghanistan, and of Togo, Burkina Faso and Ghana. Loading a save preserves the army's province number even when the outline has changed.
+- On all four maps, two tiny pockets west of Sukhumi now form part of the neighbouring Abkhaz province in new 2024 campaigns. Existing campaigns keep their provincial layout and borders.
 - Borders obscure less of small countries at regional zoom. On touchscreens, tapping water next to a tiny island offers a button to select it. Leaving a campaign frees more map textures.
+- The map and region panel now use the same name for a country after a change of government. Events about reclaiming land show the rebel state’s name in place of its internal code.
 
 ## More changes in 0.12
 

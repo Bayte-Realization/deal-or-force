@@ -14,26 +14,22 @@
 
 | | версия | зачем |
 |---|---|---|
-| **Godot** | **4.7.2 · сборка .NET / Mono** | движок. Обычная сборка не подойдёт: проект на C#, а это две разные программы. |
-| **.NET SDK** | **8.0** | компилятор. `dotnet --version` должен напечатать `8.` и что-то дальше. |
+| **Godot** | **4.8 stable · сборка .NET / Mono** | Игра написана на C#. |
+| **.NET SDK** | **10.0** | Проверьте, что `dotnet --list-sdks` выводит версию `10.0.x`. |
 | **Git** | любой | чтобы склонировать. |
 
-Godot: <https://godotengine.org/download> — нужна та, что помечена **.NET**.
-.NET 8 SDK: <https://dotnet.microsoft.com/download/dotnet/8.0> — именно **SDK**, а не runtime.
+Скачайте [Godot 4.8 stable в сборке .NET](https://godotengine.org/download) и
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+В `DealOrForce.csproj` указаны `Godot.NET.Sdk/4.8.0` и целевая платформа `net10.0`.
 
-Версия должна совпадать точно, включая слово `mono`. `Godot.NET.Sdk/4.7.2` прописан в
-`DealOrForce.csproj`, так что редактор 4.6 или 4.8 будет ругаться, а редактор не-.NET откроет
-проект и не найдёт в нём ни одного скрипта.
-
-Скрипт сборки написан только под Windows. В самой игре ничего Windows-специфичного нет, и в
-редакторе проект запускается на Linux и macOS тоже.
+В примерах для Windows используется PowerShell 7. Подставьте свой путь к Godot.
 
 ---
 
 ## 2. Склонировать и собрать
 
 ```bash
-git clone https://github.com/Bayte-Realization/deal-or-force.git
+git clone --branch PortAlpha https://github.com/Bayte-Realization/deal-or-force.git
 cd deal-or-force
 dotnet build DealOrForce.csproj
 ```
@@ -41,35 +37,26 @@ dotnet build DealOrForce.csproj
 Последняя строка должна закончиться `Build succeeded` и без предупреждений, которых вы туда
 не клали. Сборка кладёт игру в `.godot/mono/temp/bin/Debug/` — оттуда её и берёт Godot.
 
-**Если `dotnet` не находится**, значит SDK установлен, но не прописан в `PATH`. На Windows он
-обычно лежит в `C:\Program Files\dotnet\dotnet.exe`, а `Tools\fix-dotnet-path.cmd` в этом же
-репозитории пропишет путь за вас.
+**Если `dotnet` не находится**, проверьте установку SDK и переменную `PATH`.
+В Windows обычный путь к программе — `C:\Program Files\dotnet\dotnet.exe`.
 
 ---
 
 ## 3. Запустить
 
-Откройте папку в Godot (**Import** → выберите `project.godot`) и нажмите **F5**, либо:
+Импортируйте `project.godot` в Godot и нажмите **F5**. После первого импорта игру можно запустить и из PowerShell.
 
-```bash
-"C:/GodotEngineNet/Godot_v4.7.2-stable_mono_win64.exe" --path .
+```powershell
+& "C:\GodotEngineNet 4.8-stable\Godot_v4.8-stable_mono_win64.exe" --path .
 ```
 
-Игра открывается на `Scenes/MainMenu.tscn` — меню это отдельная сцена, и появляется оно
-сразу. Мир строится, когда вы нажмёте **Одиночную игру** или **Загрузить последнюю
-кампанию**: это десять-тридцать секунд в зависимости от машины, потому что игра вычитывает
-38 013 провинций из растра и выясняет, кто с кем граничит.
+Игра открывает `Scenes/MainMenu.tscn` и строит мир при запуске или загрузке кампании.
 
-### После свежего клона поругаются две вещи
+### Недостающие плагины после клонирования
 
-**Нет папки `addons/`.** Это сторонние плагины редактора — около 1,6 ГБ, в репозиторий они не
-входят, и игра на них нигде не ссылается. Но `project.godot` всё ещё регистрирует два
-автозагрузчика от них (`fennara`, `godot_ai`), поэтому при первом открытии Godot сообщит, что
-их нет. Удалите оба в **Project → Project Settings → Autoload**. Игре они не нужны.
-
-**Нет `export_presets.cfg`.** Он в `.gitignore` — это соглашение самого Godot, потому что в
-пресетах часто оказываются машинные пути и ключи подписи. Он нужен только для сборки
-исполняемого файла, см. §5, где написано, как его получить.
+Если Godot сообщает об отсутствующих скриптах автозагрузки, откройте **Project → Project Settings → Autoload**.
+В локальной копии удалите только записи, которые ссылаются на отсутствующие плагины в `res://addons/`.
+Оставьте `BootGuard` включённым.
 
 ---
 
@@ -91,9 +78,9 @@ dotnet run -c Release --project Tools/SimBench/SimBench.csproj -- 730
 Три меньших набора проверяют более узкие вещи и отрабатывают за секунды:
 
 ```bash
-dotnet run --project Tools/FormableTests          # сценарии, флаги, запись из редактора
-dotnet run --project Tools/ArmyInteractionTests   # приказы, фронты, наступательные планы
-dotnet run --project Tools/TerrainTests           # каталог местности и его растры
+dotnet run -c Release --project Tools/FormableTests          # сценарии, флаги, запись из редактора
+dotnet run -c Release --project Tools/ArmyInteractionTests   # приказы, фронты, наступательные планы
+dotnet run -c Release --project Tools/TerrainTests           # каталог местности и его растры
 ```
 
 > **Release, а не Debug.** Инструменты собираются в Release, а редактор гоняет Debug. Это
@@ -108,23 +95,24 @@ Godot может гонять этот проект сколько угодно 
 в самостоятельный `.exe`, нужны **шаблоны экспорта** — отдельная загрузка примерно на
 гигабайт, и по умолчанию их нет.
 
-В редакторе: **Editor → Manage Export Templates… → Download and Install**. Версия должна
-совпасть точно, включая `mono`: для этого движка это `4.7.2.stable.mono`. Шаблоны от обычной
-сборки к .NET-сборке не подойдут, а ошибка при этом будет невнятной.
+В редакторе выберите **Editor → Manage Export Templates… → Download and Install**.
+Нужны шаблоны `4.8.stable.mono`. В репозитории уже есть `export_presets.cfg` с пресетом `Windows Desktop`.
 
-Дальше:
+Выполните команду из корня репозитория.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Tools\build.ps1
+pwsh -File Tools\build.ps1 -Godot "C:\GodotEngineNet 4.8-stable\Godot_v4.8-stable_mono_win64.exe"
 ```
 
-Скрипт экспортирует в `build\windows\`, проверяет, что получилось, и кладёт рядом
-`build\Deal or Force <дата>.zip`. Ключи: `-Debug` — сборка с консолью и читаемыми стеками,
-`-NoZip` — без архива, `-Godot <путь>` — если движок переехал.
+Скрипт проверяет сборку в `build\<дата_время>\Deal or Force\` и создаёт архив
+`build\Deal or Force <дата_время>.zip`. Ключ `-Debug` включает отладочную сборку, `-NoZip` пропускает архивацию.
+Если `dof_kernels.dll` отсутствует или устарела, для её сборки нужны Rust (`cargo` и `rustup`)
+и инструменты сборки Visual Studio для C++.
+Ключ `-ShipWithoutNativeKernels` разрешает использовать реализацию на C#, если собрать библиотеку не удалось.
 
 `build/` в `.gitignore` намеренно. Билдам не место в репозитории.
 
-Полный разбор, включая что делать, когда пресета нет, — в [BUILDING.md](BUILDING.md).
+Подробности экспорта есть в [BUILDING_RU.md](BUILDING_RU.md), инструкции для Linux — в [LINUX_RU.md](LINUX_RU.md).
 
 ---
 
@@ -137,7 +125,7 @@ Scripts/ui/           интерфейс, собранный кодом, по э
 Scripts/              карта, глобус и оболочка, которая держит экраны вместе.
 game/                 всё, что может менять мод: common/, events/, localization/,
                       interface/ (палитра), gui/ (где что стоит), gfx/, map_data/.
-Scenes/               две сцены — MainMenu.tscn и Main.tscn.
+Scenes/               MainMenu.tscn, Main.tscn и ScenarioMapEditor.tscn.
 Tools/                headless-наборы проверок и скрипт сборки.
 mods/_templates/      заготовка на каждый вид мода. Копируйте из _templates наружу.
 dlc/                  наборы контента, включая тестовый.
@@ -155,13 +143,12 @@ docs/                 вот это.
 
 | что видно | что это |
 |---|---|
-| Godot открылся, а скриптов нет | скачана обычная сборка, а не .NET |
-| `Godot.NET.Sdk/4.7.2` не найден | нет .NET 8 SDK либо `dotnet` не в `PATH` |
+| Godot не запускает скрипты C# | Проверьте, что установлен Godot 4.8 stable в сборке .NET. |
+| `Godot.NET.Sdk/4.8.0` не найден | Проверьте установку .NET 10 SDK, `PATH` и сообщения NuGet при восстановлении пакетов. |
 | карта пропала или все провинции чёрные | редактор гоняет Debug, а инструменты собрали Release (или наоборот) — пересоберите то, чем пользуетесь |
-| нет автозагрузчиков `fennara` / `godot_ai` | см. §3, удалите их |
+| в автозагрузке отсутствует скрипт из `res://addons/` | См. §3. Оставьте `BootGuard` включённым. |
 | экспорт падает на шаблонах | см. §5, версия должна совпадать точно, включая `mono` |
 | правка в `game/**.json` ничего не меняет | файлы читаются по имени, побеждает более поздний — проверьте, что после него никто не объявляет тот же ключ |
 
-Логи лежат рядом с сохранениями, в `Documents\Deal or Force\`, а что именно туда пишется —
-выбирается в **Настройках → Диагностика**. В [DIAGNOSTICS_RU.md](DIAGNOSTICS_RU.md) расписано,
-что записывает каждый канал.
+В Windows логи игры лежат в `Документы\Bayte Realization\Deal or Force\logs\`.
+Выберите, что записывать, в **Настройках → Диагностика**. Описание каналов есть в [DIAGNOSTICS_RU.md](DIAGNOSTICS_RU.md).

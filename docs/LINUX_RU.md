@@ -18,10 +18,11 @@
 - Внутриигровая проверка при сборке не запускается: файл для Linux не стартует в Windows.
   Её запускают в Linux (см. ниже).
 
-Команда сборки (из корня репозитория, в PowerShell):
+Для сборки нужны .NET 10 SDK, Godot 4.8 stable .NET и шаблоны `4.8.stable.mono` (см. [BUILDING_RU.md](BUILDING_RU.md)).
+Выполните команду из корня репозитория в PowerShell 7, указав свой путь к Godot.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Tools\build.ps1 -Platform linux -Godot "C:\GodotEngineNet 4.8-RC2\Godot_v4.8-rc2_mono_win64_console.exe"
+pwsh -File Tools\build.ps1 -Platform linux -Godot "C:\GodotEngineNet 4.8-stable\Godot_v4.8-stable_mono_win64.exe"
 ```
 
 **Первая сборка для Linux скачивает среду .NET для Linux.** Godot запускает

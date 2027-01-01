@@ -14,26 +14,22 @@ If something in here turns out to be wrong, it is a bug in this file — say so.
 
 | | version | why |
 |---|---|---|
-| **Godot** | **4.7.2 · .NET / Mono build** | the engine. The plain build will not do: this project is C#, and the two downloads are different programs. |
-| **.NET SDK** | **8.0** | the compiler. `dotnet --version` should print `8.` something. |
+| **Godot** | **4.8 stable · .NET / Mono build** | The game uses C#. |
+| **.NET SDK** | **10.0** | Check for a `10.0.x` entry with `dotnet --list-sdks`. |
 | **Git** | any | to clone it. |
 
-Godot: <https://godotengine.org/download> — take the one labelled **.NET**.
-.NET 8 SDK: <https://dotnet.microsoft.com/download/dotnet/8.0> — the **SDK**, not the runtime.
+Download the [.NET build of Godot 4.8 stable](https://godotengine.org/download) and the
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+`DealOrForce.csproj` uses `Godot.NET.Sdk/4.8.0` and targets `net10.0`.
 
-The version has to match exactly, including the word `mono`. `Godot.NET.Sdk/4.7.2` is written
-into `DealOrForce.csproj`, so a 4.6 or a 4.8 editor will complain, and a non-.NET editor will
-open the project and then find no scripts at all.
-
-Windows is the only platform with a build script. The game itself has nothing
-Windows-specific in it and the editor runs the project on Linux and macOS as well.
+The Windows examples below use PowerShell 7. Adjust the Godot path to your installation.
 
 ---
 
 ## 2. Clone and compile
 
 ```bash
-git clone https://github.com/Bayte-Realization/deal-or-force.git
+git clone --branch PortAlpha https://github.com/Bayte-Realization/deal-or-force.git
 cd deal-or-force
 dotnet build DealOrForce.csproj
 ```
@@ -41,36 +37,26 @@ dotnet build DealOrForce.csproj
 That last line should end with `Build succeeded` and no warnings you did not put there.
 It compiles the game to `.godot/mono/temp/bin/Debug/` — Godot loads it from there.
 
-**If `dotnet` is not found**, the SDK is installed but not on your `PATH`. On Windows the
-usual place is `C:\Program Files\dotnet\dotnet.exe`, and `Tools\fix-dotnet-path.cmd` in this
-repository puts it on the path for you.
+**If `dotnet` is not found**, check the SDK installation and your `PATH`. On Windows the
+usual location is `C:\Program Files\dotnet\dotnet.exe`.
 
 ---
 
 ## 3. Run it
 
-Open the folder in Godot (**Import** → pick `project.godot`) and press **F5**, or:
+Import `project.godot` in Godot and press **F5**. After the first import you can also start the game from PowerShell.
 
-```bash
-"C:/GodotEngineNet/Godot_v4.7.2-stable_mono_win64.exe" --path .
+```powershell
+& "C:\GodotEngineNet 4.8-stable\Godot_v4.8-stable_mono_win64.exe" --path .
 ```
 
-The game opens on `Scenes/MainMenu.tscn` — the menu is a scene of its own and comes up
-immediately. The world is built when you press **Singleplayer** or **Load latest campaign**,
-which takes ten to thirty seconds depending on the machine: it is reading 38 013 provinces
-out of a raster and working out who borders whom.
+The game opens on `Scenes/MainMenu.tscn` and builds the world when you start or load a campaign.
 
-### After a fresh clone, two things will complain
+### Missing plugins after cloning
 
-**`addons/` is missing.** Those are third-party editor plugins — about 1.6 GB, not in the
-repository, and the game does not reference them anywhere. But `project.godot` still
-registers two autoloads that belong to them (`fennara`, `godot_ai`), so Godot reports them
-missing on first open. Remove both in **Project → Project Settings → Autoload**. The game
-does not care.
-
-**`export_presets.cfg` is missing.** It is gitignored, by Godot's own convention, because
-export presets often carry machine paths and signing keys. You need it only to build an
-executable — see §5, which tells you how to make one.
+If Godot reports missing autoload scripts, open **Project → Project Settings → Autoload**.
+In your local clone, remove only entries pointing to missing plugins under `res://addons/`.
+Keep `BootGuard` enabled.
 
 ---
 
@@ -93,9 +79,9 @@ only thing that catches "the front stopped moving" three months into a campaign.
 Three smaller harnesses check narrower things and run in seconds:
 
 ```bash
-dotnet run --project Tools/FormableTests          # scenarios, flags, the editor's writes
-dotnet run --project Tools/ArmyInteractionTests   # orders, fronts, offensive plans
-dotnet run --project Tools/TerrainTests           # the terrain catalogue and its rasters
+dotnet run -c Release --project Tools/FormableTests          # scenarios, flags, the editor's writes
+dotnet run -c Release --project Tools/ArmyInteractionTests   # orders, fronts, offensive plans
+dotnet run -c Release --project Tools/TerrainTests           # the terrain catalogue and its rasters
 ```
 
 > **Release, not Debug.** The tools are built in Release and the editor runs Debug. They are
@@ -110,25 +96,24 @@ Godot can run this project all day without any preparation, but turning it into 
 `.exe` needs **export templates** — a separate download of about a gigabyte, and they are not
 installed by default.
 
-In the editor: **Editor → Manage Export Templates… → Download and Install**. The version has
-to match exactly, `mono` included: for this engine that is `4.7.2.stable.mono`. Templates
-from the plain build will not work with the .NET build, and the error when they do not is
-not helpful.
+In the editor, choose **Editor → Manage Export Templates… → Download and Install**.
+Use `4.8.stable.mono`. The repository includes the `Windows Desktop` preset in `export_presets.cfg`.
 
-Then:
+Run the following command from the repository root.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Tools\build.ps1
+pwsh -File Tools\build.ps1 -Godot "C:\GodotEngineNet 4.8-stable\Godot_v4.8-stable_mono_win64.exe"
 ```
 
-It exports to `build\windows\`, verifies what it produced, and leaves
-`build\Deal or Force <date>.zip` beside it. Flags: `-Debug` for a build with a console and
-readable stack traces, `-NoZip` to skip the archive, `-Godot <path>` if the engine moved.
+The script verifies the export in `build\<timestamp>\Deal or Force\` and creates
+`build\Deal or Force <timestamp>.zip`. Use `-Debug` for a debug build or `-NoZip` to skip the archive.
+If `dof_kernels.dll` is missing or outdated, the script needs Rust (`cargo` and `rustup`)
+and the Visual Studio C++ Build Tools to build it.
+Use `-ShipWithoutNativeKernels` to allow a C# fallback if the library cannot be built.
 
 `build/` is gitignored on purpose. Builds do not belong in the repository.
 
-The full account, including what to do when the preset is missing, is in
-[BUILDING.md](BUILDING.md).
+See [BUILDING.md](BUILDING.md) for all export options and [LINUX.md](LINUX.md) for Linux builds.
 
 ---
 
@@ -141,7 +126,7 @@ Scripts/ui/           the interface, built in code, one screen per file.
 Scripts/              the map, the globe, the shell that holds the screens together.
 game/                 everything a mod can change: common/, events/, localization/,
                       interface/ (the palette), gui/ (where things sit), gfx/, map_data/.
-Scenes/               two scenes - MainMenu.tscn and Main.tscn.
+Scenes/               MainMenu.tscn, Main.tscn and ScenarioMapEditor.tscn.
 Tools/                the headless harnesses and the build script.
 mods/_templates/      a starting point per kind of mod. Copy one out of _templates.
 dlc/                  content packs, including the test pack.
@@ -159,13 +144,13 @@ number, that is usually a bug in the architecture rather than in your approach.
 
 | what you see | what it is |
 |---|---|
-| Godot opens and there are no scripts | the plain build, not the .NET one |
-| `Godot.NET.Sdk/4.7.2` not found | the .NET 8 SDK is missing, or `dotnet` is not on the path |
+| Godot cannot run C# scripts | Check that you installed Godot 4.8 stable .NET. |
+| `Godot.NET.Sdk/4.8.0` not found | Check the .NET 10 SDK, `PATH` and NuGet restore output. |
 | the map is missing, or every province is black | the editor is running Debug and the tools built Release, or the other way round — rebuild the one you are using |
-| autoloads `fennara` / `godot_ai` missing | see §3; remove them |
+| missing autoload under `res://addons/` | See §3. Keep `BootGuard` enabled. |
 | an export fails on templates | see §5; the version has to match exactly, `mono` included |
 | a change to `game/**.json` does nothing | the file is read in name order and a later file wins — check nothing after it declares the same key |
 
-Logs live beside the saves, in
-`Documents\Deal or Force\`, and what is written there is chosen in **Settings → Diagnostics**.
+On Windows, game logs are in `Documents\Bayte Realization\Deal or Force\logs\`.
+Choose what to record in **Settings → Diagnostics**.
 [DIAGNOSTICS_RU.md](DIAGNOSTICS_RU.md) says what each channel records.
