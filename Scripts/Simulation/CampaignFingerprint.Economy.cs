@@ -175,6 +175,12 @@ public static partial class CampaignFingerprint
                 Mix(ref hash, offer.Years); Mix(ref hash, offer.CreatedDay); Mix(ref hash, offer.ExpiresDay);
                 MixFloat(ref hash, offer.RentPerYear); Mix(ref hash, offer.Renewal ? 1 : 0);
                 Mix(ref hash, offer.ArrangementId); MixText(ref hash, offer.Purpose); MixText(ref hash, offer.State);
+                if (offer.EntryClaim is not null)
+                {
+                    MixText(ref hash, "troop_entry");
+                    MixText(ref hash, offer.EntryClaim);
+                    MixText(ref hash, offer.EntryRegionId ?? "");
+                }
                 Mix(ref hash, -106);
             }
         }

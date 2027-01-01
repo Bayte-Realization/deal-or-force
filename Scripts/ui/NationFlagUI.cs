@@ -169,22 +169,31 @@ public partial class DealOrForceGame
             out var drawRegional);
         if (direct.Length > 0 || drawRegional) return direct;
         if (nation is null) return sprite;
-        var allocated = FlagCatalog.UsesAllocatedFlagTag(nation);
-        var country = nation;
+        return CachedFlag(key, sprite, nation);
+    }
+
+    private static string CachedFlag(string key, string sprite, Nation nation)
+    {
+        var settled = FlagCatalog.UsesSettledRegionalBanner(FlagWorld, nation);
+        var allocated = settled || FlagCatalog.UsesAllocatedFlagTag(nation);
         // Kept against what the country is - every value a flag can depend on - and nothing
         // else. It used to carry the map revision too, which changes with every occupation:
         // a few months into a war every answer was stale at once, and the first screen with a
         // list of flags on it worked out a hundred and sixty of them again on the frame that
         // opened it - ten seconds for the conflicts screen. A mod reload clears it instead.
-        var situation = key + "|" + OpeningBanners.CollectionStamp(FlagWorld) + "|" +
-            OpeningBanners.PeriodFor(FlagWorld, nation) + "|" + StateEvolution.Key(nation) + "|" + (nation.CustomFlag ?? "") + "|" + (nation.Movement?.Landless ?? false) + "|" +
-            FlagCatalog.CivilWarParentTag(nation) + "|" + (allocated ? nation.FoundNameKind + "|" + nation.FoundNameId : "") + "|" +
-            (nation.Movement?.Exile ?? false) + "|" + string.Join("|", FlagCatalog.All.Select(q =>
-            FlagCatalog.ValueOf(q.Source, FlagWorld, country)));
+        var situation = FlagAppearance(key, nation, settled, allocated);
         if (!ResolvedFlags.TryGetValue(situation, out var resolved))
             ResolvedFlags[situation] = resolved = FlagCatalog.Resolve(FlagWorld, nation);
         return string.IsNullOrEmpty(resolved) && !allocated ? sprite : resolved;
     }
+
+    private static string FlagAppearance(string key, Nation nation, bool settled, bool allocated) =>
+        key + "|" + OpeningBanners.CollectionStamp(FlagWorld) + "|" +
+            OpeningBanners.PeriodFor(FlagWorld, nation) + "|" + StateEvolution.Key(nation) + "|" + (nation.CustomFlag ?? "") + "|" + (nation.Movement?.Landless ?? false) + "|" +
+            (settled ? "settled-regional" : FlagCatalog.CivilWarParentTag(nation)) + "|" +
+            (allocated ? nation.FoundNameKind + "|" + nation.FoundNameId : "") + "|" +
+            (nation.Movement?.Exile ?? false) + "|" + string.Join("|", FlagCatalog.All.Select(q =>
+            FlagCatalog.ValueOf(q.Source, FlagWorld, nation)));
 
     /// <summary>
     /// Flags being read from disk in the background, by sprite, with the path each was asked for.
@@ -407,8 +416,50 @@ public partial class DealOrForceGame
         return best;
     }
 
-    private static Texture2D ProvisionalFlag(Nation nation) => ProvisionalFlag(nation, false, out _);
+    private readonly struct RegionalFlag
+    {
+        internal readonly Nation Nation;
+        internal readonly bool Settled;
+        private readonly string _kind, _id;
 
+        internal RegionalFlag(Nation nation, bool settled)
+        {
+            Nation = nation;
+            Settled = settled;
+            _kind = settled && nation.FoundNameKind == "culture_adj" ? "culture" : nation.FoundNameKind;
+            _id = nation.FoundNameId?.ToLowerInvariant() ?? "";
+        }
+
+        internal string Land => (_kind, _id) switch
+        {
+            ("land", var local) => local,
+            ("region", "in_jk") or ("culture", "kashmiri") => "kashmir",
+            _ => ""
+        };
+
+        // Temporary tags can belong to a different country in another bookmark.
+        internal string Culture()
+        {
+            if (_kind == "culture" && _id.Length > 0) return _id;
+            if (Nation.DeclaredCulture is { Length: > 0 } declared) return declared.ToLowerInvariant();
+            if (Settled || FlagCatalog.UsesAllocatedFlagTag(Nation) || Nation.Tag == "REL") return "";
+            return DemographyCatalog.PrimaryCulture(Nation.Tag).ToLowerInvariant();
+        }
+
+        internal string Identity()
+        {
+            if (Settled) return _id + "|" + Nation.Tag.ToLowerInvariant();
+            if (_id.Length > 0) return _id;
+            return !string.IsNullOrEmpty(Nation.FoundNameBase) ? Nation.FoundNameBase : Nation.Tag ?? "";
+        }
+
+        internal bool ShowsFederalStar() =>
+            !Settled && Nation is { Government: "federation" } or { FoundedInRevolt: "federal" };
+
+        internal string Key => $"provisional|{_kind}|{Identity()}|{Culture()}|{Nation.Color}|{Nation.Ideology}|{Nation.Government}|{Nation.FoundedInRevolt}";
+    }
+
+    private static Texture2D ProvisionalFlag(Nation nation) => ProvisionalFlag(nation, false, out _);
     private static Texture2D ProvisionalFlag(Nation nation, bool defer, out bool pending)
     {
         pending = false;
@@ -439,20 +490,8 @@ public partial class DealOrForceGame
             CacheDynamicFlag(standard.Key, banner);
             return banner;
         }
-        var kind = nation.FoundNameKind;
-        var id = nation.FoundNameId?.ToLowerInvariant() ?? "";
-        var land = (kind, id) switch
-        {
-            ("land", _) => id,
-            ("region", "in_jk") or ("culture", "kashmiri") => "kashmir",
-            _ => ""
-        };
-        // A temporary tag belongs to this save, not to the unrelated country which
-        // happened to use it in another bookmark. The release preview has tag REL.
-        var culture = kind == "culture" && id.Length > 0 ? id : nation.DeclaredCulture?.ToLowerInvariant() ?? "";
-        if (culture.Length == 0 && !FlagCatalog.UsesAllocatedFlagTag(nation) && nation.Tag != "REL")
-            culture = DemographyCatalog.PrimaryCulture(nation.Tag).ToLowerInvariant();
-
+        var origin = new RegionalFlag(nation, FlagCatalog.UsesSettledRegionalBanner(world, nation));
+        var land = origin.Land;
         // A named local design in a mod has priority over the built-in regional colours.
         // Leave these textures in the sprite cache. Evicting a procedural flag must
         // never dispose a resource which is still displayed by another country.
@@ -471,11 +510,7 @@ public partial class DealOrForceGame
             }
         }
 
-        // Stable identity rather than the translated display name or a random roll.
-        // In particular, a population's majority faith is not a request for an emblem.
-        var identity = id.Length > 0 ? id : !string.IsNullOrEmpty(nation.FoundNameBase)
-            ? nation.FoundNameBase : nation.Tag ?? "";
-        var key = $"provisional|{kind}|{identity}|{culture}|{nation.Color}|{nation.Ideology}|{nation.Government}|{nation.FoundedInRevolt}";
+        var key = origin.Key;
         if (FlagCache.TryGetValue(key, out var cached))
         {
             TouchDynamicFlag(key);
@@ -486,12 +521,12 @@ public partial class DealOrForceGame
         if (defer)
         {
             if (_pendingDesign is null)
-                StartFlagPaint(RegionalBanners.Choose(nation, land, identity, culture),
+                StartFlagPaint(RegionalBanners.Choose(origin),
                     sprite: key, dynamicFlag: true, regionalLand: land);
             pending = true;
             return null;
         }
-        var texture = FlagDesignTexture(RegionalBanners.Paint(RegionalBanners.Choose(nation, land, identity, culture), land));
+        var texture = FlagDesignTexture(RegionalBanners.Paint(RegionalBanners.Choose(origin), land));
         CacheDynamicFlag(key, texture);
         return texture;
     }
@@ -549,8 +584,8 @@ public partial class DealOrForceGame
         private const string Navy = "#002868", Blue = "#005bbb", Sky = "#45a4db";
         private const int Height = 144, Width = Height * 3 / 2;
 
-        internal static FlagDesign Choose(Nation nation, string land, string identity, string culture) =>
-            LocalDesign(land) ?? CivicDesign(nation, identity, culture);
+        internal static FlagDesign Choose(RegionalFlag origin) =>
+            LocalDesign(origin.Land) ?? CivicDesign(origin);
 
         internal static FlagRaster Paint(FlagDesign design, string land)
         {
@@ -701,66 +736,87 @@ public partial class DealOrForceGame
             return sky;
         }
 
-        private static FlagDesign CivicDesign(Nation nation, string identity, string culture)
+        private static FlagDesign CivicDesign(RegionalFlag origin)
         {
+            var nation = origin.Nation;
+            var culture = origin.Culture();
             // Use the country's non-translated identity, never game RNG or string.GetHashCode().
             var seed = 2166136261u;
-            foreach (var ch in identity + "|" + culture)
+            foreach (var ch in origin.Identity() + "|" + culture)
                 seed = unchecked((seed ^ ch) * 16777619u);
 
             var group = DemographyCatalog.Culture(culture)?.Group;
             var map = FlagGrade(Color.FromString(nation.Color ?? "", Color.FromHtml(Navy)));
             var field = "#" + map.ToHtml(false).ToLowerInvariant();
-            var pale = field is "#ffffff" or "#fcd116" or "#ff8200" or "#75aadb" or "#00a3dd";
-            var accent = field is "#ce1126" or "#8d1b3d" ? Navy : Red;
-
             // Narrow matches before wider families. No generic shield or religious
             // device: an actual authored banner can carry them, a colour guess cannot.
             if (culture == "belarusian")
                 return nation.Ideology == "communism" ? Bands(Red, Red, Green) : Bands(White, Red, White);
-            if (nation.Ideology == "communism")
+            if (!origin.Settled && nation.Ideology == "communism")
             {
                 var baseBand = field is "#ce1126" or "#8d1b3d" ? Navy : field;
                 return Mark(Bands(Red, Red, Red, baseBand), "star", Gold, .31f, .17f, .25f);
             }
 
-            // Two principal colours, separated by a strong light/dark contrast.
-            // Each family has several arrangements so neighbouring breakaways do
-            // not automatically copy their parent or each other.
-            var (a, b, c) = group switch
-            {
-                "east_slavic" or "west_slavic" or "south_slavic" => (Blue, White, Wine),
-                "finnic" or "uralic" or "baltic" => (Pine, White, Navy),
-                "arabic" => (Black, White, Green),
-                "turkic" or "mongolic" => (Blue, White, Pine),
-                "iranian" => (Green, White, Red),
-                "bantu" or "niger_congo" or "chadic" or "nilotic" => (Pine, Gold, Red),
-                "indo_aryan" or "dravidian" => (Orange, Navy, White),
-                "han" or "tibeto_burman" or "tibetic" => (Wine, Gold, Navy),
-                "iberoamerican" or "austronesian" or "polynesian" => (Blue, White, Green),
-                _ => pale ? (Navy, field, Wine) : (field, White, accent)
-            };
+            var (a, b, c) = Palette(group, field);
 
             if ((seed & 16) != 0) (a, c) = (c, a);
-            if (nation.Government == "federation" || nation.FoundedInRevolt == "federal")
+            if (origin.ShowsFederalStar())
                 return Mark(BroadCentre(a, b, c), "star", a, .34f);
             if (nation.Government?.Contains("monarchy") == true)
                 return BroadCentre(a, b, a, (seed & 32) == 0 ? .5f : 2f);
 
-            return (seed % 10) switch
-            {
-                0 => Bands(a, b),
-                1 => Field("vertical", c, b, a),
-                2 => Field("diagonal", a, c, b),
-                3 => BroadCentre(a, b, c),
-                4 => Field("vertical", a, b, b, a),
-                5 => Hoist(a, b, c),
-                6 => BroadCentre(b, a, b),
-                7 => Field("vertical", b, c),
-                8 => BroadCentre(c, b, a, .5f),
-                _ => Hoist(c, a, b, a)
-            };
+            return Patterns[seed % Patterns.Length](a, b, c);
         }
+
+        private static (string, string, string) Palette(string group, string field)
+        {
+            if (group is not null && Palettes.TryGetValue(group, out var palette)) return palette;
+            if (field is "#ffffff" or "#fcd116" or "#ff8200" or "#75aadb" or "#00a3dd") return (Navy, field, Wine);
+            var accent = field is "#ce1126" or "#8d1b3d" ? Navy : Red;
+            return (field, White, accent);
+        }
+
+        private static readonly Dictionary<string, (string, string, string)> Palettes = new(StringComparer.Ordinal)
+        {
+            ["east_slavic"] = (Blue, White, Wine),
+            ["west_slavic"] = (Blue, White, Wine),
+            ["south_slavic"] = (Blue, White, Wine),
+            ["finnic"] = (Pine, White, Navy),
+            ["uralic"] = (Pine, White, Navy),
+            ["baltic"] = (Pine, White, Navy),
+            ["arabic"] = (Black, White, Green),
+            ["turkic"] = (Blue, White, Pine),
+            ["mongolic"] = (Blue, White, Pine),
+            ["iranian"] = (Green, White, Red),
+            ["bantu"] = (Pine, Gold, Red),
+            ["niger_congo"] = (Pine, Gold, Red),
+            ["chadic"] = (Pine, Gold, Red),
+            ["nilotic"] = (Pine, Gold, Red),
+            ["indo_aryan"] = (Orange, Navy, White),
+            ["dravidian"] = (Orange, Navy, White),
+            ["han"] = (Wine, Gold, Navy),
+            ["tibeto_burman"] = (Wine, Gold, Navy),
+            ["tibetic"] = (Wine, Gold, Navy),
+            ["iberoamerican"] = (Blue, White, Green),
+            ["austronesian"] = (Blue, White, Green),
+            ["polynesian"] = (Blue, White, Green),
+        };
+
+        // Keep this order stable so a saved identity continues to draw the same flag.
+        private static readonly Func<string, string, string, FlagDesign>[] Patterns =
+        {
+            static (a, b, c) => Bands(a, b),
+            static (a, b, c) => Field("vertical", c, b, a),
+            static (a, b, c) => Field("diagonal", a, c, b),
+            static (a, b, c) => BroadCentre(a, b, c),
+            static (a, b, c) => Field("vertical", a, b, b, a),
+            static (a, b, c) => Hoist(a, b, c),
+            static (a, b, c) => BroadCentre(b, a, b),
+            static (a, b, c) => Field("vertical", b, c),
+            static (a, b, c) => BroadCentre(c, b, a, .5f),
+            static (a, b, c) => Hoist(c, a, b, a),
+        };
     }
 
     internal static Texture2D FlagSpriteTexture(string sprite)

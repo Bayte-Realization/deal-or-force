@@ -26,9 +26,7 @@ public partial class DealOrForceGame
     {
         LetterKind.Intervention => WarCallReview(player, item),
         LetterKind.Invitation => MembershipReview(player, item),
-        LetterKind.Lease => LeaseReview(player, item),
-        LetterKind.LeaseNotice => DepartureReview(player, item),
-        _ => RelationshipReview(player, item)
+        _ => NationalRequestReview(player, item)
     };
 
     private MailReview WarCallReview(Nation player, PlayerLetter item)
@@ -65,6 +63,14 @@ public partial class DealOrForceGame
         var reason = item.Kind == LetterKind.Rival ? pair.RivalShiftReason : "";
         return new(_campaign, pair, (sender, pair.Stance, reason), allowed);
     }
+
+    private MailReview NationalRequestReview(Nation player, PlayerLetter item) => item.Kind switch
+    {
+        LetterKind.Lease => LeaseReview(player, item),
+        LetterKind.LeaseNotice => DepartureReview(player, item),
+        LetterKind.TroopEntry => TroopEntryReview(player, item),
+        _ => RelationshipReview(player, item)
+    };
 
     private MailReview LeaseReview(Nation player, PlayerLetter item)
     {

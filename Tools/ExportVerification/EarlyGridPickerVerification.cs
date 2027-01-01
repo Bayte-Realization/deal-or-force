@@ -20,11 +20,17 @@ public partial class ExportVerification
         await LoadEarlyPicker(game, "1854");
         Check(game.VerificationWorld.MapId == MapCatalog.TacticalId &&
               game.VerificationWorld.ProvinceMap.ProvinceCount == 18493, "1854 uses the original Tactical grid");
+        await CaptureEuropeanPicker(game);
         await LoadEarlyPicker(game, "1986");
         await VisitDistrict(game, MapCatalog.CompactId, "SLV");
         CheckSalvadorSeats(game.VerificationWorld);
         await LoadEarlyPicker(game, "1619");
         await VisitDistrict(game, MapCatalog.CompactId, "HOZ");
+        await BeginPrincipality(game);
+    }
+
+    private async Task BeginPrincipality(DealOrForceGame game)
+    {
         var touch = Platform.PlatformProfile.Current?.IsTouchPrimary == true;
         await PressRosterTarget(PickerButton(game, "PickerBeginButton"), "start as HOZ", touch);
         await Wait(1);
@@ -38,6 +44,27 @@ public partial class ExportVerification
         game.ApplySettingChoice("map_pack", MapCatalog.StandardId);
         Check(MapCatalog.ActiveMapId == id && world.MapId == id, "settings do not replace a running map");
         await Capture("1619-small-country");
+    }
+
+    private async Task CaptureEuropeanPicker(DealOrForceGame game)
+    {
+        if (!OS.GetCmdlineUserArgs().Contains("--verify-docs-images")) return;
+        var world = game.VerificationWorld;
+        await SelectOpeningNation(game, "PRU");
+        await PressRosterTarget(PickerButton(game, "PickerAllCountries"), "view world ranking",
+            Platform.PlatformProfile.Current?.IsTouchPrimary == true);
+        foreach (int distance in new[] { 10, 12, 14 })
+            await CaptureEurope(game, distance);
+        Check(game.VerificationWorld == world && world.ElapsedDays == 0, "picker navigation keeps the opening date");
+    }
+
+    private async Task CaptureEurope(DealOrForceGame game, int distance)
+    {
+        using var move = new InputEventMouseMotion { Position = new Vector2(8f, 4f) };
+        GetTree().Root.PushInput(move, true);
+        game.VerificationGlobe.FocusOn(47f, 17f, distance);
+        await Wait(1.35);
+        await Capture("1854-europe-" + distance);
     }
 
     private async Task LoadEarlyPicker(DealOrForceGame game, string id)
@@ -72,10 +99,15 @@ public partial class ExportVerification
         }
         CheckDistrict(game, family, tag);
         if (pick.IsVisibleInTree()) await PressRosterTarget(toggle, "close world formats", touch);
-        if (!game.VerificationPickScenarioNation(tag)) throw new InvalidOperationException("Cannot choose " + tag);
-        await Wait(.75);
+        await SelectOpeningNation(game, tag);
         CheckOpeningAuthority(game, tag);
         await Capture(game.VerificationWorld.ScenarioId + "-picker-" + tag);
+    }
+
+    private async Task SelectOpeningNation(DealOrForceGame game, string tag)
+    {
+        if (!game.VerificationPickScenarioNation(tag)) throw new InvalidOperationException("Cannot choose " + tag);
+        await Wait(.75);
     }
 
     private void CheckOpeningAuthority(DealOrForceGame game, string tag)
@@ -88,8 +120,12 @@ public partial class ExportVerification
             Check(card is null, "personal ruler retained for " + tag);
             return;
         }
-        var world = game.VerificationWorld;
-        var country = world.NationByTag(tag);
+        CheckGenevaLeadership(game.VerificationWorld, well, card);
+    }
+
+    private void CheckGenevaLeadership(Campaign world, Control well, Control card)
+    {
+        var country = world.NationByTag("GNV");
         var name = Loc.Language == "russian" ? "Синдики Женевы" : Loc.Get("ruler.body.1619.GNV");
         var politics = Loc.Get(PoliticsCore.GovernmentOf(country).Name) + " · " + Loc.Get(PoliticsCore.IdeologyOf(country).Name);
         var labels = well.FindChildren("*", "Label", true, false).OfType<Label>().Where(l => l.IsVisibleInTree()).ToArray();
@@ -105,12 +141,7 @@ public partial class ExportVerification
         var world = game.VerificationWorld;
         var id = OpeningMap.Edition(family, world.ScenarioId);
         Check(world.MapId == id && MapCatalog.ActiveMapId == id, world.ScenarioId + " physical map " + id);
-        var count = world.ProvinceMap.ProvinceCount;
-        var summary = game.FindChild("PickerMapSummaryLabel", true, false) as Label;
-        Check(count == MapCatalog.ActiveEntry.CompiledProvinceCount, "physical province count " + count);
-        Check(summary != null && summary.Text.Contains(count.ToString("N0", Loc.InterfaceCulture), StringComparison.Ordinal) &&
-            !summary.Text.Contains("map_pack.", StringComparison.Ordinal),
-            "picker shows the actual province count " + summary?.Text);
+        CheckPickerCount(game, world.ProvinceMap.ProvinceCount);
         if (world.ScenarioId == "1619")
         {
             var live = world.Nations.Count(n => n.Movement == null && world.HasOwnedLand(n));
@@ -118,6 +149,16 @@ public partial class ExportVerification
         }
         var seat = world.NationByTag(tag);
         Check(seat != null && CapitalCore.HasSeat(world, seat), "landed country " + tag);
+    }
+
+    private void CheckPickerCount(DealOrForceGame game, int count)
+    {
+        Check(count == MapCatalog.ActiveEntry.CompiledProvinceCount, "physical province count " + count);
+        var summary = game.FindChild("PickerMapSummaryLabel", true, false) as Label;
+        var number = count.ToString("N0", Loc.InterfaceCulture);
+        Check(summary != null && summary.Text.Contains(number, StringComparison.Ordinal) &&
+            !summary.Text.Contains("map_pack.", StringComparison.Ordinal),
+            "picker shows the actual province count " + summary?.Text);
     }
 
     private void CheckSalvadorSeats(Campaign world)

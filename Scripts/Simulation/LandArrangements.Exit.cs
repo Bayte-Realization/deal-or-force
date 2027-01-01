@@ -25,13 +25,11 @@ public static partial class LandArrangementSystem
     private static void CloseRenewals(Campaign c, int id)
     {
         foreach (var offer in c.LeaseOffers)
-            if (offer.Renewal && offer.ArrangementId == id && offer.State == "pending")
-            {
-                offer.State = "expired";
-                c.DealInboxRevision++;
-                c.MarkStrategicChange();
-            }
+            if (offer.ArrangementId == id && ConcernsContract(offer)) ClosePaper(c, offer, "expired");
     }
+
+    private static bool ConcernsContract(LeaseOffer offer) =>
+        offer.State == "pending" && (offer.Renewal || offer.EntryClaim is not null);
 
     private static LandArrangement Renewable(Campaign c, LeaseOffer offer)
     {

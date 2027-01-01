@@ -94,10 +94,11 @@ internal sealed class LandActionMenu
 
     private Choice Entry()
     {
-        var hint = Loc.Format("Our soldiers take the region without a war - for our people there, from a base we hold, or because nobody is left to stop us. {0} may swallow it, or fight.",
-            _owner.DisplayName);
+        var hint = Loc.Format("presence.reply.ask_terms", _owner.DisplayName);
+        if (_agreement != null) hint += "\n" + Loc.Get("presence.reply.ask_lease");
         var split = LandArrangementSystem.ExitPreview(_world, _agreement, "send_troops", _region);
         if (split.Length > 0) hint = split + "\n" + hint;
-        return new("Send troops in", "send_troops", hint, LandArrangementSystem.PresenceRefusal(_world, _player, _region));
+        return new("presence.reply.ask", "send_troops", hint, LandArrangementSystem.PresenceRefusal(_world, _player, _region),
+            ReviewLabel: "presence.reply.send");
     }
 }

@@ -227,6 +227,12 @@ internal static class LeaseExitTests
             "only the new presence can be withdrawn");
     }
 
+    private static void PermitBesideRenewal(Campaign c, LandArrangement lease, LeaseOffer paper)
+    {
+        Check(paper.State == "pending" && lease.Kind == "lease", "entry request alone preserves a renewal");
+        PresenceRequestTests.Allow(c);
+    }
+
     private static void Renewals()
     {
         foreach (var action in new[] { "withdraw", "end_lease", "stay", "send_troops" })
@@ -237,6 +243,7 @@ internal static class LeaseExitTests
             var paper = c.LeaseOffers.Single();
             if (action is "end_lease" or "stay") Act(c, 1, "end_lease", lease.Id);
             if (action != "end_lease") Act(c, 0, action, lease.Id);
+            if (action == "send_troops") PermitBesideRenewal(c, lease, paper);
             Check(paper.State == "expired", "pending renewal closed by " + action);
             var hash = CampaignFingerprint.ForNetwork(c);
             Check(!Act(c, 1, "accept_offer", -1, offer: paper.Id).Done &&
@@ -321,6 +328,13 @@ internal static class LeaseExitTests
             "after control returns only the current presence can hold a vote");
     }
 
+    private static void PermitOneRegion(Campaign c, LandArrangement lease)
+    {
+        Check(!Act(c, 0, "send_troops", lease.Id).Done && c.LandArrangements.Single() == lease &&
+            lease.Regions.SequenceEqual(new[] { 3003, 3004 }), "the whole lease awaits the owner's answer");
+        PresenceRequestTests.Allow(c);
+    }
+
     private static void ScopeAndIdentity()
     {
         var c = World(out var lease, group: true);
@@ -332,7 +346,8 @@ internal static class LeaseExitTests
         c = World(out lease, group: true);
         id = lease.Id;
         Check(!Act(c, 0, "send_troops", -1).Done, "replacing a lease requires its identity");
-        Check(Act(c, 0, "send_troops", id).Done && c.LandArrangements.Count == 2 &&
+        PermitOneRegion(c, lease);
+        Check(c.LandArrangements.Count == 2 &&
             LandArrangementSystem.Covering(c, 3003) is { Kind: "presence" } presence && presence.Id != id &&
             LandArrangementSystem.Covering(c, 3004) == lease && lease.Id == id && lease.Regions.SequenceEqual(new[] { 3004 }),
             "one local deployment leaves the rest of the paid package separate");

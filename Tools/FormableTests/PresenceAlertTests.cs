@@ -33,7 +33,9 @@ internal static class PresenceAlertTests
     internal static Campaign Entered()
     {
         var c = Owned();
-        Check(LandArrangementSystem.SendTroops(c, c.Nations[0], c.StateByMapIndex(3003), out _), "entry fixture");
+        Check(!LandArrangementSystem.SendTroops(c, c.Nations[0], c.StateByMapIndex(3003), out _),
+            "human owner has not yet permitted entry");
+        PresenceRequestTests.Allow(c);
         return c;
     }
 

@@ -52,15 +52,7 @@ public static partial class NationNaming
             var hasRisingName = !string.IsNullOrEmpty(nation.Name) &&
                 (nation.Name.StartsWith("rising:", StringComparison.Ordinal) || CountryNames.HasRisingRecipe(nation.Name));
             var isUnboundRegion = nation.FoundNameKind == "region" && string.IsNullOrEmpty(nation.FoundNameId);
-            // A live breakaway may already have a complete display name. Its one-level
-            // rising token still names the historical parent for SettleCivilWarSurvivors,
-            // which can differ from the immediate government in SecededFromId.
-            if (hasRisingName && !hasRisingId && !hasRisingBase && nation.SecededFromId >= 0 &&
-                !string.IsNullOrEmpty(nation.FoundedInRevolt) && !nation.NameProclaimed &&
-                !string.IsNullOrEmpty(nation.FoundNameKind) && !string.IsNullOrEmpty(nation.FoundNameId) &&
-                !string.IsNullOrEmpty(nation.FoundNameForm) && !string.IsNullOrWhiteSpace(nation.FoundNameBase) &&
-                !LooksLikeKey(nation.FoundNameBase) &&
-                nation.Name.Split(':') is ["rising", { Length: > 0 }, { Length: > 0 }, { Length: > 0 }])
+            if (hasRisingName && !hasRisingId && !hasRisingBase && KeepsFrontName(campaign, nation))
                 hasRisingName = false;
             if (hasRisingBase || hasRisingId || hasRisingName || isUnboundRegion)
             {
@@ -197,7 +189,7 @@ public static partial class NationNaming
                 // A live region recipe can already carry its complete parent-anchored name.
                 // Repair only an absent base or the old unqualified direction itself.
                 (string.IsNullOrWhiteSpace(nation.FoundNameBase) ||
-                 CompassDirection(StripAdministrativeSuffix(nation.FoundNameBase)) == oldCompass) &&
+                 CompassDirection(nation.FoundNameBase) == oldCompass) &&
                 campaign.NationById(nation.ReleasedFromId) is { } oldParent)
             {
                 AnchorDirection(campaign, nation, oldParent, oldCompass);
@@ -244,6 +236,36 @@ public static partial class NationNaming
         }
         if (changed > 0) { campaign.MarkStrategicChange(); campaign.MarkMapChanged(); }
         return changed;
+    }
+
+    // The one-level token records the historical parent for SettleCivilWarSurvivors.
+    // A front with a complete name can fight another government by now.
+    private static bool KeepsFrontName(Campaign campaign, Nation nation)
+    {
+        if (nation is not { SecededFromId: >= 0, FoundedInRevolt.Length: > 0, NameProclaimed: false })
+            return false;
+        if (nation is not { FoundNameKind.Length: > 0, FoundNameId.Length: > 0, FoundNameForm.Length: > 0 })
+            return false;
+        if (nation.Name.Split(':') is not ["rising", { Length: > 0 }, { Length: > 0 }, { Length: > 0 }])
+            return false;
+        if (!string.IsNullOrWhiteSpace(nation.FoundNameBase)) return !LooksLikeKey(nation.FoundNameBase);
+        return HasUntranslatedFront(campaign, nation);
+    }
+
+    // A split region may never have had a catalogue key. Until the war with the
+    // immediate predecessor ends, this recipe is the front's only public name.
+    private static bool HasUntranslatedFront(Campaign campaign, Nation nation)
+    {
+        if (nation is not { FoundNameKind: "literal", Government: "provisional_government",
+            NameSettledDay: < 0, Movement: null, FormedNationId: null or "", GraduatedMovementId: null or "",
+            ExplicitCampaignName: false }) return false;
+        var key = nation.FoundNameId;
+        if (!key.StartsWith("region.", StringComparison.Ordinal) || !key.EndsWith(".name", StringComparison.Ordinal))
+            return false;
+        if (key.Length <= "region..name".Length || Loc.Has(key)) return false;
+        var parent = campaign.NationById(nation.SecededFromId);
+        if (parent is null || parent.Id != nation.RevoltParentId) return false;
+        return CampaignDiplomacy.AtWar(campaign, nation.Id, parent.Id);
     }
 
     private static ScenarioState LargestOwnedState(Campaign campaign, Nation nation)

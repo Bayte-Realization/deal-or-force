@@ -16,6 +16,7 @@ internal sealed class ReplyToLetterCommand : ICampaignCommand
 
     public void Apply(Campaign c)
     {
+        Outcome = "mail.changed";
         if (!MechanicFeatures.Allows(c, this)) return;
         var pending = new List<PlayerLetter>();
         PlayerCorrespondence.Read(c, IssuerId, pending);
@@ -52,15 +53,21 @@ internal sealed class ReplyToLetterCommand : ICampaignCommand
             Step = Accept ? DiplomaticActStep.Accept : DiplomaticActStep.Decline },
         LetterKind.Access => new MilitaryAccessCommand { IssuerId = IssuerId, TargetId = Letter.From,
             Action = Accept ? MilitaryAccessAction.Grant : MilitaryAccessAction.Decline },
-        LetterKind.Lease => new LandArrangementCommand { IssuerId = IssuerId, OfferId = Letter.Id,
-            Action = Accept ? "accept_offer" : "refuse_offer" },
-        LetterKind.LeaseNotice => LeaseNotices.Reply(c, IssuerId, Letter, Accept),
+        LetterKind.Lease or LetterKind.LeaseNotice or LetterKind.TroopEntry => LandReply(c),
         LetterKind.Invitation or LetterKind.Vote => OrganizationReply(IssuerId, Letter, Accept),
         LetterKind.Intervention when ReviewedCall.HasValue => new RespondWarInterventionCommand
         {
             IssuerId = IssuerId, RequestId = Letter.Id, ReviewedCall = ReviewedCall,
             Reply = Accept ? WarInterventionReply.Accept : WarInterventionReply.Decline
         },
+        _ => null
+    };
+
+    private LandArrangementCommand LandReply(Campaign c) => Letter.Kind switch
+    {
+        LetterKind.Lease => new() { IssuerId = IssuerId, OfferId = Letter.Id, Action = Accept ? "accept_offer" : "refuse_offer" },
+        LetterKind.LeaseNotice => LeaseNotices.Reply(c, IssuerId, Letter, Accept),
+        LetterKind.TroopEntry => new() { IssuerId = IssuerId, EntryLetter = Letter, Action = Accept ? "permit_entry" : "deny_entry" },
         _ => null
     };
 

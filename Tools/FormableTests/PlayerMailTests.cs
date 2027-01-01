@@ -36,6 +36,21 @@ internal static class PlayerMailTests
     private static void Day(Campaign c, int day) =>
         typeof(Campaign).GetProperty(nameof(Campaign.ElapsedHours)).SetValue(c, (long)day * 24L);
 
+    private static void CheckPriority(PlayerMailbox mail)
+    {
+        Check(mail.Letters[0].Kind == LetterKind.TroopEntry && mail.Notice.LatestEntry == mail.Letters[0],
+            "the imminent troop request is also visible separately");
+        Check(!mail.TakeArrival() && mail.Letters[1].Kind == LetterKind.Demand &&
+            mail.Letters[2].Kind == LetterKind.Intervention, "urgent requests first and no sound on first view");
+    }
+
+    private static void LandPapers(Campaign c)
+    {
+        c.LeaseOffers.Add(new() { Id = 1, ToId = 0, FromId = 1, ExpiresDay = 5 });
+        c.LeaseOffers.Add(new() { Id = 2, ToId = 0, FromId = 1, ExpiresDay = 7,
+            Region = 1000, EntryRegionId = "wd_0", EntryClaim = "claim" });
+    }
+
     private static void AllKinds()
     {
         var c = WarDeclarationTests.Rack();
@@ -67,7 +82,7 @@ internal static class PlayerMailTests
         c.AssistanceRequests.Add(new() { Id = 1, DonorId = 0, RequesterId = 1, ExpiresDay = 3 });
         c.ArmsShipmentRequests.Add(new() { Id = 1, DonorId = 0, RequesterId = 1, ExpiresDay = 9 });
         c.UltimatumPapers.Add(new() { Id = 1, ToId = 0, FromId = 1, ExpiresDay = 10 });
-        c.LeaseOffers.Add(new() { Id = 1, ToId = 0, FromId = 1, ExpiresDay = 5 });
+        LandPapers(c);
         c.InterventionRequests.Add(new() { Id = 1, DonorId = 0, RequesterId = 1, HumanConsent = true, WarId = 2, ExpiresDay = 4 });
         c.Wars.Add(new StrategicWar { Id = 1, AttackerId = 0, DefenderId = 5, PendingOfferFromId = 5, PendingOfferExpiresDay = 6 });
         c.Wars.Add(new StrategicWar { Id = 2, AttackerId = 5, DefenderId = 1 });
@@ -81,8 +96,7 @@ internal static class PlayerMailTests
         Console.WriteLine("letters " + string.Join(", ", mail.Letters.Select(i => i.Kind)));
         Check(count == Enum.GetValues<LetterKind>().Length && count == distinct,
             "all types appear once, excluding sent, lapsed and foreign letters");
-        Check(!mail.TakeArrival() && mail.Letters[0].Kind == LetterKind.Demand &&
-            mail.Letters[1].Kind == LetterKind.Intervention, "urgent requests first and no sound on first view");
+        CheckPriority(mail);
         Check(CampaignHudSnapshot.Capture(c, 1).IncomingDiplomaticCount == count, "frozen clock and live list agree");
         Check(CampaignFingerprint.ForNetwork(c) == snapshot, "all mailbox reads are pure");
         r.MilitaryAccessRequestedBy = -1;

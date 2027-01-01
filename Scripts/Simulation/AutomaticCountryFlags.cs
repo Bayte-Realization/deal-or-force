@@ -17,25 +17,26 @@ public static partial class FlagCatalog
     {
         if (nation is not null && OpeningBanners.PeriodFor(campaign, nation).Length > 0)
             return string.IsNullOrEmpty(sprite);
-        if (!KeepsNationalIdentity(nation) || !string.IsNullOrWhiteSpace(nation.CustomFlag) ||
-            !string.IsNullOrWhiteSpace(nation.FormedNationId)) return false;
-        if (nation.MapIndex < SecessionEvents.FirstDynamicMapIndex &&
-            nation.SecededFromId < 0 && nation.ReleasedFromId < 0) return false;
+        if (!MayDrawRegional(nation)) return false;
         if (string.IsNullOrEmpty(sprite)) return true;
-        var fallback = sprite.StartsWith("flag_culture_", StringComparison.OrdinalIgnoreCase) ||
-            sprite.StartsWith("flag_ideology_", StringComparison.OrdinalIgnoreCase) ||
-            sprite.StartsWith("flag_government_", StringComparison.OrdinalIgnoreCase) ||
-            sprite.StartsWith("flag_revolt_", StringComparison.OrdinalIgnoreCase);
-        if (!fallback) return false;
+        if (UsesSettledRegionalBanner(campaign, nation) || !IsGenericBanner(sprite)) return false;
         if (nation.FoundNameKind is "land" or "region" or "direction") return true;
         var parentId = nation.SecededFromId >= 0 ? nation.SecededFromId : nation.ReleasedFromId;
-        if (parentId >= 0 && campaign?.NationById(parentId) is { } parent)
-        {
-            var primary = DemographyCatalog.PrimaryCulture(nation.Tag);
-            return !string.IsNullOrEmpty(primary) && DemographyCatalog.IsPrimary(parent.Tag, primary);
-        }
-        return false;
+        if (parentId < 0 || campaign?.NationById(parentId) is not { } parent) return false;
+        var primary = DemographyCatalog.PrimaryCulture(nation.Tag);
+        return !string.IsNullOrEmpty(primary) && DemographyCatalog.IsPrimary(parent.Tag, primary);
     }
+
+    private static bool MayDrawRegional(Nation nation) =>
+        KeepsNationalIdentity(nation) && string.IsNullOrWhiteSpace(nation.CustomFlag) &&
+        string.IsNullOrWhiteSpace(nation.FormedNationId) &&
+        nation is not { MapIndex: < SecessionEvents.FirstDynamicMapIndex, SecededFromId: < 0, ReleasedFromId: < 0 };
+
+    private static bool IsGenericBanner(string sprite) =>
+        sprite.StartsWith("flag_culture_", StringComparison.OrdinalIgnoreCase) ||
+        sprite.StartsWith("flag_ideology_", StringComparison.OrdinalIgnoreCase) ||
+        sprite.StartsWith("flag_government_", StringComparison.OrdinalIgnoreCase) ||
+        sprite.StartsWith("flag_revolt_", StringComparison.OrdinalIgnoreCase);
 
     [ThreadStatic] private static HashSet<int> _visualWarNations;
 
@@ -67,17 +68,7 @@ public static partial class FlagCatalog
         for (var ni = 0; ni < nations.Count; ni++)
         {
             var nation = nations[ni];
-            hash.Add(nation.Id); hash.Add(nation.Tag); hash.Add(nation.CustomFlag); hash.Add(nation.Color);
-            hash.Add(nation.CustomFlagDesignJson); hash.Add(StateEvolution.Key(nation));
-            hash.Add(nation.FoundNameKind); hash.Add(nation.FoundNameId); hash.Add(nation.FoundedInRevolt);
-            hash.Add(nation.SecededFromId); hash.Add(nation.ReleasedFromId);
-            var period = OpeningBanners.PeriodFor(campaign, nation);
-            hash.Add(period);
-            if (period.Length != 0)
-            {
-                hash.Add(nation.RevoltParentId); hash.Add(nation.FactionId);
-                hash.Add(nation.FoundNameBase); hash.Add(nation.Movement?.Id);
-            }
+            HashFlagIdentity(campaign, nation, ref hash);
             for (var qi = 0; qi < qualifiers.Count; qi++)
             {
                 var qualifier = qualifiers[qi];
@@ -87,6 +78,22 @@ public static partial class FlagCatalog
             }
         }
         return hash.ToHashCode();
+    }
+
+    private static void HashFlagIdentity(Campaign campaign, Nation nation, ref HashCode hash)
+    {
+        hash.Add(nation.Id); hash.Add(nation.Tag); hash.Add(nation.CustomFlag); hash.Add(nation.Color);
+        hash.Add(nation.CustomFlagDesignJson); hash.Add(StateEvolution.Key(nation));
+        hash.Add(nation.FoundNameKind); hash.Add(nation.FoundNameId); hash.Add(nation.FoundedInRevolt);
+        hash.Add(nation.SecededFromId); hash.Add(nation.ReleasedFromId);
+        if (UsesSettledRegionalBanner(campaign, nation)) hash.Add("settled-regional");
+        var period = OpeningBanners.PeriodFor(campaign, nation);
+        hash.Add(period);
+        if (period.Length != 0)
+        {
+            hash.Add(nation.RevoltParentId); hash.Add(nation.FactionId);
+            hash.Add(nation.FoundNameBase); hash.Add(nation.Movement?.Id);
+        }
     }
     private static readonly Dictionary<string, bool> AutomaticVariantArt = new(StringComparer.OrdinalIgnoreCase);
     private static HashSet<string> _creditedFlagFiles;

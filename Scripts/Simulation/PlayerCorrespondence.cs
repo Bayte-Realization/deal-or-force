@@ -7,7 +7,7 @@ namespace DealOrForce.Simulation;
 internal enum LetterKind
 {
     Demand, Intervention, Peace, Event, Alliance, Guarantee, Access, Agreement, DiplomaticAct,
-    Rival, Lease, Assistance, Shipment, Deal, Invitation, Vote, LeaseNotice
+    Rival, Lease, Assistance, Shipment, Deal, Invitation, Vote, LeaseNotice, TroopEntry
 }
 
 // Id is the paper id, the partner for bilateral offers, or the organization
@@ -27,7 +27,7 @@ internal readonly record struct PlayerLetter(LetterKind Kind, int Id, int From, 
 
     private int Priority => Kind switch
     {
-        LetterKind.Demand => 0,
+        LetterKind.Demand or LetterKind.TroopEntry => 0,
         LetterKind.Intervention or LetterKind.Peace => 1,
         _ => 2
     };
@@ -49,8 +49,9 @@ internal readonly record struct PlayerLetter(LetterKind Kind, int Id, int From, 
 internal readonly record struct InboxNotice(int Count, PlayerLetter First, int Days)
 {
     internal const int LastDays = 2;
+    internal PlayerLetter? LatestEntry { get; init; }
     internal bool Timed => Count > 0 && First.Expires != int.MaxValue;
-    internal bool Urgent => Count > 0 && (Timed && Days <= LastDays ||
+    internal bool Urgent => Count > 0 && (LatestEntry.HasValue || Timed && Days <= LastDays ||
         First.Kind is LetterKind.Demand or LetterKind.Intervention or LetterKind.Peace);
 }
 
@@ -80,7 +81,8 @@ internal static class PlayerCorrespondence
         private readonly int _day = c.ElapsedDays;
         private PlayerLetter _first;
         private int _total;
-        internal readonly InboxNotice Notice => new(_total, _first, _first.Remaining(_day));
+        private PlayerLetter? _latestEntry;
+        internal readonly InboxNotice Notice => new(_total, _first, _first.Remaining(_day)) { LatestEntry = _latestEntry };
 
         private void Add(PlayerLetter item)
         {
@@ -99,11 +101,22 @@ internal static class PlayerCorrespondence
             foreach (var deal in c.DealOffers)
                 if (Incoming(deal.ToId, deal.ExpiresDay) && deal.Pending)
                     Add(new(LetterKind.Deal, deal.Id, deal.FromId, deal.CreatedDay, deal.ExpiresDay));
-            foreach (var lease in c.LeaseOffers)
-                if (Incoming(lease.ToId, lease.ExpiresDay) && lease.State == "pending")
-                    Add(new(LetterKind.Lease, lease.Id, lease.FromId, lease.CreatedDay, lease.ExpiresDay));
+            foreach (var paper in c.LeaseOffers)
+                if (Incoming(paper.ToId, paper.ExpiresDay) && paper.State == "pending") LandOffer(paper);
             foreach (var lease in c.LandArrangements)
                 if (LeaseNotices.For(c, seat, lease) is { } letter) Add(letter);
+        }
+
+        private void LandOffer(LeaseOffer paper)
+        {
+            if (paper.EntryClaim is null)
+            {
+                Add(new(LetterKind.Lease, paper.Id, paper.FromId, paper.CreatedDay, paper.ExpiresDay));
+                return;
+            }
+            if (LandArrangementSystem.EntryEnvelope(c, paper) is not { } entry) return;
+            if (!_latestEntry.HasValue || entry.Id > _latestEntry.Value.Id) _latestEntry = entry;
+            Add(entry);
         }
 
         internal void Requests()

@@ -515,7 +515,7 @@ public static class MainlandReclamation
 
         var changed = false;
         var expire = campaign.ElapsedDays + 3650;
-        var shockDays = rival.IsHuman ? 90 : 180;
+        var pressure = new MainlandPressure(campaign, liberator, rival);
 
         // 1. Bridgehead established on the rival's mainland!
         var bhKey = BridgeheadKey(war.Id);
@@ -523,7 +523,7 @@ public static class MainlandReclamation
         {
             liberator.DecisionAvailableDay[bhKey] = expire;
             ModifierSystem.Grant(campaign, liberator, "mainland_return_momentum", 365);
-            ModifierSystem.Grant(campaign, rival, "mainland_regime_shock", shockDays);
+            pressure.Bridgehead();
 
             // Immediate shock to rival morale and stability.
             rival.WarSupport = M.Clamp(rival.WarSupport - defines.MainlandLiberationWarSupportHit * 1.35f, 0.05f, 1f);
@@ -553,6 +553,9 @@ public static class MainlandReclamation
             changed = true;
         }
 
+        // A lasting national penalty requires sustained regional losses, in either direction.
+        pressure.Review(war.Id, heldByState);
+
         // 2. Liberated kindred mainland regions rally local volunteers and shake the rival regime.
         var liberatorCultures = scratch.Cultures;
         FillCultures(liberator, liberatorCultures);
@@ -580,7 +583,6 @@ public static class MainlandReclamation
             liberator.DecisionAvailableDay[regKey] = expire;
             // Refresh offensive momentum while liberation continues.
             ModifierSystem.Grant(campaign, liberator, "mainland_return_momentum", 365);
-            ModifierSystem.Grant(campaign, rival, "mainland_regime_shock", shockDays);
 
             var already = RalliedInWar(liberator, war.Id);
             var remaining = Math.Max(0, maxRally - already);
@@ -616,7 +618,7 @@ public static class MainlandReclamation
         }
 
         // 3. Sustained bridgehead momentum: every 30 days while holding a real mainland foothold
-        // (>= 3 provinces, never a single isolated pixel), refresh regime shock and rally a modest
+        // (>= 3 provinces), refresh the contender's momentum and rally a modest
         // trickle of underground volunteers if under cap. When the rival regime's stability collapses
         // (<= 0.18, or <= 0.22 in AsymmetricCrisis) while a broad mainland foothold (>= 8 provinces
         // across >= 6 states) stands, an adjacent smaller kindred region can rise up and declare for
@@ -626,7 +628,6 @@ public static class MainlandReclamation
             if (totalHeld >= 3)
             {
                 ModifierSystem.Grant(campaign, liberator, "mainland_return_momentum", 365);
-                ModifierSystem.Grant(campaign, rival, "mainland_regime_shock", shockDays);
                 var already = RalliedInWar(liberator, war.Id);
                 var trickle = Math.Min(1, Math.Max(0, maxRally - already));
                 var trickleProv = firstSafeProvince > 0 ? firstSafeProvince : firstHeldProvince;
@@ -859,8 +860,8 @@ public static class MainlandReclamation
         for (var i = 0; i < states.Length; i++)
         {
             var state = states[i];
-            var scale = heldByState is not null && heldByState.ContainsKey(state.MapIndex) ? 1f : 0.20f;
-            state.Radicalism = M.Clamp01(state.Radicalism + delta * scale);
+            if (heldByState.ContainsKey(state.MapIndex))
+                state.Radicalism = M.Clamp01(state.Radicalism + delta);
         }
     }
 

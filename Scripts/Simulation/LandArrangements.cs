@@ -96,13 +96,17 @@ public sealed class LandArrangement
     public int LeavingOnDay = -1;
 }
 
-/// <summary>An offer of a lease waiting on a player's desk, or a renewal a player must answer.</summary>
+/// <summary>A numbered land proposal on the recipient's desk. Existing leases have no entry claim.</summary>
 public sealed class LeaseOffer
 {
     public int Id, FromId, ToId, Region, Years, CreatedDay, ExpiresDay;
     public float RentPerYear;
     public bool Renewal;
     public int ArrangementId = -1;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string EntryClaim;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string EntryRegionId;
     public string Purpose = "";
     /// <summary>"pending", "accepted", "refused", "expired".</summary>
     public string State = "pending";
@@ -315,6 +319,7 @@ public static partial class LandArrangementSystem
     /// <summary>The same weekly arrangements pass, yielded between leases and offers.</summary>
     public static IEnumerable<int> TickStages(Campaign c)
     {
+        ExpireEntryRequests(c);
         if (c.ElapsedDays % 7 != 5 || !c.FeatureEnabled("land_arrangements")) yield break;
         // A departure can remove a lease while we settle the week's bills.
         TickScratch.Clear();
@@ -358,12 +363,10 @@ public static partial class LandArrangementSystem
         for (var i = 0; i < c.LeaseOffers.Count; i++)
         {
             var offer = c.LeaseOffers[i];
-            if (offer.State != "pending") continue;
+            if (offer is not { EntryClaim: null, State: "pending" }) continue;
             var renewal = offer.Renewal ? Renewable(c, offer) : null;
             if (offer.ExpiresDay > c.ElapsedDays && (!offer.Renewal || renewal is not null)) continue;
-            offer.State = "expired";
-            c.DealInboxRevision++;
-            c.MarkStrategicChange();
+            ClosePaper(c, offer, "expired");
             if (renewal is not null) Refuse(c, renewal);
         }
         var cutoff = c.ElapsedDays - 365;
@@ -412,7 +415,7 @@ public static partial class LandArrangementSystem
     {
         if (c.IsHumanControlled(owner))
         {
-            if (!c.LeaseOffers.Any(o => o.State == "pending" && o.ArrangementId == lease.Id))
+            if (!c.LeaseOffers.Any(o => o is { State: "pending", EntryClaim: null } && o.ArrangementId == lease.Id))
                 Offer(c, holder, owner, lease.Regions[0], Math.Max(1, c.Defines.LeaseDefaultYears),
                     lease.RentPerYear, lease.Purpose, lease.Id);
         }
@@ -451,7 +454,7 @@ public static partial class LandArrangementSystem
         if (Covering(c, region.MapIndex) is not null) return Loc.Get("Someone already holds this region by arrangement.");
         if (owner.CapitalStateMapIndex == region.MapIndex) return Loc.Get("No government lets its capital.");
         if (AtWar(c, owner.Id, holder.Id)) return Loc.Get("Not while we are at war with them.");
-        if (c.LeaseOffers.Any(o => o.State == "pending" && o.FromId == holder.Id && o.ToId == owner.Id))
+        if (c.LeaseOffers.Any(o => o is { State: "pending", EntryClaim: null } && o.FromId == holder.Id && o.ToId == owner.Id))
             return Loc.Get("They have our offer already.");
         var rent = FairRent(c, new[] { region });
         if (holder.Treasury < rent) return Loc.Format("A year's rent, {0:0.00} bn, is more than we have.", rent);
@@ -506,7 +509,8 @@ public static partial class LandArrangementSystem
     public static bool Answer(Campaign c, Nation owner, int offerId, bool accept, out string result)
     {
         result = "";
-        var offer = c.LeaseOffers.Find(o => o.Id == offerId && o.ToId == owner.Id && o.State == "pending");
+        var offer = c.LeaseOffers.Find(o => o.Id == offerId && o.ToId == owner.Id &&
+            o is { State: "pending", EntryClaim: null });
         if (offer is null || offer.ExpiresDay <= c.ElapsedDays ||
             c.NationById(offer.FromId) is not { } holder || AtWar(c, holder.Id, owner.Id))
         { result = Loc.Get("The offer is no longer open."); return false; }
@@ -559,6 +563,7 @@ public static partial class LandArrangementSystem
             RentPerYear = rent, Purpose = purpose ?? "", Origin = origin
         };
         lease.Regions.AddRange(regions.Distinct());
+        foreach (var ground in lease.Regions) CancelEntry(c, ground);
         c.LandArrangements.Add(lease);
         var relation = CampaignDiplomacy.Get(c, owner.Id, holder.Id);
         OpinionSystem.Remember(c, relation, "leased_land");
@@ -671,16 +676,21 @@ public static partial class LandArrangementSystem
     }
 
     /// <summary>Why a country may not send troops in, or empty.</summary>
-    public static string PresenceRefusal(Campaign c, Nation holder, ScenarioState region)
+    public static string PresenceRefusal(Campaign c, Nation holder, ScenarioState region) =>
+        EntryRefusal(c, holder, region, replying: false);
+
+    private static string EntryRefusal(Campaign c, Nation holder, ScenarioState region, bool replying)
     {
         if (!c.FeatureEnabled("land_arrangements")) return Loc.Get("Arrangements over land are switched off.");
-        if (holder is null || region is null) return Loc.Get("Nowhere to send them.");
+        if (holder is not { Population: > 0 } || region is null) return Loc.Get("Nowhere to send them.");
+        if (c.StatesOf(holder).Length == 0) return Loc.Get("Nowhere to send them.");
         var owner = c.NationByMapIndex(region.NationMapIndex);
-        if (owner is null || owner.Id == holder.Id) return Loc.Get("This is our own ground.");
+        if (owner is not { Population: > 0 } || owner.Id == holder.Id) return Loc.Get("This is our own ground.");
         if (AtWar(c, owner.Id, holder.Id)) return Loc.Get("We are at war with them: this is a matter for the army.");
         if (Covering(c, region.MapIndex) is { } held && (held.Kind == Presence || held.HolderId != holder.Id))
             return Loc.Get("Foreign troops already stand there.");
         if (owner.CapitalStateMapIndex == region.MapIndex) return Loc.Get("A capital is not taken without a war.");
+        if (!replying && new EntryTarget(owner.Id, region.MapIndex).Wait(c, holder) is { Length: > 0 } wait) return wait;
         return DeploymentRefusal(c, holder, owner, region);
     }
 
@@ -693,12 +703,31 @@ public static partial class LandArrangementSystem
         return new EntryForce(c, holder, region).Refusal(claim == "lease");
     }
 
-    /// <summary>Send troops in without a war. Crimea, 27 February 2014: the soldiers without insignia.</summary>
+    /// <summary>Returns true only after the owner has agreed and entry has taken place.</summary>
     public static bool SendTroops(Campaign c, Nation holder, ScenarioState region, out string result)
     {
         result = PresenceRefusal(c, holder, region);
         if (result.Length > 0) return false;
         var owner = c.NationByMapIndex(region.NationMapIndex);
+        if (c.IsHumanControlled(owner))
+        {
+            result = RequestEntry(c, holder, owner, region);
+            return false;
+        }
+        if (!WouldPermitEntry(c, holder, owner, region))
+        {
+            new EntryTarget(owner.Id, region.MapIndex).Delay(c, holder, EntryRetryDays);
+            result = Loc.Format("presence.request.denied", owner.DisplayName, region.DisplayName);
+            return false;
+        }
+        EnterRegion(c, holder, owner, region);
+        result = Loc.Format("Our troops are in {0}. {1} has not declared war - yet.", region.DisplayName, owner.DisplayName);
+        return true;
+    }
+
+    private static void EnterRegion(Campaign c, Nation holder, Nation owner, ScenarioState region)
+    {
+        new EntryTarget(owner.Id, region.MapIndex).Delay(c, holder, 1);
         var claim = PresenceClaim(c, holder, region);
         // A lease of the region becomes the bridgehead: the base's soldiers walk out of the gate.
         var lease = Covering(c, region.MapIndex, holder.Id);
@@ -723,8 +752,6 @@ public static partial class LandArrangementSystem
         c.Chronicle.Record(c, "troops_without_war", holder.Id, owner.Id, place: region.DisplayName,
             subject: Loc.Get("presence.claim." + claim));
         Enforce(c);
-        result = Loc.Format("Our troops are in {0}. {1} has not declared war - yet.", region.DisplayName, owner.DisplayName);
-        return true;
     }
 
     /// <summary>What the world thinks of it: notoriety, the owner's grievance, the owner's friends' displeasure.</summary>
@@ -1041,6 +1068,8 @@ public sealed class LandArrangementCommand : ICampaignCommand
     public int OfferId { get; init; } = -1;
     public int ArrangementId { get; init; } = -1;
     public int ReviewedRegions { get; init; }
+    // Only the validated, serialized ReplyToLetterCommand supplies an envelope.
+    internal PlayerLetter? EntryLetter { get; init; }
     public int Years { get; init; }
     public bool Done { get; private set; }
     public string Result { get; private set; } = "";
@@ -1064,6 +1093,11 @@ public sealed class LandArrangementCommand : ICampaignCommand
             Result = Action == "end_lease" ? Loc.Get("No lease of ours to end.") : Loc.Get("Our troops are not there.");
             return;
         }
+        Execute(campaign, issuer, region, arrangement);
+    }
+
+    private void Execute(Campaign campaign, Nation issuer, ScenarioState region, LandArrangement arrangement)
+    {
         var result = "";
         Done = Action switch
         {
@@ -1071,6 +1105,7 @@ public sealed class LandArrangementCommand : ICampaignCommand
             "end_lease" => LandArrangementSystem.EndLease(campaign, issuer, arrangement, out result),
             "stay" or "withdraw" => DecideDeparture(campaign, issuer, arrangement, out result),
             "send_troops" => LandArrangementSystem.SendTroops(campaign, issuer, region, out result),
+            "permit_entry" or "deny_entry" => LandArrangementSystem.ReplyToEntry(campaign, issuer, this, out result),
             "referendum" => LandArrangementSystem.HoldReferendum(campaign, issuer, arrangement, out result),
             "republic" => LandArrangementSystem.ProclaimRepublic(campaign, issuer, arrangement, out result),
             "held_referendum" => HeldRegions.HoldReferendum(campaign, issuer, region, out result),

@@ -503,6 +503,7 @@ public static partial class FlagCatalog
         foreach (var source in Fallbacks)
             if (parent.Length == 0 || source != "culture") combinations.Family(source);
         if (!ownFlagStillFits) names.Add(stem);
+        KeepSettledFlags(campaign, nation, names, sources.SelectedCount);
         return ApplyContextRules(campaign, nation, names, tag, sources);
     }
 
@@ -580,20 +581,22 @@ public static partial class FlagCatalog
     public static string CivilWarParentTag(Campaign campaign, Nation nation)
     {
         var fromName = CivilWarParentTag(nation);
-        if (fromName.Length > 0) return fromName;
+        if (fromName.Length > 0) return UsesSettledRegionalBanner(campaign, nation) ? "" : fromName;
         if (campaign is null || nation is null || !string.IsNullOrEmpty(nation.FormedNationId) || nation.Movement is not null)
             return "";
         if (Factions.Of(nation) is { ClaimsState: true } fDef && !string.IsNullOrWhiteSpace(fDef.Parent))
             return Slug(fDef.Parent);
-        var isCivilRevolt = string.Equals(nation.FoundedInRevolt, "uprising", StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(nation.FoundedInRevolt, "civil_war", StringComparison.OrdinalIgnoreCase) ||
-                            string.Equals(nation.FoundedInRevolt, "coup", StringComparison.OrdinalIgnoreCase);
-        if (!isCivilRevolt) return "";
+        if (!HasCivilOrigin(nation.FoundedInRevolt)) return "";
         var parentId = nation.SecededFromId >= 0 ? nation.SecededFromId : nation.RevoltParentId;
         var parent = parentId >= 0 ? campaign.NationById(parentId) : null;
         if (parent is null || string.IsNullOrWhiteSpace(parent.Tag)) return "";
         return Factions.RoseOnHomelandOf(campaign, nation, parent) ? Slug(parent.Tag) : "";
     }
+
+    private static bool HasCivilOrigin(string kind) =>
+        string.Equals(kind, "uprising", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(kind, "civil_war", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(kind, "coup", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Whether a country's own flag is still the flag of what that country is.
@@ -682,7 +685,7 @@ public static partial class FlagCatalog
         if (!SpriteCatalog.Has(insignia)) return "";
         if (IsFlagOverride(insignia)) return insignia;
         if (StateEvolution.Style(nation).Length > 0) return "";
-        return UsesAllocatedFlagTag(nation) || IsFlagOverride(stem) ? "" : insignia;
+        return HasTemporaryFlagTag(campaign, nation) || IsFlagOverride(stem) ? "" : insignia;
     }
 
     /// <summary>Exactly the normal resolver, applied to a non-mutating political projection.</summary>

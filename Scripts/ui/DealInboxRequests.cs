@@ -56,8 +56,6 @@ public partial class DealOrForceGame
         switch (item.Kind)
         {
             case LetterKind.Intervention: ShowWarCall(item, sender); break;
-            case LetterKind.Lease: ShowLeaseRequest(item, sender); break;
-            case LetterKind.LeaseNotice: ShowDepartureNotice(item); break;
             case LetterKind.Rival: ShowRivalRequest(item); break;
             case LetterKind.Access: ShowAccessRequest(item, sender); break;
             case LetterKind.DiplomaticAct: ShowActRequest(item, sender); break;
@@ -74,6 +72,17 @@ public partial class DealOrForceGame
                 RequestChoices(item, Tr("Grant guarantee"), Tr("Decline"), confirmYes: true,
                     blocked: CampaignDiplomacy.AtWar(_campaign, _dealAnswerSeat, sender.Id) ? Tr("Already at war.") : "");
                 break;
+            default: ShowLandRequest(item, sender); break;
+        }
+    }
+
+    private void ShowLandRequest(PlayerLetter item, Nation sender)
+    {
+        switch (item.Kind)
+        {
+            case LetterKind.Lease: ShowLeaseRequest(item, sender); break;
+            case LetterKind.LeaseNotice: ShowDepartureNotice(item); break;
+            case LetterKind.TroopEntry: ShowTroopEntry(item, sender); break;
         }
     }
 
@@ -121,9 +130,7 @@ public partial class DealOrForceGame
         if (_confirmRequest is { } choice)
         {
             var label = choice ? yes : no;
-            var caption = item.Kind == LetterKind.LeaseNotice
-                ? Tr(choice ? "lease.confirm_return" : "lease.confirm_stay")
-                : Loc.Format("mail.confirm", label);
+            var caption = ConfirmRequestCaption(item.Kind, choice, label);
             RequestAction("ConfirmLetter", caption,
                 MailPress(choice, confirmation: true), primary: true, blocked: choice ? blocked : "");
             RequestAction("ReconsiderLetter", Tr("Cancel"), () =>

@@ -200,8 +200,8 @@ static class MainlandReclamationTests
             "bridgehead spawns initial volunteer formation on the liberated beach");
         Check(chn.Stability < chnStabBefore, "bridgehead shocks rival stability");
         Check(fujian.Radicalism - fujianRadBefore >= c.Defines.MainlandLiberationRadicalismSurge * 0.9f &&
-              inlandState.Radicalism - inlandRadBefore <= c.Defines.MainlandLiberationRadicalismSurge * 0.25f,
-            "bridgehead radicalism surge hits contested state at full rate and uncontested inland states at 20%");
+              inlandState.Radicalism == inlandRadBefore,
+            "a landing raises radicalism locally without spreading the surge into inland states");
 
         // Idempotency: ticking again must NOT duplicate the bridgehead.
         var divsAfterBridgehead = c.Armies.Count(a => a.NationId == twn.Id);

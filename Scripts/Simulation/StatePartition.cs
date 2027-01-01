@@ -245,6 +245,7 @@ public static class StatePartition
             return Array.Empty<ScenarioState>();
         }
 
+        LandArrangementSystem.CancelEntry(campaign, state.MapIndex);
         // Which piece keeps the region's name matters. The one that stayed with the country
         // that owned it keeps it - the way a seceding half gets the new name and the rump
         // keeps the old one. If the whole region changed hands in pieces, the largest one
@@ -288,6 +289,7 @@ public static class StatePartition
     {
         state.Unclaimed = owner == 0 && !LakeRegions.IsWaterState(state);
         if (state.NationMapIndex == owner) return;
+        LandArrangementSystem.CancelEntry(campaign, state.MapIndex);
         CivilianSites.ChangeOwner(campaign, state, state.NationMapIndex, owner);
         state.NationMapIndex = owner;
         state.NationId = campaign.NationByMapIndex(owner)?.Tag ?? "";
@@ -745,6 +747,8 @@ public static class StatePartition
     private static void Absorb(Campaign campaign, ProvinceTopology topology, ScenarioState parent,
         ScenarioState child, Dictionary<int, List<int>> provincesOf)
     {
+        LandArrangementSystem.CancelEntry(campaign, parent.MapIndex);
+        LandArrangementSystem.CancelEntry(campaign, child.MapIndex);
         provincesOf.TryGetValue(parent.MapIndex, out var parentGround);
         provincesOf.TryGetValue(child.MapIndex, out var childGround);
         ParallelAdministrationFootprint.Merge(campaign, parent, child, parentGround, childGround, parent.Population, child.Population);

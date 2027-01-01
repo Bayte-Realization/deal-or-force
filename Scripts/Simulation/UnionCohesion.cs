@@ -44,7 +44,7 @@ public sealed partial class Nation
 {
     /// <summary>
     /// How well a state that was proclaimed holds together: 1 is a country that believes it is one.
-    /// Read and written by UnionCohesion, and meaningful only for a nation with a FormedNationId.
+    /// Also records the strain of an active federal crisis. Only proclaimed states gain modifiers.
     /// </summary>
     public float UnionCohesion = 1f;
 
@@ -122,8 +122,7 @@ public static class UnionCohesion
     }
 
     /// <summary>
-    /// Once a day, a seventh of a week at a time, as the weekly modifier keys are paid. Nothing here
-    /// runs for a country that has proclaimed nothing: an ordinary state is as whole as it looks.
+    /// One day at a time. Proclamations and federal crises have separate entry conditions.
     /// </summary>
     public static void Tick(Campaign campaign)
     {
@@ -150,18 +149,7 @@ public static class UnionCohesion
             if (index > 0 && Campaign.StageOverdue()) yield return 0;
             var nation = active[index];
             var isFormed = !string.IsNullOrEmpty(nation.FormedNationId);
-            var isVulnerableFederation = !isFormed && nation.Population >= 20_000_000 &&
-                                         (nation.Government is "federation" or "confederation" || nation.Tag is "USA" or "RUS") &&
-                                         campaign.FeatureEnabled("federal_fracture") &&
-                                         (nation.Stability < 0.38f ||
-                                          nation.DebtCondition >= DebtCondition.Default ||
-                                          (nation.Stability < 0.48f && nation.DebtCondition >= DebtCondition.Insolvent) ||
-                                          (nation.DomesticCrisis?.CoupPressure > 0.40f) ||
-                                          (WarWeariness.NationalFatigue(campaign, nation) >= 0.55f)) &&
-                                         campaign.StatesOf(nation).Length >= 4;
-            if (!isFormed && !isVulnerableFederation) continue;
-            // A state proclaimed last month is not judged this month: the ink is still wet.
-            if (campaign.ElapsedDays < nation.FormedNationDay + defines.UnionGraceDays) continue;
+            if (!ReviewDue(campaign, nation, isFormed)) continue;
             var atWar = false;
             for (var wi = 0; wi < liveWars.Count; wi++)
             {
@@ -192,7 +180,7 @@ public static class UnionCohesion
             {
                 if (si > 0 && si % 16 == 0 && Campaign.StageOverdue()) yield return 0;
                 var state = states[si];
-                if (!TryScoreCandidate(campaign, nation, state, landlessHotspots, out var score)) continue;
+                if (ScoreCandidate(campaign, nation, state, landlessHotspots) is not { } score) continue;
                 if (angriest is null || score > highestScore)
                 {
                     angriest = state;
@@ -208,11 +196,120 @@ public static class UnionCohesion
             if (Campaign.StageOverdue()) yield return 0;
             if (landlessHotspots is not null) FillLandlessHotspots(campaign, landlessHotspots);
             nation.UnionLastSecessionDay = campaign.ElapsedDays;
-            // Losing a region settles the rest for a while, the way a divorce does.
-            nation.UnionCohesion = Math.Min(1f, nation.UnionCohesion + 0.25f);
+            // The old quarter-point relief still applies. An unformed federation
+            // starts rebuilding above the fracture floor even after reaching zero.
+            float baseline = isFormed ? nation.UnionCohesion : Math.Max(defines.UnionCohesionFloor, nation.UnionCohesion);
+            nation.UnionCohesion = Math.Min(1f, baseline + 0.25f);
             NationalModifiers.Invalidate(nation);
             if (Campaign.StageOverdue()) yield return 0;
         }
+    }
+
+    // Participation is structural. A locally targeted autonomy policy does not, by
+    // itself, change the constitution of the rest of the country.
+    private static bool NationalLaw(Nation nation, string id) =>
+        PoliticalPolicyCatalog.Find(id) is { Scope: "nation" } law && PoliticalPolicies.Effective(nation, law)?.Id == id;
+
+    private static bool FederalInstitutions(Campaign campaign, Nation nation)
+    {
+        if (nation.Government is "federation" or "confederation") return true;
+        if (!nation.LawsActive || !campaign.FeatureEnabled("laws")) return false;
+        return NationalLaw(nation, "administration_federal_compact") ||
+               NationalLaw(nation, "nationalities_regional_federation");
+    }
+
+    private static bool FederalChannel(Campaign campaign) =>
+        campaign.FeatureEnabled("federal_fracture") && campaign.FeatureEnabled("secession") &&
+        campaign.Defines.FederalPressureScale > 0f && SecessionCore.Weights.MinimumRegions <= 1;
+
+    private static bool PotentialFederation(Campaign campaign, Nation nation)
+    {
+        if (nation.Population < 20_000_000 || nation.Movement is not null) return false;
+        if (!FederalChannel(campaign)) return false;
+        if (campaign.StatesOf(nation).Length < 4) return false;
+        return nation.Government == "presidential_republic" || FederalInstitutions(campaign, nation);
+    }
+
+    private static bool NationalCrisis(Campaign campaign, Nation nation) =>
+        nation.Stability < .38f || nation.DebtCondition >= DebtCondition.Default ||
+        nation.DomesticCrisis?.CoupPressure > .40f || WarWeariness.NationalFatigue(campaign, nation) >= .55f;
+
+    private static bool Recovering(Campaign campaign, Nation nation)
+    {
+        // The weekly secession pass runs first. It writes LastSecessionDay for any
+        // actual loss, including Force. Never consult the process-wide Recent list.
+        int last = Math.Max(nation.UnionLastSecessionDay, nation.LastSecessionDay);
+        if (last < 0) return false;
+        int interval = campaign.Defines.UnionSecessionCooldownDays;
+        if (last > nation.UnionLastSecessionDay) interval = Math.Max(interval, SecessionCore.Weights.CooldownDays);
+        return (long)campaign.ElapsedDays - last < interval;
+    }
+
+    // Every route respects both existing protections, including split regions
+    // whose negative pressure may have thawed before the recovery period ends.
+    private static bool Protected(Campaign campaign, Nation nation, ScenarioState state) =>
+        state.MapIndex == nation.CapitalStateMapIndex || state.SecessionPressure < 0f ||
+        RevoltRecovery.DaysLeft(campaign, nation, state) > 0;
+
+    private static bool LocalCrisis(Campaign campaign, Nation nation, ScenarioState state)
+    {
+        var weights = SecessionCore.Weights;
+        if (state.Population < weights.MinimumPopulation || Protected(campaign, nation, state)) return false;
+        // A lasting grievance or an acute local revolt still needs present discontent.
+        // Old pressure in a settled region, or outside support alone, cannot trigger an exit.
+        if (state.SecessionPressure < weights.JoinPressure && state.Radicalism < weights.JoinDiscontent) return false;
+        if (SecessionCore.Discontent(campaign, nation, state) < weights.JoinDiscontent) return false;
+        // A political or ethnic separation already accumulating under the regular rules
+        // must reach its own threshold and pass its own review. Do not fast-track it.
+        return state.SecessionPressure < 1f && SecessionCore.Pressure(campaign, nation, state) <= 0f;
+    }
+
+    private static bool SeveralAutonomies(ScenarioState[] states)
+    {
+        int first = -1;
+        foreach (var state in states)
+        {
+            if (!RegionalAutonomy.Autonomous(state)) continue;
+            int origin = TerritorialClaims.Origin(state);
+            if (first >= 0 && first != origin) return true;
+            first = origin;
+        }
+        return false;
+    }
+
+    private static bool Decentralized(Campaign campaign, Nation nation, ScenarioState[] states) =>
+        FederalInstitutions(campaign, nation) || PoliticsCore.GovernmentOf(nation).Centralisation < .5f ||
+        SeveralAutonomies(states);
+
+    private static bool LocalChallenge(Campaign campaign, Nation nation)
+    {
+        var states = campaign.StatesOf(nation);
+        int first = -1;
+        foreach (var state in states)
+        {
+            if (!LocalCrisis(campaign, nation, state)) continue;
+            int origin = TerritorialClaims.Origin(state);
+            if (first >= 0 && first != origin) return true;
+            first = origin;
+        }
+        if (first < 0) return false;
+        // A single grievance requires a real federal or decentralized structure.
+        return Decentralized(campaign, nation, states);
+    }
+
+    private static bool FederalRisk(Campaign campaign, Nation nation) =>
+        !Recovering(campaign, nation) && NationalCrisis(campaign, nation) && LocalChallenge(campaign, nation);
+
+    private static bool ReviewDue(Campaign campaign, Nation nation, bool formed)
+    {
+        if (formed) return campaign.ElapsedDays >= nation.FormedNationDay + campaign.Defines.UnionGraceDays;
+        if (!PotentialFederation(campaign, nation)) return false;
+        if (FederalRisk(campaign, nation)) return true;
+        // A resolved crisis, quiet regions or the aftermath of a real loss give the
+        // same measured recovery. A timer ending cannot by itself order another exit.
+        if (nation.UnionCohesion < 1f)
+            nation.UnionCohesion = Math.Min(1f, nation.UnionCohesion + Math.Max(0f, campaign.Defines.UnionCohesionRecoveryWeekly) / 7f);
+        return false;
     }
 
     /// <summary>Average radicalism of the regions the union actually governs.</summary>
@@ -238,28 +335,26 @@ public static class UnionCohesion
         }
     }
 
-    private static bool TryScoreCandidate(Campaign campaign, Nation nation, ScenarioState state,
-        HashSet<int> landlessHotspots, out float score)
+    private static bool CanLeave(Campaign campaign, Nation nation, ScenarioState region) =>
+        string.IsNullOrEmpty(nation.FormedNationId) ? LocalCrisis(campaign, nation, region) :
+        !Protected(campaign, nation, region);
+
+    private static float? ScoreCandidate(Campaign campaign, Nation nation, ScenarioState state, HashSet<int> landlessHotspots)
     {
-        score = -1f;
-        // Not the capital - a "Republic of Moscow" leaving Russia is not a union coming apart -
-        // and not a region just taken back from a crushed breakaway (SecessionCore.CrushedPressure).
-        if (state.MapIndex == nation.CapitalStateMapIndex || state.SecessionPressure < 0f) return false;
-        // Nor ground under the two years of protection a reconquest earns (RevoltRecovery), which
-        // every other road out of a state already respects: the crushed pressure above thaws, and a
-        // union in trouble was the one door left open, through which crushed regions walked out again.
-        if (RevoltRecovery.DaysLeft(campaign, nation, state) > 0) return false;
-        // Nor ground whose people have a living state of their own: Ukrainians on land Russia
-        // took are Ukraine's lost land, not a "Ukrainian Republic" breaking from the union.
+        if (!CanLeave(campaign, nation, state)) return null;
+        // A living neighbour's lost ground is not the seed of another republic.
         var people = EconomySystem.DominantCulture(state).Culture;
-        // The union's own peoples are not someone else's lost land, whoever else is of them.
         if (!string.IsNullOrEmpty(people) && !DemographyCatalog.IsPrimary(nation.Tag, people) &&
-            SecessionEvents.KinNear(campaign, nation, people, state)) return false;
-        score = state.Radicalism;
+            SecessionEvents.KinNear(campaign, nation, people, state)) return null;
+        var score = state.Radicalism;
         if (landlessHotspots is not null && landlessHotspots.Contains(state.MapIndex))
             score += 0.25f;
-        return true;
+        return score;
     }
+
+    private static bool CanSelect(Campaign campaign, Nation nation) =>
+        !string.IsNullOrEmpty(nation.FormedNationId) ||
+        (PotentialFederation(campaign, nation) && FederalRisk(campaign, nation));
 
     /// <summary>
     /// The region that leaves: the angriest one the union holds, because that is the region whose
@@ -271,6 +366,7 @@ public static class UnionCohesion
     {
         var states = campaign.StatesOf(nation);
         if (states.Length < 2) return null;      // a country of one region cannot lose a region
+        if (!CanSelect(campaign, nation)) return null;
         HashSet<int> landlessHotspots = null;
         if (campaign.ProvinceMap is not null)
         {
@@ -281,7 +377,7 @@ public static class UnionCohesion
         var highestScore = -1f;
         foreach (var state in states)
         {
-            if (!TryScoreCandidate(campaign, nation, state, landlessHotspots, out var score)) continue;
+            if (ScoreCandidate(campaign, nation, state, landlessHotspots) is not { } score) continue;
             if (angriest is null || score > highestScore)
             {
                 angriest = state;

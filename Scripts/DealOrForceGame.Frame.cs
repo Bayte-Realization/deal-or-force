@@ -112,6 +112,7 @@ public partial class DealOrForceGame
 
     private void RefreshFrameHud(double delta)
     {
+        RefreshTroopEntryAlert();
         using (FrameSeams.Hud("hud_army")) MaintainArmyBar(delta);
         using (FrameSeams.Hud("hud_flush")) FlushInterfaceIfDue(delta);
         if (_bgHudRefreshDue && _campaign.SimulationFault.Length == 0)
@@ -161,9 +162,10 @@ public partial class DealOrForceGame
         var globeUrgent = !_desktopMapHeld && _globe is not null && _globe.NeedsUrgentFencedSync(fastSim);
         var flushDue = _interfaceSinceRefresh + delta >= RunningInterfaceInterval || (hudSnap?.IsPaused ?? _campaign!.IsPaused);
         var legacyVisible = AnyLegacyModalOrScreenVisible();
-        var needLive = !isNewShell || _bgHudRefreshDue || flushDue || globeNeedsSync || legacyVisible ||
+        var priority = legacyVisible || EntryNeedsRead(hudSnap);
+        var needLive = !isNewShell || _bgHudRefreshDue || flushDue || globeNeedsSync || priority ||
                        (_shell is not null && _shell.NeedsLiveCampaignRead(hudSnap));
-        var mustReadNow = globeUrgent || legacyVisible || (hudSnap?.PendingEventCount ?? 0) > 0 || (hudSnap?.IsPaused ?? false);
+        var mustReadNow = globeUrgent || priority || (hudSnap?.PendingEventCount ?? 0) > 0 || (hudSnap?.IsPaused ?? false);
         var spentBeforeFenceMs = frame.ElapsedMs;
         var shieldDefer = fastSim && !mustReadNow && framePolicy.FrameShieldBudgetMs > 0.0 &&
                           spentBeforeFenceMs >= framePolicy.FrameShieldBudgetMs &&
@@ -324,6 +326,6 @@ public partial class DealOrForceGame
         if (!finished) return true;
         if (_campaign.SimulationFault.Length > 0) return false;
         _pendingAutosave = true;
-        return true;
+        return !EntryArrivedDuringStep();
     }
 }

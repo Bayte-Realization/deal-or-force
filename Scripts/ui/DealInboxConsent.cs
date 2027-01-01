@@ -119,13 +119,13 @@ public partial class DealOrForceGame
         DisarmMail();
         ICampaignCommand sent = null;
         var view = choice.View;
-        var departure = view.Request?.Kind == LetterKind.LeaseNotice;
+        var landOrder = view.Request?.Kind is LetterKind.LeaseNotice or LetterKind.TroopEntry;
         CommitImmediateCampaignWrite(c =>
         {
             if (!ReviewStillApplies(c, choice)) return;
             if (reviewOnly) { _mailApproval = choice; return; }
             sent = ApplyMailOrder(c, choice);
-        }, refreshHud: false, wakeGlobe: departure && !reviewOnly);
+        }, refreshHud: false, wakeGlobe: landOrder && !reviewOnly);
 
         if (sent != null) FinishMailReply(view, sent);
         else RedrawMailReview(view);
