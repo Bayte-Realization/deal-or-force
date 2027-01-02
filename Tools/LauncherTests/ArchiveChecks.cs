@@ -9,7 +9,7 @@ internal static class ArchiveChecks
 {
     public static void SwitchReleases(Action<bool, string> check, string temporary)
     {
-        const string current = "0.12.4.4";
+        const string current = "0.12.4.6";
         var root = Path.Combine(temporary, "release archive");
         var docs = Path.Combine(root, "docs");
         var shipped = Path.Combine(root, "changelogs");
@@ -54,6 +54,7 @@ internal static class ArchiveChecks
         var archive = Changelog.Archive(root, GameBuildInfo.Version, GameBuildInfo.VersionSuffix);
         var files = Directory.GetFiles(Path.Combine(root, "docs"), "CHANGELOG_*.md")
             .Where(p => Regex.IsMatch(Path.GetFileName(p), @"^CHANGELOG_0\.1[012]\.\d+\.\d+_(EN|RU)\.md$")).ToList();
+        check(archive.Any(r => !r.Current && r.Number == "0.12.4.4"), "0.12.4.4 remains a separate historical entry");
         check(archive.Any(r => !r.Current && r.Number == "0.12.2.1"), "0.12.2.1 remains a separate historical entry");
         check(archive[0].Current && archive[0].Label == GameBuildInfo.Version + GameBuildInfo.VersionSuffix,
             "The installed release comes first");

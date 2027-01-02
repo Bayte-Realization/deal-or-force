@@ -142,6 +142,22 @@ DofProvinceGraph* dof_graph_create_v1(
 
 void dof_graph_destroy_v1(DofProvinceGraph* graph);
 
+/* Optional. The three province arrays include index zero. Side 0 is neutral,
+ * 1 friendly and 2 hostile. Water and destroyed are live one-byte flags. */
+typedef struct DofWholeFront {
+    const uint16_t* controllers;
+    const uint8_t* water;
+    const uint8_t* destroyed;
+    const uint8_t* sides;
+    int32_t provinces, side_count;
+} DofWholeFront;
+
+/* Returns a count in ascending province order, or a negative status. Output
+ * must be separate, initialized and large enough for all nonzero IDs. */
+int32_t dof_graph_whole_front_v1(
+    const DofProvinceGraph* graph, const DofWholeFront* front,
+    int32_t* output, int32_t capacity);
+
 /* Bit 30. One nation, positive count, rows sorted by strictly increasing
  * army ID. Four kit costs in order: arms, motor vehicles, steel, electronics.
  * Both writable buffers are non-overlapping. ledger[4] holds available stock
@@ -260,6 +276,22 @@ int32_t dof_graph_owner_components_v1(
     int32_t* out_component_offsets,
     int32_t* out_component_count,
     int32_t* out_member_count);
+
+/* Optional. Inclusive bounds per province ID. Edges: 1 west, 2 east.
+ * Grid and table must not overlap. Ignore table on nonzero return. */
+typedef struct DofRasterExtent {
+    uint16_t min_x, min_y, max_x, max_y;
+    uint8_t present, edges;
+} DofRasterExtent;
+
+/* Passed by value. cells is width * height, excluding spare grid capacity. */
+typedef struct DofRasterShape {
+    int32_t cells, width, height;
+} DofRasterShape;
+
+int32_t dof_raster_bounds_v2(
+    const uint16_t* grid, DofRasterShape shape,
+    DofRasterExtent* table, int32_t entries);
 
 DofRasterBake* dof_raster_create_v1(
     uint32_t width,

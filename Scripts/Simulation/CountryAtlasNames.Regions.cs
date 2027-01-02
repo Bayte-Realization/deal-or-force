@@ -56,6 +56,24 @@ internal static partial class CountryAtlasNames
         return Loc.Language == Loc.DefaultLanguage || text != n.FoundNameBase ? text : null;
     }
 
+    // The title in a dispatch has room for the original split number.
+    // The short atlas caption may omit it when its own slot is unique.
+    internal static string PartitionTitle(Nation nation, string form)
+    {
+        // A chronicle can refer to a retired country. Only its archived
+        // recipe matters here. Map visibility still requires Eligible.
+        if (!HasRecordedSeat(nation)) return null;
+        if (!ReadPartition(nation, out var origin, out var format)) return null;
+        if (Localize(origin, format) is not { } place) return null;
+        var source = nation.FoundNameBase;
+        if (SplitName(source) is { } stem) place += source[stem.Length..];
+        var key = "name.found." + form;
+        return Loc.TextIn(Loc.Language, key) is { Length: > 0 } ? Loc.Format(key, place) : null;
+    }
+
+    private static bool HasRecordedSeat(Nation n) =>
+        n is { NameConvention: "auto", FoundNameId.Length: > 0 } && (n.SecededFromId >= 0 || n.ReleasedFromId >= 0);
+
     private static string TranslatedPartition(Nation n) =>
         PartitionSource(n, out var origin, out var format) ? Localize(origin, format) : null;
 
@@ -111,6 +129,12 @@ internal static partial class CountryAtlasNames
         key = format = "";
         if (n is not { FoundNameKind: "region", FoundNameBase.Length: > 0, FoundNameId.Length: > 0 } || !Eligible(n))
             return false;
+        return ReadPartition(n, out key, out format);
+    }
+
+    private static bool ReadPartition(Nation n, out string key, out string format)
+    {
+        key = format = "";
         var id = n.FoundNameId;
         if (!Parent(ref id)) return false;
         var place = SplitName(n.FoundNameBase) ?? n.FoundNameBase;

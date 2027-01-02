@@ -49,6 +49,27 @@ static partial class LongCampaignTests
 
     // ---- a relation that says nothing -------------------------------------------------------
 
+    static object ChangeMember(Type type, object was) => was switch
+    {
+        int number => number + 7,
+        float number => number + 0.5f,
+        bool flag => !flag,
+        string => "x",
+        Enum value => DifferentValue(value),
+        null => NewMember(type),
+        _ => null
+    };
+
+    static object DifferentValue(Enum value) =>
+        Enum.GetValues(value.GetType()).Cast<object>().First(other => !other.Equals(value));
+
+    static object NewMember(Type type) =>
+        type.IsAbstract ? null : type.GetConstructor(Type.EmptyTypes)?.Invoke(null);
+
+    static bool IsSavedField(FieldInfo field) =>
+        field.Name is not ("A" or "B" or "Dormant" or "Opinion") &&
+        field.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>() is null;
+
     static void EmptyRelations()
     {
         Check(LongCampaign.CarriesNothing(new DiplomaticRelation { A = 3, B = 9, Dormant = true }),
@@ -66,25 +87,17 @@ static partial class LongCampaignTests
         // any file is covered the day it is added.
         var missed = new List<string>();
         var covered = 0;
-        foreach (var field in typeof(DiplomaticRelation).GetFields(BindingFlags.Public | BindingFlags.Instance))
+        const BindingFlags saved = BindingFlags.Public | BindingFlags.Instance;
+        foreach (var field in typeof(DiplomaticRelation).GetFields(saved)
+                     .Concat(typeof(DiplomaticRelation.Details).GetFields(saved)).Where(IsSavedField))
         {
-            if (field.Name is "A" or "B" or "Dormant" or "Opinion") continue;
-            if (field.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>() is not null) continue;
             var relation = new DiplomaticRelation { A = 3, B = 9 };
-            var was = field.GetValue(relation);
-            object changed = was switch
-            {
-                int number => number + 7,
-                float number => number + 0.5f,
-                bool flag => !flag,
-                string => "x",
-                Enum value => Enum.GetValues(field.FieldType).Cast<object>().First(other => !other.Equals(value)),
-                null when !field.FieldType.IsAbstract && field.FieldType.GetConstructor(Type.EmptyTypes) is not null =>
-                    Activator.CreateInstance(field.FieldType),
-                _ => null
-            };
+            var detail = field.DeclaringType == typeof(DiplomaticRelation.Details);
+            var was = field.GetValue(detail ? new DiplomaticRelation.Details() : relation);
+            var changed = ChangeMember(field.FieldType, was);
             if (changed is null) continue; // a collection: empty is its only empty state, checked above
-            field.SetValue(relation, changed);
+            if (detail) typeof(DiplomaticRelation).GetProperty(field.Name, saved).SetValue(relation, changed);
+            else field.SetValue(relation, changed);
             covered++;
             if (LongCampaign.CarriesNothing(relation)) missed.Add(field.Name);
         }

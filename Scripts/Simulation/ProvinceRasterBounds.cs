@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace DealOrForce.Simulation;
 
@@ -29,34 +30,47 @@ public readonly struct RasterDirtyRect
 /// Precomputed per-province pixel bounding boxes on a raster (1920x960 plate or 5760x2880 frontier).
 /// Built lazily once per map raster, allowing wartime map repaints to touch only the ~0.5-3% of
 /// pixels around provinces whose ownership actually changed instead of repainting the whole planet.
-/// Pure C# (no Godot types).
+/// The optional native builder and managed fallback share the same compact table.
 /// </summary>
 public sealed class ProvinceRasterBounds
 {
     public readonly int Width;
     public readonly int Height;
     public readonly int MaxProvinceId;
-    private readonly ushort[] _minX;
-    private readonly ushort[] _minY;
-    private readonly ushort[] _maxX;
-    private readonly ushort[] _maxY;
-    private readonly bool[] _present;
-    private readonly bool[] _wrapsDateLine;
+    private readonly Extent[] _bounds;
 
-    private ProvinceRasterBounds(
-        int width, int height, int maxProvinceId,
-        ushort[] minX, ushort[] minY, ushort[] maxX, ushort[] maxY,
-        bool[] present, bool[] wrapsDateLine)
+    // Keep in sync with DofRasterExtent in dof_kernels.h. Coordinates are inclusive.
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct Extent
+    {
+        private const byte West = 1, East = 2;
+        internal ushort MinX, MinY, MaxX, MaxY;
+        internal byte Present, Edges;
+        internal readonly bool WrapsDateLine => Edges == (West | East);
+
+        internal void Include(int x, int y, int eastEdge)
+        {
+            if (Present == 0)
+            {
+                Present = 1;
+                MinX = (ushort)x;
+                MinY = (ushort)y;
+            }
+            MinX = Math.Min(MinX, (ushort)x);
+            MinY = Math.Min(MinY, (ushort)y);
+            MaxX = Math.Max(MaxX, (ushort)x);
+            MaxY = Math.Max(MaxY, (ushort)y);
+            if (x < 8) Edges |= West;
+            else if (x >= eastEdge) Edges |= East;
+        }
+    }
+
+    private ProvinceRasterBounds(int width, int height, Extent[] bounds)
     {
         Width = width;
         Height = height;
-        MaxProvinceId = maxProvinceId;
-        _minX = minX;
-        _minY = minY;
-        _maxX = maxX;
-        _maxY = maxY;
-        _present = present;
-        _wrapsDateLine = wrapsDateLine;
+        MaxProvinceId = bounds.Length - 1;
+        _bounds = bounds;
     }
 
     public static ProvinceRasterBounds Build(ushort[] cellToProvince, int width, int height)
@@ -66,59 +80,33 @@ public sealed class ProvinceRasterBounds
         var cells = checked(width * height);
         if (cellToProvince.Length < cells) throw new ArgumentException("Grid smaller than dimensions.");
 
-        var maxP = 0;
-        for (var i = 0; i < cells; i++)
-        {
-            var p = cellToProvince[i];
-            if (p > maxP) maxP = p;
-        }
+        var bounds = new Extent[MaxId(cellToProvince, cells) + 1];
+        if (!Kernels.NativeRasterBake.TryBuildBounds(cellToProvince, width, height, bounds))
+            BuildManaged(cellToProvince, width, height, bounds);
+        return new ProvinceRasterBounds(width, height, bounds);
+    }
 
-        var len = maxP + 1;
-        var minX = new ushort[len];
-        var minY = new ushort[len];
-        var maxX = new ushort[len];
-        var maxY = new ushort[len];
-        var present = new bool[len];
-        var touchesWest = new bool[len];
-        var touchesEast = new bool[len];
-        Array.Fill(minX, ushort.MaxValue);
-        Array.Fill(minY, ushort.MaxValue);
+    private static int MaxId(ushort[] grid, int cells)
+    {
+        if (grid.Length == cells) return System.Linq.Enumerable.Max(grid);
+        // A pooled grid may have stale cells after the last row.
+        ushort max = 0;
+        for (var i = 0; i < cells; i++) max = Math.Max(max, grid[i]);
+        return max;
+    }
 
+    internal static void BuildManaged(ushort[] grid, int width, int height, Extent[] bounds)
+    {
         var eastEdge = Math.Max(0, width - 8);
         for (var y = 0; y < height; y++)
         {
             var row = y * width;
-            var uy = (ushort)y;
             for (var x = 0; x < width; x++)
             {
-                var p = cellToProvince[row + x];
-                if (p == 0) continue;
-                var ux = (ushort)x;
-                if (!present[p])
-                {
-                    present[p] = true;
-                    minX[p] = ux;
-                    maxX[p] = ux;
-                    minY[p] = uy;
-                    maxY[p] = uy;
-                }
-                else
-                {
-                    if (ux < minX[p]) minX[p] = ux;
-                    if (ux > maxX[p]) maxX[p] = ux;
-                    if (uy < minY[p]) minY[p] = uy;
-                    if (uy > maxY[p]) maxY[p] = uy;
-                }
-                if (x < 8) touchesWest[p] = true;
-                else if (x >= eastEdge) touchesEast[p] = true;
+                var p = grid[row + x];
+                if (p != 0) bounds[p].Include(x, y, eastEdge);
             }
         }
-
-        var wraps = new bool[len];
-        for (var p = 1; p < len; p++)
-            wraps[p] = touchesWest[p] && touchesEast[p];
-
-        return new ProvinceRasterBounds(width, height, maxP, minX, minY, maxX, maxY, present, wraps);
     }
 
     /// <summary>
@@ -152,8 +140,9 @@ public sealed class ProvinceRasterBounds
         {
             if (prevOwners[p] == newOwners[p]) continue;
             anyChanged = true;
-            if (!_present[p]) continue;
-            if (_wrapsDateLine[p])
+            ref readonly var bounds = ref _bounds[p];
+            if (bounds.Present == 0) continue;
+            if (bounds.WrapsDateLine)
             {
                 needsFullRepaint = true;
                 output.Clear();
@@ -163,17 +152,17 @@ public sealed class ProvinceRasterBounds
             // Horizontal equirectangular wrapping means any province whose padded halo reaches
             // x < 0 or x > Width affects columns on the opposite side of the antimeridian seam.
             // Fall back cleanly to a full repaint to preserve 100% bit-exact border & distance parity.
-            if (_minX[p] < pad || _maxX[p] + 1 + pad > Width)
+            if (bounds.MinX < pad || bounds.MaxX + 1 + pad > Width)
             {
                 needsFullRepaint = true;
                 output.Clear();
                 return true;
             }
 
-            var x0 = _minX[p] - pad;
-            var y0 = Math.Max(0, _minY[p] - pad);
-            var x1 = _maxX[p] + 1 + pad;
-            var y1 = Math.Min(Height, _maxY[p] + 1 + pad);
+            var x0 = bounds.MinX - pad;
+            var y0 = Math.Max(0, bounds.MinY - pad);
+            var x1 = bounds.MaxX + 1 + pad;
+            var y1 = Math.Min(Height, bounds.MaxY + 1 + pad);
 
             if (disallowDateLineEdge && (x0 < pad || x1 + pad > Width))
             {

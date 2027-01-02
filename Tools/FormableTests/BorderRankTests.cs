@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using DealOrForce;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Kernels;
 
 /// <summary>
 /// Every country border looks the same, whatever its origin.
@@ -35,6 +36,7 @@ static class BorderRankTests
         Ranks();
         HolderMatchesTheShaderTable();
         Plate();
+        RasterBounds();
         CatchUp();
         Style();
         ShaderSources();
@@ -264,6 +266,52 @@ static class BorderRankTests
                 }
         }
         Check(countryShadeInside == 0, "an internal edge of one owner is never ranked a country border on the plate");
+    }
+
+    private static void RasterBounds()
+    {
+        const int width = 64, height = 32;
+        var grid = new ushort[width * height + 1];
+        grid[^1] = ushort.MaxValue; // Stale data after a pooled raster.
+        grid[0] = grid[width - 1] = 4;
+        Array.Fill(grid, (ushort)2, width * 3 + 15, 5);
+        grid[width * 9 + 12] = 2;
+        var index = ProvinceRasterBounds.Build(grid, width, height);
+        Check(index.MaxProvinceId == 4, "bounds ignore grid padding");
+        var rects = new List<RasterDirtyRect>();
+        var before = new ushort[5];
+        var after = new ushort[5];
+        after[1] = 1;
+        Check(!index.ComputeDirtyRects(before, after, 1, rects, out var full) && !full,
+            "an absent province needs no repaint");
+        after[2] = 1;
+        Check(index.ComputeDirtyRects(before, after, 1, rects, out full) && !full && rects.Count == 1 &&
+              rects[0] is { X0: 11, X1: 21, Y0: 2, Y1: 11 }, "all runs contribute to the padded rectangle");
+        after[4] = 1;
+        Check(index.ComputeDirtyRects(before, after, 0, rects, out full) && full && rects.Count == 0,
+            "a province crossing the date line requires a full repaint");
+        CheckNativeBounds();
+    }
+
+    private static void CheckNativeBounds()
+    {
+        if (!NativeRasterBake.TryGetBoundsKernel(out _)) return;
+        var expected = new ProvinceRasterBounds.Extent[65536];
+        var actual = new ProvinceRasterBounds.Extent[65536];
+        var random = new Random(46);
+        foreach (var width in new[] { 1, 8, 9, 15, 16, 63, 1920 })
+        {
+            const int height = 21;
+            var grid = new ushort[width * height];
+            for (int i = 0; i < grid.Length; i++) grid[i] = (ushort)random.Next(32);
+            grid[^1] = ushort.MaxValue;
+            Array.Clear(expected);
+            ProvinceRasterBounds.BuildManaged(grid, width, height, expected);
+            Check(NativeRasterBake.TryBuildBounds(grid, width, height, actual) &&
+                  System.Runtime.InteropServices.MemoryMarshal.AsBytes(expected.AsSpan()).SequenceEqual(
+                      System.Runtime.InteropServices.MemoryMarshal.AsBytes(actual.AsSpan())),
+                $"native bounds match every managed byte at width {width}");
+        }
     }
 
     private static void CatchUp()

@@ -248,82 +248,96 @@ public sealed partial class GlobePresentation
         for (var i = 0; i < rows.Length; i++) names[i] = ReadLabel(in rows[i]);
         return names;
     }
+    // Only the owners of real provinces in this exact snapshot can have anchors.
+    // Keep roster order, including repeated map indices in custom campaigns.
+    private readonly HashSet<int> _labelLandOwners = new();
+    private readonly List<NationLabelSnapshot> _liveLabelRows = new();
+
+    private NationLabelSnapshot[] CopyLiveLabelNames(Campaign campaign, ushort[] owners)
+    {
+        _labelLandOwners.Clear();
+        for (int province = 1; province < owners.Length; province++)
+            _labelLandOwners.Add(owners[province]);
+
+        _liveLabelRows.Clear();
+        foreach (var nation in campaign.Nations)
+            if (_labelLandOwners.Contains(nation.MapIndex))
+                _liveLabelRows.Add(ReadLabel(nation));
+        var snapshot = _liveLabelRows.ToArray();
+        _liveLabelRows.Clear();
+        return snapshot;
+    }
+
     private void RefreshCountryLabelPlacement()
     {
-        if (_deferredLabelAnchors is { } deferredAnchors && _labelTask is null)
-        {
-            BuildCountryLabels(deferredAnchors, _deferredLabelNations, _deferredLabelNamesStamp);
-            return;
-        }
+        if (ResumeCaptionBuild()) return;
         var campaign = _campaign;
         if (campaign is null || !campaign.TryEnterRead(0, true)) return;
         try
         {
-            if (_labelTask is not null)
-            {
-                if (!_labelTask.IsCompleted) return;
-                if (_labelTask.IsCompletedSuccessfully)
-                    BuildCountryLabels(_labelTask.Result.Anchors, _labelTask.Result.Nations, _labelTaskNamesStamp);
-                else if (_labelTask.IsFaulted)
-                    GD.PushWarning("[dof] country names could not be re-placed: " +
-                                   _labelTask.Exception?.GetBaseException().Message);
-                _labelTask = null;
-                return;
-            }
-
-            if (_provinceTopology is null || _labelOwner is null) return;
-            var nowMsec = Time.GetTicksMsec();
-            if (nowMsec < _nextCountryLabelPlaceMsec) return;
-            _labelRevision = campaign.MapRevision;
-
+            if (FinishLabelPlacement() || _provinceTopology is null || _labelOwner is null) return;
             var owners = _provinceTopology.ProvinceToNation;
-            var moved = false;
-            for (var province = 1; province < owners.Length && province < _labelOwner.Length; province++)
-                if (owners[province] != _labelOwner[province]) { moved = true; break; }
-            if (!moved) return;
+            if (!PlacementDue(owners, campaign.MapRevision)) return;
+            var placement = SnapshotPlacement(campaign, owners);
+            StartLabelPlacement(placement, campaign is { IsPaused: false, Speed: >= 7 });
+        }
+        finally { campaign.ExitRead(); }
+    }
 
-            // Reuse the immutable RenderSnapshot owner buffer when its revision matches MapRevision
-            // (otherwise clone under the step-boundary fence), plus a lightweight nation label array
-            // so the worker and post-build pass never dereference live Campaign/Nation state.
-            var renderSnap = campaign.RenderSnapshot;
-            var currentOwners = renderSnap.Version > 0 && renderSnap.OwnerRevision == campaign.OwnershipRevision;
-            var snapshot = currentOwners &&
-                           renderSnap.ProvinceOwner.Length == owners.Length
-                ? renderSnap.ProvinceOwner
-                : (ushort[])owners.Clone();
-            NationLabelSnapshot[] nationSnap;
-            long namesStamp;
-            if (currentOwners && renderSnap.Nations.Length == campaign.Nations.Count &&
-                renderSnap.NamesStamp == Simulation.CountryNames.SpellingStamp)
-            {
-                namesStamp = renderSnap.NamesStamp;
-                nationSnap = CopyLabelNames(renderSnap.Nations);
-            }
-            else
-            {
-                namesStamp = Simulation.CountryNames.SpellingStamp;
-                nationSnap = new NationLabelSnapshot[campaign.Nations.Count];
-                for (var i = 0; i < campaign.Nations.Count; i++)
-                {
-                    var n = campaign.Nations[i];
-                    nationSnap[i] = ReadLabel(n);
-                }
-            }
-            _labelOwner = snapshot;
-            var fastForward = campaign is { IsPaused: false, Speed: >= 7 };
-            _nextCountryLabelPlaceMsec = nowMsec + (Platform.PlatformProfile.Current?.IsTouchPrimary == true
-                ? 850UL
-                : (fastForward ? 650UL : 400UL));
-            var cells = _provinceTopology.CellToProvince;
-            var width = _provinceTopology.Width;
-            var height = _provinceTopology.Height;
-            _labelTaskNamesStamp = namesStamp;
-            _labelTask = Task.Run(() => (BuildCountryLabelAnchorsWorker(snapshot, cells, width, height), nationSnap));
-        }
-        finally
-        {
-            campaign.ExitRead();
-        }
+    private bool ResumeCaptionBuild()
+    {
+        if (_deferredLabelAnchors is null || _labelTask is not null) return false;
+        BuildCountryLabels(_deferredLabelAnchors, _deferredLabelNations, _deferredLabelNamesStamp);
+        return true;
+    }
+
+    private bool FinishLabelPlacement()
+    {
+        if (_labelTask is null) return false;
+        if (!_labelTask.IsCompleted) return true;
+        if (_labelTask.IsCompletedSuccessfully)
+            BuildCountryLabels(_labelTask.Result.Anchors, _labelTask.Result.Nations, _labelTaskNamesStamp);
+        else if (_labelTask.IsFaulted)
+            GD.PushWarning("[dof] country names could not be re-placed: " +
+                           _labelTask.Exception?.GetBaseException().Message);
+        _labelTask = null;
+        return true;
+    }
+
+    private bool PlacementDue(ushort[] owners, int revision)
+    {
+        if (Time.GetTicksMsec() < _nextCountryLabelPlaceMsec) return false;
+        _labelRevision = revision;
+        // Index zero is the sea sentinel. Compare contiguous ownership in bulk.
+        return owners.Length != _labelOwner.Length ||
+               (owners.Length > 1 && !owners.AsSpan(1).SequenceEqual(_labelOwner.AsSpan(1)));
+    }
+
+    private readonly record struct LabelPlacement(ushort[] Owners, NationLabelSnapshot[] Nations, long Stamp);
+
+    private LabelPlacement SnapshotPlacement(Campaign campaign, ushort[] owners)
+    {
+        // Only share immutable arrays from the current revision. Copy live data under the read fence.
+        var published = campaign.RenderSnapshot;
+        var current = published.Version > 0 && published.OwnerRevision == campaign.OwnershipRevision;
+        var snapshot = current && published.ProvinceOwner.Length == owners.Length
+            ? published.ProvinceOwner : (ushort[])owners.Clone();
+        var stamp = Simulation.CountryNames.SpellingStamp;
+        var names = current && published.Nations.Length == campaign.Nations.Count && published.NamesStamp == stamp
+            ? CopyLabelNames(published.Nations) : CopyLiveLabelNames(campaign, snapshot);
+        return new(snapshot, names, stamp);
+    }
+
+    private void StartLabelPlacement(LabelPlacement job, bool fastForward)
+    {
+        _labelOwner = job.Owners;
+        _labelTaskNamesStamp = job.Stamp;
+        _nextCountryLabelPlaceMsec = Time.GetTicksMsec() + (Platform.PlatformProfile.Current?.IsTouchPrimary == true
+            ? 850UL : (fastForward ? 650UL : 400UL));
+        var cells = _provinceTopology.CellToProvince;
+        var width = _provinceTopology.Width;
+        var height = _provinceTopology.Height;
+        _labelTask = Task.Run(() => (BuildCountryLabelAnchorsWorker(job.Owners, cells, width, height), job.Nations));
     }
 
     private Dictionary<int, TerritoryLabelAnchor> BuildCountryLabelAnchorsWorker(
@@ -351,19 +365,27 @@ public sealed partial class GlobePresentation
         return BuildTerritoryLabelAnchors(buffer, downWidth, downHeight, scale);
     }
 
-    private readonly record struct CountryType(Font Face, int Size, float Scale, float Tracking);
+    private readonly record struct CountryType(Font Face, int Size, float Scale, float Tracking, int Revision, bool Atlas);
+
+    private readonly record struct CaptionSource(string Name, string Tag, CountryType Type)
+    {
+        internal bool IsBlank => Tag is null && string.IsNullOrWhiteSpace(Name);
+        internal string DisplayText() => (Tag is null ? Name : Name + " (" + Tag + ")").ToUpperInvariant();
+    }
 
     private readonly record struct CountryLabelCacheEntry
     {
         internal TerritoryLabelAnchor Anchor { get; init; }
         internal string Text { get; init; }
-        internal int FontSize { get; init; }
+        internal CaptionSource Source { get; init; }
+        internal bool DependsOnGround { get; init; }
+        internal int FontSize => Source.Type.Size;
         internal int Outline { get; init; }
         internal CountryLetterPlan Plan { get; init; }
         internal float PixelSize { get; init; }
         internal float Advance { get; init; }
-        internal Font Font { get; init; }
-        internal int FontRevision { get; init; }
+        internal Font Font => Source.Type.Face;
+        internal int FontRevision => Source.Type.Revision;
         internal JoinedMapWords Joined { get; init; }
         internal float ReliefDisplacement { get; init; }
         internal bool HasReliefGrid { get; init; }
@@ -373,6 +395,11 @@ public sealed partial class GlobePresentation
         internal float Rotation => -Mathf.Atan2(Anchor.AxisY, Anchor.AxisX);
         internal float Footprint => MathF.Max(Plan.Height * .72f, Advance * .65f);
         internal float BaseRadius => SurfaceTextRadius + (ReliefDisplacement > .0001f ? .006f : 0f);
+
+        // The same anchor can survive a border change. Even a single line must be
+        // fitted again if an earlier multi-line proposal failed a ground check.
+        internal bool CanReuse(CaptionSource source, TerritoryLabelAnchor at) =>
+            !DependsOnGround && Anchor == at && Source == source;
 
         internal bool Matches(in CountryLabelCacheEntry other) =>
             SameType(other) && SameGround(other) &&
@@ -421,8 +448,10 @@ public sealed partial class GlobePresentation
         90f - (y + .5f) * CountryLatitudeCell,
         -180f + (WrapCell(x, SourceEarthData.Width) + .5f) * CountryLongitudeCell);
 
-    private CountryLabelCacheEntry FitCountryName(int mapIndex, TerritoryLabelAnchor anchor, string text, CountryType type)
+    private CountryLabelCacheEntry FitCountryName(int mapIndex, TerritoryLabelAnchor anchor, CaptionSource source)
     {
+        var type = source.Type;
+        var text = source.DisplayText();
         var joined = JoinedName(mapIndex, text, type);
         var cells = joined?.Cells ?? text;
         var latitudeRadians = Mathf.DegToRad(CountryCoordinates(anchor.CenterX, anchor.CenterY).X);
@@ -443,7 +472,8 @@ public sealed partial class GlobePresentation
         var tracking = JoinedMapWords.Spacing(text, type.Tracking);
         CountryLetterPlan Fit(int lines) => CountryLetterPlan.Fit(cells, span, meridian * anchor.ThicknessPixels,
             anchor.HalfSpanPixels, anchor.ThicknessPixels, normalPerCell, tracking, type.Scale, type.Size, lines);
-        var plan = Fit(_mapLookAtlas ? 3 : 1);
+        var plan = Fit(type.Atlas ? 3 : 1);
+        var dependsOnGround = plan.Lines > 1;
         while (plan.Lines > 1 && !plan.FitsGround(cells, mapIndex, SourceEarthData.Width, SourceEarthData.Height,
             _provinceTopology?.CellToProvince, _labelOwner, anchor.CenterX, anchor.CenterY, anchor.AxisX, anchor.AxisY))
             plan = Fit(plan.Lines - 1);
@@ -453,7 +483,7 @@ public sealed partial class GlobePresentation
         return new CountryLabelCacheEntry
         {
             Anchor = anchor, Text = text, Plan = plan, Joined = joined,
-            Font = type.Face, FontSize = type.Size, FontRevision = _countryFontRevision,
+            Source = source, DependsOnGround = dependsOnGround,
             Outline = Math.Max(2, (int)Mathf.Round(type.Size * Mathf.Lerp(.128f, .085f, largeType))),
             Advance = plan.Step * lengthPerCell,
             PixelSize = Mathf.Clamp(plan.Height / type.Size, .00016f, .00260f),
@@ -534,17 +564,19 @@ public sealed partial class GlobePresentation
         var type = new CountryType(PresentationFonts.For("map.countries"),
             Math.Clamp((int)Simulation.InterfaceSkin.Metric("map.country_font_size", 64), 24, 128),
             PresentationFonts.Scale("map.countries"),
-            Math.Clamp(Simulation.InterfaceSkin.Metric("map.country_tracking", .86f), .4f, 1.5f));
+            Math.Clamp(Simulation.InterfaceSkin.Metric("map.country_tracking", .86f), .4f, 1.5f),
+            _countryFontRevision, _mapLookAtlas);
+        var showTags = Simulation.SettingsCatalog.Flag("show_country_tags");
         var clock = System.Diagnostics.Stopwatch.GetTimestamp();
         bool rebuilt = false, postpone = false;
 
         foreach (var (id, anchor) in anchors)
         {
             if (anchor.Cells < MinimumCountryLabelCells || !_labelNationSnapshot.TryGetValue(id, out var item)) continue;
-            var text = CountryCaption(id, item);
-            if (string.IsNullOrWhiteSpace(text)) continue;
-            var layout = FitCountryName(id, anchor, text, type);
+            var source = CaptionFor(item, type, showTags);
+            if (source.IsBlank) continue;
             var group = CountryGroup(id);
+            var layout = ResolveCaption(id, anchor, source);
             if (TryRetainCaption(id, group, in layout)) continue;
             if (rebuilt && System.Diagnostics.Stopwatch.GetElapsedTime(clock).TotalMilliseconds >= Label3dFrameBudgetMs)
             {
@@ -567,14 +599,6 @@ public sealed partial class GlobePresentation
         if (changed || rebuilt) ProjectNewCaptions();
     }
 
-    private string CountryCaption(int id, NationLabelSnapshot item)
-    {
-        var name = _countryNameChoices.Choose(item.MapName, item.AtlasLabel);
-        _lastLabelNames[id] = name;
-        if (Simulation.SettingsCatalog.Flag("show_country_tags")) name += " (" + item.Tag + ")";
-        return name.ToUpperInvariant();
-    }
-
     private Node3D CountryGroup(int id)
     {
         if (_countryLabelGroups.TryGetValue(id, out var group) && IsInstanceValid(group)) return group;
@@ -590,6 +614,24 @@ public sealed partial class GlobePresentation
         _countryLabelRoot.AddChild(group);
         _countryLabelGroups[id] = group;
         return group;
+    }
+
+    private bool CanReuseLayout(in CountryLabelCacheEntry cached, CaptionSource source, TerritoryLabelAnchor anchor) =>
+        cached.CanReuse(source, anchor) && cached.ReliefDisplacement == _reliefDisplacement &&
+        cached.HasReliefGrid == (_reliefHeightGrid is not null);
+
+    private CaptionSource CaptionFor(NationLabelSnapshot item, CountryType type, bool showTags)
+    {
+        var name = _countryNameChoices.Choose(item.MapName, item.AtlasLabel);
+        _lastLabelNames[item.MapIndex] = name;
+        return new CaptionSource(name, showTags ? item.Tag ?? "" : null, type);
+    }
+
+    private CountryLabelCacheEntry ResolveCaption(int id, TerritoryLabelAnchor anchor, CaptionSource source)
+    {
+        if (_countryLabelCache.TryGetValue(id, out var cached) && CanReuseLayout(cached, source, anchor))
+            return cached;
+        return FitCountryName(id, anchor, source);
     }
 
     private bool TryRetainCaption(int id, Node3D group, in CountryLabelCacheEntry layout)

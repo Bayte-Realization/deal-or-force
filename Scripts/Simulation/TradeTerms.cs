@@ -235,13 +235,21 @@ public sealed class TradeTerms
 public sealed partial class DiplomaticRelation
 {
     /// <summary>What the trade agreement in force says, or null when there is none. See <see cref="TradeTerms"/>.</summary>
-    public TradeTerms Trade;
+    public TradeTerms Trade
+    {
+        get => CurrentDetails.Trade;
+        set { if (NeedsDetails(value, Defaults.Trade)) WritableDetails.Trade = value; }
+    }
 
     /// <summary>
     /// The terms of a trade agreement waiting on a player's table (<see cref="AgreementOfferedBy"/>),
     /// or null for the old offer that named none - read as the ordinary preset.
     /// </summary>
-    public TradeTerms AgreementOfferedTrade;
+    public TradeTerms AgreementOfferedTrade
+    {
+        get => CurrentDetails.AgreementOfferedTrade;
+        set { if (NeedsDetails(value, Defaults.AgreementOfferedTrade)) WritableDetails.AgreementOfferedTrade = value; }
+    }
 }
 
 /// <summary>One named set of trade terms, from the proposer's seat (common/deals "trade_presets").</summary>

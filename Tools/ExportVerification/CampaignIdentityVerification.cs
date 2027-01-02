@@ -41,9 +41,28 @@ public partial class ExportVerification
         return true;
     }
 
+    private void VerifySnapshotPalette()
+    {
+        var first = new NationSnapshot { MapIndex = 3, Color = "#203040" };
+        var last = new NationSnapshot { MapIndex = 17, Color = "#789abc" };
+        var rows = new[] { first, last };
+        Check(!GlobePresentation.SameNationPalette(null, rows), "the first snapshot supplies the palette");
+        Check(GlobePresentation.SameNationPalette(rows, rows), "clock updates share the palette");
+        Check(GlobePresentation.SameNationPalette(rows, new[] { first, last with { Treasury = 10 } }),
+            "a treasury change leaves the palette intact");
+        Check(!GlobePresentation.SameNationPalette(rows, new[] { first, last with { Color = "#102030" } }),
+            "a new colour at the end of the roster refreshes the palette");
+        Check(!GlobePresentation.SameNationPalette(rows, new[] { first, last with { MapIndex = 29 } }),
+            "a reassigned map index refreshes the palette");
+        Check(!GlobePresentation.SameNationPalette(new[] { first }, rows), "a new country refreshes the palette");
+    }
+
     private async Task VerifyCampaignIdentity(DealOrForceGame game)
     {
+        VerifySnapshotPalette();
         var c = game.VerificationWorld;
+        Check(game.VerificationGlobe.VerificationLiveLabelOwners(c),
+            "live names follow the exact owner snapshot, preserve roster order and survive the next capture");
         var nation = c.Player;
         Check(nation is not null && CampaignCosmetics.CanEdit(c, nation, nation), "campaign identity uses an authorised player nation");
         if (nation is null || !CampaignCosmetics.CanEdit(c, nation, nation)) return;
@@ -277,6 +296,20 @@ public partial class DealOrForceGame
 
 public sealed partial class GlobePresentation
 {
+    internal bool VerificationLiveLabelOwners(Campaign world)
+    {
+        var ids = world.Nations.Select(n => n.MapIndex).Where(id => id is > 0 and <= ushort.MaxValue)
+            .Distinct().Take(3).ToArray();
+        if (ids.Length < 3) return false;
+        // The sentinel is deliberately a real country. No cell can refer to province zero.
+        ushort[] owners = [(ushort)ids[1], (ushort)ids[2], (ushort)ids[2], (ushort)ids[0]];
+        var rows = CopyLiveLabelNames(world, owners);
+        var next = CopyLiveLabelNames(world, [(ushort)ids[0], (ushort)ids[1]]);
+        return rows.SequenceEqual(world.Nations.Where(n => n.MapIndex == ids[0] || n.MapIndex == ids[2]).Select(n => ReadLabel(n))) &&
+            next.SequenceEqual(world.Nations.Where(n => n.MapIndex == ids[1]).Select(n => ReadLabel(n))) &&
+            CopyLiveLabelNames(world, Array.Empty<ushort>()).Length == 0;
+    }
+
     internal (Color Uploaded, Color Cpu, string Trace) VerificationNationPalette(int mapIndex)
     {
         // Read what the material samples. Packed renderers never allocate a parallel 2D copy.

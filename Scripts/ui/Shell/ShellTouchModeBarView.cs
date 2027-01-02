@@ -8,10 +8,7 @@ using Godot;
 namespace DealOrForce;
 
 /// <summary>
-/// Sovereign Brass 2×2 Mobile Touch-Mode control bar (Select / Order 1× [Order Lock] / Box / Pan)
-/// docked at top-right immediately left of <see cref="ShellDatePlateView"/> so the bottom-right
-/// corner minimap remains 100% unobstructed. Built and shown ONLY on touch-primary platforms
-/// during active campaigns (completely absent on Desktop, Main Menu, and Country Picker).
+/// Campaign touch modes beside the clock. Observers use a single row for picking and panning.
 /// </summary>
 internal sealed partial class ShellTouchModeBarView
 {
@@ -24,9 +21,12 @@ internal sealed partial class ShellTouchModeBarView
     private Label _toastLabel;
     private ShellLayoutProfile _lastProfile;
     private readonly Dictionary<TouchTapMode, Button> _buttons = new();
-    private StyleBox _normalStyle;
+    private StyleBoxFlat _normalStyle;
     private StyleBoxFlat _hoverStyle;
     private StyleBoxFlat _activeStyle;
+    private StyleBoxFlat _observerStyle;
+    private bool _observing;
+    private string Accent => _observing ? "shell.state.info" : "shell.brass_hi";
 
     private bool _modalObscured;
     private bool? _lastVisible;
@@ -49,11 +49,20 @@ internal sealed partial class ShellTouchModeBarView
         var touch = _ctx.IsTouchMode?.Invoke() ?? (PlatformProfile.Current?.IsTouchPrimary == true);
         if (!touch) return;
 
-        _normalStyle = _ctx.NineSlice("button_umber_9s", 8, 2, 16, 2, 2);
-        _hoverStyle = Ui.ChromeBox("shell.plate_hover", 0.90f, "shell.brass_hi", 0.85f, cornerRadius: 3, borderWidth: 1, padX: 2, padY: 3);
-        _activeStyle = Ui.ChromeBox("shell.well_top", 0.96f, "shell.brass_hi", 0.95f, cornerRadius: 3, borderWidth: 1, padX: 2, padY: 3, leftBorderWidth: 3);
+        BuildModes();
+        BuildHint();
+        BuildGuideControls();
+        Refresh();
+    }
 
-        _activeStyle.ContentMarginTop = _hoverStyle.ContentMarginTop = 16f;
+    private void BuildModes()
+    {
+        _normalStyle = Ui.ChromeBox("shell.plate_top", 1f, "shell.paper_muted", .16f, padX: 2);
+        _hoverStyle = Ui.ChromeBox("shell.plate_hover", 1f, "shell.paper", .5f, padX: 2);
+        _activeStyle = Ui.ChromeBox("shell.brass_hi", .16f, "shell.brass_hi", .9f, padX: 2);
+        _observerStyle = Ui.ChromeBox("shell.state.info", .16f, "shell.state.info", .9f, padX: 2);
+        foreach (var style in new[] { _normalStyle, _hoverStyle, _activeStyle, _observerStyle })
+            style.ContentMarginTop = 18f;
         _panel = new PanelContainer
         {
             Name = "ShellTouchModeBar",
@@ -62,10 +71,8 @@ internal sealed partial class ShellTouchModeBarView
             ZIndex = 12
         };
         _panel.AddThemeStyleboxOverride("panel",
-            _ctx.NineSlice("plate_umber_9s", 12, 6, 5, 6, 5, "shell.plate_bottom", "shell.border", 3));
+            Ui.ChromeBox("shell.plate_bottom", .98f, "shell.brass_dim", .8f, padX: 3, padY: 3));
         _ctx.Root.AddChild(_panel);
-        ChromePlateArt.AttachSurfaceTexture(_panel, "blueprint", 0.22f);
-        _ctx.AttachPlateFrame(_panel);
 
         var grid = new GridContainer
         {
@@ -89,13 +96,10 @@ internal sealed partial class ShellTouchModeBarView
 
         foreach (var (mode, name) in specs)
         {
-            var captured = mode;
             var btn = new Button
             {
                 Name = name,
-                Text = CaptionFor(captured, stickyOrder: false),
-                TooltipText = TooltipFor(captured, stickyOrder: false),
-                CustomMinimumSize = new Vector2(66, 42),
+                CustomMinimumSize = new Vector2(66, 44),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
                 SizeFlagsVertical = Control.SizeFlags.ExpandFill,
                 ClipText = true,
@@ -103,21 +107,24 @@ internal sealed partial class ShellTouchModeBarView
                 FocusMode = Control.FocusModeEnum.None,
                 MouseDefaultCursorShape = Control.CursorShape.PointingHand
             };
-            btn.AddThemeFontOverride("font", _ctx.Font("shell.serif_semibold"));
-            btn.AddThemeFontSizeOverride("font_size", Ui.ChromeText(11));
-            btn.Draw += () => DrawGesture(btn, captured);
+            btn.AddThemeFontOverride("font", _ctx.Font("shell.sans"));
+            btn.AddThemeFontSizeOverride("font_size", Ui.ChromeText(12));
+            btn.Draw += () => DrawGesture(btn, mode);
             btn.Pressed += () =>
             {
                 _ctx.PlayCue?.Invoke("ui_select");
-                if (captured == TouchTapMode.Order) _ctx.PressTouchOrderMode?.Invoke();
-                else _ctx.SetTouchTapMode?.Invoke(captured);
+                if (mode == TouchTapMode.Order) _ctx.PressTouchOrderMode?.Invoke();
+                else _ctx.SetTouchTapMode?.Invoke(mode);
                 Refresh();
                 ShowModeToast();
             };
             grid.AddChild(btn);
-            _buttons[captured] = btn;
+            _buttons[mode] = btn;
         }
+    }
 
+    private void BuildHint()
+    {
         _toastPanel = new PanelContainer
         {
             Name = "ShellTouchModeToast",
@@ -142,14 +149,12 @@ internal sealed partial class ShellTouchModeBarView
         _toastLabel.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
         _toastPanel.AddChild(_toastLabel);
         _ctx.Root.AddChild(_toastPanel);
-        BuildGuideControls();
-        Refresh();
     }
 
     private void DrawGesture(Button button, TouchTapMode mode)
     {
-        var mid = new Vector2(Mathf.Round(button.Size.X * .5f), 11f);
-        var ink = Ui.Colour(_lastMode == mode ? "shell.brass_hi" : "shell.paper_muted");
+        var mid = new Vector2(Mathf.Round(button.Size.X * .5f), 12f);
+        var ink = Ui.Colour(_lastMode == mode ? Accent : "shell.paper_muted");
         void Stroke(float ax, float ay, float bx, float by) =>
             button.DrawLine(mid + new Vector2(ax, ay), mid + new Vector2(bx, by), ink, 1.5f, true);
         switch (mode)
@@ -212,10 +217,31 @@ internal sealed partial class ShellTouchModeBarView
             HideToast();
             return;
         }
-        ShellContext.PlaceRect(_panel, profile.TouchModeBar);
+        PlaceModes();
         if (resized) _toastLabel.LinesSkipped = 0;
         _guideBelowXp = TouchGuideLayout.NeedsMapRow(profile, ShellXpStripView.ResolveStripRect(profile));
         _guideLayoutDirty = true;
+    }
+
+    private void PlaceModes()
+    {
+        if (_lastProfile is not { TouchMode: true }) return;
+        var slot = _lastProfile.TouchModeBar;
+        // Keep the first row in place. The unused second row must pass touches to the map.
+        ShellContext.PlaceRect(_panel, _observing ? slot with { H = slot.H / 2f + 1f } : slot);
+    }
+
+    private static bool RequiresCommand(TouchTapMode mode) =>
+        mode is TouchTapMode.Order or TouchTapMode.BoxSelect;
+
+    private TouchTapMode CurrentMode(bool visible, bool observing)
+    {
+        var mode = _ctx.GetTouchTapMode?.Invoke() ?? TouchTapMode.Select;
+        // A modal such as peace painting owns its own box gesture.
+        if (!visible || !observing) return mode;
+        if (!RequiresCommand(mode)) return mode;
+        _ctx.SetTouchTapMode?.Invoke(TouchTapMode.Select);
+        return TouchTapMode.Select;
     }
 
     public void Refresh()
@@ -224,7 +250,9 @@ internal sealed partial class ShellTouchModeBarView
         var touch = _ctx.IsTouchMode?.Invoke() ?? (PlatformProfile.Current?.IsTouchPrimary == true);
         var obscured = _modalObscured || (_ctx.IsAnyModalOpen?.Invoke() ?? false);
         var vis = touch && !obscured;
-        var curMode = _ctx.GetTouchTapMode?.Invoke() ?? TouchTapMode.Select;
+        // Watching another country sets the current player for inspection only.
+        var observing = _ctx.IsObserverMode?.Invoke() == true;
+        var curMode = CurrentMode(vis, observing);
         // The toolbar remembers its series setting even while Select or Map
         // is active. The army strip's temporary target still uses one order.
         var sticky = curMode == TouchTapMode.Order ? _ctx.IsTouchStickyOrder?.Invoke() == true
@@ -232,10 +260,12 @@ internal sealed partial class ShellTouchModeBarView
         var lang = Loc.Language;
 
         var preview = curMode == TouchTapMode.Order && _ctx.IsAssaultPreview?.Invoke() == true;
-        if ((_lastVisible, _lastMode, _lastSticky, _lastLang, _preview) == (vis, curMode, sticky, lang, preview))
+        if ((_lastVisible, _lastMode, _lastSticky, _lastLang, _preview, _observing) ==
+            (vis, curMode, sticky, lang, preview, observing))
             return;
 
         if (_preview != preview) _guideLayoutDirty = true;
+        _observing = observing;
         _preview = preview;
         _lastVisible = vis;
         _lastMode = curMode;
@@ -248,21 +278,37 @@ internal sealed partial class ShellTouchModeBarView
             return;
         }
 
+        RefreshButtons(curMode, sticky);
+        PlaceModes();
+    }
+
+    private void RefreshButtons(TouchTapMode curMode, bool sticky)
+    {
         foreach (var (mode, btn) in _buttons)
         {
+            btn.Visible = !_observing || !RequiresCommand(mode);
+            if (!btn.Visible) continue;
             var on = mode == curMode;
             var report = on && _preview;
             btn.Text = report ? Loc.Get("army.preview.badge") : CaptionFor(mode, sticky);
             btn.TooltipText = report ? Loc.Get("army.preview.tip") : TooltipFor(mode, sticky);
-            btn.QueueRedraw();
             btn.AccessibilityName = btn.Text;
             btn.AccessibilityDescription = btn.TooltipText;
-            btn.AddThemeStyleboxOverride("normal", on ? _activeStyle : _normalStyle);
-            btn.AddThemeStyleboxOverride("hover", on ? _activeStyle : _hoverStyle);
-            btn.AddThemeStyleboxOverride("pressed", _activeStyle);
-            btn.AddThemeColorOverride("font_color", Ui.Colour(on ? "shell.brass_hi" : "shell.paper_muted"));
-            btn.AddThemeColorOverride("font_hover_color", Ui.Colour("shell.paper"));
+            StyleMode(btn, on);
         }
+    }
+
+    private void StyleMode(Button btn, bool on)
+    {
+        var active = _observing ? _observerStyle : _activeStyle;
+        btn.AddThemeStyleboxOverride("normal", on ? active : _normalStyle);
+        btn.AddThemeStyleboxOverride("hover", on ? active : _hoverStyle);
+        btn.AddThemeStyleboxOverride("pressed", active);
+        var ink = Ui.Colour(on ? Accent : "shell.paper");
+        btn.AddThemeColorOverride("font_color", ink);
+        btn.AddThemeColorOverride("font_hover_color", ink);
+        btn.AddThemeColorOverride("font_pressed_color", Ui.Colour(Accent));
+        btn.QueueRedraw();
     }
 
     public void Tick(double delta)
@@ -310,7 +356,6 @@ internal sealed partial class ShellTouchModeBarView
     {
         return mode switch
         {
-            TouchTapMode.Select => L("mobile.mode.select.short", "Select"),
             TouchTapMode.Order => stickyOrder
                 ? L("mobile.mode.order.sticky", "Order Lock")
                 : L("mobile.mode.order.oneshot", "Order 1×"),
@@ -320,10 +365,11 @@ internal sealed partial class ShellTouchModeBarView
         };
     }
 
-    private static string TooltipFor(TouchTapMode mode, bool stickyOrder)
+    private string TooltipFor(TouchTapMode mode, bool stickyOrder)
     {
         return mode switch
         {
+            TouchTapMode.Select when _observing => Loc.Get("mobile.override.country_picker_hint"),
             TouchTapMode.Select => L("mobile.mode.select.tip", "Tap to select a province, nation, or army. Drag to pan. Hold to issue an order."),
             TouchTapMode.Order => stickyOrder
                 ? L("mobile.mode.order.sticky.tip", L("mobile.mode.order.tip", "Order Lock: every tap keeps issuing orders continuously until you tap Order again or switch mode."))
@@ -332,14 +378,6 @@ internal sealed partial class ShellTouchModeBarView
             TouchTapMode.Pan => L("mobile.mode.pan.tip", "Safe map navigation lock: taps and holds never select or issue orders while browsing the map."),
             _ => ""
         };
-    }
-
-    private string SelectionGuide()
-    {
-        var (mode, sticky, count, paused, _, _, route, _) = _guideState;
-        if (route) return Loc.Get("mobile.guide.route");
-        if (count > 0) return Loc.Format(paused ? "mobile.guide.selected.paused" : "mobile.guide.selected", count);
-        return _firstStep ? Loc.Get("mobile.guide.first") : ToastFor(mode, sticky);
     }
 
     private static string ToastFor(TouchTapMode mode, bool stickyOrder)

@@ -29,6 +29,8 @@ public partial class ExportVerification
             world.IsPaused = true;
             await Wait(.6);
             var before = CampaignFingerprint.Of(world);
+            Check(GlobePresentation.VerificationStarTies(), "capital stars keep the first matching seat across bands");
+            Check(globe.VerificationStarCities(), "each capital star finds the same city as a full catalogue scan");
             Check(GlobePresentation.VerificationTouchArmyClash(),
                 "nearby enemies, a moving unit and a transport stay separate while compatible divisions add up");
             foreach (var flat in new[] { false, true })
@@ -39,6 +41,7 @@ public partial class ExportVerification
                 await Wait(.6);
                 await WaitForCounterArt(() => globe.VerificationCounterIdle);
                 await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+                Check(globe.VerificationSteadyCapitals(), name + " keeps visible capitals steady and hides departing stars");
                 var sample = globe.VerificationTouchArmySample(country.Id);
                 GD.Print($"TOUCH_ARMY flat={flat} drawn={sample.Drawn} sources={sample.Sources} stacks={sample.Total} " +
                     $"size={sample.Pixels.Size} at={sample.Pixels.Position} count={sample.Count} overlaps={sample.Overlaps}");
@@ -175,6 +178,73 @@ public sealed partial class GlobePresentation
 
     internal void VerificationTraceTouchDraw(Action<double, long> observe) => _traceTouchArmyDraw = observe;
 
+    internal static bool VerificationStarTies()
+    {
+        var seats = new StarNormalIndex();
+        var north = new Vector3(1f, .006f, 0f).Normalized();
+        var south = new Vector3(north.X, -north.Y, 0f);
+        seats.Add(north, 0);
+        seats.Add(south, 1);
+        if (seats.Nearest(Vector3.Right, .9999f) != 0) return false;
+        if (seats.Nearest(Vector3.Right, north.X) != -1) return false;
+        seats.Clear();
+        seats.Add(Vector3.Up, 2);
+        seats.Add(Vector3.Down, 3);
+        return seats.Nearest(Vector3.Right, .9999f) < 0 &&
+               seats.Nearest(Vector3.Up, .9999f) == 2 && seats.Nearest(Vector3.Down, .9999f) == 3;
+    }
+
+    internal bool VerificationStarCities()
+    {
+        if (_capitalMarkers.Count == 0 || _cityNormals.Length == 0) return false;
+        foreach (var (_, normal) in _capitalMarkers)
+        {
+            var nearest = -1;
+            var best = .99995f;
+            for (var i = 0; i < _cityNormals.Length; i++)
+            {
+                var dot = _cityNormals[i].Dot(normal);
+                if (dot > best) { best = dot; nearest = i; }
+            }
+            if (NearestStarCity(normal) != nearest) return false;
+        }
+        return true;
+    }
+
+    internal bool VerificationSteadyCapitals()
+    {
+        void Refresh() => UpdateMarkerVisibility(_capitalRoot, _capitalMarkers, true, CityHorizon());
+        var wasVisible = _capitalRoot.Visible;
+        _capitalBucketKey = default;
+        Refresh();
+        var expected = _capitalPrevVisible.ToHashSet();
+        var changes = 0;
+        void Changed() => changes++;
+        foreach (var star in expected) star.VisibilityChanged += Changed;
+        try
+        {
+            Refresh();
+            VerificationSeedCapitalRebuild();
+            Refresh();
+            GD.Print($"CAPITAL_REFRESH flat={_flatMap} visible={expected.Count} total={_capitalMarkers.Count} changes={changes}");
+            return changes == 0 && expected.Count > 0 && expected.SetEquals(_capitalPrevVisible) &&
+                _capitalMarkers.All(m => m.Node.Visible == expected.Contains(m.Node));
+        }
+        finally
+        {
+            foreach (var star in expected) star.VisibilityChanged -= Changed;
+            _capitalRoot.Visible = wasVisible;
+        }
+    }
+
+    // BuildCapitalMarkers registers every star before the first visibility pass.
+    private void VerificationSeedCapitalRebuild()
+    {
+        foreach (var (node, _) in _capitalMarkers)
+            if (_capitalPrevVisible.Add(node)) node.Visible = true;
+        _capitalBucketKey = default;
+    }
+
     internal static bool VerificationTouchArmyClash()
     {
         var fixture = new GlobePresentation
@@ -274,9 +344,10 @@ public sealed partial class GlobePresentation
         if (sample is null)
             return (_touchCards.Count, _touchArmySources.Count, _armyStacks.Count, default, 0, overlaps, suppressed, visible, false, false);
         var room = sample.Room;
-        var transform = GetViewport().GetFinalTransform() * GetGlobalTransformWithCanvas();
-        var pixel = transform * room.Position;
-        var pixels = new Rect2(pixel, transform * room.End - pixel);
+        // The viewport texture excludes window letterboxing. Transform the extent
+        // as a vector to avoid subtracting two rounded screen positions after a pan.
+        var transform = GetViewport().GetStretchTransform() * GetGlobalTransformWithCanvas();
+        var pixels = new Rect2(transform * room.Position, transform.BasisXform(room.Size));
         var centre = room.GetCenter();
         var count = Mathf.CeilToInt(sample.Divisions);
         var picked = TryPickArmyStack(centre, out var units, false) && units.Count > 0 &&

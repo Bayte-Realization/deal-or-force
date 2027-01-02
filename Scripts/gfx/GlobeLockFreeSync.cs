@@ -21,7 +21,7 @@ public sealed partial class GlobePresentation
     private bool _lastLockFreeBattleFog;
     private int _lastLockFreeBattleSelection;
     private int _lastLockFreeArrowView = int.MinValue;
-    private int _lastLockFreeNationPaletteHash;
+    private NationSnapshot[] _lastPaletteRows;
     private long _lastLockFreeArmyVersion = -1;
     private long _lastLockFreeArmyHours = -1;
     private int _lastLockFreeArmyMapRev = -1;
@@ -362,17 +362,27 @@ public sealed partial class GlobePresentation
     private void SyncNationPaletteFromSnapshot(NationSnapshot[] nations)
     {
         if (nations is null || nations.Length == 0) return;
-        var hash = nations.Length;
-        for (var i = 0; i < nations.Length; i++)
-            hash = HashCode.Combine(hash, nations[i].MapIndex, nations[i].Color);
-        if (hash == _lastLockFreeNationPaletteHash) return;
-        _lastLockFreeNationPaletteHash = hash;
+        var previous = _lastPaletteRows;
+        _lastPaletteRows = nations;
+        if (SameNationPalette(previous, nations)) return;
 
         var colorsChanged = false;
         for (var i = 0; i < nations.Length; i++)
             colorsChanged |= SetPaletteEntry(nations[i].MapIndex, nations[i].Color);
         if (colorsChanged)
             BuildNationPalette();
+    }
+
+    // CaptureNationRows shares immutable rows across clock updates. A fresh array
+    // can still differ only in fields such as treasury or population.
+    internal static bool SameNationPalette(NationSnapshot[] previous, NationSnapshot[] current)
+    {
+        if (ReferenceEquals(previous, current)) return true;
+        if (previous is null || previous.Length != current.Length) return false;
+        for (var i = 0; i < current.Length; i++)
+            if (previous[i].MapIndex != current[i].MapIndex || previous[i].Color != current[i].Color)
+                return false;
+        return true;
     }
 
     private bool SetPaletteEntry(int index, string colour)
@@ -437,9 +447,7 @@ public sealed partial class GlobePresentation
             }
         }
 
-        if (_controlImage is null) _controlImage = Image.CreateFromData(256, 256, false, Image.Format.Rgba8, pixels);
-        else _controlImage.SetData(256, 256, false, Image.Format.Rgba8, pixels);
-        UpdateMapImage("province_control_colors", _controlImage, ref _controllerTexture);
+        UploadOverlayLookup("province_control_colors", pixels, ref _controlImage, ref _controllerTexture);
 
         UploadPlateCatchUp(visual.ProvinceOwner);
 
@@ -511,11 +519,9 @@ public sealed partial class GlobePresentation
             _frontGeometryDirty = true;
         }
 
-        UpdateBorderTexture(ref _borderPlanTexture, ref _borderPlanImage, borderTargets, Image.Format.Rgba8, "border_plan_targets");
-        UpdateBorderTexture(ref _borderControllerTexture, ref _borderControllerImage, controllers, Image.Format.Rgba8, "border_controller_ids");
-        if (_frontImage is null) _frontImage = Image.CreateFromData(256, 256, false, Image.Format.Rgba8, pixels);
-        else _frontImage.SetData(256, 256, false, Image.Format.Rgba8, pixels);
-        UpdateMapImage("front_membership", _frontImage, ref _frontTexture);
+        UploadOverlayLookup("border_plan_targets", borderTargets, ref _borderPlanImage, ref _borderPlanTexture);
+        UploadOverlayLookup("border_controller_ids", controllers, ref _borderControllerImage, ref _borderControllerTexture);
+        UploadOverlayLookup("front_membership", pixels, ref _frontImage, ref _frontTexture);
 
         _frontRevision = visual.MapRevision;
         _frontWarRevision = visual.WarRevision;
@@ -863,30 +869,39 @@ public sealed partial class GlobePresentation
             return;
 
         _lockFreeArmyLookup.Clear();
+        foreach (var marker in _armyStacks.Values)
+        {
+            if (!marker.IsLockFreeSynced || marker.Node is null) continue;
+            var actual = marker.Stack.Count != marker.LockFreeArmyIds.Count;
+            var display = marker.DisplayStack.Count != marker.LockFreeDisplayArmyIds.Count;
+            if (!actual && !display) continue;
+            if (!IsInstanceValid(marker.Node)) continue;
+            if (actual)
+            {
+                RestoreMarkerArmies(campaign, marker.Stack, marker.LockFreeArmyIds);
+                _armyByMarker[marker.Node] = marker.Stack;
+            }
+            if (display) RestoreMarkerArmies(campaign, marker.DisplayStack, marker.LockFreeDisplayArmyIds);
+        }
+        _hydratedLockFreeArmyVersion = _lastLockFreeArmyVersion;
+    }
+
+    private void IndexMarkerArmies(Campaign campaign)
+    {
         var armies = campaign.Armies;
         for (var i = 0; i < armies.Count; i++)
             _lockFreeArmyLookup[armies[i].Id] = armies[i];
+    }
 
-        foreach (var marker in _armyStacks.Values)
-        {
-            if (!marker.IsLockFreeSynced || marker.Node is null || !IsInstanceValid(marker.Node)) continue;
-            if (marker.Stack.Count != marker.LockFreeArmyIds.Count)
-            {
-                marker.Stack.Clear();
-                for (var k = 0; k < marker.LockFreeArmyIds.Count; k++)
-                    if (_lockFreeArmyLookup.TryGetValue(marker.LockFreeArmyIds[k], out var army))
-                        marker.Stack.Add(army);
-                _armyByMarker[marker.Node] = marker.Stack;
-            }
-            if (marker.DisplayStack.Count != marker.LockFreeDisplayArmyIds.Count)
-            {
-                marker.DisplayStack.Clear();
-                for (var k = 0; k < marker.LockFreeDisplayArmyIds.Count; k++)
-                    if (_lockFreeArmyLookup.TryGetValue(marker.LockFreeDisplayArmyIds[k], out var army))
-                        marker.DisplayStack.Add(army);
-            }
-        }
-        _hydratedLockFreeArmyVersion = _lastLockFreeArmyVersion;
+    // Build the live index on the first missing stack of this read. A snapshot
+    // with only clock or condition changes already has all its army references.
+    private void RestoreMarkerArmies(Campaign campaign, List<Army> target, List<int> ids)
+    {
+        target.Clear();
+        if (ids.Count == 0) return;
+        if (_lockFreeArmyLookup.Count == 0) IndexMarkerArmies(campaign);
+        foreach (var id in ids)
+            if (_lockFreeArmyLookup.TryGetValue(id, out var army)) target.Add(army);
     }
 
     private bool ShouldShowLockFreeStack(in VisualArmyStack stack, int playerId, string mode, bool fogActive)
@@ -1255,51 +1270,14 @@ public sealed partial class GlobePresentation
 
     private void RefreshCountryLabelPlacementLockFree(CampaignRenderSnapshot snap)
     {
-        if (_deferredLabelAnchors is { } deferredAnchors && _labelTask is null)
-        {
-            BuildCountryLabels(deferredAnchors, _deferredLabelNations, _deferredLabelNamesStamp);
-            return;
-        }
-        if (_labelTask is not null)
-        {
-            if (!_labelTask.IsCompleted) return;
-            if (_labelTask.IsCompletedSuccessfully)
-                BuildCountryLabels(_labelTask.Result.Anchors, _labelTask.Result.Nations, _labelTaskNamesStamp);
-            else if (_labelTask.IsFaulted)
-                GD.PushWarning("[dof] country names could not be re-placed: " +
-                               _labelTask.Exception?.GetBaseException().Message);
-            _labelTask = null;
-            return;
-        }
-
-        if (_provinceTopology is null || _labelOwner is null) return;
-        if (snap.ProvinceOwner is not { Length: > 0 } owners || snap.Nations.Length == 0) return;
+        if (ResumeCaptionBuild()) return;
+        if (FinishLabelPlacement()) return;
         if (_labelRevision == snap.MapRevision) return;
-        var nowMsec = Time.GetTicksMsec();
-        if (nowMsec < _nextCountryLabelPlaceMsec) return;
-        _labelRevision = snap.MapRevision;
-
-        var moved = false;
-        var len = Math.Min(owners.Length, _labelOwner.Length);
-        for (var province = 1; province < len; province++)
-            if (owners[province] != _labelOwner[province]) { moved = true; break; }
-        if (!moved) return;
-
-        var nationSnap = new NationLabelSnapshot[snap.Nations.Length];
-        for (var i = 0; i < snap.Nations.Length; i++)
-        {
-            var n = snap.Nations[i];
-            nationSnap[i] = new NationLabelSnapshot(n.MapIndex, n.Tag, n.MapName, n.AtlasLabel);
-        }
-        _labelOwner = owners;
-        var fastForward = !snap.IsPaused && snap.Speed >= 7;
-        _nextCountryLabelPlaceMsec = nowMsec + (Platform.PlatformProfile.Current?.IsTouchPrimary == true
-            ? 850UL
-            : (fastForward ? 650UL : 400UL));
-        var cells = _provinceTopology.CellToProvince;
-        var width = _provinceTopology.Width;
-        var height = _provinceTopology.Height;
-        _labelTaskNamesStamp = snap.NamesStamp;
-        _labelTask = Task.Run(() => (BuildCountryLabelAnchorsWorker(owners, cells, width, height), nationSnap));
+        if (_provinceTopology is null || _labelOwner is null) return;
+        if (snap.Nations.Length == 0) return;
+        if (snap.ProvinceOwner is not { Length: > 0 } owners) return;
+        if (!PlacementDue(owners, snap.MapRevision)) return;
+        var job = new LabelPlacement(owners, CopyLabelNames(snap.Nations), snap.NamesStamp);
+        StartLabelPlacement(job, !snap.IsPaused && snap.Speed >= 7);
     }
 }

@@ -511,10 +511,26 @@ public sealed partial class GlobePresentation
 
     private readonly List<Simulation.Army> _pickedArmyScratch = new();
 
-    private bool TryResolveLockFreeMarkerArmies(ArmyStackMarker marker, out IReadOnlyList<Simulation.Army> armies)
+    // The globe hides secondary national stacks in a shared province. Only a
+    // selection may reach through the visible flag. Inspection still sees it.
+    private bool TryCoveredPlayerStack(ArmyStackMarker visible, out ArmyStackMarker covered)
+    {
+        covered = null;
+        if (_flatMap || _coveredCounters.Count == 0) return false;
+        if (_campaign is not { ObserverMode: false, Player: { IsHuman: true } player }) return false;
+        var province = visible.EffectiveProvinceId;
+        if (visible.NationId == player.Id || !CounterStillAt(visible, province)) return false;
+        return _armyStacks.TryGetValue((player.Id, province, 0, 0), out covered) &&
+            _coveredCounters.Contains(covered.Node);
+    }
+
+    private bool CounterStillAt(ArmyStackMarker marker, int province) =>
+        province > 0 && _armyStacks.TryGetValue((marker.NationId, province, 0, 0), out var here) && here == marker;
+
+    private bool TryResolveLockFreeMarkerArmies(ArmyStackMarker marker, bool covered, out IReadOnlyList<Simulation.Army> armies)
     {
         armies = null;
-        var ids = marker.LockFreeDisplayArmyIds.Count > 0 ? marker.LockFreeDisplayArmyIds : marker.LockFreeArmyIds;
+        var ids = !covered && marker.LockFreeDisplayArmyIds.Count > 0 ? marker.LockFreeDisplayArmyIds : marker.LockFreeArmyIds;
         if (ids.Count == 0 || _campaign is null) return false;
         var heldAlready = _campaign.AccessGate.IsHeldByCurrentThread;
         var campaign = _campaign;
@@ -523,19 +539,8 @@ public sealed partial class GlobePresentation
         try
         {
             _pickedArmyScratch.Clear();
-            var allArmies = campaign.Armies;
-            for (var i = 0; i < allArmies.Count; i++)
-            {
-                var army = allArmies[i];
-                for (var k = 0; k < ids.Count; k++)
-                {
-                    if (army.Id == ids[k])
-                    {
-                        _pickedArmyScratch.Add(army);
-                        break;
-                    }
-                }
-            }
+            foreach (var army in campaign.Armies)
+                if (ids.Contains(army.Id)) _pickedArmyScratch.Add(army);
             armies = _pickedArmyScratch.Count > 0 ? _pickedArmyScratch.ToArray() : Array.Empty<Simulation.Army>();
             return _pickedArmyScratch.Count > 0;
         }
@@ -545,41 +550,52 @@ public sealed partial class GlobePresentation
         }
     }
 
-    private bool TryPickArmyStack(Vector2 pixel, out IReadOnlyList<Simulation.Army> armies, bool selectableOnly = true)
+    private bool ArmyCounterInView(Node3D node) =>
+        ActiveCounterNode(node) && node.IsVisibleInTree() && !_camera.IsPositionBehind(node.GlobalPosition);
+
+    private ArmyStackMarker SurfaceArmyAt(Vector2 pixel)
     {
-        armies = null;
-        if (!ArmyAndFleetPickingEnabled) return false;
-        if (_touchArmyOverview) return TryPickTouchArmyCard(pixel, out armies, selectableOnly);
         // A bigger counter is a bigger target: the radius that finds it follows the size
         // it is actually drawn at, or clicking a close-up counter near its edge misses.
         var bestDistance = float.MaxValue;
         ArmyStackMarker bestMarker = null;
         foreach (var marker in _armyStacks.Values)
         {
-            var node = marker.Node;
-            if (!IsInstanceValid(node) || !node.Visible || _camera.IsPositionBehind(node.GlobalPosition)) continue;
-            if (!node.IsVisibleInTree()) continue;
+            if (!ArmyCounterInView(marker.Node)) continue;
             if (!TryHitSurfaceArmyCard(marker, pixel, out var distance)) continue;
             if (distance >= bestDistance) continue;
             bestDistance = distance;
             bestMarker = marker;
         }
-        if (bestMarker is null) return false;
-        IReadOnlyList<Simulation.Army> candidates;
-        if (bestMarker.IsLockFreeSynced && bestMarker.LockFreeArmyIds.Count > 0)
-        {
-            if (!TryResolveLockFreeMarkerArmies(bestMarker, out candidates))
-                candidates = bestMarker.DisplayStack.Count > 0 ? bestMarker.DisplayStack : bestMarker.Stack;
-        }
-        else
-        {
-            candidates = bestMarker.DisplayStack.Count > 0 ? bestMarker.DisplayStack : bestMarker.Stack;
-        }
-        armies = selectableOnly
-            ? candidates.Where(army => Simulation.ArmyInteraction.CanSelect(_campaign, army)).ToArray()
-            : candidates;
-        return armies is not null;
+        return bestMarker;
     }
+
+    private bool TryPickArmyStack(Vector2 pixel, out IReadOnlyList<Simulation.Army> armies, bool selectableOnly = true)
+    {
+        armies = null;
+        if (!ArmyAndFleetPickingEnabled) return false;
+        if (_touchArmyOverview) return TryPickTouchArmyCard(pixel, out armies, selectableOnly);
+        var bestMarker = SurfaceArmyAt(pixel);
+        if (bestMarker is null) return false;
+        var source = selectableOnly && TryCoveredPlayerStack(bestMarker, out var own) ? own : bestMarker;
+        var covered = source != bestMarker;
+        var candidates = CounterArmies(source, covered);
+        armies = selectableOnly
+            ? candidates.Where(army => Simulation.ArmyInteraction.CanSelect(_campaign, army) &&
+                (!covered || StillInCounter(army, bestMarker.EffectiveProvinceId))).ToArray()
+            : candidates;
+        return true;
+    }
+
+    private IReadOnlyList<Simulation.Army> CounterArmies(ArmyStackMarker marker, bool covered)
+    {
+        if (marker.IsLockFreeSynced && TryResolveLockFreeMarkerArmies(marker, covered, out var resolved))
+            return resolved;
+        return !covered && marker.DisplayStack.Count > 0 ? marker.DisplayStack : marker.Stack;
+    }
+
+    private bool StillInCounter(Simulation.Army army, int province) =>
+        army.ProvinceId == province && army.EmbarkedFleetId < 0 && _campaign.Armies.Contains(army);
 
     public void SelectArmy(int armyId)
     {
@@ -975,8 +991,8 @@ public sealed partial class GlobePresentation
     /// billboards drawn without a depth test, and which one came out on top changed from frame
     /// to frame: two flags flickering through each other. Now the country with the most
     /// divisions there is drawn and the others stand behind it, hidden; the province, the
-    /// roster and a box selection still reach every division. The flat map fans its counters
-    /// out instead and is left as it is.
+    /// roster, a box selection and a click on the visible flag reach the player's divisions.
+    /// The flat map fans its counters out instead and is left as it is.
     /// </summary>
     private void CoverSharedProvinces(Simulation.Campaign campaign)
     {

@@ -144,26 +144,74 @@ public sealed partial class DiplomaticRelation
     public float StructuralTension;
 
     /// <summary>What A holds against B, and B against A, after the wars between them. It fades over a generation.</summary>
-    public float GrievanceA;
-    public float GrievanceB;
+    public float GrievanceA
+    {
+        get => CurrentDetails.GrievanceA;
+        set { if (NeedsDetails(value, Defaults.GrievanceA)) WritableDetails.GrievanceA = value; }
+    }
+    public float GrievanceB
+    {
+        get => CurrentDetails.GrievanceB;
+        set { if (NeedsDetails(value, Defaults.GrievanceB)) WritableDetails.GrievanceB = value; }
+    }
 
     /// <summary>The stage the tension is at (<see cref="TensionStage"/>) and the day it got there.</summary>
-    public int TensionStage;
-    public int TensionStageDay = -9999;
+    public int TensionStage
+    {
+        get => CurrentDetails.TensionStage;
+        set { if (NeedsDetails(value, Defaults.TensionStage)) WritableDetails.TensionStage = value; }
+    }
+    public int TensionStageDay
+    {
+        get => CurrentDetails.TensionStageDay;
+        set { if (NeedsDetails(value, Defaults.TensionStageDay)) WritableDetails.TensionStageDay = value; }
+    }
     /// <summary>
     /// The day this pair last stepped, or was handed an ultimatum, for that cause. 0 means
     /// never, including a save from before the field existed. The same cause waits
     /// <see cref="Defines.QuarrelStepCooldownDays"/>; a different cause does not.
     /// </summary>
-    public int QuarrelRefusalDay;
-    public int QuarrelClaimDay;
-    public int QuarrelRivalDay;
-    public int QuarrelBorderDay;
-    public int LastIncidentDay = -9999;
-    public string LastIncident = "";
-    public int LastIncidentBy = -1;
+    public int QuarrelRefusalDay
+    {
+        get => CurrentDetails.QuarrelRefusalDay;
+        set { if (NeedsDetails(value, Defaults.QuarrelRefusalDay)) WritableDetails.QuarrelRefusalDay = value; }
+    }
+    public int QuarrelClaimDay
+    {
+        get => CurrentDetails.QuarrelClaimDay;
+        set { if (NeedsDetails(value, Defaults.QuarrelClaimDay)) WritableDetails.QuarrelClaimDay = value; }
+    }
+    public int QuarrelRivalDay
+    {
+        get => CurrentDetails.QuarrelRivalDay;
+        set { if (NeedsDetails(value, Defaults.QuarrelRivalDay)) WritableDetails.QuarrelRivalDay = value; }
+    }
+    public int QuarrelBorderDay
+    {
+        get => CurrentDetails.QuarrelBorderDay;
+        set { if (NeedsDetails(value, Defaults.QuarrelBorderDay)) WritableDetails.QuarrelBorderDay = value; }
+    }
+    public int LastIncidentDay
+    {
+        get => CurrentDetails.LastIncidentDay;
+        set { if (NeedsDetails(value, Defaults.LastIncidentDay)) WritableDetails.LastIncidentDay = value; }
+    }
+    public string LastIncident
+    {
+        get => CurrentDetails.LastIncident;
+        set { if (NeedsDetails(value, Defaults.LastIncident)) WritableDetails.LastIncident = value; }
+    }
+    public int LastIncidentBy
+    {
+        get => CurrentDetails.LastIncidentBy;
+        set { if (NeedsDetails(value, Defaults.LastIncidentBy)) WritableDetails.LastIncidentBy = value; }
+    }
     /// <summary>The men both sides have lost to shooting short of a war.</summary>
-    public float ClashLosses;
+    public float ClashLosses
+    {
+        get => CurrentDetails.ClashLosses;
+        set { if (NeedsDetails(value, Defaults.ClashLosses)) WritableDetails.ClashLosses = value; }
+    }
     /// <summary>
     /// Where the standoff stood on the first day, by history, against what its reasons alone
     /// give: Russia and Poland were a crisis in 2024 and not a border that shot every week,
@@ -172,18 +220,58 @@ public sealed partial class DiplomaticRelation
     /// fades (TensionBaselineHalfLifeYears). The history's level waits in TensionAnchor until
     /// the first review, when every reason is in place to measure it against.
     /// </summary>
-    public float TensionBaseline;
-    public float TensionAnchor = -1f;
+    public float TensionBaseline
+    {
+        get => CurrentDetails.TensionBaseline;
+        set { if (NeedsDetails(value, Defaults.TensionBaseline)) WritableDetails.TensionBaseline = value; }
+    }
+    public float TensionAnchor
+    {
+        get => CurrentDetails.TensionAnchor;
+        set { if (NeedsDetails(value, Defaults.TensionAnchor)) WritableDetails.TensionAnchor = value; }
+    }
     /// <summary>Talks under way: who asked for them and until when, and when they last were.</summary>
-    public int TalksBy = -1;
-    public int TalksUntilDay = -1;
-    public int LastTalksDay = -9999;
+    public int TalksBy
+    {
+        get => CurrentDetails.TalksBy;
+        set { if (NeedsDetails(value, Defaults.TalksBy)) WritableDetails.TalksBy = value; }
+    }
+    public int TalksUntilDay
+    {
+        get => CurrentDetails.TalksUntilDay;
+        set { if (NeedsDetails(value, Defaults.TalksUntilDay)) WritableDetails.TalksUntilDay = value; }
+    }
+    public int LastTalksDay
+    {
+        get => CurrentDetails.LastTalksDay;
+        set { if (NeedsDetails(value, Defaults.LastTalksDay)) WritableDetails.LastTalksDay = value; }
+    }
     /// <summary>Great Power mediation and intervention during an international crisis.</summary>
-    public int MediatorId = -1;
-    public int LastMediationDay = -9999;
-    public int InterveningPowerId = -1;
-    public int InterventionTargetId = -1;
-    public int InterventionUntilDay = -1;
+    public int MediatorId
+    {
+        get => CurrentDetails.MediatorId;
+        set { if (NeedsDetails(value, Defaults.MediatorId)) WritableDetails.MediatorId = value; }
+    }
+    public int LastMediationDay
+    {
+        get => CurrentDetails.LastMediationDay;
+        set { if (NeedsDetails(value, Defaults.LastMediationDay)) WritableDetails.LastMediationDay = value; }
+    }
+    public int InterveningPowerId
+    {
+        get => CurrentDetails.InterveningPowerId;
+        set { if (NeedsDetails(value, Defaults.InterveningPowerId)) WritableDetails.InterveningPowerId = value; }
+    }
+    public int InterventionTargetId
+    {
+        get => CurrentDetails.InterventionTargetId;
+        set { if (NeedsDetails(value, Defaults.InterventionTargetId)) WritableDetails.InterventionTargetId = value; }
+    }
+    public int InterventionUntilDay
+    {
+        get => CurrentDetails.InterventionUntilDay;
+        set { if (NeedsDetails(value, Defaults.InterventionUntilDay)) WritableDetails.InterventionUntilDay = value; }
+    }
 
     public float GrievanceOf(int holderId) => holderId == A ? GrievanceA : holderId == B ? GrievanceB : 0f;
 }

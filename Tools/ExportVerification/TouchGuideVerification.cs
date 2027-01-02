@@ -10,6 +10,49 @@ namespace DealOrForce;
 
 public partial class ExportVerification
 {
+    private async Task VerifyObserverTouchModes(DealOrForceGame game)
+    {
+        var world = game.VerificationWorld;
+        var home = world.Player;
+        var target = world.Nations.First(n => n != home);
+        var input = game.VerificationGlobe.TouchAdapter;
+        var bar = (Control)game.FindChild("ShellTouchModeBar", true, false);
+        Button Mode(TouchTapMode mode) => (Button)bar.FindChild("ShellTouchMode_" + mode, true, false);
+        var select = Mode(TouchTapMode.Select);
+        var pan = Mode(TouchTapMode.Pan);
+        var order = Mode(TouchTapMode.Order);
+        var box = Mode(TouchTapMode.BoxSelect);
+        var fullHeight = bar.Size.Y;
+        bool CommandsVisible() => order.IsVisibleInTree() && box.IsVisibleInTree();
+        bool CommandsHidden() => !order.Visible && !box.Visible;
+        bool SingleRow() => bar.Size.Y < fullHeight && select.Size.Y >= 44 && pan.Size.Y >= 44 &&
+            select.GetGlobalRect().Position.Y == pan.GetGlobalRect().Position.Y;
+
+        if (!await ClickCampaignIdentity(order, "arm before observing")) return;
+        Check(input.ActiveMode == TouchTapMode.Order, "order is armed before entering observation");
+        game.VerificationToggleObserverMode();
+        try
+        {
+            await Wait(.2);
+            Check(input.ActiveMode == TouchTapMode.Select && CommandsHidden(),
+                "observing disarms the order and hides both command modes");
+            game.VerificationWatchCountry(target);
+            await Wait(.2);
+            Check(world.Player == target && CommandsHidden(),
+                "inspecting a foreign country never enables commands");
+            Check(SingleRow(), "observer modes share one touch-sized row and release the map below");
+            await Capture("touch-guide-observer");
+            await ClickCampaignIdentity(pan, "pan while observing");
+            Check(input.ActiveMode == TouchTapMode.Pan, "observer can pan safely");
+            await ClickCampaignIdentity(select, "select while observing");
+            Check(input.ActiveMode == TouchTapMode.Select, "observer can select countries");
+        }
+        finally { game.VerificationToggleObserverMode(); }
+        await Wait(.2);
+        Check(world.Player == home && bar.Size.Y == fullHeight && CommandsVisible(),
+            "leaving observation restores both commands for the player's country");
+    }
+
     // --verify-touch-guide-only. Keep time paused and issue one intentional
     // march at the end, in an isolated campaign with real divisions.
     private async Task VerifyTouchGuide(DealOrForceGame game)
@@ -111,6 +154,7 @@ public partial class ExportVerification
             CheckGuide(Loc.Get("mobile.guide.first"), "first");
             await Capture("touch-guide-first");
         }
+        await VerifyObserverTouchModes(game);
         if (!await Press(box)) return;
         CheckGuide(Loc.Get("mobile.mode.box.toast"), "box");
         Check(input.ActiveMode == TouchTapMode.BoxSelect, "box selects the drag gesture");

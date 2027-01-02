@@ -25,11 +25,42 @@ public sealed partial class DiplomaticRelation
     internal static int TreatyMutationVersion => System.Threading.Volatile.Read(ref _treatyMutationVersion);
     internal static int RouteAccessMutationVersion => System.Threading.Volatile.Read(ref _routeAccessMutationVersion);
 
+    // The daily signing and protection scans each read one byte per relation.
+    // Saves still use the public stance and the four independent treaty properties.
+    [Flags]
+    private enum TreatyFlags : byte
+    {
+        None = 0,
+        Trade = 1,
+        NonAggression = 2,
+        GuaranteeByA = 4,
+        GuaranteeByB = 8,
+        Allied = 16,
+        Protection = Allied | GuaranteeByA | GuaranteeByB
+    }
+
     private DiplomaticStance _stance;
-    private bool _tradeAgreement;
-    private bool _nonAggressionPact;
-    private bool _guaranteeByA;
-    private bool _guaranteeByB;
+    private TreatyFlags _treaties;
+
+    internal bool HasSignedTreaty => _treaties != TreatyFlags.None;
+    internal bool HasProtection => (_treaties & TreatyFlags.Protection) != 0;
+
+    private void SetTreaty(TreatyFlags flag, bool enabled)
+    {
+        if (((_treaties & flag) != 0) == enabled) return;
+        _treaties ^= flag;
+        if ((flag & TreatyFlags.Protection) != 0)
+            System.Threading.Interlocked.Increment(ref _protectorMutationVersion);
+        System.Threading.Interlocked.Increment(ref _treatyMutationVersion);
+    }
+
+    // An alliance preview also sets the stance, without invalidating the live tables.
+    private void StoreStance(DiplomaticStance value)
+    {
+        _stance = value;
+        if (value == DiplomaticStance.Allied) _treaties |= TreatyFlags.Allied;
+        else _treaties &= ~TreatyFlags.Allied;
+    }
 
     public int A;
     public int B;
@@ -42,7 +73,7 @@ public sealed partial class DiplomaticRelation
             if (value == _stance) return;
             var changedAlliance = value == DiplomaticStance.Allied || _stance == DiplomaticStance.Allied;
             var changedHostility = value == DiplomaticStance.AtWar || _stance == DiplomaticStance.AtWar;
-            _stance = value;
+            StoreStance(value);
             if (changedHostility) System.Threading.Interlocked.Increment(ref _routeAccessMutationVersion);
             if (changedAlliance)
             {
@@ -56,23 +87,13 @@ public sealed partial class DiplomaticRelation
     public int LastActionDay = -30;
     public bool TradeAgreement
     {
-        get => _tradeAgreement;
-        set
-        {
-            if (value == _tradeAgreement) return;
-            _tradeAgreement = value;
-            System.Threading.Interlocked.Increment(ref _treatyMutationVersion);
-        }
+        get => (_treaties & TreatyFlags.Trade) != 0;
+        set => SetTreaty(TreatyFlags.Trade, value);
     }
     public bool NonAggressionPact
     {
-        get => _nonAggressionPact;
-        set
-        {
-            if (value == _nonAggressionPact) return;
-            _nonAggressionPact = value;
-            System.Threading.Interlocked.Increment(ref _treatyMutationVersion);
-        }
+        get => (_treaties & TreatyFlags.NonAggression) != 0;
+        set => SetTreaty(TreatyFlags.NonAggression, value);
     }
 
     /// <summary>
@@ -88,25 +109,13 @@ public sealed partial class DiplomaticRelation
     /// <summary>Whether each side has promised to fight for the other if it is attacked.</summary>
     public bool GuaranteeByA
     {
-        get => _guaranteeByA;
-        set
-        {
-            if (value == _guaranteeByA) return;
-            _guaranteeByA = value;
-            System.Threading.Interlocked.Increment(ref _protectorMutationVersion);
-            System.Threading.Interlocked.Increment(ref _treatyMutationVersion);
-        }
+        get => (_treaties & TreatyFlags.GuaranteeByA) != 0;
+        set => SetTreaty(TreatyFlags.GuaranteeByA, value);
     }
     public bool GuaranteeByB
     {
-        get => _guaranteeByB;
-        set
-        {
-            if (value == _guaranteeByB) return;
-            _guaranteeByB = value;
-            System.Threading.Interlocked.Increment(ref _protectorMutationVersion);
-            System.Threading.Interlocked.Increment(ref _treatyMutationVersion);
-        }
+        get => (_treaties & TreatyFlags.GuaranteeByB) != 0;
+        set => SetTreaty(TreatyFlags.GuaranteeByB, value);
     }
 
     /// <summary>
@@ -118,36 +127,116 @@ public sealed partial class DiplomaticRelation
     /// countries, and it has to survive a save, a snapshot and a reconnect without anybody
     /// remembering to carry it.
     /// </summary>
-    public int AllianceOfferedBy;
-    public int AllianceOfferedDay = -9999;
+    public int AllianceOfferedBy
+    {
+        get => CurrentDetails.AllianceOfferedBy;
+        set { if (NeedsDetails(value, Defaults.AllianceOfferedBy)) WritableDetails.AllianceOfferedBy = value; }
+    }
+    public int AllianceOfferedDay
+    {
+        get => CurrentDetails.AllianceOfferedDay;
+        set { if (NeedsDetails(value, Defaults.AllianceOfferedDay)) WritableDetails.AllianceOfferedDay = value; }
+    }
 
     /// <summary>When they last said no, so that asking again is a decision and not a habit.</summary>
-    public int AllianceRefusedDay = -9999;
+    public int AllianceRefusedDay
+    {
+        get => CurrentDetails.AllianceRefusedDay;
+        set { if (NeedsDetails(value, Defaults.AllianceRefusedDay)) WritableDetails.AllianceRefusedDay = value; }
+    }
 
     /// <summary>When the current alliance was signed, for the screen that shows it.</summary>
-    public int AllianceSinceDay = -9999;
-    public float AllianceCohesion = 0.75f;
-    public int AllianceAssessmentDay = -9999;
-    public int AllianceStrainedDays;
-    public int AllianceReaffirmedDay = -9999;
+    public int AllianceSinceDay
+    {
+        get => CurrentDetails.AllianceSinceDay;
+        set { if (NeedsDetails(value, Defaults.AllianceSinceDay)) WritableDetails.AllianceSinceDay = value; }
+    }
+    public float AllianceCohesion
+    {
+        get => CurrentDetails.AllianceCohesion;
+        set { if (NeedsDetails(value, Defaults.AllianceCohesion)) WritableDetails.AllianceCohesion = value; }
+    }
+    public int AllianceAssessmentDay
+    {
+        get => CurrentDetails.AllianceAssessmentDay;
+        set { if (NeedsDetails(value, Defaults.AllianceAssessmentDay)) WritableDetails.AllianceAssessmentDay = value; }
+    }
+    public int AllianceStrainedDays
+    {
+        get => CurrentDetails.AllianceStrainedDays;
+        set { if (NeedsDetails(value, Defaults.AllianceStrainedDays)) WritableDetails.AllianceStrainedDays = value; }
+    }
+    public int AllianceReaffirmedDay
+    {
+        get => CurrentDetails.AllianceReaffirmedDay;
+        set { if (NeedsDetails(value, Defaults.AllianceReaffirmedDay)) WritableDetails.AllianceReaffirmedDay = value; }
+    }
     // One sponsor-funded contribution per bilateral alliance. These terms are captured
     // at signature, so editing a catalogue cannot rewrite an existing saved promise.
-    public string AllianceProgram = "";
-    public int AllianceProgramSponsor = -1;
-    public int AllianceProgramStarted = -1;
-    public int AllianceProgramLastPaid = -1;
-    public int AllianceProgramDuration;
-    public int AllianceProgramPaidWeeks;
-    public float AllianceProgramWeeklyCost;
-    public float AllianceProgramTrustBudget;
-    public bool AllianceProgramRelief;
-    public int AllianceProgramPausedDay = -1;
+    public string AllianceProgram
+    {
+        get => CurrentDetails.AllianceProgram;
+        set { if (NeedsDetails(value, Defaults.AllianceProgram)) WritableDetails.AllianceProgram = value; }
+    }
+    public int AllianceProgramSponsor
+    {
+        get => CurrentDetails.AllianceProgramSponsor;
+        set { if (NeedsDetails(value, Defaults.AllianceProgramSponsor)) WritableDetails.AllianceProgramSponsor = value; }
+    }
+    public int AllianceProgramStarted
+    {
+        get => CurrentDetails.AllianceProgramStarted;
+        set { if (NeedsDetails(value, Defaults.AllianceProgramStarted)) WritableDetails.AllianceProgramStarted = value; }
+    }
+    public int AllianceProgramLastPaid
+    {
+        get => CurrentDetails.AllianceProgramLastPaid;
+        set { if (NeedsDetails(value, Defaults.AllianceProgramLastPaid)) WritableDetails.AllianceProgramLastPaid = value; }
+    }
+    public int AllianceProgramDuration
+    {
+        get => CurrentDetails.AllianceProgramDuration;
+        set { if (NeedsDetails(value, Defaults.AllianceProgramDuration)) WritableDetails.AllianceProgramDuration = value; }
+    }
+    public int AllianceProgramPaidWeeks
+    {
+        get => CurrentDetails.AllianceProgramPaidWeeks;
+        set { if (NeedsDetails(value, Defaults.AllianceProgramPaidWeeks)) WritableDetails.AllianceProgramPaidWeeks = value; }
+    }
+    public float AllianceProgramWeeklyCost
+    {
+        get => CurrentDetails.AllianceProgramWeeklyCost;
+        set { if (NeedsDetails(value, Defaults.AllianceProgramWeeklyCost)) WritableDetails.AllianceProgramWeeklyCost = value; }
+    }
+    public float AllianceProgramTrustBudget
+    {
+        get => CurrentDetails.AllianceProgramTrustBudget;
+        set { if (NeedsDetails(value, Defaults.AllianceProgramTrustBudget)) WritableDetails.AllianceProgramTrustBudget = value; }
+    }
+    public bool AllianceProgramRelief
+    {
+        get => CurrentDetails.AllianceProgramRelief;
+        set { if (NeedsDetails(value, Defaults.AllianceProgramRelief)) WritableDetails.AllianceProgramRelief = value; }
+    }
+    public int AllianceProgramPausedDay
+    {
+        get => CurrentDetails.AllianceProgramPausedDay;
+        set { if (NeedsDetails(value, Defaults.AllianceProgramPausedDay)) WritableDetails.AllianceProgramPausedDay = value; }
+    }
 
     /// <summary>When one of them last asked the other to answer to it and was told no (SubmissionSystem).</summary>
-    public int SubmissionAskedDay = -9999;
+    public int SubmissionAskedDay
+    {
+        get => CurrentDetails.SubmissionAskedDay;
+        set { if (NeedsDetails(value, Defaults.SubmissionAskedDay)) WritableDetails.SubmissionAskedDay = value; }
+    }
 
     /// <summary>When a trade agreement or a pact was last asked for and refused - see AgreementSystem.</summary>
-    public int AgreementRefusedDay = -9999;
+    public int AgreementRefusedDay
+    {
+        get => CurrentDetails.AgreementRefusedDay;
+        set { if (NeedsDetails(value, Defaults.AgreementRefusedDay)) WritableDetails.AgreementRefusedDay = value; }
+    }
 
     /// <summary>
     /// An offer of one, waiting on an answer - -1 is nobody.
@@ -156,9 +245,21 @@ public sealed partial class DiplomaticRelation
     /// table until it is answered or lapses, and the date is what the offer is, not a flag beside
     /// it. A save written before this field existed loads as -1, which is "no offer".
     /// </summary>
-    public int AgreementOfferedBy = -1;
-    public AgreementKind AgreementOfferedKind = AgreementKind.TradeAgreement;
-    public int AgreementOfferedDay = -9999;
+    public int AgreementOfferedBy
+    {
+        get => CurrentDetails.AgreementOfferedBy;
+        set { if (NeedsDetails(value, Defaults.AgreementOfferedBy)) WritableDetails.AgreementOfferedBy = value; }
+    }
+    public AgreementKind AgreementOfferedKind
+    {
+        get => CurrentDetails.AgreementOfferedKind;
+        set { if (NeedsDetails(value, Defaults.AgreementOfferedKind)) WritableDetails.AgreementOfferedKind = value; }
+    }
+    public int AgreementOfferedDay
+    {
+        get => CurrentDetails.AgreementOfferedDay;
+        set { if (NeedsDetails(value, Defaults.AgreementOfferedDay)) WritableDetails.AgreementOfferedDay = value; }
+    }
 
     /// <summary>
     /// Whose agreement offer last lapsed on the other's table unanswered, and when - -1 is
@@ -166,11 +267,23 @@ public sealed partial class DiplomaticRelation
     /// so an ignored offer does not return every thirty days. Only a player's table holds an offer
     /// long enough to lapse.
     /// </summary>
-    public int AgreementLapsedBy = -1;
-    public int AgreementLapsedDay = -9999;
+    public int AgreementLapsedBy
+    {
+        get => CurrentDetails.AgreementLapsedBy;
+        set { if (NeedsDetails(value, Defaults.AgreementLapsedBy)) WritableDetails.AgreementLapsedBy = value; }
+    }
+    public int AgreementLapsedDay
+    {
+        get => CurrentDetails.AgreementLapsedDay;
+        set { if (NeedsDetails(value, Defaults.AgreementLapsedDay)) WritableDetails.AgreementLapsedDay = value; }
+    }
 
     /// <summary>When the last aid package went between the two.</summary>
-    public int AidSentDay = -9999;
+    public int AidSentDay
+    {
+        get => CurrentDetails.AidSentDay;
+        set { if (NeedsDetails(value, Defaults.AidSentDay)) WritableDetails.AidSentDay = value; }
+    }
 
     public bool EmbargoBy(int nationId) => nationId == A ? EmbargoByA : EmbargoByB;
     public bool GuaranteedBy(int nationId) => nationId == A ? GuaranteeByA : GuaranteeByB;
@@ -181,9 +294,19 @@ public sealed partial class DiplomaticRelation
     /// </summary>
     public readonly List<OpinionReason> Reasons = new();
 
-    /// <summary>The same sum, named part by name, for the screen that shows it.</summary>
+    // Most loaded pairs never appear in a panel. Only the score and reasons belong
+    // to the simulation. Keep the same explanation alive once a reader asks for it.
+    [NonSerialized] private Breakdown _opinionDrivers;
+
     [System.Text.Json.Serialization.JsonIgnore]
-    public Breakdown OpinionDrivers = new();
+    public Breakdown OpinionDrivers
+    {
+        get => _opinionDrivers ?? System.Threading.LazyInitializer.EnsureInitialized(
+            ref _opinionDrivers, static () => new Breakdown());
+        set => _opinionDrivers = value;
+    }
+
+    internal bool HasOpinionBreakdown => _opinionDrivers is not null;
 
     public int Other(int nationId) => nationId == A ? B : A;
 }

@@ -61,12 +61,36 @@ static class MemoryHotPathTests
         Check(upload.Contains("_frontierAuthored = FrontierFieldWanted() && Platform.PlatformProfile.Current?.IsTouchPrimary != true", StringComparison.Ordinal) &&
               upload.Contains("result.FrontierAuthored = null;", StringComparison.Ordinal),
             "GlobePresentation gates _frontierAuthored on FrontierFieldWanted() and non-touch and drops worker reference");
-        Check(upload.Contains("GC.Collect(2, GCCollectionMode.Forced, blocking: true)", StringComparison.Ordinal) &&
-              !upload.Contains("GC.Collect(1, GCCollectionMode.Optimized", StringComparison.Ordinal),
-            "GlobePresentation mobile boot finish runs blocking Gen-2 collection instead of Gen-1 Optimized");
+        MapScratchCollection(upload);
         Check(src.Contains("SyncCameraLockedMapOverlays", StringComparison.Ordinal) &&
               src.Contains("IsTurboSimThrottling", StringComparison.Ordinal),
             "GlobePresentation preserves SyncCameraLockedMapOverlays and IsTurboSimThrottling contracts");
+    }
+
+    static void MapScratchCollection(string upload)
+    {
+        Check(InOrder(upload, "ReleasePendingMap();", "ReleaseDecodedGrids();", "ReleaseWaterCache();",
+                "LogAppliedMap(result);", "_mapApplied = true;", "void LogAppliedMap(", "CollectMapScratch();"),
+            "map scratch collection runs after the loading buffers are released and before the map goes live");
+        Check(InOrder(upload, "void CollectMapScratch()", "OperatingSystem.IsIOS() || androidMono",
+                "GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true)", "return;",
+                "GCLargeObjectHeapCompactionMode.CompactOnce",
+                "GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true)"),
+            "mobile map boot uses a blocking full collection and reserves LOH compaction for CoreCLR");
+        Check(!upload.Contains("GC.Collect(1, GCCollectionMode.Optimized", StringComparison.Ordinal),
+            "map boot does not leave the large buffers behind in an optimised Gen-1 collection");
+    }
+
+    static bool InOrder(string text, params string[] pieces)
+    {
+        var offset = 0;
+        foreach (var piece in pieces)
+        {
+            var match = text.IndexOf(piece, offset, StringComparison.Ordinal);
+            if (match < 0) return false;
+            offset = match + piece.Length;
+        }
+        return true;
     }
 
     static void PopulationGroupLiteralInterning()

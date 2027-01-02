@@ -40,6 +40,7 @@ public partial class ExportVerification
         // blank white/black geometry without rejecting legitimate winter cloud cover.
         Check(samples > 100 && whiteShare < .70f && colourShare > .03f,
             "GPU draws real coloured map geometry, not a white/blank surface with labels");
+        Check(game.VerificationGlobe.VerificationOverlayUploads(), "empty overlay is reused only after the last mark is cleared");
         Check(game.VerificationPackedMapLookups(), "packed GPU lookup layers retain the exact live color/data bytes");
         await Capture("map-render-health-" + RenderingServer.GetCurrentRenderingMethod());
         game.VerificationRenderWeather = weather;
@@ -56,6 +57,37 @@ public sealed partial class DealOrForceGame
 
 public sealed partial class GlobePresentation
 {
+    internal bool VerificationOverlayUploads()
+    {
+        if (_controlImage is null) return false;
+        var original = _controlImage.GetData();
+        var pixels = new byte[original.Length];
+        try
+        {
+            pixels[^1] = 255;
+            var marked = VerifyControllerLayer(pixels, upload: true);
+            pixels[^1] = 0;
+            var cleared = VerifyControllerLayer(pixels, upload: true);
+            var reused = VerifyControllerLayer(pixels, upload: false);
+            pixels[4] = 255;
+            return marked && cleared && reused && VerifyControllerLayer(pixels, upload: true);
+        }
+        finally
+        {
+            UploadOverlayLookup("province_control_colors", original, ref _controlImage, ref _controllerTexture);
+        }
+    }
+
+    private bool VerifyControllerLayer(byte[] pixels, bool upload)
+    {
+        const string uniform = "province_control_colors";
+        var changed = UploadOverlayLookup(uniform, pixels, ref _controlImage, ref _controllerTexture);
+        using var actual = _packedLookups is null
+            ? _controllerTexture.GetImage()
+            : _packedLookups.GetLayerData(PackedMapShader.Layer(PackedMapShader.Lookups, uniform));
+        return changed == upload && pixels.AsSpan().SequenceEqual(actual.GetData());
+    }
+
     internal bool VerificationPackedMapLookups()
     {
         if (_packedLookups is null) return true; // The regular renderer has no packed tables.

@@ -33,8 +33,16 @@ public sealed partial class DiplomaticRelation
     /// country 0 exists (Indonesia), which is the mistake the alliance offer fields made once
     /// and paid for in a comment - see AllianceCore.CanPropose.
     /// </summary>
-    public int GuaranteeRequestedBy = -1;
-    public int GuaranteeRequestedDay = -9999;
+    public int GuaranteeRequestedBy
+    {
+        get => CurrentDetails.GuaranteeRequestedBy;
+        set { if (NeedsDetails(value, Defaults.GuaranteeRequestedBy)) WritableDetails.GuaranteeRequestedBy = value; }
+    }
+    public int GuaranteeRequestedDay
+    {
+        get => CurrentDetails.GuaranteeRequestedDay;
+        set { if (NeedsDetails(value, Defaults.GuaranteeRequestedDay)) WritableDetails.GuaranteeRequestedDay = value; }
+    }
 }
 
 

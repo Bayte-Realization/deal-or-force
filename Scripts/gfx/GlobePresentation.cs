@@ -84,6 +84,7 @@ public sealed partial class GlobePresentation : SubViewportContainer
     private float _lastCounterScaleFlatZoom = -1f;
     private ulong _fencedTimersAccumFrame = ulong.MaxValue;
     private ulong _lastFencedSyncFrame = ulong.MaxValue;
+    private ulong _deferredMapReadFrame = ulong.MaxValue;
     private static readonly bool CoalesceMapReads = System.Environment.GetEnvironmentVariable("DOF_COALESCE_MAP_READS") == "1";
     private ulong _mapReadMissFrame = ulong.MaxValue;
     private Simulation.CampaignAccessGate _mapReadMissGate;
@@ -132,6 +133,13 @@ public sealed partial class GlobePresentation : SubViewportContainer
     private bool MapRebuildPending => !_mapApplied || _controlRevision < 0 ||
                                       _routeFingerprint == int.MinValue || _frontGeometryDirty;
 
+    // Keep advancing the camera and timers. Only skip the routine live read
+    // in the child process callback for the frame the parent deferred.
+    internal void DeferRoutineMapRead(Simulation.Campaign world)
+    {
+        if (ReferenceEquals(world, _campaign)) _deferredMapReadFrame = Engine.GetProcessFrames();
+    }
+
     internal void NoteMapReadMiss(Simulation.Campaign world)
     {
         if (!ReferenceEquals(_campaign, world)) return;
@@ -157,9 +165,17 @@ public sealed partial class GlobePresentation : SubViewportContainer
         var urgentCap = FencedSyncCap(isMobileOrTouch, fastSim);
         var rebuild = MapRebuildPending;
         var wantWindow = rebuild || _sinceLastFencedSync >= urgentCap;
+        if (!wantWindow && SkipRoutineRead(campaign, fastSim, frame)) return false;
         if (wantWindow && fastSim && IsRepeatRead(campaign.AccessGate, frame))
             return RetryFrameRead(campaign, rebuild);
         return campaign.TryEnterRead(0, wantWindow);
+    }
+
+    private bool SkipRoutineRead(Simulation.Campaign campaign, bool fastSim, ulong frame)
+    {
+        if (!fastSim || frame != _deferredMapReadFrame) return false;
+        // The worker may already be yielding to a missed read from the previous frame.
+        return !campaign.AccessGate.HasReaderRequested;
     }
 
     private bool IsRepeatRead(Simulation.CampaignAccessGate gate, ulong frame) =>

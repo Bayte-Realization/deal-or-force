@@ -259,11 +259,23 @@ public sealed partial class GlobePresentation
 
     private readonly HashSet<int> _touchPickIds = new();
 
-    private void CollectVisibleTouchArmyIds(TouchArmyCard picked)
+    private void CollectVisibleTouchArmyIds(TouchArmyCard picked, bool selectableOnly)
     {
         _touchPickIds.Clear();
         foreach (var marker in picked.Members)
-            if (VisibleCounterPlate(marker.Plate)) AddDisplayedArmyIds(marker);
+        {
+            if (!VisibleCounterPlate(marker.Plate)) continue;
+            // The card still consumes the tap if the covered units moved since the last frame.
+            AddDisplayedArmyIds(marker);
+            if (selectableOnly && TryCoveredPlayerStack(marker, out var own))
+                AddCoveredTouchArmyIds(own, marker.EffectiveProvinceId);
+        }
+    }
+
+    private void AddCoveredTouchArmyIds(ArmyStackMarker covered, int province)
+    {
+        foreach (var army in CounterArmies(covered, true))
+            if (StillInCounter(army, province)) _touchPickIds.Add(army.Id);
     }
 
     private void AddDisplayedArmyIds(ArmyStackMarker marker)
@@ -314,7 +326,7 @@ public sealed partial class GlobePresentation
         if (!locked && !TryBeginPriorityActionRead(out campaign, 45)) return false;
         try
         {
-            CollectVisibleTouchArmyIds(picked);
+            CollectVisibleTouchArmyIds(picked, selectableOnly);
             if (_touchPickIds.Count == 0) return false;
             armies = ResolveTouchSelection(campaign, selectableOnly);
             return true;

@@ -1,4 +1,6 @@
 {
+  "hud.clock.rate": "{0} · {1} दिन/से",
+  "hud.clock.rate.spoken": "गति {0}। हर सेकंड खेल में {1} दिन बीतते हैं।",
   "clock.dispatch.reason": "स्वतः विराम · {0} · जारी रखने के लिए टैप करें",
   "clock.dispatch.ready": "गति तय है। जारी रखने के लिए यहाँ टैप करें।",
   "clock.dispatch.auto": "स्वतः विराम",

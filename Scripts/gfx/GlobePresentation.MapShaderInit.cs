@@ -38,7 +38,8 @@ public sealed partial class GlobePresentation
         _lastLockFreeBattleHours = -1;
         _lastLockFreeBattleCount = -1;
         _lastLockFreeBattleFog = false;
-        _lastLockFreeNationPaletteHash = 0;
+        _lastPaletteRows = null;
+        _lockFreeArmyLookup.Clear();
         _lastLockFreeArmyVersion = -1;
         _lastLockFreeArmyHours = -1;
         _lastLockFreeArmyMapRev = -1;
@@ -282,9 +283,7 @@ public sealed partial class GlobePresentation
             }
         }
 
-        if (_controlImage is null) _controlImage = Image.CreateFromData(256, 256, false, Image.Format.Rgba8, pixels);
-        else _controlImage.SetData(256, 256, false, Image.Format.Rgba8, pixels);
-        UpdateMapImage("province_control_colors", _controlImage, ref _controllerTexture);
+        UploadOverlayLookup("province_control_colors", pixels, ref _controlImage, ref _controllerTexture);
         UploadPlateCatchUp();
         UploadMovedOwners(ownerIds);
         var movedVal = ownersMoved ? 1.0f : 0.0f;

@@ -33,7 +33,11 @@ public sealed partial class DiplomaticRelation
 {
     /// <summary>The day this pair's tension ladder formally opened a crisis, -1 none. The
     /// "point of no return" bookkeeping: from here the powers watch, mediate or fuel.</summary>
-    public int CrisisOpenedDay = -1;
+    public int CrisisOpenedDay
+    {
+        get => CurrentDetails.CrisisOpenedDay;
+        set { if (NeedsDetails(value, Defaults.CrisisOpenedDay)) WritableDetails.CrisisOpenedDay = value; }
+    }
 }
 
 /// <summary>

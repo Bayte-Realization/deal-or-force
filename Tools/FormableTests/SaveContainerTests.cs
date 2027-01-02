@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -157,9 +158,67 @@ static class SaveContainerTests
         figure[^5] ^= 0x01;
         Refused(folder, "stored-figure", figure, "an uncompressed save with one figure's last bit changed");
 
-        HistoryColumns();
+        CheckDecodedTables(framed);
         Directory.Delete(folder, recursive: true);
         Console.WriteLine("PASS save container: framed save, older saves, damage and history columns");
+    }
+
+    static void CheckDecodedTables(byte[] framed)
+    {
+        HistoryColumns();
+        DiskTableOwnership(framed);
+        ReusableTables(framed);
+        OlderLedgerFirst();
+    }
+
+    static void DiskTableOwnership(byte[] framed)
+    {
+        using var stream = new MemoryStream(framed);
+        var payload = SaveSystem.ReadBinary(stream, reserveHistory: true);
+        var (key, rows) = payload.History.First();
+        var original = CollectionsMarshal.AsSpan(rows);
+        var population = payload.PopulationSoaSnapshot;
+        var world = payload.RestoreDiskPayload();
+        Check(rows.Capacity > rows.Count && ReferenceEquals(world.History.ForNation(key), rows) &&
+              original == CollectionsMarshal.AsSpan(rows), "a disk restore keeps the pre-sized history storage");
+        Check(population.IsBound && ReferenceEquals(world.Population, population),
+            "a disk restore binds the decoded population store directly");
+        Check(payload.History is null && payload.PopulationSoaSnapshot is null,
+            "the disk payload releases both transferred tables");
+    }
+
+    static void ReusableTables(byte[] framed)
+    {
+        using var stream = new MemoryStream(framed);
+        var payload = SaveSystem.ReadBinary(stream);
+        var (key, rows) = payload.History.First();
+        var population = payload.PopulationSoaSnapshot;
+        var first = payload.Restore();
+        var size = population.Size[0];
+        first.Population.Size[0] = size + 1;
+        ((List<NationHistorySample>)first.History.ForNation(key)).Clear();
+        var next = payload.Restore();
+        Check(rows.Count > 0 && next.History.ForNation(key).SequenceEqual(rows) &&
+              !ReferenceEquals(next.History.ForNation(key), rows), "repeated restores own separate history lists");
+        Check(population.Size[0] == size && next.Population.Size[0] == size &&
+              !ReferenceEquals(next.Population, population), "repeated restores own separate population columns");
+    }
+
+    static void OlderLedgerFirst()
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true))
+            SaveHistoryTable.Write(writer, new()
+            {
+                [1] = new() { Row(7, 1) }, [2] = new() { Row(70, 2) }, [3] = null, [4] = new()
+            });
+        stream.Position = 0;
+        using var reader = new BinaryReader(stream);
+        var table = SaveHistoryTable.Read(reader, reserveHistory: true);
+        var history = new CampaignHistory();
+        history.Restore(table, takeOwnership: true);
+        Check(table[1].Capacity == 1 && table[2].Capacity > 1 && history.Size() == (4, 2),
+            "a newer ledger read later corrects the capacity of an archived one and keeps empty rows");
     }
 
     /// <summary>A file written before a column was appended reads the new column as zero; a

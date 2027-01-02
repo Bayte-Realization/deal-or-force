@@ -346,6 +346,7 @@ internal sealed partial class ShellAlertColumnView
 
     private void PaintNewsControls()
     {
+        PaintDispatchButtons();
         _newsPinIcon.Modulate = _newsPacer.IsPinned ? NewsInk : NewsAccent;
         if (_newsCloseBtn?.GetChildCount() > 0 && _newsCloseBtn.GetChild(0) is TextureRect icon)
             icon.Modulate = NewsInk;

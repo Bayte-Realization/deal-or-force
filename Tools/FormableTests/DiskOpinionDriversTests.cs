@@ -86,14 +86,14 @@ internal static class DiskOpinionDriversTests
             var first = CampaignDiplomacy.Peek(back, 0, 1);
             var second = CampaignDiplomacy.Peek(back, 2, 3);
             Check(first?.Opinion == -71 && second?.Opinion == 73, "loaded score");
-            Check(!second.OpinionDrivers.HasEntries && !first.OpinionDrivers.HasEntries, "eagerly built on disk load");
+            Check(!second.HasOpinionBreakdown && !first.HasOpinionBreakdown, "eagerly built on disk load");
             var before = CampaignFingerprint.Of(back);
             var seed = back.Random.State;
             var entries = first.OpinionDrivers.Entries;
             OpinionSystem.Explain(back, first);
             var initial = entries.ToArray();
             Check(initial.Length > 0 && first.OpinionDrivers.Total == first.Opinion &&
-                !second.OpinionDrivers.HasEntries, "opening a panel touched another pair");
+                !second.HasOpinionBreakdown, "opening a panel touched another pair");
             OpinionSystem.Explain(back, first);
             Check(entries.SequenceEqual(initial), "duplicate rows after second visit");
             Loc.Language = "russian";

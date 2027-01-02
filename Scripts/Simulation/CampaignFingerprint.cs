@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -165,36 +166,37 @@ public static partial class CampaignFingerprint
     }
 
     /// <summary>
-    /// The same list, in id order, without building a new one every time.
-    ///
-    /// This is asked of the host every few days with fourteen hundred formations in it, and
-    /// sorting by a key with LINQ would allocate a projection and an array each call - which
-    /// is exactly the sort of habit the rest of this simulation has just spent an afternoon
-    /// getting rid of.
+    /// Read rows in stable signed id order without rearranging the campaign's lists.
     /// </summary>
     private static IEnumerable<T> Ordered<T>(List<T> source, Func<T, int> id)
     {
-        if (source.Count < 2)
+        // Most lists, including long histories of ended wars, already follow id order.
+        var previous = int.MinValue;
+        foreach (var item in source)
         {
-            foreach (var item in source) yield return item;
-            yield break;
+            var current = id(item);
+            if (current < previous) return SortedRows(source, id);
+            previous = current;
         }
-        // Selection by id, which is O(n²) in principle and fine in practice: the lists are
-        // short, the comparison is an integer, and it runs once every few days rather than
-        // once a tick. Correctness here is worth more than cleverness.
-        var taken = new bool[source.Count];
-        for (var emitted = 0; emitted < source.Count; emitted++)
+        return source;
+
+        static IEnumerable<T> SortedRows(List<T> rows, Func<T, int> key)
         {
-            var best = -1;
-            for (var index = 0; index < source.Count; index++)
+            var count = rows.Count;
+            var order = ArrayPool<long>.Shared.Rent(count);
+            try
             {
-                if (taken[index]) continue;
-                if (best >= 0 && id(source[index]) >= id(source[best])) continue;
-                best = index;
+                // The high word preserves signed ids. The low word breaks ties in source order.
+                for (var i = 0; i < count; i++)
+                    order[i] = ((long)key(rows[i]) << 32) | (uint)i;
+                Array.Sort(order, 0, count);
+                for (var i = 0; i < count; i++)
+                    yield return rows[unchecked((int)order[i])];
             }
-            if (best < 0) yield break;
-            taken[best] = true;
-            yield return source[best];
+            finally
+            {
+                ArrayPool<long>.Shared.Return(order);
+            }
         }
     }
 }

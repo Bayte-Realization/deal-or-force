@@ -16,7 +16,6 @@ public sealed partial class GlobePresentation
     private RBush.RBush<SpatialGeoItem<(Node3D Node, Vector3 Normal)>> _capitalRTree;
     private int _capitalRTreeVersion;
     private readonly List<SpatialGeoItem<(Node3D Node, Vector3 Normal)>> _capitalBuildScratch = new();
-    private readonly List<(Node3D Node, Vector3 Normal)> _capitalQueryScratch = new();
     private readonly List<(Node3D Node, Vector3 Normal)> _capitalFrustumVisible = new();
     private readonly HashSet<Node3D> _capitalPrevVisible = new();
     private (bool Flat, int LatBucket, int LonBucket, int SpanBucket, int TreeVersion) _capitalBucketKey;
@@ -534,75 +533,66 @@ public sealed partial class GlobePresentation
     {
         if (!TryPrepareMarkerVisibilityRoot(root, withinLod, ref horizon, out var rootTransform, out var rootBasis)) return;
 
+        var viewport = default(Vector2I);
+        HashSet<Node3D> visibleCapitals = null;
         if (ReferenceEquals(markers, _capitalMarkers) && _capitalRTree is { Count: > 0 })
         {
-            var vpSize = ViewportSize();
-            ComputeGeoFrustumBounds(vpSize, rootBasis, 5f,
-                out var minLat, out var maxLat, out var minLon, out var maxLon, out var fullLon,
-                out var latB, out var lonB, out var spanB);
-            var capKey = (_flatMap, latB, lonB, spanB, _capitalRTreeVersion);
-            if (capKey != _capitalBucketKey)
-            {
-                _capitalBucketKey = capKey;
-                SearchGeoRTree(_capitalRTree, _capitalQueryScratch, minLat, maxLat, minLon, maxLon, fullLon);
-                _capitalFrustumVisible.Clear();
-                _capitalFrustumVisible.AddRange(_capitalQueryScratch);
-            }
-            for (var i = 0; i < _capitalMarkers.Count && _capitalPrevVisible.Count > 0; i++)
-            {
-                var node = _capitalMarkers[i].Node;
-                if (IsInstanceValid(node) && node.Visible && _capitalPrevVisible.Contains(node))
-                    node.Visible = false;
-            }
-            _capitalPrevVisible.Clear();
-            var capHalfH = _camera.Size * .5f;
-            var capVpSize = _camera.GetViewport().GetVisibleRect().Size;
-            var capHalfW = capHalfH * capVpSize.X / MathF.Max(1f, capVpSize.Y);
-            var capViewNormal = _camera.GlobalPosition.Normalized();
-            for (var i = 0; i < _capitalFrustumVisible.Count; i++)
-            {
-                var marker = _capitalFrustumVisible[i];
-                if (!IsInstanceValid(marker.Node)) continue;
-                bool vis;
-                if (_flatMap)
-                {
-                    var off = marker.Node.Position - _camera.Position;
-                    vis = MathF.Abs(off.X) < capHalfW + .1f && MathF.Abs(off.Y) < capHalfH + .1f;
-                }
-                else
-                {
-                    vis = IsOverlaySurfaceMarkerVisible(rootBasis, rootTransform, marker.Normal, marker.Node, capViewNormal, horizon);
-                }
-                if (marker.Node.Visible != vis) marker.Node.Visible = vis;
-                if (vis) _capitalPrevVisible.Add(marker.Node);
-            }
-            LayoutCapitalMarks(vpSize, rootTransform);
-            return;
+            viewport = ViewportSize();
+            RefreshCapitalFrustum(viewport, rootBasis);
+            markers = _capitalFrustumVisible;
+            visibleCapitals = _capitalPrevVisible;
+            visibleCapitals.Clear();
         }
 
-        // A billboard can protrude around the limb even while its centre is on
-        // the hidden hemisphere. Cull by the true surface normal so counters
-        // never bleed through the globe or leave a noisy halo around it.
-        if (_flatMap)
+        if (_flatMap) UpdateFlatMarkerVisibility(markers, visibleCapitals);
+        else UpdateGlobeMarkerVisibility(markers, visibleCapitals, rootTransform, horizon);
+        if (visibleCapitals != null) LayoutCapitalMarks(viewport, rootTransform);
+    }
+
+    private void RefreshCapitalFrustum(Vector2I viewport, Basis rootBasis)
+    {
+        ComputeGeoFrustumBounds(viewport, rootBasis, 5f,
+            out var minLat, out var maxLat, out var minLon, out var maxLon, out var fullLon,
+            out var latB, out var lonB, out var spanB);
+        var key = (_flatMap, latB, lonB, spanB, _capitalRTreeVersion);
+        if (key == _capitalBucketKey) return;
+        _capitalBucketKey = key;
+        SearchGeoRTree(_capitalRTree, _capitalFrustumVisible, minLat, maxLat, minLon, maxLon, fullLon);
+
+        // Only markers leaving the query need a separate hide. Those still in the
+        // bucket get the exact horizon or flat bounds check, even on a cache hit.
+        foreach (var (node, _) in _capitalFrustumVisible) _capitalPrevVisible.Remove(node);
+        foreach (var node in _capitalPrevVisible)
+            if (IsInstanceValid(node) && node.Visible) node.Visible = false;
+    }
+
+    private void UpdateFlatMarkerVisibility(List<(Node3D Node, Vector3 Normal)> markers, HashSet<Node3D> visibleCapitals)
+    {
+        var halfHeight = _camera.Size * .5f;
+        var viewport = _camera.GetViewport().GetVisibleRect().Size;
+        var halfWidth = halfHeight * viewport.X / Mathf.Max(1f, viewport.Y);
+        var camera = _camera.Position;
+        foreach (var (node, _) in markers)
         {
-            var halfHeight = _camera.Size * .5f;
-            var viewportSize = _camera.GetViewport().GetVisibleRect().Size;
-            var halfWidth = halfHeight * viewportSize.X / Mathf.Max(1f, viewportSize.Y);
-            foreach (var marker in markers)
-                if (IsInstanceValid(marker.Node))
-                {
-                    var offset = marker.Node.Position - _camera.Position;
-                    var visible = Mathf.Abs(offset.X) < halfWidth + .1f && Mathf.Abs(offset.Y) < halfHeight + .1f;
-                    if (marker.Node.Visible != visible) marker.Node.Visible = visible;
-                }
-            return;
+            if (!IsInstanceValid(node)) continue;
+            var offset = node.Position - camera;
+            var visible = Mathf.Abs(offset.X) < halfWidth + .1f && Mathf.Abs(offset.Y) < halfHeight + .1f;
+            if (node.Visible != visible) node.Visible = visible;
+            if (visible) visibleCapitals?.Add(node);
         }
+    }
+
+    private void UpdateGlobeMarkerVisibility(List<(Node3D Node, Vector3 Normal)> markers,
+        HashSet<Node3D> visibleCapitals, Transform3D rootTransform, float horizon)
+    {
+        // Cull by the true surface normal so billboards cannot protrude around the limb.
         var viewNormal = _camera.GlobalPosition.Normalized();
-        foreach (var marker in markers)
-            if (IsInstanceValid(marker.Node))
-            {
-                var visible = IsOverlaySurfaceMarkerVisible(rootBasis, rootTransform, marker.Normal, marker.Node, viewNormal, horizon);
-                if (marker.Node.Visible != visible) marker.Node.Visible = visible;
-            }
+        foreach (var (node, normal) in markers)
+        {
+            if (!IsInstanceValid(node)) continue;
+            var visible = IsOverlaySurfaceMarkerVisible(rootTransform.Basis, rootTransform, normal, node, viewNormal, horizon);
+            if (node.Visible != visible) node.Visible = visible;
+            if (visible) visibleCapitals?.Add(node);
+        }
     }
 }

@@ -111,7 +111,7 @@ internal sealed class ProtectorIndex
             var count = 0;
             foreach (var rel in c.Relations.Values)
             {
-                if (rel.Stance != DiplomaticStance.Allied && !rel.GuaranteeByA && !rel.GuaranteeByB) continue;
+                if (!rel.HasProtection) continue;
                 if (count == buffer.Length) Array.Resize(ref buffer, Math.Max(256, buffer.Length * 2));
                 buffer[count++] = rel;
             }

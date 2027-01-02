@@ -15,6 +15,15 @@ public static class MapOverlaySyncRules
     internal static double PhaseInterval(bool mobile) => mobile ? 0.045 : 0.030;
     internal static double CombatInterval(bool mobile, bool paused) => paused ? 0 : mobile ? 0.045 : 0.033;
 
+    // Leave room for the rest of the frame when capitals alone used half the
+    // mobile budget. A second expensive rebuild cannot postpone the same phase.
+    internal static bool DeferAfterCapitals(int speed, SmoothTimeMode mode, double capitalMs, bool alreadyDeferred)
+    {
+        if (alreadyDeferred) return false;
+        if (speed < 7 || mode != SmoothTimeMode.Adaptive) return false;
+        return capitalMs >= SmoothTimePacer.MainThreadPolicy(mode, speed, mobileRuntime: true).FrameShieldBudgetMs * 0.5;
+    }
+
     // Orders can replace a route in place while the clock and formation stay still.
     // The projected trail and the arrival estimate need the same ordered itinerary.
     internal static int SupportRouteKey(SupportFormation formation)

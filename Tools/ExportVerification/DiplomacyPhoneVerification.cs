@@ -119,19 +119,8 @@ public partial class ExportVerification
             Check(actions.Length >= 8 && actions.All(b => b.Size.Y >= 44),
                 $"phone shows at least eight full action targets: {actions.Length}");
             await Capture("diplomacy-phone-actions");
-            var query = (LineEdit)Find("DiplomacyActionSearch");
-            var deal = Btn("ProposeDealWide");
-            if (deal?.IsVisibleInTree() == true)
-            {
-                query.Text = deal.Text;
-                query.EmitSignal(LineEdit.SignalName.TextChanged, query.Text);
-                await Wait(.2);
-                Check(Inside(commandsView, deal), "search exposes a matching nested command without issuing it");
-                query.Clear();
-                query.EmitSignal(LineEdit.SignalName.TextChanged, "");
-                await Wait(.2);
-                Check(actions.All(b => b.IsVisibleInTree()), "clearing action search restores every original choice");
-            }
+            await VerifyWarAndUltimatumRow(game, false);
+            await VerifyPhoneActionSearch(commandsView, (LineEdit)Find("DiplomacyActionSearch"), actions);
             await Press(Btn("DiplomacyMobilePaneList"), "return to countries");
         }
         if (entry?.IsVisibleInTree() == true) await Press(entry, "diplomatic inbox");
@@ -223,9 +212,67 @@ public partial class ExportVerification
             detail.ScrollVertical == 0 && Btn("AcceptDiplomaticOffer").Text == Loc.Get("Review and accept"),
             "a different letter starts at its top with any signature disarmed");
         await Press(Btn("CloseDiplomaticInbox"), "close the inbox");
+        await VerifyMapWarAndUltimatum(game);
         Check(!DispatchShown(game, "DiplomaticInboxPanel") && world.IsPaused && world.Commands.Count == commands &&
             CampaignFingerprint.Of(world) == before && world.Random.State == rng,
             "navigation and review preserve every offer, clock and campaign state");
+    }
+
+    private async Task VerifyPhoneActionSearch(Control view, LineEdit query, Button[] actions)
+    {
+        var deal = view.FindChild("ProposeDealWide", true, false) as Button;
+        if (deal?.IsVisibleInTree() != true) return;
+        query.Text = deal.Text;
+        query.EmitSignal(LineEdit.SignalName.TextChanged, query.Text);
+        await Wait(.2);
+        Check(deal.IsVisibleInTree() && view.GetGlobalRect().Grow(1).Encloses(deal.GetGlobalRect()),
+            "search exposes a matching nested command without issuing it");
+        query.Clear();
+        query.EmitSignal(LineEdit.SignalName.TextChanged, "");
+        await Wait(.2);
+        Check(actions.All(b => b.IsVisibleInTree()), "clearing action search restores every original choice");
+    }
+
+    private async Task VerifyMapWarAndUltimatum(DealOrForceGame game)
+    {
+        if (PlatformProfile.Current?.IsTouchPrimary != true) return;
+        game.Call("CloseDiplomacyScreen");
+        game.VerificationShowMapDiplomacyOrders();
+        try
+        {
+            await Wait(.3);
+            await VerifyWarAndUltimatumRow(game, true);
+        }
+        finally { game.Call("CloseMapDiplomacyMenu"); }
+    }
+
+    private async Task VerifyWarAndUltimatumRow(DealOrForceGame game, bool map)
+    {
+        var view = game.FindChild(map ? "MapDiplomacyScroll" : "WideDiplomaticActionScroll", true, false) as ScrollContainer;
+        var war = view?.FindChild(map ? "MapDeclareWar" : "DeclareWarWide", true, false) as Button;
+        var ultimatum = view?.FindChild(map ? "MapIssueUltimatum" : "IssueUltimatumWide", true, false) as Button;
+        var caption = map ? "map" : "country";
+        if (war?.IsVisibleInTree() != true || ultimatum?.IsVisibleInTree() != true)
+        {
+            Check(false, $"{caption} shows both war and ultimatum");
+            return;
+        }
+        view.EnsureControlVisible(war);
+        await Wait(.2);
+        CheckWarAndUltimatumBounds(view, war, ultimatum, caption);
+        await Capture(map ? "diplomacy-phone-map-war-actions" : "diplomacy-phone-war-actions");
+    }
+
+    private void CheckWarAndUltimatumBounds(Control view, Button war, Button ultimatum, string caption)
+    {
+        var a = war.GetGlobalRect();
+        var b = ultimatum.GetGlobalRect();
+        var bounds = view.GetGlobalRect().Grow(1);
+        Check(bounds.Encloses(a) && bounds.Encloses(b) && !a.Intersects(b),
+            $"{caption} war and ultimatum fit together: {a} / {b} in {bounds}");
+        Check(MathF.Abs(a.Position.Y - b.Position.Y) <= 1 && war.Size.DistanceTo(ultimatum.Size) <= 1 &&
+            war.Size.Y >= 44 && ultimatum.Size.Y >= 44,
+            $"{caption} war and ultimatum share a row with equal touch targets");
     }
 
     private static (DealOffer[] Offers, UltimatumPaper Demand) SeedDiplomacyMail(Campaign world)
@@ -249,4 +296,10 @@ public partial class ExportVerification
         world.DealInboxRevision++;
         return (offers, urgent);
     }
+}
+
+public partial class DealOrForceGame
+{
+    internal void VerificationShowMapDiplomacyOrders() =>
+        ShowMapDiplomacyMenu(_campaign.NationByTag("DEU"), GetViewport().GetVisibleRect().GetCenter());
 }

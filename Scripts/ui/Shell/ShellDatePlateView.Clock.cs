@@ -10,6 +10,8 @@ internal sealed partial class ShellDatePlateView
     private bool _clockCueDirty = true, _pickedSpeedWhilePaused;
     private ShellMessageEvent? _lastClockCause;
     private Campaign _clockWorld;
+    private readonly CampaignClockRate _clockRate = new();
+    private double? _shownRate;
 
     private (int Year, int Month, bool TwoDigits, string Language)? _clockMeasure;
 
@@ -95,17 +97,19 @@ internal sealed partial class ShellDatePlateView
         _clockCue.OffsetRight = -7;
     }
 
-    private void UpdateClockCue(bool paused, int speed, string language)
+    private void UpdateClockCue(GameDate date, bool paused, int speed, string language)
     {
         var cause = _messages.ClockCause(paused);
         var newWorld = !ReferenceEquals(_clockWorld, _ctx.World);
-        var unchanged = !newWorld && (_lastPaused, _lastSpeed, _lastStateLang, _lastClockCause) ==
-            (paused, speed, language, cause);
+        var rate = _clockRate.Observe(date, Time.GetTicksMsec(), paused, newWorld || _lastSpeed != speed);
+        var unchanged = !newWorld && (_lastPaused, _lastSpeed, _lastStateLang, _lastClockCause, _shownRate) ==
+            (paused, speed, language, cause, rate);
         if (!_clockCueDirty && unchanged) return;
         if (_lastSpeed != speed || _lastStateLang != language) _messages.RefreshPauseExample(speed);
         _clockCueDirty = false;
         _clockWorld = _ctx.World;
         _lastClockCause = cause;
+        _shownRate = rate;
         var status = new ClockStatus(paused, speed, cause);
         TrackPausedSpeed(status, newWorld);
         RefreshClockCueText(status);
@@ -129,9 +133,31 @@ internal sealed partial class ShellDatePlateView
         _dateRow.OffsetBottom = show ? -18f : 0f;
         var cue = show ? ClockCueText(status.Cause) : "";
         _clockCue.Text = cue;
-        _datePauseBtn.AccessibilityName = Loc.Format(status.Paused ? "hud.clock.paused" : "hud.clock.running", status.Speed);
+        RefreshClockState(status);
         _datePauseBtn.AccessibilityDescription = show ? cue : Loc.Get("Pause or resume campaign time (Space).");
         if (show) FitClockCue(cue);
+    }
+
+    private void RefreshClockState(ClockStatus status)
+    {
+        var state = Loc.Format(status.Paused ? "hud.clock.paused" : "hud.clock.running", status.Speed);
+        _datePauseBtn.AccessibilityName = state;
+        if (_shownRate is { } rate)
+        {
+            var value = rate.ToString(rate < 1 ? "0.00" : "0.0", Loc.InterfaceCulture);
+            var measured = Loc.Format("hud.clock.rate", status.Speed, value);
+            _datePauseBtn.AccessibilityName = Loc.Format("hud.clock.rate.spoken", status.Speed, value);
+            var font = _stateNoteLabel.GetThemeFont("font");
+            var size = _stateNoteLabel.GetThemeFontSize("font_size");
+            // Never make the date narrower or shrink a player's chosen text size for this detail.
+            if (font.GetStringSize(measured, fontSize: size).X <= _stateNoteLabel.CustomMinimumSize.X - 2f)
+            {
+                _stateNoteLabel.Text = measured;
+                return;
+            }
+        }
+        _stateNoteLabel.Text = state;
+        FitClockState();
     }
 
     private void FitClockCue(string cue)

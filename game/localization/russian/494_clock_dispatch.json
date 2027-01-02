@@ -1,4 +1,6 @@
 {
+  "hud.clock.rate": "{0} · {1} д/с",
+  "hud.clock.rate.spoken": "Скорость {0}. Игровых дней в секунду — {1}.",
   "clock.dispatch.reason": "Автопауза · {0} · Продолжить",
   "clock.dispatch.ready": "Скорость выбрана. Нажми, чтобы продолжить.",
   "clock.dispatch.auto": "Автопауза",

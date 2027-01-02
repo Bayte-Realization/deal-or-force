@@ -196,7 +196,21 @@ public partial class ExportVerification
         var observer = world.ObserverMode;
         var globe = game.VerificationGlobe;
         GD.Print($"LATE_CLOCK_BEGIN hours={from} shell={shell} locale={Loc.Language} viewport={GetTree().Root.Size} observer={observer} cap={Engine.MaxFps} vsync={DisplayServer.WindowGetVsyncMode()}");
-        game.VerificationLateSpeed(1);
+        var speed = OS.GetCmdlineUserArgs().Contains("--verify-late-save-fast-clock") ? 8 : 1;
+        game.VerificationLateSpeed(speed);
+        await MeasureClockWindows(game, world, speed);
+        Check(world.ElapsedHours > from && world.SimulationFault.Length == 0, "idle clock advances without a campaign fault");
+        Check(world.Player?.Id == player && world.ObserverMode == observer, "idle clock keeps the original seat");
+        Check(globe.BatchedCountryNames + globe.NativeCountryGlyphs > 0,
+            "restored country names are present after the clock sample");
+        await Capture("late-running-clock");
+        game.VerificationPause();
+        await Capture("late-idle-clock");
+    }
+
+    private async Task MeasureClockWindows(DealOrForceGame game, Campaign world, int speed)
+    {
+        var globe = game.VerificationGlobe;
         var samples = new System.Collections.Generic.List<double>(600);
         var scene = GetTree();
         for (var window = 0; window < 4; ++window)
@@ -215,18 +229,12 @@ public partial class ExportVerification
             } while (Stopwatch.GetElapsedTime(start, previous).TotalSeconds < 5);
             var seconds = Stopwatch.GetElapsedTime(start, previous).TotalSeconds;
             var gc = (GC.GetTotalPauseDuration() - pause).TotalMilliseconds;
-            var running = world.Speed == 1 && !world.IsPaused && world.SimulationFault.Length == 0;
+            var running = world.Speed == speed && !world.IsPaused && world.SimulationFault.Length == 0;
             samples.Sort();
             var p95 = samples[(int)Math.Ceiling(samples.Count * .95) - 1];
             GD.Print(FormattableString.Invariant($"LATE_CLOCK window={window} live={running} h0={first} h1={world.ElapsedHours} seconds={seconds:F3} n={samples.Count} fps={samples.Count/seconds:F2} p95_ms={p95:F2} max_ms={samples[^1]:F2} over50={samples.Count(x => x > 50)} over100={samples.Count(x => x > 100)} gc_ms={gc:F2} calls={globe.LastMapDrawCalls} batched={globe.BatchedCountryNames} fallback={globe.NativeCountryGlyphs} nodes={Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}"));
             if (!running) break;
         }
-        Check(world.ElapsedHours > from && world.SimulationFault.Length == 0, "idle clock advances without a campaign fault");
-        Check(world.Player?.Id == player && world.ObserverMode == observer, "idle clock keeps the original seat");
-        Check(globe.BatchedCountryNames + globe.NativeCountryGlyphs > 0,
-            "restored country names are present after the clock sample");
-        game.VerificationPause();
-        await Capture("late-idle-clock");
     }
 
     private async Task VerifyRestoredFlags(DealOrForceGame game, Campaign world)

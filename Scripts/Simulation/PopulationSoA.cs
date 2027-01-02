@@ -11,6 +11,11 @@ public sealed partial class Campaign
 {
     /// <summary>Contiguous Structure-of-Arrays backing store for all regional population cohorts.</summary>
     public readonly PopulationSoA Population = new();
+
+    internal Campaign(int seed, Defines scenarioRules, PopulationSoA loadedPopulation) : this(seed, scenarioRules)
+    {
+        if (loadedPopulation is not null) Population = loadedPopulation;
+    }
 }
 
 /// <summary>
@@ -713,7 +718,7 @@ public sealed class PopulationSoA
         RebuildStateIndexFromContiguousOrUnsortedRows(states);
     }
 
-    private void RebuildStateIndexFromContiguousOrUnsortedRows(IReadOnlyList<ScenarioState> states)
+    internal void RebuildStateIndexFromContiguousOrUnsortedRows(IReadOnlyList<ScenarioState> states)
     {
         if (states is null) { _stateCount = 0; return; }
         var maxMap = 0;

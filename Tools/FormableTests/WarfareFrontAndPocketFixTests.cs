@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DealOrForce.Simulation;
+using DealOrForce.Simulation.Kernels;
 
 /// <summary>
 /// Regression tests for three live-playtest warfare simulation bugs:
@@ -31,7 +33,50 @@ static class WarfareFrontAndPocketFixTests
         AlliedLiberationReturnsControlToFriendlyOwner();
         AlliedFrontLinesSpanOwnAndAlliedGroundOnly();
         WholeFrontSkipsPassageAndOverlordLand();
+        WholeFrontReadsLiveTerrainAndControl();
         CornerPostFacesBothEnemies();
+    }
+
+    static void WholeFrontReadsLiveTerrainAndControl()
+    {
+        var c = MakeLineCampaign(84, new ushort[] { 1, 2, 3, 4, 5 },
+            new[] { "ONE", "TWO", "THR", "FOU", "NEU" },
+            new[] { new[] { 3, 4 }, new[] { 4 }, new[] { 1 }, new[] { 2 }, new[] { 3 } });
+        var map = c.ProvinceMap;
+        var own = c.Nations[0].Id;
+        var war = new StrategicWar { Id = 84, AttackerId = own, DefenderId = c.Nations[2].Id };
+        war.AttackerAllies.Add(c.Nations[1].Id);
+        war.DefenderAllies.Add(c.Nations[3].Id);
+        c.Wars.Add(war);
+        var graph = NativeProvinceGraph.ForMap(map);
+        Check(BorderFronts.WholeFront(c, own).SequenceEqual(new[] { 1, 2 }),
+            "whole front keeps ascending order across two enemies and an ally");
+        map.DestroyedByProvince[4] = true;
+        Check(BorderFronts.WholeFront(c, own).SequenceEqual(new[] { 1 }),
+            "destruction changes posts without rebuilding the graph");
+        map.WaterByProvince[3] = true;
+        Check(BorderFronts.WholeFront(c, own).Count == 0, "a water neighbor cannot hold a hostile front");
+        map.DestroyedByProvince[4] = false;
+        c.SetProvinceController(1, 5);
+        Check(BorderFronts.WholeFront(c, own).SequenceEqual(new[] { 2 }),
+            "neutral control removes a post while restored land becomes eligible again");
+        if (graph is not null) CheckWholeFrontKernel(map, c.ProvinceController);
+    }
+
+    static void CheckWholeFrontKernel(ProvinceTopology map, ushort[] controllers)
+    {
+        if (!NativeKernelsLoader.EnableWideMigrationDefault ||
+            !NativeKernelsLoader.TryOptionalExport(NativeKernelsLoader.CapWideMigration,
+                "dof_graph_whole_front_v1", out _)) return;
+        byte[] sides = { 0, 1, 1, 2, 2, 0 };
+        var managed = new HashSet<int>();
+        var native = new HashSet<int>();
+        BorderFronts.CollectWholeFront(map, controllers, sides, managed);
+        Check(NativeProvinceGraph.TryWholeFront(map, controllers, sides, native) && native.SequenceEqual(managed),
+            "cached native graph and managed whole front have the same ordered posts");
+        map.AttachCrossings(Array.Empty<ResolvedCrossing>());
+        Check(!NativeProvinceGraph.TryWholeFront(map, controllers, sides, native) && native.SequenceEqual(managed),
+            "a stale adjacency revision leaves the destination unchanged for managed fallback");
     }
 
     static Campaign MakeLineCampaign(int seed, ushort[] owners, string[] tags, int[][] links)

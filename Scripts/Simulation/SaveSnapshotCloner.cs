@@ -271,6 +271,12 @@ internal static class SaveSnapshotCloner
         return CloneWithPlan(fieldVal, plan, visited);
     }
 
+    // The diplomacy wire format stays flat. Its private storage still belongs
+    // to the snapshot, including the schedule and goods arrays nested inside.
+    private static bool IsStoredMember(FieldInfo field) =>
+        field.IsPublic || field.IsDefined(typeof(JsonIncludeAttribute), inherit: false) ||
+        field.FieldType == typeof(DiplomaticRelation.Details);
+
     internal static bool IsImmutableType(Type type) =>
         ImmutableCache.GetOrAdd(type, static t => ComputeImmutable(t, null));
 
@@ -346,7 +352,7 @@ internal static class SaveSnapshotCloner
                     if (field.IsStatic || field.IsLiteral || IsAlwaysIgnored(field) || field.IsDefined(typeof(NonSerializedAttribute), inherit: false))
                         continue;
                     if (IsExcludedRuntimeType(field.FieldType)) continue;
-                    var include = field.IsPublic || field.IsDefined(typeof(JsonIncludeAttribute), inherit: false);
+                    var include = IsStoredMember(field);
                     if (!include && TryAutoPropertyName(field.Name, out var propName))
                     {
                         if (ignoredProps.Contains(propName)) continue;
@@ -548,7 +554,7 @@ internal static class SaveSnapshotCloner
                     continue;
                 if (IsExcludedRuntimeType(field.FieldType)) continue;
 
-                var include = field.IsPublic || field.IsDefined(typeof(JsonIncludeAttribute), inherit: false);
+                var include = IsStoredMember(field);
                 if (!include && TryAutoPropertyName(field.Name, out var propName))
                 {
                     if (ignoredProps.Contains(propName)) continue;

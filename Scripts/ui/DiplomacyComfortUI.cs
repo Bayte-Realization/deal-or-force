@@ -60,7 +60,9 @@ public partial class DealOrForceGame
         foreach (var (wrapper, content) in _diplomacyActionBlocks)
         {
             if (content is not Button button) { pair = null; continue; }
-            if (pair is null)
+            // A hidden peace command still has a search wrapper. Start a fresh
+            // row so it cannot push the ultimatum below the declaration of war.
+            if (pair is null || button == _diplomacyWarButton)
             {
                 pair = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
                 pair.AddThemeConstantOverride("h_separation", 8);
@@ -69,6 +71,22 @@ public partial class DealOrForceGame
                 _diplomacyActionRows.MoveChild(pair, wrapper.GetIndex());
             }
             wrapper.Reparent(pair, false);
+            button.ClipText = false;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            if (button == _diplomacyUltimatumButton) pair = null;
+        }
+        _diplomacyWarButton.Name = "DeclareWarWide";
+        FitWarAndUltimatum(_diplomacyWarButton, _diplomacyUltimatumButton);
+    }
+
+    private static void FitWarAndUltimatum(Button war, Button ultimatum)
+    {
+        foreach (var button in new[] { war, ultimatum })
+        {
+            // Let the longer caption wrap and set the height of both targets.
+            button.RemoveMeta("icon_caption_minimum");
+            button.CustomMinimumSize = new Vector2(0, MathF.Max(44, button.CustomMinimumSize.Y));
+            button.SizeFlagsVertical = SizeFlags.ExpandFill;
             button.ClipText = false;
             button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }

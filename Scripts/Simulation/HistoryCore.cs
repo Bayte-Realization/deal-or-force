@@ -137,16 +137,12 @@ public sealed class CampaignHistory
         return copy;
     }
 
-    internal void Restore(Dictionary<int, List<NationHistorySample>> samples, Defines rules = null)
+    internal void Restore(Dictionary<int, List<NationHistorySample>> samples, Defines rules = null,
+        bool takeOwnership = false)
     {
         Reset();
         if (samples is null) return;
-        foreach (var values in samples.Values)
-        {
-            if (values is null) continue;
-            foreach (ref readonly var sample in CollectionsMarshal.AsSpan(values))
-                _lastCapturedDay = Math.Max(_lastCapturedDay, sample.Day);
-        }
+        _lastCapturedDay = LatestDay(samples);
 
         // A save from before the thinning keeps all fifteen years of every week; thinned on
         // load, so the file it is saved back into is the smaller one. Against the same yearly
@@ -160,15 +156,27 @@ public sealed class CampaignHistory
                 _samples[id] = new List<NationHistorySample>();
                 continue;
             }
-            // An exact copy forced almost every ledger to double on the same week after loading.
-            // Allow up to a year's new rows for recent ledgers. Stagger later growth by country.
-            var extra = src[^1].Day >= _lastCapturedDay - 28 ? SpareRows(src.Count, id) : 0;
-            var copy = new List<NationHistorySample>(src.Count + extra);
-            copy.AddRange(src);
-            if (_lastCapturedDay >= 0) Thin(copy, today, bands);
-            _samples[id] = copy;
+            var capacity = RestoreCapacity(id, src.Count, src[^1].Day, _lastCapturedDay);
+            var series = takeOwnership ? src : new List<NationHistorySample>(capacity);
+            if (takeOwnership) series.Capacity = capacity;
+            else series.AddRange(src);
+            if (_lastCapturedDay >= 0) Thin(series, today, bands);
+            _samples[id] = series;
         }
     }
+
+    private static int LatestDay(Dictionary<int, List<NationHistorySample>> samples)
+    {
+        var latest = -1;
+        foreach (var values in samples.Values)
+            foreach (ref readonly var sample in CollectionsMarshal.AsSpan(values))
+                latest = Math.Max(latest, sample.Day);
+        return latest;
+    }
+
+    // Reserve staggered room for the first weeks back in play only on recent ledgers.
+    internal static int RestoreCapacity(int id, int count, int lastDay, int latestDay) =>
+        lastDay >= latestDay - 28 ? count + SpareRows(count, id) : count;
 
     private static int SpareRows(int count, int id) => Math.Clamp(count, 8, 52) + (id & 15);
 

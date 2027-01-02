@@ -14,6 +14,64 @@ internal static class HistoricNameStemsTests
         FoundNameBase = "Principality of Moldavia", Government = "military_junta", Ideology = "nationalism"
     };
 
+    private static void VerifySnapshotTitles()
+    {
+        VerifyQualifiedSeat();
+        VerifyDividedRegion();
+        VerifyUnionTitles();
+    }
+
+    private static void VerifyDividedRegion()
+    {
+        var north = new Nation
+        {
+            Tag = "Z40", Name = "Z38", FoundNameKind = "region", FoundNameId = "cf_vk_4663",
+            FoundNameBase = "Northern Vakaga", FoundNameForm = "federation",
+            NameConvention = "auto", ReleasedFromId = 32
+        };
+        Loc.Language = "english";
+        var title = north.DisplayName;
+        Loc.Language = "russian";
+        Equal(north.DisplayName, "Федерация Вакага · север", "translated partition in a dispatch");
+        using (new Loc.StoredNameScope())
+            Equal(NationNaming.Render(null, north, false), title, "partition title stays stable on disk");
+        north.RetiredDay = 66472;
+        Equal(north.DisplayName, "Федерация Вакага · север", "a retired source remains readable in history");
+        north.FoundNameBase = "Northern Vakaga 2";
+        Equal(north.DisplayName, "Федерация Вакага · север 2", "preserve a split ordinal");
+        north.FoundNameId = "tr_07_4663";
+        Equal(north.DisplayName, "Федерация Northern Vakaga 2", "unrelated parent remains literal");
+    }
+
+    private static void VerifyQualifiedSeat()
+    {
+        ScenarioHistory.UseBase();
+        var seat = new Nation
+        {
+            Tag = "TB8", Name = "National Antalya", FoundNameKind = "region", FoundNameId = "tr_07",
+            FoundNameBase = "National Antalya", FoundNameForm = "republic", StartIdeology = "nationalism",
+            Ideology = "socialism", NameConvention = "auto"
+        };
+        Loc.Language = "english";
+        var storedTitle = seat.DisplayName;
+        Loc.Language = "russian";
+        const string expected = "Национальная Республика Анталья";
+        Equal(seat.DisplayName, expected, "snapshot keeps the founding prefix in Russian");
+        Equal(seat.MapName, expected, "same title on the map");
+        var campaign = new Campaign(2054);
+        campaign.States.Add(new ScenarioState { Id = "tr_07", MapIndex = 1, Name = "Antalya" });
+        Equal(NationNaming.Render(campaign, seat, false), expected, "campaign and snapshot agree");
+        using (new Loc.StoredNameScope())
+            Equal(NationNaming.Render(null, seat, false), storedTitle, "storage remains in the source language");
+        Equal(seat.FoundNameBase, "National Antalya", "display leaves the saved recipe intact");
+        seat.FoundNameId = "cm_es";
+        Equal(seat.DisplayName, "Республика National Antalya", "mismatched seat is not guessed");
+        seat.FoundNameId = "tr_07";
+        seat.ExplicitCampaignName = true;
+        seat.CustomName = "National Antalya";
+        Equal(seat.DisplayName, "National Antalya", "custom title belongs to the player");
+    }
+
     private static void VerifyUnionTitles()
     {
         ScenarioHistory.UseBase();
@@ -103,7 +161,7 @@ internal static class HistoricNameStemsTests
         var inherits = ScenarioHistory.Inherits;
         try
         {
-            VerifyUnionTitles();
+            VerifySnapshotTitles();
             ScenarioHistory.Use("1619");
             var original = new Nation
             {

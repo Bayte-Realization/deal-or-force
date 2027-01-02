@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using DealOrForce.Simulation;
 using Godot;
 
@@ -369,54 +370,106 @@ public sealed partial class GlobePresentation
            !_camera.IsPositionBehind(rootTransform * node.Position) &&
            !_coveredCounters.Contains(node);
 
-    private void RebuildStarNamesCore()
+    // Both matches use unit normals with dot > .9999, so the distance between
+    // them is below sqrt(.0002), less than one band (1/64). Search adjacent
+    // bands too, including across the equator. Longitude never needs wrapping.
+    private sealed class StarNormalIndex
     {
-        _starNames.Clear();
-        const float beside = 0.99995f;
+        private const int BandsPerUnit = 64;
+        private readonly List<(Vector3 Normal, int Index)>[] _bands = new List<(Vector3, int)>[2 * BandsPerUnit];
+
+        private static int Band(Vector3 normal) =>
+            Math.Clamp((int)((normal.Y + 1f) * BandsPerUnit), 0, 2 * BandsPerUnit - 1);
+
+        internal void Clear()
+        {
+            foreach (var band in _bands) band?.Clear();
+        }
+
+        internal void Add(Vector3 normal, int index) =>
+            (_bands[Band(normal)] ??= new()).Add((normal, index));
+
+        internal int Nearest(Vector3 normal, float threshold)
+        {
+            int band = Band(normal), match = -1;
+            for (int i = Math.Max(0, band - 1); i <= Math.Min(_bands.Length - 1, band + 1); i++)
+            {
+                foreach (ref readonly var point in CollectionsMarshal.AsSpan(_bands[i]))
+                {
+                    var dot = point.Normal.Dot(normal);
+                    if (dot > threshold)
+                    {
+                        match = point.Index;
+                        threshold = dot;
+                    }
+                    // A tie with the initial cutoff must leave the result at -1.
+                    else if (dot == threshold) match = Math.Min(match, point.Index);
+                }
+            }
+            return match;
+        }
+    }
+
+    private readonly StarNormalIndex _starSeats = new(), _starCities = new();
+    private readonly List<(Nation Nation, int City)> _seatOwners = new();
+    private int _starCityVersion = -1;
+
+    private int NearestStarCity(Vector3 normal)
+    {
+        if (_starCityVersion != _cityRTreeVersion)
+        {
+            _starCities.Clear();
+            for (int i = 0; i < _cityNormals.Length; i++) _starCities.Add(_cityNormals[i], i);
+            _starCityVersion = _cityRTreeVersion;
+        }
+        return _starCities.Nearest(normal, .99995f);
+    }
+
+    private int RegisterSeatCity(Nation nation)
+    {
+        if (CapitalCore.SeatCity(_campaign, nation) is not { } city) return -1;
+        var seat = CityCatalog.IndexOf(city.Id);
+        if ((uint)seat >= (uint)_cities.Count) return -1;
+        if (_cityIsCapital[seat]) return seat;
+        _cityIsCapital[seat] = true;
+        _cityCapitals.Add(seat);
+        return seat;
+    }
+
+    private void IndexStarSeats()
+    {
+        _starSeats.Clear();
+        _seatOwners.Clear();
         if (_cityIsCapital.Length != _cities.Count) _cityIsCapital = new bool[_cities.Count];
         else Array.Clear(_cityIsCapital);
         _cityCapitals.Clear();
-        var capitals = new List<(Nation Nation, Vector3 Normal, int City)>();
-        if (_campaign is not null)
+        if (_campaign is null) return;
+        foreach (var nation in _campaign.Nations)
         {
-            foreach (var nation in _campaign.Nations)
-            {
-                if (!CapitalCore.HasSeat(_campaign, nation)) continue;
-                var seat = CapitalCore.SeatCity(_campaign, nation) is { } city ? CityCatalog.IndexOf(city.Id) : -1;
-                if (seat >= _cities.Count) seat = -1;
-                if (seat >= 0 && !_cityIsCapital[seat])
-                {
-                    _cityIsCapital[seat] = true;
-                    _cityCapitals.Add(seat);
-                }
-                capitals.Add((nation, SurfacePoint(CapitalCore.EffectiveLatitude(_campaign, nation),
-                    CapitalCore.EffectiveLongitude(_campaign, nation), 1f).Normalized(), seat));
-            }
+            if (!CapitalCore.HasSeat(_campaign, nation)) continue;
+            var seat = RegisterSeatCity(nation);
+            var normal = SurfacePoint(CapitalCore.EffectiveLatitude(_campaign, nation),
+                CapitalCore.EffectiveLongitude(_campaign, nation), 1f).Normalized();
+            _starSeats.Add(normal, _seatOwners.Count);
+            _seatOwners.Add((nation, seat));
         }
         _cityCapitals.Sort();
+    }
+
+    private void RebuildStarNamesCore()
+    {
+        _starNames.Clear();
+        IndexStarSeats();
         foreach (var (marker, normal) in _capitalMarkers)
         {
             if (!IsInstanceValid(marker)) continue;
-            // Whose star: the one country whose capital is at that point. Not by the node's name,
-            // which the rebuild cannot keep - the old stars are still there, only queued to go.
-            Nation owner = null;
-            var standsOn = -1;
-            var ownerCloseness = 0.9999f;
-            foreach (var (nation, capitalNormal, seat) in capitals)
-            {
-                var closeness = capitalNormal.Dot(normal);
-                if (closeness > ownerCloseness) { ownerCloseness = closeness; owner = nation; standsOn = seat; }
-            }
-            if (standsOn < 0)
-            {
-                var nearestCloseness = beside;
-                for (var index = 0; index < _cityNormals.Length; index++)
-                {
-                    var closeness = _cityNormals[index].Dot(normal);
-                    if (closeness > nearestCloseness) { nearestCloseness = closeness; standsOn = index; }
-                }
-            }
-            _starNames.Add((marker, normal, standsOn, owner, StarCapitalName(owner)));
+            var match = _starSeats.Nearest(normal, .9999f);
+            var (owner, standsOn) = match >= 0 ? _seatOwners[match] : ((Nation)null, -1);
+            if (standsOn < 0) standsOn = NearestStarCity(normal);
+            // NameStars always leaves these names to the capital city's own pin.
+            var caption = IsCapitalNow(standsOn) ? "" : StarCapitalName(owner);
+            _starNames.Add((marker, normal, standsOn, owner, caption));
         }
+        _seatOwners.Clear();
     }
 }

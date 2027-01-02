@@ -93,7 +93,7 @@ public partial class ApplicationExit : Node
 
     private static void DrainManagedGpuResources()
     {
-        BattleBadgeGpu.ReleaseStaticResources(); GlobePresentation.ReleaseStaticCapitalHaloResources(); FlagClothPresentation.ReleaseStaticResources();
+        BattleBadgeGpu.ReleaseStaticResources(); FlagClothPresentation.ReleaseStaticResources();
         GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
     }
 

@@ -79,6 +79,8 @@ internal sealed class RelationTableOrder
             gaps[slot] = true;
         }
 
+        // Reserve the validated slots once, including the temporary gap keys.
+        table.EnsureCapacity(length);
         using var iter = ((IEnumerable<KeyValuePair<long, DiplomaticRelation>>)rows).GetEnumerator();
         for (var i = 0; i < length; i++)
         {

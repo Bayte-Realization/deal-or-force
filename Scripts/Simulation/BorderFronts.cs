@@ -6,7 +6,7 @@ using DealOrForce.Simulation.Kernels;
 namespace DealOrForce.Simulation;
 
 /// <summary>A front is anchored to a country pair and geographic endpoints, not old province IDs.</summary>
-public static class BorderFronts
+public static partial class BorderFronts
 {
     public static HashSet<int> Candidates(Campaign campaign, int nationId, int foreignId)
     {
@@ -30,9 +30,7 @@ public static class BorderFronts
             var bits = _friendlyBits;
             if (bits is null || bits.Length < words)
                 bits = _friendlyBits = new ulong[Math.Max(words, 64)];
-            var cands = _candidateScratch;
-            if (cands is null || cands.Length < map.ProvinceCount + 1)
-                cands = _candidateScratch = new int[map.ProvinceCount + 1];
+            var cands = NativeProvinceGraph.FrontBuffer(map.ProvinceCount + 1);
 
             foreach (var code in friendly)
                 bits[code >> 6] |= 1UL << (code & 63);
@@ -78,7 +76,6 @@ public static class BorderFronts
 
     [ThreadStatic] private static bool[] _friendlyMask;
     [ThreadStatic] private static ulong[] _friendlyBits;
-    [ThreadStatic] private static int[] _candidateScratch;
 
     public static int ForeignAt(Campaign campaign, int nationId, int province)
     {
@@ -145,76 +142,6 @@ public static class BorderFronts
                 if (ally != nationId) stamp += unchecked((ally + 1L) * 0x2545F4914F6CDD1DL) >> 9;
         }
         return (stamp ^ DiplomaticRelation.RouteAccessMutationVersion) ^ ((long)count << 48);
-    }
-
-    private static readonly HashSet<int> WholeFrontEnemies = new();
-    private static bool[] WholeFrontHostile = Array.Empty<bool>();
-
-    /// <summary>Every land province held by this country or a friendly staging partner touching an enemy.</summary>
-    public static HashSet<int> WholeFront(Campaign campaign, int nationId)
-    {
-        var result = new HashSet<int>();
-        var map = campaign.ProvinceMap;
-        var own = campaign.NationById(nationId);
-        if (map is null || own is null) return result;
-        var control = campaign.ProvinceController ?? map.ProvinceToNation;
-        FillEnemies(campaign, nationId, WholeFrontEnemies);
-        if (WholeFrontEnemies.Count == 0) return result;
-        var hostile = FillHostileFlags(campaign, own.MapIndex);
-        var friendly = FillSideFlags(campaign, nationId, own.MapIndex, hostile);
-        for (var p = 1; p <= map.ProvinceCount; p++)
-        {
-            var holder = control[p];
-            if (!map.IsWater(p) && holder > 0 && holder < friendly.Length && friendly[holder] && TouchesHostile(map, control, hostile, p))
-                result.Add(p);
-        }
-        return result;
-    }
-
-    private static bool[] WholeFrontSide = Array.Empty<bool>();
-
-    /// <summary>
-    /// The map codes whose land a whole front may post troops on: the country's own and that of the
-    /// nations fighting on its side of a live war. A country that only granted passage, or an
-    /// overlord that is not in the war, is not on the list: their land is a place to stand in, not a front.
-    /// </summary>
-    private static bool[] FillSideFlags(Campaign campaign, int nationId, int ownMapIndex, bool[] hostile)
-    {
-        if (WholeFrontSide.Length < WholeFrontHostile.Length) WholeFrontSide = new bool[WholeFrontHostile.Length];
-        Array.Clear(WholeFrontSide);
-        if (ownMapIndex > 0 && ownMapIndex < WholeFrontSide.Length) WholeFrontSide[ownMapIndex] = true;
-        var live = Warfare.LiveWars(campaign);
-        for (var index = 0; index < live.Count; index++)
-        {
-            var war = live[index];
-            if (war.Ended || !war.Involves(nationId)) continue;
-            foreach (var id in war.Side(war.IsAttacking(nationId)))
-                if (campaign.NationById(id) is { MapIndex: > 0 } mate && mate.MapIndex < WholeFrontSide.Length && !hostile[mate.MapIndex])
-                    WholeFrontSide[mate.MapIndex] = true;
-        }
-        return WholeFrontSide;
-    }
-
-    private static bool[] FillHostileFlags(Campaign campaign, int ownMapIndex)
-    {
-        var largest = 0;
-        foreach (var nation in campaign.Nations) largest = Math.Max(largest, nation.MapIndex);
-        if (WholeFrontHostile.Length <= largest) WholeFrontHostile = new bool[largest + 1];
-        Array.Clear(WholeFrontHostile);
-        foreach (var id in WholeFrontEnemies)
-            if (campaign.NationById(id) is { MapIndex: > 0 } enemy && enemy.MapIndex != ownMapIndex)
-                WholeFrontHostile[enemy.MapIndex] = true;
-        return WholeFrontHostile;
-    }
-
-    private static bool TouchesHostile(ProvinceTopology map, ushort[] control, bool[] hostile, int province)
-    {
-        foreach (var n in map.Neighbors[province])
-        {
-            var other = control[n];
-            if (other > 0 && other < hostile.Length && hostile[other] && !map.IsWater(n)) return true;
-        }
-        return false;
     }
 
     /// <summary>
@@ -456,8 +383,7 @@ public static class BorderFronts
             // is asked for every division on the line every day.
             var stamp = EnemyStamp(campaign, line.NationId);
             if (line.BorderRevision == campaign.MapRevision && line.EnemyStamp == stamp) return;
-            line.Provinces.Clear();
-            line.Provinces.UnionWith(WholeFront(campaign, line.NationId));
+            FillWholeFront(campaign, line.NationId, line.Provinces);
             line.PostsDay = int.MinValue;
             line.BorderRevision = campaign.MapRevision;
             line.EnemyStamp = stamp;

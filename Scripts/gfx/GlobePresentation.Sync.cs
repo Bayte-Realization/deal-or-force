@@ -2,6 +2,7 @@
 using System;
 using Godot;
 using DealOrForce.Simulation;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace DealOrForce;
 
@@ -11,7 +12,6 @@ public sealed partial class GlobePresentation
     // lends us its read lock. Otherwise the globe acquires one in ProcessMapFrame.
     private void SyncFencedWorldVisuals(CampaignRenderSnapshot snap, Campaign fencedCampaign)
     {
-        _sinceLastFencedSync = 0;
         ServiceCounterFlags();
         var heavyUpload = PollPlateRepaint();
         SyncFogViewer(fencedCampaign, heavyUpload);
@@ -19,10 +19,10 @@ public sealed partial class GlobePresentation
         SyncWorldEffects(fencedCampaign, delta, heavyUpload);
         KeepAllowedProjection();
         var world = _mapApplied ? fencedCampaign : null;
-        if (world is not null) SyncCapitals(world);
-
         bool mobile = IsMobileMap;
-        AdvanceVisualPhase(mobile);
+        var capitalMs = SyncCapitals(world);
+        AdvanceVisualPhase(mobile, world, capitalMs);
+        _sinceLastFencedSync = 0;
         var repaint = SyncControlAndFront(world);
         bool topology = !mobile && (repaint.Controllers || repaint.War);
         bool paused = snap is { Version: > 0 } ? snap.IsPaused : fencedCampaign?.IsPaused == true;
@@ -90,15 +90,38 @@ public sealed partial class GlobePresentation
         UpdateNuclearBlasts();
     }
 
-    private void SyncCapitals(Campaign world)
+    private double SyncCapitals(Campaign world)
     {
-        if (_capitalRevision == world.CapitalRevision && _capitalDestroyedCount == world.DestroyedProvinces.Count) return;
+        if (world is null) return 0;
+        if (_capitalRevision == world.CapitalRevision && _capitalDestroyedCount == world.DestroyedProvinces.Count) return 0;
+        var started = Stopwatch.GetTimestamp();
         using (new FrameSeams.Step("capitals")) BuildCapitalMarkers(world);
+        return Stopwatch.GetElapsedTime(started).TotalMilliseconds;
     }
 
-    private void AdvanceVisualPhase(bool mobile)
+    private bool _visualPhaseDeferred;
+
+    private bool CanSplitCapitalFrame(Campaign world, double capitalMs)
+    {
+        if (world.IsPaused || Platform.PlatformProfile.Current?.IsAndroid != true) return false;
+        if (_counterLayoutPending || NeedsUrgentFencedSync(fastSim: true)) return false;
+        if (!CameraAtRestForPhase()) return false;
+        var mode = SmoothTimePacer.ResolveMode(SettingsCatalog.Flag(SmoothTimePacer.LegacySettingId),
+            SettingsCatalog.Chosen(SmoothTimePacer.ModeSettingId));
+        return MapOverlaySyncRules.DeferAfterCapitals(world.Speed, mode, capitalMs, _visualPhaseDeferred);
+    }
+
+    private bool CameraAtRestForPhase() =>
+        _turboThrottlingActive && !HandOnMap && !_isActivelyPanning && !_cameraTransformDirty &&
+        _turboLastWakeProcessFrame != Engine.GetProcessFrames() && !(_flatMap ? FlatViewInMotion : GlobeViewInMotion);
+
+    private void AdvanceVisualPhase(bool mobile, Campaign world, double capitalMs)
     {
         if (_visualClock < MapOverlaySyncRules.PhaseInterval(mobile)) return;
+        // Phase zero also places the capital markers. Leave the other phases
+        // and their accumulated time intact for the next successful world read.
+        _visualPhaseDeferred = capitalMs > 0 && _visualPhase != 0 && CanSplitCapitalFrame(world, capitalMs);
+        if (_visualPhaseDeferred) return;
         _visualClock = 0;
         var phase = _visualPhase;
         _visualPhase = (phase + 1) & 3;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using DealOrForce.Simulation;
 
@@ -12,7 +13,9 @@ internal static class TransitAndIntelTests
     {
         CheckAccess();
         CheckVision();
+        CheckLateViewer();
         CheckParallelNetworks();
+        CheckRelationRelease();
     }
 
     private static void Check(bool ok, string detail)
@@ -30,6 +33,31 @@ internal static class TransitAndIntelTests
             for (int other = 0; other < id; other++) CampaignDiplomacy.Get(c, other, id);
         }
         return c;
+    }
+
+    private static void CheckRelationRelease()
+    {
+        var closed = CloseIntelligenceReview();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Check(!closed.IsAlive, "the last intelligence review releases its relation rows without opening another campaign");
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CloseIntelligenceReview()
+    {
+        var c = Relations();
+        c.FeatureOverrides["intelligence"] = true;
+        c.Defines.CovertAiIncomeShare = 0f;
+        var owner = c.Nations[0];
+        owner.Gdp = owner.Treasury = 100f;
+        var first = CampaignDiplomacy.Get(c, 0, 1);
+        first.Stance = DiplomaticStance.Rival;
+        CampaignDiplomacy.Get(c, 0, 2).Stance = DiplomaticStance.Rival;
+        IntelNetworks.Tick(c);
+        Check(owner.IntelNetworks.ContainsKey(1), "equally attractive intelligence targets follow relation table order");
+        return new WeakReference(first);
     }
 
     private static void CheckAccess()
@@ -103,6 +131,30 @@ internal static class TransitAndIntelTests
         Check(CampaignIntel.CanSeeArmy(c, 0, enemy), "an active battle gives a contact");
         typeof(Campaign).GetProperty(nameof(Campaign.ProvinceMap))!.SetValue(c, null);
         Check(!CampaignIntel.CanSeeArmy(c, 0, enemy), "an absent map cannot reveal an old battle contact");
+    }
+
+    private static void CheckLateViewer()
+    {
+        const int viewer = 4_896;
+        var world = World(1);
+        while (world.Nations.Count <= viewer)
+            world.Nations.Add(new Nation { Id = world.Nations.Count, MapIndex = 200 + world.Nations.Count });
+        var late = world.Nations[viewer];
+        late.Population = 1000;
+        world.ProvinceController[4] = (ushort)late.MapIndex;
+        world.Defines.BorderVisionDepth = 0;
+        CampaignIntel.Invalidate(world);
+        var view = CampaignIntel.Vision(world, viewer);
+        var revision = view.Revision;
+        Check(view.Sees(4) && ReferenceEquals(view, CampaignIntel.Vision(world, viewer)) &&
+              view.Revision == revision, "a late viewer reuses the same published reach");
+
+        world.ProvinceController[4] = 102;
+        CampaignIntel.Invalidate(world);
+        Check(!CampaignIntel.Vision(world, viewer).Sees(4),
+            "a late viewer loses contact after the controller changes");
+        Check(!CampaignIntel.Vision(world, int.MaxValue).Sees(4),
+            "an unknown sparse identifier cannot borrow another country's view");
     }
 
     private static void CheckParallelNetworks()

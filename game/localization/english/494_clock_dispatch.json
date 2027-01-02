@@ -1,4 +1,6 @@
 {
+  "hud.clock.rate": "{0} · {1} d/s",
+  "hud.clock.rate.spoken": "Speed {0}. The game advances {1} days per second.",
   "clock.dispatch.reason": "Auto-pause · {0} · Tap to resume",
   "clock.dispatch.ready": "Speed set. Tap here to resume.",
   "clock.dispatch.auto": "Auto-pause",

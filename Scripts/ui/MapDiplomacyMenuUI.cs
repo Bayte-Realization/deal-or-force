@@ -16,7 +16,7 @@ public partial class DealOrForceGame
     private Label _mapDiplomacyFeedback = null!;
 
     /// <summary>Adds one diplomacy action button to the floating map menu.</summary>
-    private Button AddMapDiplomacyAction(VBoxContainer rows, string caption, string iconRole, Action action,
+    private Button AddMapDiplomacyAction(Container rows, string caption, string iconRole, Action action,
         string tooltip, bool primary = false)
     {
         var recipient = _diplomacySelectedId;
@@ -238,10 +238,24 @@ public partial class DealOrForceGame
         }
         else
         {
-            AddMapDiplomacyAction(rows, Tr("Declare war"), "War and peace", ConfirmOrDeclareDiplomacyWar,
+            Container orders = rows;
+            if (IsTouchPrimaryUi)
+            {
+                var pair = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+                pair.AddThemeConstantOverride("separation", 8);
+                rows.AddChild(pair);
+                orders = pair;
+            }
+            var war = AddMapDiplomacyAction(orders, Tr("Declare war"), "War and peace", ConfirmOrDeclareDiplomacyWar,
                 Tr("Begin an immediate land war."));
-            AddMapDiplomacyAction(rows, Tr("Issue ultimatum"), "War and peace", ConfirmOrIssueUltimatum,
+            var ultimatum = AddMapDiplomacyAction(orders, Tr("Issue ultimatum"), "War and peace", ConfirmOrIssueUltimatum,
                 Tr("Issue an ultimatum with demands."));
+            if (IsTouchPrimaryUi)
+            {
+                war.Name = "MapDeclareWar";
+                ultimatum.Name = "MapIssueUltimatum";
+                FitWarAndUltimatum(war, ultimatum);
+            }
             if (_campaign.Defines.AiMayCoordinatePartitions)
                 AddMapDiplomacyAction(rows, Tr("Divide them with allies"), "War and peace",
                     () => ConfirmOrProposePartition(DiplomacyTarget(), _mapDiplomacyFeedback),

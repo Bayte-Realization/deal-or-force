@@ -220,7 +220,7 @@ internal sealed partial class ShellAlertColumnView
             TooltipText = Ui.Tip(Loc.Get("shell.news_card_tip")), ZIndex = 20
         };
         _newsCard.AddThemeStyleboxOverride("panel",
-            _ctx.NineSlice("newspaper_card_9s", 16, 18, 9, 18, 16, "shell.news_paper", "shell.paper_tag_edge", 2));
+            _ctx.NineSlice("newspaper_card_9s", 16, 12, 7, 12, 8, "shell.news_paper", "shell.paper_tag_edge", 2));
         _newsCard.GuiInput += ev =>
         {
             if (TooltipKeeper.Pressed(ev, _newsCard))
@@ -246,20 +246,23 @@ internal sealed partial class ShellAlertColumnView
 
         _newsPrint = new DispatchPrintView(_newsCard);
         var col = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass };
-        col.AddThemeConstantOverride("separation", 3);
+        col.AddThemeConstantOverride("separation", 2);
         _newsCard.AddChild(col);
 
         BuildClippingHeader(col);
-        BuildClippingTimer(col);
         _newsBody = new ShellDispatchBody(_ctx, col, _newsPrint);
         _newsPlaces = new VBoxContainer { Name = "DispatchPlaces", Visible = false };
         col.AddChild(_newsPlaces);
+        BuildClippingTimer(col);
+        // Wrapped labels settle after the container gets its actual width.
+        // Shrink the paper and its hit area when the last line moves up.
+        _newsCard.MinimumSizeChanged += FitNewsCard;
     }
 
     private void BuildClippingHeader(VBoxContainer col)
     {
         var kickRow = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Pass, ClipContents = true };
-        kickRow.AddThemeConstantOverride("separation", 6);
+        kickRow.AddThemeConstantOverride("separation", DispatchGap);
         col.AddChild(kickRow);
 
         _newsCaption = new BoxContainer
@@ -269,6 +272,9 @@ internal sealed partial class ShellAlertColumnView
         kickRow.AddChild(_newsCaption);
         _newsKickerLabel = MakeLabel(Loc.Get("Dispatch"), "shell.serif_semibold", 14, "shell.ink", clip: true, expand: true);
         _newsCaption.AddChild(_newsKickerLabel);
+        _newsPinText = MakeLabel("", "shell.sans", 12, "shell.ink", clip: true, expand: true);
+        _newsPinText.Visible = false;
+        _newsCaption.AddChild(_newsPinText);
 
         _newsDateLabel = MakeLabel("", "shell.sans", 12, "shell.ink_muted",
             tabular: true, align: HorizontalAlignment.Right, clip: true, expand: true);
@@ -277,12 +283,6 @@ internal sealed partial class ShellAlertColumnView
 
         _newsQueueLabel = MakeLabel("", "shell.serif_semibold", 13, "shell.ink",
             tabular: true, align: HorizontalAlignment.Center);
-        var queueTag = new StyleBoxFlat
-        {
-            BgColor = Ui.Colour("shell.ink", 0.10f), ContentMarginLeft = 5, ContentMarginRight = 5
-        };
-        queueTag.SetCornerRadiusAll(2);
-        _newsQueueLabel.AddThemeStyleboxOverride("normal", queueTag);
         _newsQueueLabel.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         _newsQueueLabel.Name = "ShellNewsQueueCount";
         _newsQueueLabel.Visible = false;
@@ -295,10 +295,6 @@ internal sealed partial class ShellAlertColumnView
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter, Modulate = Ui.Colour("shell.ink_muted"), MouseFilter = Control.MouseFilterEnum.Ignore
         };
         kickRow.AddChild(_newsPinIcon);
-
-        _newsPinText = MakeLabel("", "shell.sans", 12, "shell.ink");
-        _newsPinText.Visible = false;
-        kickRow.AddChild(_newsPinText);
 
         AddNewspaperFold(kickRow);
         AddClippingClose(kickRow);
@@ -314,14 +310,10 @@ internal sealed partial class ShellAlertColumnView
         var closeBtn = new Button
         {
             Name = "ShellNewsCloseButton", CustomMinimumSize = touchInit ? new Vector2(34, 34) : new Vector2(26, 26), SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.None,
-            TooltipText = Ui.Tip(Loc.Get("shell.news_close_tip"))
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand, FocusMode = Control.FocusModeEnum.All,
+            TooltipText = Ui.Tip(Loc.Get("shell.news_close_tip")), AccessibilityName = Loc.Get("shell.news_close_tip")
         };
-        var closeHover = new StyleBoxFlat { BgColor = Ui.Colour("shell.ink", 0.12f) };
-        closeHover.SetCornerRadiusAll(3);
         closeBtn.AddThemeStyleboxOverride("normal", _rowEmptyStyle ??= new StyleBoxEmpty());
-        closeBtn.AddThemeStyleboxOverride("hover", closeHover);
-        closeBtn.AddThemeStyleboxOverride("pressed", closeHover);
         closeBtn.Pressed += () => { _ctx.PlayCue?.Invoke("ui_select"); DismissNewsCard(clearQueue: Input.IsKeyPressed(Key.Shift)); };
         var closeIco = new TextureRect
         {
@@ -421,26 +413,24 @@ internal sealed partial class ShellAlertColumnView
         ShellContext.PlaceRect(_newsCard, profile.NewsCard);
         var compact = profile.Compact;
         var touch = profile.TouchMode;
-        var stackCaption = compact && (touch || _newsPacer.IsPinned || profile.NewsCard.W < 370f);
-        _newsCaption.Vertical = stackCaption;
-        _newsCaption.AddThemeConstantOverride("separation", stackCaption ? 0 : 6);
-        _newsDateLabel.HorizontalAlignment = stackCaption ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         _newsKickerLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 13 : 14));
         _newsDateLabel.AddThemeFontSizeOverride("font_size", Ui.Text(12));
-        _newsBody.Fit(compact);
-        FitClippingHeader(touch);
+        _newsBody.Fit(compact, _newsPacer.IsPinned || _newsPacer.Active?.Urgent == true);
         _newsQueueLabel.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
-        FitNewsCard(profile.NewsCard.W, compact);
-        _messages.ReservePinnedHeadline(!DispatchFolded && _newsPacer.IsPinned ? _newsCard : null);
+        FitClippingHeader(touch);
+        FitDispatchCaption(profile.NewsCard.W);
+        FitNewsCard();
     }
 
-    private void FitNewsCard(float width, bool compact)
+    private void FitNewsCard()
     {
-        _newsCard.ResetSize();
+        if (_profile is not { } profile) return;
+        var compact = profile.Compact;
         var allowance = _newsPlaces.Visible ? _newsPlaces.GetCombinedMinimumSize().Y + 3f : 0f;
-        var cardHeight = Math.Clamp(_newsCard.GetCombinedMinimumSize().Y, compact ? 84f : 100f,
+        var cardHeight = Math.Clamp(_newsCard.GetCombinedMinimumSize().Y, compact ? 70f : 76f,
             (compact ? 124f : 148f) + allowance);
-        _newsCard.Size = new Vector2(width, cardHeight);
+        _newsCard.Size = new Vector2(profile.NewsCard.W, cardHeight);
+        _messages.ReservePinnedHeadline(!DispatchFolded && _newsPacer.IsPinned ? _newsCard : null);
     }
 
     private void FitSheetBounds()
@@ -719,6 +709,7 @@ internal sealed partial class ShellAlertColumnView
         if (!force && _newsDisplayedPinned == pinned) return;
         _newsDisplayedPinned = pinned;
         _newsPinIcon.Modulate = pinned ? NewsInk : NewsAccent;
+        _newsKickerLabel.Visible = !pinned || _newsPacer.Active?.ReasonKey != "Dispatch";
         _newsPinText.Visible = pinned;
         _newsPinText.Text = Loc.Get("shell.pinned");
         if (!force) PlaceNewsCard();

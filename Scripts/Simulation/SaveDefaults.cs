@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Reflection;
+using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
 namespace DealOrForce.Simulation;
@@ -64,25 +66,85 @@ internal static class SaveDefaults
 
     public static void Modify(JsonTypeInfo info)
     {
-        if (!Enabled) return;
-        if (info.Kind != JsonTypeInfoKind.Object || info.Type.IsValueType || info.Type.IsAbstract) return;
+        if (!Enabled || info.Kind != JsonTypeInfoKind.Object) return;
+        if (info.Type.IsValueType || info.Type.IsAbstract) return;
         if (!TryCreate(info, out var first) || !TryCreate(info, out var second)) return;
         Types++;
-        foreach (var property in info.Properties)
+        ApplyDefaults(info, new Examples(first, second));
+    }
+
+    private readonly record struct Examples(object First, object Second);
+
+    private static void ApplyDefaults(JsonTypeInfo info, Examples examples)
+    {
+        for (var index = 0; index < info.Properties.Count; index++)
         {
-            if (property.Get is null || property.Set is null && !property.PropertyType.IsAssignableTo(typeof(ICollection))) continue;
-            object a, b;
-            try { a = property.Get(first); b = property.Get(second); }
-            catch { continue; }
-            if (Pinned(info, property) && !Nobody(property, a)) continue;
-            if (!Plain(a) || !Same(a, b)) continue;
-            var fresh = a;
+            var property = info.Properties[index];
+            if (!TryDefault(property, examples, out var fresh)) continue;
+            if (Pinned(info, property) && !Nobody(property, fresh)) continue;
             Members++;
-            var previous = property.ShouldSerialize;
-            property.ShouldSerialize = (owner, value) =>
-                !Same(value, fresh) && (previous is null || previous(owner, value));
+            var sparse = SparseRelationMember(info, property, fresh);
+            if (sparse is not null) info.Properties[index] = sparse;
+            else OmitDefault(property, fresh);
         }
     }
+
+    private static bool TryDefault(JsonPropertyInfo property, Examples examples, out object fresh)
+    {
+        fresh = null;
+        if (property.Get is null || !CanRestore(property)) return false;
+        try
+        {
+            fresh = property.Get(examples.First);
+            return Plain(fresh) && Same(fresh, property.Get(examples.Second));
+        }
+        catch { return false; }
+    }
+
+    private static bool CanRestore(JsonPropertyInfo property) =>
+        property.Set is not null || property.PropertyType.IsAssignableTo(typeof(ICollection));
+
+    private static void OmitDefault(JsonPropertyInfo property, object fresh)
+    {
+        var previous = property.ShouldSerialize;
+        property.ShouldSerialize = (owner, value) =>
+            !Same(value, fresh) && (previous is null || previous(owner, value));
+    }
+
+    private static JsonPropertyInfo SparseRelationMember(JsonTypeInfo info, JsonPropertyInfo property, object fresh)
+    {
+        if (info.Type != typeof(DiplomaticRelation)) return null;
+        if (PlainGetter(property) is not { } getter) return null;
+        if (fresh is int number) return SparseProperty(info, property, getter, number);
+        if (fresh is float amount) return SparseProperty(info, property, getter, amount);
+        if (fresh is bool flag) return SparseProperty(info, property, getter, flag);
+        return null;
+    }
+
+    private static MethodInfo PlainGetter(JsonPropertyInfo property) =>
+        property.ShouldSerialize is null && property.CustomConverter is null
+            ? (property.AttributeProvider as PropertyInfo)?.GetMethod
+            : null;
+
+    // ShouldSerialize receives an object, boxing dozens of unchanged numbers per pair.
+    // Compare first. A null result means "omit" only in the writer. On input the same
+    // required scalar goes to the original setter, including zero where -1 is the default.
+    private static JsonPropertyInfo SparseProperty<T>(JsonTypeInfo info, JsonPropertyInfo property,
+        MethodInfo getter, T fresh) where T : struct, IEquatable<T>
+    {
+        if (property.PropertyType != typeof(T)) return null;
+        var read = getter.CreateDelegate<Func<DiplomaticRelation, T>>();
+        var compact = info.CreateJsonPropertyInfo(typeof(T?), property.Name);
+        compact.Get = owner => ChangedValue(read((DiplomaticRelation)owner), fresh);
+        compact.ShouldSerialize = static (_, value) => value is not null;
+        compact.Set = (owner, value) => property.Set(owner, value ?? throw new JsonException());
+        compact.Order = property.Order;
+        compact.NumberHandling = property.NumberHandling;
+        return compact;
+    }
+
+    private static object ChangedValue<T>(T value, T fresh) where T : struct, IEquatable<T> =>
+        fresh.Equals(value) ? null : value;
 
     private static bool TryCreate(JsonTypeInfo info, out object instance)
     {
@@ -114,9 +176,10 @@ internal static class SaveDefaults
 
     private static bool Same(object value, object fresh)
     {
-        if (value is null || fresh is null) return value is null && fresh is null;
-        if (value is ICollection left && fresh is ICollection right)
-            return left.Count == 0 && right.Count == 0 && value.GetType() == fresh.GetType();
-        return value.GetType() == fresh.GetType() && value.Equals(fresh);
+        if (value is null) return fresh is null;
+        if (value.GetType() != fresh?.GetType()) return false;
+        if (value is ICollection left)
+            return left.Count == 0 && ((ICollection)fresh).Count == 0;
+        return value.Equals(fresh);
     }
 }

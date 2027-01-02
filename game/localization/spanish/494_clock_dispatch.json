@@ -1,4 +1,6 @@
 {
+  "hud.clock.rate": "{0} · {1} d/s",
+  "hud.clock.rate.spoken": "Velocidad {0}. El juego avanza {1} días por segundo.",
   "clock.dispatch.reason": "Autopausa · {0} · Toca para seguir",
   "clock.dispatch.ready": "Velocidad elegida. Toca aquí para seguir.",
   "clock.dispatch.auto": "Autopausa",

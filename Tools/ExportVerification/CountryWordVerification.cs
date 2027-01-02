@@ -29,11 +29,17 @@ public partial class ExportVerification
         var before = CampaignFingerprint.Of(world);
         var expected = ExpectCountryBatches;
         var passes = CountryWordViews(out var hierarchy);
+        var firstView = true;
         foreach (var (name, flat, lat, lon, distance) in passes)
         {
             game.VerificationContinuityView(flat, lat, lon, distance);
             await Wait(.7);
             Check(await CountryLabelsReady(game), name + " label placement settled");
+            if (firstView)
+            {
+                Check(globe.VerificationCaptionReuse(), "unchanged captions reuse their layout, changed inputs invalidate it");
+                firstView = false;
+            }
             var data = globe.VerificationCountryWords();
             if (hierarchy)
             {
@@ -115,6 +121,51 @@ public partial class ExportVerification
 
 public partial class GlobePresentation
 {
+    internal bool VerificationCaptionReuse()
+    {
+        int hits = 0;
+        foreach (var (id, cached) in _countryLabelCache)
+        {
+            if (!CanReuseLayout(cached, cached.Source, cached.Anchor)) continue;
+            hits++;
+            var fresh = FitCountryName(id, cached.Anchor, cached.Source);
+            if (!cached.Matches(fresh)) return false;
+            if (cached.Plan != fresh.Plan) return false;
+            if (!InvalidatesChanges(cached)) return false;
+        }
+        var original = MeasureCaptionFits(FitCountryName);
+        var retained = MeasureCaptionFits(ResolveCaption);
+        GD.Print($"CAPTION_REUSE hits={hits} total={_countryLabelCache.Count} " +
+                 $"fit_bytes={original.Bytes} reuse_bytes={retained.Bytes} " +
+                 $"fit_us={original.Micros} reuse_us={retained.Micros}");
+        return hits > 0;
+    }
+
+    private static bool InvalidatesChanges(in CountryLabelCacheEntry cached)
+    {
+        var source = cached.Source;
+        var anchor = cached.Anchor;
+        var font = source.Type with { Revision = source.Type.Revision + 1 };
+        var groundChecked = cached with { DependsOnGround = true };
+        return !cached.CanReuse(source with { Name = source.Name + "!" }, anchor) &&
+               !cached.CanReuse(source with { Tag = source.Tag + "!" }, anchor) &&
+               !cached.CanReuse(source with { Type = font }, anchor) &&
+               !cached.CanReuse(source, anchor with { CenterX = anchor.CenterX + 1 }) &&
+               !groundChecked.CanReuse(source, anchor);
+    }
+
+    private (long Bytes, ulong Micros) MeasureCaptionFits(
+        Func<int, TerritoryLabelLayout.TerritoryLabelAnchor, CaptionSource, CountryLabelCacheEntry> fit)
+    {
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        var started = Time.GetTicksUsec();
+        foreach (var (id, cached) in _countryLabelCache)
+        {
+            _ = fit(id, cached.Anchor, cached.Source);
+        }
+        return (GC.GetAllocatedBytesForCurrentThread() - allocated, Time.GetTicksUsec() - started);
+    }
+
     // Optional measurement with exactly the same probe in the two exports.
     internal bool VerificationTypeReadings(Campaign world, string view)
     {

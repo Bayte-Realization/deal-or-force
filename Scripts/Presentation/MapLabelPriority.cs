@@ -23,6 +23,44 @@ public readonly record struct LabelBox(float X, float Y, float Width, float Heig
         new(X - padding, Y - padding, Width + padding * 2f, Height + padding * 2f);
 }
 
+/// <summary>Screen space occupied by a city name, including its outline, relative to the mark.</summary>
+internal readonly record struct CityNameLayout(float Radius, float HalfWidth, float HalfHeight)
+{
+    private static readonly (int X, int Y)[] Directions =
+    {
+        (1, 0), (-1, 0), (0, -1), (0, 1),
+        (1, -1), (-1, -1), (1, 1), (-1, 1)
+    };
+    internal const int CardinalCount = 4;
+    internal static int WithCorners => Directions.Length + 4;
+
+    // Keep an unobstructed name on its side during a small pan. If it is
+    // blocked, visit the other positions once each in normal reading order.
+    internal static int Slot(int attempt, int previous, int count)
+    {
+        if (previous <= 0 || previous >= count) return attempt;
+        if (attempt == 0) return previous;
+        return attempt <= previous ? attempt - 1 : attempt;
+    }
+
+    // Keep the first or last few letters over the mark when the centre is busy.
+    // A second row of clearance put Prague on the far side of the country name.
+    internal LabelBox Candidate(int slot, float clearance)
+    {
+        var beside = Radius + HalfWidth + clearance;
+        var above = Radius + HalfHeight + clearance;
+        var lean = MathF.Max(0f, HalfWidth - HalfHeight * .65f);
+        // A counter can fill the space just over the ring. Try its outer
+        // corners as well, staying the same radial distance from the mark.
+        var diagonal = slot >= Directions.Length;
+        var (dx, dy) = Directions[diagonal ? slot - 4 : slot];
+        var corner = (Radius + clearance) * .70710678f;
+        var x = dx * (diagonal ? HalfWidth + corner : dy == 0 ? beside : lean);
+        var y = dy * (diagonal ? HalfHeight + corner : above);
+        return new LabelBox(x - HalfWidth, y - HalfHeight, 2f * HalfWidth, 2f * HalfHeight);
+    }
+}
+
 public readonly record struct AtmospherePolishState(
     bool WarmLampRim,
     float RimWarmth,

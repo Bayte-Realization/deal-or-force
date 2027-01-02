@@ -8,18 +8,19 @@ namespace DealOrForce;
 public partial class ExportVerification
 {
     // A presentation fixture in this verification process only. Never loads or writes a save.
-    private async Task VerifyArmyActivity(DealOrForceGame game)
+    private Task VerifyArmyActivity(DealOrForceGame game)
     {
+        if (System.Environment.GetEnvironmentVariable("DOF_VERIFY_MIXED_SELECTION") == "1")
+            return VerifyMixedSelection(game);
         if (System.Environment.GetEnvironmentVariable("DOF_VERIFY_FIRST_SELECTION") == "1")
-        {
-            await VerifyFirstArmySelection(game);
-            return;
-        }
+            return VerifyFirstArmySelection(game);
         if (System.Environment.GetEnvironmentVariable("DOF_VERIFY_ORDER_BAR") == "1")
-        {
-            await VerifyArmyOrderBar(game);
-            return;
-        }
+            return VerifyArmyOrderBar(game);
+        return VerifyArmyActivityPanel(game);
+    }
+
+    private async Task VerifyArmyActivityPanel(DealOrForceGame game)
+    {
         await ConfigureVerificationWindow();
         var world = game.VerificationWorld;
         game.VerificationPause();

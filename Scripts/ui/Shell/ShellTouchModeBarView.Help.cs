@@ -73,14 +73,28 @@ internal sealed partial class ShellTouchModeBarView
         return btn;
     }
 
+    private bool GuideRowCovered(int count)
+    {
+        if (_outputNote?.IsVisibleInTree() == true) return true;
+        if (!_guideBelowXp || !_ctx.NavigationRoot.Visible) return false;
+        return count > 0 || _ctx.IsSidePanelOpen?.Invoke() == true;
+    }
+
+    private bool CanIntroduceGuide(TouchTapMode mode, int count, int day)
+    {
+        if (_guideMuted || _guidePinned) return false;
+        if (_toastRemaining > 0) return false;
+        if (mode != TouchTapMode.Select || count > 0) return false;
+        return day < InterfaceSkin.Metric("shell.next_hint_days", 60f) && SettingsCatalog.Flag("ui_shell_next_hints");
+    }
+
     private bool RefreshGuide()
     {
         var units = _ctx.GetSelectedArmies?.Invoke();
         var count = units?.Count ?? 0;
         var choosing = count > 0 && _ctx.IsChoosingArmies?.Invoke() == true;
         if (_lastProfile is not { TouchMode: true } || !_panel.IsVisibleInTree()
-            || _ctx.IsObserverMode?.Invoke() == true || _outputNote?.IsVisibleInTree() == true
-            || _guideBelowXp && _ctx.NavigationRoot.Visible && (count > 0 || _ctx.IsSidePanelOpen?.Invoke() == true)
+            || _observing || GuideRowCovered(count)
             || count > 0 && !choosing && _ctx.CanTouchMarch?.Invoke() == false)
         {
             if (_guideToggle.Visible || _toastPanel.Visible) HideToast();
@@ -91,9 +105,7 @@ internal sealed partial class ShellTouchModeBarView
         if (!_introduced && CampaignDay() is int day)
         {
             _introduced = true;
-            if (!_guideMuted && !_guidePinned && _toastRemaining <= 0 && mode == TouchTapMode.Select
-                && count == 0 && day < InterfaceSkin.Metric("shell.next_hint_days", 60f)
-                && SettingsCatalog.Flag("ui_shell_next_hints"))
+            if (CanIntroduceGuide(mode, count, day))
             {
                 _firstStep = true;
                 _toastRemaining = 7.0;
@@ -141,6 +153,14 @@ internal sealed partial class ShellTouchModeBarView
             TouchTapMode.Order when !sticky && count == 0 => Loc.Get("mobile.guide.no_army"),
             _ => ToastFor(mode, sticky)
         };
+    }
+
+    private string SelectionGuide()
+    {
+        var (mode, sticky, count, paused, _, _, route, _) = _guideState;
+        if (route) return Loc.Get("mobile.guide.route");
+        if (count > 0) return Loc.Format(paused ? "mobile.guide.selected.paused" : "mobile.guide.selected", count);
+        return _firstStep ? Loc.Get("mobile.guide.first") : ToastFor(mode, sticky);
     }
 
     private void LayoutGuide()

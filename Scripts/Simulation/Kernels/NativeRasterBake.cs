@@ -182,6 +182,41 @@ public static partial class NativeRasterBake
         byte* mipBuffer,
         uint mipLen);
 
+    private static bool IncrementalEnabled =>
+        NativeKernelsLoader.EnableRasterDefault && NativeKernelsLoader.EnableIncrementalRasterDefault &&
+        NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapIncrementalRaster);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RasterShape
+    {
+        public int Cells, Width, Height;
+    }
+
+    // Older ABI 1 libraries lack this by-value signature. Use the managed scan in that case.
+    internal static bool TryGetBoundsKernel(out nint address)
+    {
+        address = 0;
+        return IncrementalEnabled && NativeKernelsLoader.TryOptionalExport(
+            NativeKernelsLoader.CapIncrementalRaster, "dof_raster_bounds_v2", out address);
+    }
+
+    internal static unsafe bool TryBuildBounds(ushort[] grid, int width, int height,
+        ProvinceRasterBounds.Extent[] bounds)
+    {
+        if (!TryGetBoundsKernel(out var address)) return false;
+        var cells = (long)width * height;
+        if (cells > grid.Length) return false;
+        var shape = new RasterShape { Cells = (int)cells, Width = width, Height = height };
+        var build = (delegate* unmanaged[Cdecl]<ushort*, RasterShape, ProvinceRasterBounds.Extent*, int, int>)address;
+        fixed (ushort* input = grid)
+        fixed (ProvinceRasterBounds.Extent* output = bounds)
+        {
+            if (build(input, shape, output, bounds.Length) == 0) return true;
+        }
+        Array.Clear(bounds); // A rejected table may already contain part of the raster.
+        return false;
+    }
+
     /// <summary>Total byte count of a Godot packed mipmap pyramid (level 0 down to 1x1 inclusive).</summary>
     public static int ComputeMipmapChainBytes(int width, int height, int bytesPerPixel)
     {
@@ -215,12 +250,7 @@ public static partial class NativeRasterBake
         int rectY1,
         byte[] outPixelsRgba)
     {
-        if (!NativeKernelsLoader.EnableRasterDefault ||
-            !NativeKernelsLoader.EnableIncrementalRasterDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapIncrementalRaster))
-        {
-            return false;
-        }
+        if (!IncrementalEnabled) return false;
         if (width <= 0 || height <= 0 ||
             sourceHolders is null || sourceProvinces is null || sourceGeography is null ||
             paletteRgba is null || outPixelsRgba is null)
@@ -277,12 +307,7 @@ public static partial class NativeRasterBake
         int rectY1,
         byte[] output)
     {
-        if (!NativeKernelsLoader.EnableRasterDefault ||
-            !NativeKernelsLoader.EnableIncrementalRasterDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapIncrementalRaster))
-        {
-            return false;
-        }
+        if (!IncrementalEnabled) return false;
         if (authoredHolders is null || output is null || width <= 0 || height <= 0) return false;
         var x0 = Math.Clamp(rectX0, 0, width);
         var y0 = Math.Clamp(rectY0, 0, height);
@@ -319,12 +344,7 @@ public static partial class NativeRasterBake
     public static unsafe bool TryMipmapRgba8Rect(
         int width, int height, int rectX0, int rectY0, int rectX1, int rectY1, byte[] mipBuffer)
     {
-        if (!NativeKernelsLoader.EnableRasterDefault ||
-            !NativeKernelsLoader.EnableIncrementalRasterDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapIncrementalRaster))
-        {
-            return false;
-        }
+        if (!IncrementalEnabled) return false;
         if (mipBuffer is null || width <= 0 || height <= 0) return false;
         var needed = ComputeMipmapChainBytes(width, height, 4);
         if (needed <= 0 || mipBuffer.Length < needed) return false;
@@ -344,12 +364,7 @@ public static partial class NativeRasterBake
     public static unsafe bool TryMipmapR8Rect(
         int width, int height, int rectX0, int rectY0, int rectX1, int rectY1, byte[] mipBuffer)
     {
-        if (!NativeKernelsLoader.EnableRasterDefault ||
-            !NativeKernelsLoader.EnableIncrementalRasterDefault ||
-            !NativeKernelsLoader.HasCapability(NativeKernelsLoader.CapIncrementalRaster))
-        {
-            return false;
-        }
+        if (!IncrementalEnabled) return false;
         if (mipBuffer is null || width <= 0 || height <= 0) return false;
         var needed = ComputeMipmapChainBytes(width, height, 1);
         if (needed <= 0 || mipBuffer.Length < needed) return false;

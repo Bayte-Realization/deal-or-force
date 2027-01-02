@@ -34,6 +34,8 @@ public static class GlobeOverlaySyncTests
         OverlayRedrawPolicy();
         SupportOrdersWhilePaused();
         SupportCounterResizeContract();
+        AndroidMapDeferral();
+        CapitalFrameBudget();
         SourceWiringContracts();
         LiveMapSurfaceSyncContracts();
         CounterPicturesNeverWaitForTheCard();
@@ -194,6 +196,43 @@ public static class GlobeOverlaySyncTests
         Check(!resize.Contains("marker.DisplayOffset =") && !resize.Contains("marker.Plate.Position =") &&
               !resize.Contains("marker.Readiness.Position =") && !resize.Contains("SetSupportOffset("),
             "zoom alone leaves the displaced support plate, label and leader in their existing slot");
+    }
+
+    private static void AndroidMapDeferral()
+    {
+        var scripts = Path.Combine(FindRepoRoot(), "Scripts");
+        var frame = File.ReadAllText(Path.Combine(scripts, "DealOrForceGame.Frame.cs"));
+        var globe = File.ReadAllText(Path.Combine(scripts, "gfx", "GlobePresentation.cs"));
+        Check(frame.Contains("_deferredFencedReadFrames < framePolicy.MaxDeferredFencedFrames") &&
+              frame.Contains("shieldMap = android ? canDefer") &&
+              frame.Contains("if (plan.Android) _globe?.DeferRoutineMapRead(_campaign)"),
+            "The Android map observes the frame limit on deferred reads");
+        Check(frame.Contains("if (plan.Deferred) DeferFrameRead(plan)") &&
+              frame.Contains("if (overBudget && plan.Android) DeferFrameRead(plan)"),
+            "Android shares one deferral limit across the initial read and a slow HUD");
+        var skip = globe.IndexOf("!wantWindow && SkipRoutineRead(", StringComparison.Ordinal);
+        Check(skip >= 0 && skip < globe.IndexOf("campaign.TryEnterRead(0, wantWindow)", StringComparison.Ordinal) &&
+              globe.Contains("_deferredMapReadFrame = Engine.GetProcessFrames()") &&
+              globe.Contains("!fastSim || frame != _deferredMapReadFrame") &&
+              globe.Contains("return !campaign.AccessGate.HasReaderRequested"),
+            "A deferred map read only skips this fast frame and preserves urgent and pending reader windows");
+    }
+
+    private static void CapitalFrameBudget()
+    {
+        const SmoothTimeMode adaptive = SmoothTimeMode.Adaptive;
+        var half = SmoothTimePacer.MainThreadPolicy(adaptive, 8, mobileRuntime: true).FrameShieldBudgetMs / 2;
+        Check(!MapOverlaySyncRules.DeferAfterCapitals(8, adaptive, half - 0.01, false) &&
+              MapOverlaySyncRules.DeferAfterCapitals(8, adaptive, half, false),
+            "A cheap capital update leaves the regular overlay cadence intact");
+        var deferred = MapOverlaySyncRules.DeferAfterCapitals(7, adaptive, 15, false);
+        Check(deferred && !MapOverlaySyncRules.DeferAfterCapitals(8, adaptive, 31, deferred),
+            "An owed phase runs even on the next costly capital update or a speed change");
+        Check(!MapOverlaySyncRules.DeferAfterCapitals(6, adaptive, 15, false) &&
+              !MapOverlaySyncRules.DeferAfterCapitals(8, SmoothTimeMode.Off, 15, false) &&
+              !MapOverlaySyncRules.DeferAfterCapitals(8, SmoothTimeMode.Cinema60Fps, 15, false) &&
+              !MapOverlaySyncRules.DeferAfterCapitals(8, SmoothTimeMode.MaxThroughput, 15, false),
+            "Only high speed Adaptive uses the capital budget");
     }
 
     private static void SourceWiringContracts()

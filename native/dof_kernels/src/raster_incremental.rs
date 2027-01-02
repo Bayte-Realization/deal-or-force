@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+mod bounds;
 
 /// Computes total byte size of a full Godot mipmap pyramid (level 0 down to 1x1 inclusive).
 pub fn mipmap_chain_bytes(width: usize, height: usize, bpp: usize) -> Option<usize> {

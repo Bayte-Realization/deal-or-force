@@ -4,9 +4,9 @@
 
 **Deal or Force** — глобальная стратегия от Bayte Realization. Возглавьте страну, выступите на стороне политического движения или следите за миром в режиме наблюдателя. При смене эпохи можно продолжать ту же партию.
 
-Версия **PortAlpha 0.12.4.4** готовится к выпуску. На itch.io пока может быть доступна более ранняя сборка.
+Версия **PortAlpha 0.12.4.6** в разработке. На itch.io пока может быть доступна более ранняя сборка.
 
-[Играть на itch.io](https://bayte-realization.itch.io/deal-or-force) · [Что нового](docs/CHANGELOG_0.12.4.4_RU.md) · [Первая партия](docs/TUTORIAL_RU.md) · [Собрать из исходников](#сборка-и-запуск) · [Создать мод](#моддинг) · [Сообщить об ошибке](#нашли-ошибку)
+[Играть на itch.io](https://bayte-realization.itch.io/deal-or-force) · [Что нового](docs/CHANGELOG_0.12.4.6_RU.md) · [Первая партия](docs/TUTORIAL_RU.md) · [Собрать из исходников](#сборка-и-запуск) · [Создать мод](#моддинг) · [Сообщить об ошибке](#нашли-ошибку)
 
 ![Карта Европы 1 января 1854 года. В списке стран выбрано Королевство Пруссия](docs/screenshots/0.12.4.4/campaign-ru.jpg)
 
@@ -27,9 +27,19 @@
 
 **Перенос партии между приложениями.** В прежней игре откройте **«Загрузить кампанию → Сохранения»**, нажмите **«Экспорт»** и сохраните копию в новом файле `.dofsave`. В новой игре выберите **«Загрузить кампанию → Импорт»**, укажите файл и сверьте страну, дату и карту. Загрузите копию для проверки. Один файл содержит одну партию. Не удаляйте прежнюю игру и не очищайте её данные. Если кнопки «Экспорт» нет, откройте [инструкцию по переносу](docs/CAMPAIGN_TRANSFER_0.12.4.4_RU.md).
 
-[Руководство игрока](docs/PLAYER_GUIDE_RU.md) · [Сетевая игра](docs/NETWORK_MULTIPLAYER_RU.md) · [Исходники Android для этой сборки](https://github.com/Bayte-Realization/deal-or-force-android/tree/bd13575c147238a0864c84941bf4550dbe11b132)
+[Руководство игрока](docs/PLAYER_GUIDE_RU.md) · [Сетевая игра](docs/NETWORK_MULTIPLAYER_RU.md) · [Исходники Android для 0.12.4.4](https://github.com/Bayte-Realization/deal-or-force-android/tree/bd13575c147238a0864c84941bf4550dbe11b132)
 
-## Что нового в 0.12.4.4
+## Что нового в 0.12.4.6
+
+- **Дипломатия на сенсорном экране.** В окне страны и в меню карты кнопки **«Объявить войну»** и **«Предъявить ультиматум»** стоят рядом. Длинные надписи переносятся на следующую строку.
+- **Выбор дивизий.** Выделите на сенсорном экране несколько дивизий на карте. Сразу откроется **«Состав»** с полным списком. После проверки его можно свернуть.
+- **Долгие партии.** Игра выделяет память для подробностей о займах и кризисах, только когда они нужны конкретной паре стран.
+
+Если ваш мод на C# или F# обращается к [изменённым полям `DiplomaticRelation`](docs/MODDING_GUIDE.md#preparing-compiled-mods-for-qa82), пересоберите его с новой `DealOrForce.dll`.
+
+[Все изменения 0.12.4.6](docs/CHANGELOG_0.12.4.6_RU.md)
+
+## Главное в 0.12.4.4
 
 | Заказ новой эскадры | Территории в сепаратном мире |
 | --- | --- |
@@ -120,7 +130,7 @@ dotnet run -c Release --project Tools/SimBench/SimBench.csproj -- 730
 
 ### Android
 
-Для [проекта Android на ревизии bd13575](https://github.com/Bayte-Realization/deal-or-force-android/tree/bd13575c147238a0864c84941bf4550dbe11b132) понадобятся JDK 17, Android SDK и `android_source.zip` для той же версии Godot. В пресетах этой сборки указан код версии 52. Запустите одну из команд в PowerShell из каталога Android-проекта. В примерах исходники игры лежат в соседней папке `deal-or-force`. Если у вас другой путь, укажите его после `-CoreDir`.
+Для [проекта Android версии 0.12.4.4](https://github.com/Bayte-Realization/deal-or-force-android/tree/bd13575c147238a0864c84941bf4550dbe11b132) понадобятся JDK 17, Android SDK и `android_source.zip` для той же версии Godot. Код версии указан в поле `version/code` [текущего пресета Android](export_presets.cfg). Запустите одну из команд в PowerShell из каталога Android-проекта. В примерах исходники игры лежат в соседней папке `deal-or-force`. Если у вас другой путь, укажите его после `-CoreDir`.
 
 - **itch.io** · `pwsh -File Tools/build-apk.ps1 -Itch -CoreDir ../deal-or-force` создаёт APK. Его нужно подписать отдельно.
 - **Google Play** · `pwsh -File Tools/build-play.ps1 -CoreDir ../deal-or-force` собирает пакет AAB. Для подписи нужен ключ загрузки.
@@ -135,7 +145,7 @@ dotnet run -c Release --project Tools/SimBench/SimBench.csproj -- 730
 
 ## Документация
 
-[Все руководства](docs/README_RU.md) · [Изменения 0.12.4.4](docs/CHANGELOG_0.12.4.4_RU.md)
+[Все руководства](docs/README_RU.md) · [Изменения 0.12.4.6](docs/CHANGELOG_0.12.4.6_RU.md)
 
 - **Игра** · [Первая партия](docs/TUTORIAL_RU.md) · [Руководство игрока](docs/PLAYER_GUIDE_RU.md) · [Сетевая игра](docs/NETWORK_MULTIPLAYER_RU.md) · [Конфликты и фракции](docs/CONFLICTS_AND_FACTIONS_RU.md)
 - **Моддинг** · [Первый мод](docs/MODDING_QUICKSTART_RU.md) · [Справочник по моддингу](docs/MODDING_GUIDE_RU.md)

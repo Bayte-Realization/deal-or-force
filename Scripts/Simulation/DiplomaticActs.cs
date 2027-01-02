@@ -61,9 +61,21 @@ public enum DiplomaticActStep
 public sealed partial class DiplomaticRelation
 {
     /// <summary>Who has a cooperation paper waiting, or -1. A human answers it; nothing is signed until they do.</summary>
-    public int DiplomaticActBy = -1;
-    public int DiplomaticActDay = -9999;
-    public int DiplomaticActKind = -1;
+    public int DiplomaticActBy
+    {
+        get => CurrentDetails.DiplomaticActBy;
+        set { if (NeedsDetails(value, Defaults.DiplomaticActBy)) WritableDetails.DiplomaticActBy = value; }
+    }
+    public int DiplomaticActDay
+    {
+        get => CurrentDetails.DiplomaticActDay;
+        set { if (NeedsDetails(value, Defaults.DiplomaticActDay)) WritableDetails.DiplomaticActDay = value; }
+    }
+    public int DiplomaticActKind
+    {
+        get => CurrentDetails.DiplomaticActKind;
+        set { if (NeedsDetails(value, Defaults.DiplomaticActKind)) WritableDetails.DiplomaticActKind = value; }
+    }
 }
 
 /// <summary>

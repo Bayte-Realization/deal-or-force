@@ -104,7 +104,6 @@ public partial class ExportVerification
         {
             game.VerificationPickOrderUnits(selected);
             await probe.Wait(.22);
-            if (!game.VerificationOrderRosterShown) await Press(Btn("ArmyStripRoster"), "show roster");
             probe.Check(game.VerificationPickedArmies(selected) && game.VerificationArmyOrdersVisible,
                 "new selection opens the roster and its orders, count=" + selected.Length);
         }

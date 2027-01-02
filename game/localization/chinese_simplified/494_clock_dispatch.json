@@ -1,4 +1,6 @@
 {
+  "hud.clock.rate": "{0} · {1} 天/秒",
+  "hud.clock.rate.spoken": "速度 {0}。每秒推进 {1} 个游戏日。",
   "clock.dispatch.reason": "自动暂停 · {0} · 点按继续",
   "clock.dispatch.ready": "已设好速度，点此继续。",
   "clock.dispatch.auto": "自动暂停",

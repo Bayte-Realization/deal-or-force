@@ -150,8 +150,8 @@ public partial class DealOrForceGame
         return presentedVisualVer;
     }
 
-    private readonly record struct WorldReadPlan(bool Fast, bool NeedsLive, bool MapUrgent,
-        bool Legacy, bool Deferred, bool Urgent, double BudgetMs);
+    private readonly record struct WorldReadPlan(bool Fast, bool NeedsLive, bool Android,
+        bool Legacy, bool Deferred, bool Urgent, double MapBudgetMs);
 
     private WorldReadPlan PlanWorldRead(double delta, CampaignHudSnapshot hudSnap, bool isNewShell, in FrameCost frame)
     {
@@ -166,12 +166,16 @@ public partial class DealOrForceGame
         var needLive = !isNewShell || _bgHudRefreshDue || flushDue || globeNeedsSync || priority ||
                        (_shell is not null && _shell.NeedsLiveCampaignRead(hudSnap));
         var mustReadNow = globeUrgent || priority || (hudSnap?.PendingEventCount ?? 0) > 0 || (hudSnap?.IsPaused ?? false);
-        var spentBeforeFenceMs = frame.ElapsedMs;
-        var shieldDefer = fastSim && !mustReadNow && framePolicy.FrameShieldBudgetMs > 0.0 &&
-                          spentBeforeFenceMs >= framePolicy.FrameShieldBudgetMs &&
-                          _deferredFencedReadFrames < framePolicy.MaxDeferredFencedFrames;
+        var canDefer = fastSim && !mustReadNow && framePolicy.FrameShieldBudgetMs > 0.0 &&
+                       _deferredFencedReadFrames < framePolicy.MaxDeferredFencedFrames;
+        var shieldDefer = canDefer && frame.ElapsedMs >= framePolicy.FrameShieldBudgetMs;
+        // On Android both the initial read and a map update after a slow HUD
+        // share one limit. A successful HUD read alone must not reset it.
+        var android = Platform.PlatformProfile.Current?.IsAndroid == true;
+        var shieldMap = android ? canDefer : fastSim && !globeUrgent;
         var urgentLive = mustReadNow || (Time.GetTicksMsec() - _lastBgLiveReadMsec >= framePolicy.LiveReadIntervalMs);
-        return new(fastSim, needLive, globeUrgent, legacyVisible, shieldDefer, urgentLive, framePolicy.FrameShieldBudgetMs);
+        return new(fastSim, needLive, android, legacyVisible, shieldDefer, urgentLive,
+            shieldMap ? framePolicy.FrameShieldBudgetMs : 0.0);
     }
 
     private bool RequestWorldRead(Campaign world, in WorldReadPlan plan, ref FrameCost frame)
@@ -187,7 +191,6 @@ public partial class DealOrForceGame
 
     private void PresentLiveWorld(Campaign world, double delta, in WorldReadPlan plan, ref FrameCost frame)
     {
-        _deferredFencedReadFrames = 0;
         _lastBgLiveReadMsec = Time.GetTicksMsec();
         var start = Stopwatch.GetTimestamp();
         try
@@ -198,7 +201,9 @@ public partial class DealOrForceGame
             _windowAllocatedHud += GC.GetAllocatedBytesForCurrentThread() - allocated;
             PresentFrameShell(delta, true, ref frame);
 
-            bool overBudget = plan.Fast && !plan.MapUrgent && plan.BudgetMs > 0 && frame.ElapsedMs >= plan.BudgetMs;
+            bool overBudget = plan.MapBudgetMs > 0 && frame.ElapsedMs >= plan.MapBudgetMs;
+            if (overBudget && plan.Android) DeferFrameRead(plan);
+            else _deferredFencedReadFrames = 0;
             if (!_desktopMapHeld && !overBudget && ReferenceEquals(_campaign, world))
                 SyncFrameMap(delta, ref frame);
         }
@@ -207,6 +212,12 @@ public partial class DealOrForceGame
             world.ExitRead();
             frame.FencedRead = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         }
+    }
+
+    private void DeferFrameRead(in WorldReadPlan plan)
+    {
+        _deferredFencedReadFrames++;
+        if (plan.Android) _globe?.DeferRoutineMapRead(_campaign);
     }
 
     private void SyncFrameMap(double delta, ref FrameCost frame)
@@ -226,7 +237,7 @@ public partial class DealOrForceGame
             snapshot is { IsPaused: false, PendingEventCount: 0 } && !EvaluateAnyShellModalOpen() && !IsSidePanelOpen())
             _globe?.NoteMapReadMiss(_campaign);
 
-        if (plan.Deferred) _deferredFencedReadFrames++;
+        if (plan.Deferred) DeferFrameRead(plan);
         if (!isNewShell) return;
         _interfaceSinceRefresh = Math.Min(RunningInterfaceInterval, _interfaceSinceRefresh + delta);
         PresentFrameShell(delta, false, ref frame);

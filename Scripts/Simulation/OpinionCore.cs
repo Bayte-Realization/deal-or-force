@@ -987,21 +987,43 @@ public static class OpinionSystem
         AiStatecraft.WarmDiplomaticLod(campaign);
         var queue = SettleQueues.GetValue(campaign, static c => new SettleQueue(c));
         queue.Waiting.Clear();
-        var scanned = 0;
         var today = campaign.ElapsedDays;
         var schedule = new WeeklySchedule(today);
-        foreach (var relation in campaign.Relations.Values)
+        var rows = campaign.Relations.Values.GetEnumerator();
+        try
         {
-            if (++scanned % 512 == 0) yield return 0;
-            // Read commitments live after the yield. The two mission slots
-            // are independent and almost always both empty.
-            if (((relation.MissionByA is not null) | (relation.MissionByB is not null) |
-                 (relation.Stance == DiplomaticStance.Truce && today >= relation.TruceUntil)) &&
-                SettleCommitment(campaign, relation, today, schedule)) continue;
-            if (!schedule.Includes(relation.A, relation.B)) continue;
-            queue.Waiting.Add(relation);
-            if (queue.Waiting.Count >= SettleBatch) SettleWaiting(queue);
+            while (ScanOpinions(ref rows, queue, today, schedule))
+            {
+                yield return 0;
+                ReviewOpinion(queue, rows.Current, today, schedule);
+            }
         }
+        finally { rows.Dispose(); }
         SettleWaiting(queue);
+    }
+
+    // Keep the cursor local for 511 rows. The next row has already been selected
+    // at the pause, but its missions and truce must be read only on resumption.
+    private static bool ScanOpinions(ref Dictionary<long, DiplomaticRelation>.ValueCollection.Enumerator rows,
+        SettleQueue queue, int today, WeeklySchedule schedule)
+    {
+        var cursor = rows;
+        for (int i = 1; i < 512; i++)
+        {
+            if (!cursor.MoveNext()) return false;
+            ReviewOpinion(queue, cursor.Current, today, schedule);
+        }
+        rows = cursor;
+        return rows.MoveNext();
+    }
+
+    private static void ReviewOpinion(SettleQueue queue, DiplomaticRelation relation, int today, WeeklySchedule schedule)
+    {
+        var mission = (relation.MissionByA is not null) | (relation.MissionByB is not null);
+        var truceDue = relation.Stance == DiplomaticStance.Truce && today >= relation.TruceUntil;
+        if ((mission | truceDue) && SettleCommitment(queue.Campaign, relation, today, schedule)) return;
+        if (!schedule.Includes(relation.A, relation.B)) return;
+        queue.Waiting.Add(relation);
+        if (queue.Waiting.Count >= SettleBatch) SettleWaiting(queue);
     }
 }

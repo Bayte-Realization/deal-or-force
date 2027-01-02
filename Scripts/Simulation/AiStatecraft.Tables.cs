@@ -884,10 +884,7 @@ public static partial class AiStatecraft
                     {
                         if (!relations.MoveNext()) { exhausted = true; break; }
                         var relation = relations.Current;
-                        var isSigned = relation.Stance == DiplomaticStance.Allied ||
-                                       relation.NonAggressionPact || relation.TradeAgreement ||
-                                       relation.GuaranteeByA || relation.GuaranteeByB;
-                        if (!isSigned) continue;
+                        if (!relation.HasSignedTreaty) continue;
                         tables.AddSignedWith(relation.A, relation.B);
                     }
                     if (exhausted) break;

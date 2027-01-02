@@ -19,6 +19,35 @@ public static partial class NationNaming
         return string.IsNullOrEmpty(local) ? stored : StripAdministrativeSuffix(local);
     }
 
+    // A rival may share a seat with the first breakaway. A bare regional
+    // translation would silently give the two countries the same title.
+    private static string QualifiedSeat(Nation nation, string form)
+    {
+        if (nation is not { FoundNameKind: "region", ExplicitCampaignName: false }) return null;
+        if (Loc.StoringName || Loc.Language == Loc.DefaultLanguage) return null;
+        if (nation.FoundNameBase?.Contains(' ') != true) return null;
+        if (CountryAtlasNames.PartitionTitle(nation, form) is { } partition) return partition;
+        if (nation.Name != nation.FoundNameBase) return null;
+        var prefix = SecessionEvents.IdeologyPrefix(nation.StartIdeology);
+        if (!nation.Name.StartsWith(prefix + " ", StringComparison.Ordinal)) return null;
+        return LocalSeatTitle(nation, prefix, form);
+    }
+
+    private static string LocalSeatTitle(Nation nation, string prefix, string form)
+    {
+        var key = "region." + nation.FoundNameId + ".name";
+        var original = Loc.TextIn(Loc.DefaultLanguage, key);
+        if (string.IsNullOrEmpty(original)) return null;
+        if (nation.Name != prefix + " " + StripAdministrativeSuffix(original)) return null;
+        var local = Loc.TextIn(Loc.Language, key);
+        if (string.IsNullOrEmpty(local)) return null;
+        var title = "name.found." + form;
+        var modifier = $"name.seat.{GenderOf(form)}.{prefix}";
+        if (Loc.TextIn(Loc.Language, modifier) is not { Length: > 0 }) return null;
+        if (Loc.TextIn(Loc.Language, title) is not { Length: > 0 }) return null;
+        return Loc.Format(modifier, Loc.Format(title, StripAdministrativeSuffix(local)));
+    }
+
     // Only the exact automatic title of a known predecessor is a template.
     // The form is the one chosen at takeover, even if the government has changed.
     internal static string TakeoverCaption(Nation nation)

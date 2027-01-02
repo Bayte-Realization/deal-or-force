@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace DealOrForce.Simulation;
 
@@ -200,36 +201,45 @@ public static class IntelNetworks
         }
     }
 
-    // Each country's rows of the relation table, in the table's own order, built once for the
-    // pass instead of walked whole by every country that wants a new network.
-    private static readonly Dictionary<int, List<DiplomaticRelation>> RowsByOwner = new();
-    private static readonly Stack<List<DiplomaticRelation>> RowPool = new();
-    private static readonly List<DiplomaticRelation> NoRows = new();
-    // Weak, so the table never keeps a finished world alive.
-    private static readonly WeakReference<Campaign> _rowsCampaign = new(null);
-    private static int _rowsRevision = -1, _rowsCount = -1;
+    // The index itself holds both sides' relations and their opinion histories.
+    // Keep those rows and their reusable buffers only as long as their campaign.
+    private static readonly ConditionalWeakTable<Campaign, RelationIndex> RelationIndexes = new();
 
-    private static List<DiplomaticRelation> RelationsOf(Campaign c, int ownerId)
+    private static List<DiplomaticRelation> RelationsOf(Campaign c, int ownerId) =>
+        RelationIndexes.GetOrCreateValue(c).ForOwner(c, ownerId);
+
+    private sealed class RelationIndex
     {
-        if (!_rowsCampaign.TryGetTarget(out var rowsOf) || !ReferenceEquals(rowsOf, c) || _rowsRevision != c.RelationTableRevision || _rowsCount != c.Relations.Count)
+        private readonly Dictionary<int, List<DiplomaticRelation>> _byOwner = new();
+        private readonly Stack<List<DiplomaticRelation>> _pool = new();
+        private readonly List<DiplomaticRelation> _empty = new();
+        private int _revision = -1, _count = -1;
+
+        internal List<DiplomaticRelation> ForOwner(Campaign c, int ownerId)
         {
-            foreach (var rows in RowsByOwner.Values) { rows.Clear(); RowPool.Push(rows); }
-            RowsByOwner.Clear();
+            if (_revision != c.RelationTableRevision || _count != c.Relations.Count)
+                Rebuild(c);
+            return _byOwner.TryGetValue(ownerId, out var rows) ? rows : _empty;
+        }
+
+        private void Rebuild(Campaign c)
+        {
+            foreach (var rows in _byOwner.Values) { rows.Clear(); _pool.Push(rows); }
+            _byOwner.Clear();
+            // Tied targets are resolved by the original relation table order.
             foreach (var relation in c.Relations.Values)
             {
                 AddRow(relation.A, relation);
                 if (relation.B != relation.A) AddRow(relation.B, relation);
             }
-            _rowsCampaign.SetTarget(c);
-            _rowsRevision = c.RelationTableRevision;
-            _rowsCount = c.Relations.Count;
+            _revision = c.RelationTableRevision;
+            _count = c.Relations.Count;
         }
-        return RowsByOwner.TryGetValue(ownerId, out var found) ? found : NoRows;
 
-        static void AddRow(int id, DiplomaticRelation relation)
+        private void AddRow(int id, DiplomaticRelation relation)
         {
-            if (!RowsByOwner.TryGetValue(id, out var rows))
-                RowsByOwner[id] = rows = RowPool.Count > 0 ? RowPool.Pop() : new List<DiplomaticRelation>(8);
+            if (!_byOwner.TryGetValue(id, out var rows))
+                _byOwner[id] = rows = _pool.Count > 0 ? _pool.Pop() : new List<DiplomaticRelation>(8);
             rows.Add(relation);
         }
     }

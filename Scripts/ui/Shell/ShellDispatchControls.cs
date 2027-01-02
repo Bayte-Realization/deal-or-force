@@ -8,8 +8,10 @@ namespace DealOrForce;
 internal sealed partial class ShellAlertColumnView
 {
     internal const string FoldPreference = "dispatch_cards_folded";
+    private const int DispatchGap = 4;
     internal bool DispatchFolded { get; private set; } = PlayerSettings.Bool(FoldPreference, false);
     private Button _foldNews;
+    private (Color Ink, Color Accent)? _dispatchColours;
 
     internal void SetDispatchFolded(bool folded)
     {
@@ -36,13 +38,6 @@ internal sealed partial class ShellAlertColumnView
         _foldNews.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         _foldNews.AddThemeFontOverride("font", PresentationFonts.For("shell.serif_semibold"));
         _foldNews.AddThemeFontSizeOverride("font_size", Ui.Text(13));
-        _foldNews.AddThemeColorOverride("font_color", Ui.Colour("shell.paper"));
-        _foldNews.AddThemeStyleboxOverride("normal",
-            Ui.ChromeBox("shell.plate_bottom", .96f, "shell.brass_dim", .86f, cornerRadius: 2, borderWidth: 1, padX: 6, padY: 0));
-        var hover = Ui.ChromeBox("shell.plate_hover", 1f, "shell.brass_hi", 1f,
-            cornerRadius: 2, borderWidth: 1, padX: 6, padY: 0);
-        _foldNews.AddThemeStyleboxOverride("hover", hover);
-        _foldNews.AddThemeStyleboxOverride("pressed", hover);
         _foldNews.Pressed += () =>
         {
             _ctx.PlayCue?.Invoke("ui_select");
@@ -50,6 +45,40 @@ internal sealed partial class ShellAlertColumnView
         };
         header.AddChild(_foldNews);
         RefreshFoldCaption();
+    }
+
+    private void PaintDispatchButtons()
+    {
+        var ink = NewsInk;
+        var accent = NewsAccent;
+        if (_dispatchColours == (ink, accent)) return;
+        _dispatchColours = (ink, accent);
+        var tag = DispatchTint(accent, .14f);
+        tag.SetCornerRadiusAll(8);
+        _newsQueueLabel.AddThemeStyleboxOverride("normal", tag);
+        _newsDateLabel.AddThemeColorOverride("font_color", ink with { A = .8f });
+        foreach (var key in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" })
+            _foldNews.AddThemeColorOverride(key, ink);
+        var normal = DispatchTint(ink, .06f);
+        normal.BorderColor = ink with { A = .22f };
+        normal.SetBorderWidthAll(1);
+        _foldNews.AddThemeStyleboxOverride("normal", normal);
+        var hover = DispatchTint(accent, .18f);
+        _foldNews.AddThemeStyleboxOverride("hover", hover);
+        _foldNews.AddThemeStyleboxOverride("pressed", hover);
+        _newsCloseBtn.AddThemeStyleboxOverride("hover", hover);
+        _newsCloseBtn.AddThemeStyleboxOverride("pressed", hover);
+    }
+
+    private static StyleBoxFlat DispatchTint(Color colour, float opacity)
+    {
+        var box = new StyleBoxFlat
+        {
+            BgColor = colour with { A = opacity }, ContentMarginLeft = 6, ContentMarginRight = 6,
+            ContentMarginTop = 0, ContentMarginBottom = 0
+        };
+        box.SetCornerRadiusAll(4);
+        return box;
     }
 
     private void RefreshFoldCaption()
@@ -62,8 +91,8 @@ internal sealed partial class ShellAlertColumnView
 
     private void FitClippingHeader(bool touch)
     {
-        _foldNews.CustomMinimumSize = new Vector2(0, touch ? 44 : 32);
-        _newsCloseBtn.CustomMinimumSize = touch ? new Vector2(40, 44) : new Vector2(30, 32);
+        _foldNews.CustomMinimumSize = touch ? new Vector2(44, 44) : new Vector2(0, 32);
+        _newsCloseBtn.CustomMinimumSize = touch ? new Vector2(44, 44) : new Vector2(32, 32);
         if (_newsCloseBtn.GetChildCount() > 0 && _newsCloseBtn.GetChild(0) is TextureRect ico)
         {
             var inset = touch ? 10f : 7f;
@@ -73,6 +102,30 @@ internal sealed partial class ShellAlertColumnView
             ico.OffsetBottom = -inset;
         }
         _newsPinIcon.CustomMinimumSize = touch ? new Vector2(18, 18) : new Vector2(16, 16);
+    }
+
+    private void FitDispatchCaption(float width)
+    {
+        static float TextWidth(Label label) => MathF.Ceiling(label.GetThemeFont("font")
+            .GetStringSize(label.Text, fontSize: label.GetThemeFontSize("font_size")).X) + 2;
+
+        // Keep space for a queued item so a new arrival cannot shift the headline.
+        var actions = _foldNews.GetCombinedMinimumSize().X + _newsCloseBtn.CustomMinimumSize.X +
+            _newsPinIcon.CustomMinimumSize.X + Math.Max(32f, _newsQueueLabel.GetCombinedMinimumSize().X);
+        var available = width - _newsCard.GetThemeStylebox("panel").GetMinimumSize().X - actions - 4 * DispatchGap;
+        var title = TextWidth(_newsKickerLabel);
+        var date = TextWidth(_newsDateLabel);
+        var stacked = _newsPacer.IsPinned || title + date + 10 > available;
+        if (date > available)
+        {
+            var size = _newsDateLabel.GetThemeFontSize("font_size");
+            _newsDateLabel.AddThemeFontSizeOverride("font_size", Math.Max(Ui.ChromeText(12), (int)(size * available / date)));
+        }
+        _newsCaption.Vertical = stacked;
+        _newsCaption.AddThemeConstantOverride("separation", stacked ? 0 : 10);
+        _newsKickerLabel.SizeFlagsHorizontal = stacked ? Control.SizeFlags.ExpandFill : Control.SizeFlags.Fill;
+        _newsKickerLabel.CustomMinimumSize = new Vector2(stacked ? 0 : title, 0);
+        _newsDateLabel.HorizontalAlignment = HorizontalAlignment.Left;
     }
 
     // Classic has its own headline timing. Feed the same archive without

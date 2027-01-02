@@ -1,4 +1,6 @@
 {
+  "hud.clock.rate": "{0} · {1} T/s",
+  "hud.clock.rate.spoken": "Stufe {0}. Pro Sekunde vergehen {1} Spieltage.",
   "clock.dispatch.reason": "Auto-Pause · {0} · Weiter",
   "clock.dispatch.ready": "Tempo gewählt. Zum Fortsetzen tippen.",
   "clock.dispatch.auto": "Auto-Pause",

@@ -15,6 +15,7 @@
   <ItemGroup><Compile Include="../../Scripts/gfx/RasterRiverCourses.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/gfx/DateLineSeam.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/StartupTimeline.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../Scripts/Presentation/CampaignClockRate.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/TradeReading.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/ApplicationExitState.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../../Scripts/Presentation/DesktopWindowPolicy.cs" /></ItemGroup>

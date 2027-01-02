@@ -8,6 +8,12 @@ function Assert-Notice([bool]$Condition, [string]$Caption) {
     if (-not $Condition) { throw $Caption }
     Write-Host "PASS $Caption"
 }
+function Assert-CumulativeNotes([string]$Archive, [string]$Language, [string]$Earlier, [string]$Later) {
+    $previous = [IO.File]::ReadAllLines((Join-Path $Archive "CHANGELOG_${Earlier}_$Language.md"))
+    $body = ($previous | Select-Object -Skip 1) -join "`n"
+    $complete = [IO.File]::ReadAllLines((Join-Path $Archive "CHANGELOG_${Later}_$Language.md")) -join "`n"
+    Assert-Notice ($complete.Contains($body)) "$Language $Later retains all $Earlier entries under the new title"
+}
 function Assert-HistoricalCredits([string]$Copy, [string]$Root) {
     Assert-Notice ($Copy.Contains('© ESA 2010 and UCLouvain')) 'map attribution retained'
     Assert-Notice ($Copy.Contains('World Urbanization Prospects')) 'urbanisation data credited'
@@ -75,7 +81,7 @@ foreach ($file in @('CHANGELOG.md','CHANGELOG.ru.md')) {
     Copy-PlayerChangelogs $project $testRoot
 }
 $history = Join-Path $testRoot 'changelogs'
-foreach ($edition in @('0.10.2.0','0.10.2.1','0.10.2.2','0.11.0.0','0.11.8.4','0.11.8.10','0.11.11.5','0.12.2.1',$version)) {
+foreach ($edition in @('0.10.2.0','0.10.2.1','0.10.2.2','0.11.0.0','0.11.8.4','0.11.8.10','0.11.11.5','0.12.2.1','0.12.4.4',$version)) {
     foreach ($lang in @('EN','RU')) {
         $leaf = "CHANGELOG_${edition}_$lang.md"
         $from = Join-Path $project "docs/$leaf"
@@ -87,10 +93,8 @@ foreach ($lang in @('EN','RU')) {
     $readme = if ($lang -eq 'EN') { 'README.md' } else { 'README.ru.md' }
     $text = [IO.File]::ReadAllText((Join-Path $testRoot $readme))
     Assert-Notice ($text.Contains("](changelogs/CHANGELOG_${version}_$lang.md)")) "$lang readme opens packaged notes"
-    $previous = [IO.File]::ReadAllLines((Join-Path $history "CHANGELOG_0.12.2.1_$lang.md"))
-    $body = ($previous | Select-Object -Skip 1) -join "`n"
-    $complete = [IO.File]::ReadAllLines((Join-Path $history "CHANGELOG_0.12.4.4_$lang.md")) -join "`n"
-    Assert-Notice ($complete.Contains($body)) "$lang retains all 0.12.2.1 entries under the new title"
+    Assert-CumulativeNotes $history $lang '0.12.2.1' '0.12.4.4'
+    Assert-CumulativeNotes $history $lang '0.12.4.4' '0.12.4.6'
 }
 Assert-Notice (-not (Test-Path -LiteralPath (Join-Path $testRoot 'docs'))) 'release history excludes developer docs'
 $draft = Join-Path $testRoot 'mismatch-fixture'

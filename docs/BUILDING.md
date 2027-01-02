@@ -4,7 +4,8 @@
 
 For handing the game to somebody who has neither Godot nor the sources.
 
-Current game release: **PortAlpha 0.12.4.4**. `Tools/Test-ReleaseVersion.ps1`
+Current game release: **PortAlpha 0.12.4.6** (in development). The Android
+preset in `export_presets.cfg` uses version code 53. `Tools/Test-ReleaseVersion.ps1`
 checks the shared game, launcher and rules metadata, export settings and release
 documentation before export. Assemblies, project settings, export metadata and
 `SaveSystem.GameVersion` use the numeric version from `GameVersion.props`. The game and launcher
@@ -16,7 +17,8 @@ and network protocol are versioned separately.
 Group changes by topic under one release title in each of
 `docs/CHANGELOG_<version>_EN.md` and `docs/CHANGELOG_<version>_RU.md`.
 Place matching copies under `game/changelogs/` for the main menu on every platform.
-The 0.12.4.4 notes include the complete 0.12.2.1 text below the new entries.
+The 0.12.4.6 notes retain the full text of 0.12.4.4, including its 0.12.2.1 archive,
+below the new entries. Use a section heading for each earlier version.
 Keep the original dated files under `docs/` for the desktop archive.
 When repacking a previous build, run `Copy-PlayerChangelogs` from
 `Tools/PlayerNotices.ps1` to replace both files beside the executable.

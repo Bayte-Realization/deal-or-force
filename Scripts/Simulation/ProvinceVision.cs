@@ -38,6 +38,11 @@ public sealed partial class ProvinceVision
 
 public static partial class CampaignIntel
 {
+    // A long campaign can pass 4,096 country IDs while only hundreds remain active.
+    // Keep the published read path available to later arrivals. Only references are
+    // reserved here, and the sparse fallback still handles outlying IDs.
+    private const int DenseViewerLimit = 65_536;
+
     private sealed class Cache
     {
         public readonly object SyncGate = new();
@@ -228,7 +233,7 @@ public static partial class CampaignIntel
         // A vision already worked out for this hour's stamp is read without the lock. Nothing the
         // stamp is made of moves inside a pass (no worker writes to the world), so a view whose
         // last finished build carries this stamp and map is the one the locked path would return.
-        if ((uint)viewerId < 4096u)
+        if ((uint)viewerId < DenseViewerLimit)
         {
             var dense = System.Threading.Volatile.Read(ref cache.ViewersDense);
             if ((uint)viewerId < (uint)dense.Length && System.Threading.Volatile.Read(ref dense[viewerId]) is { } known)
@@ -253,21 +258,27 @@ public static partial class CampaignIntel
         return view;
     }
 
+    private static ProvinceVision ViewerSlotLocked(Cache cache, int viewerId)
+    {
+        if ((uint)viewerId >= DenseViewerLimit)
+        {
+            if (!cache.Viewers.TryGetValue(viewerId, out var sparse))
+                cache.Viewers[viewerId] = sparse = new ProvinceVision();
+            return sparse;
+        }
+        if (viewerId >= cache.ViewersDense.Length)
+        {
+            var capacity = Math.Max(viewerId + 32, Math.Max(128, cache.ViewersDense.Length * 2));
+            Array.Resize(ref cache.ViewersDense, Math.Min(DenseViewerLimit, capacity));
+        }
+        return cache.ViewersDense[viewerId] ??= new ProvinceVision();
+    }
+
     private static ProvinceVision VisionLocked(Campaign c, Cache cache, int viewerId)
     {
         lock (cache.SyncGate)
         {
-            ProvinceVision view;
-            if ((uint)viewerId < 4096u)
-            {
-                if (viewerId >= cache.ViewersDense.Length)
-                    Array.Resize(ref cache.ViewersDense, Math.Max(viewerId + 32, Math.Max(128, cache.ViewersDense.Length * 2)));
-                view = cache.ViewersDense[viewerId] ??= new ProvinceVision();
-            }
-            else if (!cache.Viewers.TryGetValue(viewerId, out view))
-            {
-                cache.Viewers[viewerId] = view = new ProvinceVision();
-            }
+            var view = ViewerSlotLocked(cache, viewerId);
             var map = c.ProvinceMap;
             var stamp = HashCode.Combine(c.ElapsedDays, c.MapRevision, cache.Epoch, c.Armies.Count,
                 c.Battles.Count, c.Fleets.Count, map?.ProvinceCount ?? 0, map?.AdjacencyRevision ?? -1);

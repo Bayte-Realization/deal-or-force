@@ -456,14 +456,19 @@ public partial class ExportVerification
             await Wait(.15);
             await Select(single, "repeat");
             await Select(several, "multi");
+            Check(game.VerificationPickedArmies(several), "the roster opens with exactly the selected divisions");
             Check(Shown("ArmyStripHalt") && Shown("ArmyStripPlan") && Shown("ArmyStripRoster"),
                 "march, halt, plan and roster are accessible for several formations");
             game.VerificationDescribeChrome();
             Check(game.VerificationOrderGeometry(), "orders, map controls, roster and army list have separate usable areas");
             await Capture("order-bar-multi-" + stamp);
+            if (!await Click("ArmyStripRoster")) return;
+            game.VerificationRosterRefresh();
+            Check(!game.VerificationOrderRosterShown && Shown("ArmyTapOrder") && game.VerificationOrderSelection(several),
+                "a refresh keeps the roster dismissed and preserves the selection and action strip");
+            await Capture("order-bar-collapsed-" + stamp);
             if (game.VerificationDrawerMode)
             {
-                Check(!game.VerificationOrderRosterShown, "touch selection leaves the map clear until the roster is requested");
                 foreach (var panel in new[] { "Navigation", "Reports", "Layers", "Armies" })
                 {
                     if (!await Click("ArmyOpen" + panel)) return;
@@ -475,10 +480,6 @@ public partial class ExportVerification
                     NoOrders("opening and closing " + panel);
                 }
             }
-            if (game.VerificationOrderRosterShown && !await Click("ArmyStripRoster")) return;
-            Check(!game.VerificationOrderRosterShown && Shown("ArmyTapOrder") && game.VerificationOrderSelection(several),
-                "collapsing the roster keeps the selection and action strip");
-            await Capture("order-bar-collapsed-" + stamp);
             if (!await Click("ArmyStripRoster")) return;
             await Capture("order-bar-roster-" + stamp);
             Check(game.VerificationOrderGeometry(), "the roster leaves orders and navigation unobstructed");
@@ -687,8 +688,7 @@ public partial class ExportVerification
                 if (all.Length < 120) { Check(false, "large roster needed"); return; }
                 game.VerificationPickArmies(all);
                 await Wait(.25);
-                if (!game.VerificationOrderRosterShown && !await Click("ArmyStripRoster")) return;
-                await Wait(.2);
+                Check(game.VerificationPickedArmies(all), "a new selection opens the full roster without a second tap");
                 await CheckEntireRoster(game, all);
                 await Capture("order-bar-tail-" + stamp);
                 game.VerificationResetArmyOrdersPanel();

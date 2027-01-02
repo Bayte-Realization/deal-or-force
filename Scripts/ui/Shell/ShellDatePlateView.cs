@@ -691,7 +691,7 @@ internal sealed partial class ShellDatePlateView
             _weekdayLabel.Text = FormatWeekday(date);
         }
 
-        UpdateClockCue(paused, speed, lang);
+        UpdateClockCue(date, paused, speed, lang);
         if (_lastPaused != paused || _lastSpeed != speed || _lastObserverMode != observing || _lastStateLang != lang)
         {
             _lastPaused = paused;
@@ -703,8 +703,6 @@ internal sealed partial class ShellDatePlateView
             _pauseGlyph.Modulate = Ui.Colour(stateColor);
             _datePauseBtn.AddThemeStyleboxOverride("normal",
                 observing ? _dateObserverStyle : (paused ? _datePausedStyle : _dateRunningStyle));
-            _stateNoteLabel.Text = Loc.Format(paused ? "hud.clock.paused" : "hud.clock.running", speed);
-            FitClockState();
             _stateNoteLabel.AddThemeColorOverride("font_color", Ui.Colour(stateColor));
             foreach (var c in _speedChevrons) c.QueueRedraw();
         }

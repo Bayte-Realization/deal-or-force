@@ -346,6 +346,20 @@ public static partial class NationNaming
         ("Северная ", "north"), ("Южная ", "south"), ("Восточная ", "east"), ("Западная ", "west")
     };
 
+    private static string CaptionAdjective(Nation nation, string basis) =>
+        nation.FoundNameKind switch
+        {
+            "land" when !string.Equals(Loc.Language, "english", StringComparison.OrdinalIgnoreCase) =>
+                LandAtlas.Find(nation.FoundNameId) is { } landDef ? LandAtlas.Adjective(landDef) : "",
+            "culture_adj" => CultureAdjective(nation.FoundNameId),
+            // Russian regions are named with adjectives ("Костанайская"), so the form of state
+            // goes after them: "Костанайская Республика", not "Республика Костанайская".
+            "region" when LooksAdjectival(basis) => basis,
+            "region" when string.Equals(Loc.Language, "russian", StringComparison.OrdinalIgnoreCase) =>
+                basis.Contains(' ') ? "" : MakeRussianRegionAdjective(basis, nation.FoundNameId),
+            _ => ""
+        };
+
     /// <summary>The composed name, in the reader's language, with the form the politics call for.</summary>
     public static string Render(Campaign campaign, Nation nation, bool map)
     {
@@ -358,33 +372,24 @@ public static partial class NationNaming
         var form = string.IsNullOrWhiteSpace(nation.FoundNameForm)
             ? FormFor(nation.Government, nation.Ideology, nation.DeclaredReligion, nation.DeclaredCulture)
             : nation.FoundNameForm;
+        if (QualifiedSeat(nation, form) is { } qualified) return qualified;
         // A base that already reads as a state takes no second form of state.
         if (!map && CarriesStateForm(basis)) return basis;
 
         // An adjective base reads the way the country is spoken of - "the Ukrainian Republic",
         // "the Donetsk Republic" - instead of pushing a noun into a form of state. Its noun is
         // kept for the short map label, so a map never carries a form of state.
-        var adjectiveBase = nation.FoundNameKind switch
-        {
-            "land" when !string.Equals(Loc.Language, "english", StringComparison.OrdinalIgnoreCase) =>
-                LandAtlas.Find(nation.FoundNameId) is { } landDef ? LandAtlas.Adjective(landDef) : "",
-            "culture_adj" => CultureAdjective(nation.FoundNameId),
-            // Russian regions are named with adjectives ("Костанайская"), so the form of state
-            // goes after them: "Костанайская Республика", not "Республика Костанайская".
-            "region" when LooksAdjectival(basis) => basis,
-            "region" when string.Equals(Loc.Language, "russian", StringComparison.OrdinalIgnoreCase) =>
-                basis.Contains(' ') ? "" : MakeRussianRegionAdjective(basis, nation.FoundNameId),
-            _ => ""
-        };
+        var adjectiveBase = CaptionAdjective(nation, basis);
         if (adjectiveBase.Length > 0)
         {
             if (map)
             {
-                var shortName = nation.FoundNameKind == "land"
-                    ? LandAtlas.Name(LandAtlas.Find(nation.FoundNameId))
-                    : nation.FoundNameKind == "region"
-                        ? basis
-                        : ShortPeopleName(nation.FoundNameId, adjectiveBase);
+                var shortName = nation.FoundNameKind switch
+                {
+                    "land" => LandAtlas.Name(LandAtlas.Find(nation.FoundNameId)),
+                    "region" => basis,
+                    _ => ShortPeopleName(nation.FoundNameId, adjectiveBase)
+                };
                 if (shortName.Length > 0) return shortName;
             }
             else

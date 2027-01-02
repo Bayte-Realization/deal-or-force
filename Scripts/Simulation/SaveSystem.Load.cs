@@ -57,7 +57,7 @@ public static partial class SaveSystem
     private static CampaignSave ReadSlot(FileStream file, SaveMetadata metadata, string format)
     {
         using var rows = new SaveRowStrings();
-        if (format == "DOF3") return ReadBinary(file);
+        if (format == "DOF3") return ReadBinary(file, reserveHistory: true);
         if (format == "GZIP" && !string.IsNullOrEmpty(metadata?.Checksum))
             VerifySidecar(file, metadata.Checksum);
 
@@ -82,7 +82,7 @@ public static partial class SaveSystem
     {
         // Keep the saved score and reasons. The map and diplomacy panels ask
         // Explain for the pair they show, after migrations and in the current language.
-        var campaign = payload.Restore(declarePeoples: true, restoreScenarioLayer: true, explainOpinions: false);
+        var campaign = payload.RestoreDiskPayload();
         ScenarioWorldBuilder.ReapplyDemography(campaign);
         SecessionColours.MigrateLegacy(campaign);
         NationNaming.MigrateSaved(campaign, payload.GameVersion);
@@ -116,20 +116,31 @@ public static partial class SaveSystem
             if (nation?.PublicImages is not { Count: > 0 } images) continue;
             if (!ReferenceEquals(images.Comparer, StringComparer.Ordinal) &&
                 !ReferenceEquals(images.Comparer, EqualityComparer<string>.Default)) continue;
-            rows.Clear();
-            var changed = false;
-            foreach (var pair in images)
-            {
-                if (keys.TryGetValue(pair.Key, out var key) && !ReferenceEquals(key, pair.Key))
-                {
-                    rows.Add(new(key, pair.Value));
-                    changed = true;
-                }
-                else rows.Add(pair);
-            }
-            if (!changed) continue;
-            images.Clear();
-            foreach (var row in rows) images.Add(row.Key, row.Value);
+            RebuildLoadedImages(images, keys, rows);
         }
+    }
+
+    private static void RebuildLoadedImages(Dictionary<string, PublicImage> images, HashSet<string> keys,
+        List<KeyValuePair<string, PublicImage>> rows)
+    {
+        rows.Clear();
+        var changed = false;
+        foreach (var pair in images)
+        {
+            if (keys.TryGetValue(pair.Key, out var key) && !ReferenceEquals(key, pair.Key))
+            {
+                rows.Add(new(key, pair.Value));
+                changed = true;
+            }
+            else rows.Add(pair);
+        }
+        if (!changed) return;
+
+        // JSON grows each audience independently. Resize only tables with substantial
+        // slack while empty, leaving room for new stories during the next reviews.
+        images.Clear();
+        if (images.Capacity - rows.Count > Math.Max(32, rows.Count / 4))
+            images.TrimExcess(rows.Count + Math.Max(8, rows.Count / 32));
+        foreach (var row in rows) images.Add(row.Key, row.Value);
     }
 }

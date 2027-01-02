@@ -1117,6 +1117,30 @@ there. Luau mods and worker programs do not run on phones yet; the Mods page say
 page marks every mod that runs code; install one only from a source you trust. For a catalogue,
 data and GDScript mods should be the default recommendation.
 
+### Preparing compiled mods for QA82
+
+**Rebuild your C# or F# DLL against the target game's `DealOrForce.dll`** if it accesses any
+of the `DiplomaticRelation` fields below, or the `OpinionDrivers` field changed in QA79.
+The planned QA82 build turns 68 more fields into read/write properties. An older DLL that
+expects a field can throw `MissingFieldException` on first access, on desktop or Android.
+
+Public names, types and ordinary reads and assignments stay the same. Existing saves need no
+conversion. If you pass a member by reference (`ref`, `out` or F# `byref`), use a local variable
+and assign the result back to the property. For reflection, use `GetProperty` for these names.
+If you enumerate members, include the affected properties alongside the remaining fields.
+
+| QA82 group | Affected members of `DiplomaticRelation` |
+|---|---|
+| Alliances | `AllianceOfferedBy`, `AllianceOfferedDay`, `AllianceRefusedDay`, `AllianceSinceDay`, `AllianceCohesion`, `AllianceAssessmentDay`, `AllianceStrainedDays`, `AllianceReaffirmedDay` |
+| Alliance programs | `AllianceProgram`, `AllianceProgramSponsor`, `AllianceProgramStarted`, `AllianceProgramLastPaid`, `AllianceProgramDuration`, `AllianceProgramPaidWeeks`, `AllianceProgramWeeklyCost`, `AllianceProgramTrustBudget`, `AllianceProgramRelief`, `AllianceProgramPausedDay` |
+| Agreements and trade | `SubmissionAskedDay`, `AgreementRefusedDay`, `AgreementOfferedBy`, `AgreementOfferedKind`, `AgreementOfferedDay`, `AgreementLapsedBy`, `AgreementLapsedDay`, `AgreementOfferedTrade`, `Trade` |
+| Guarantees and access | `GuaranteeBrokenBy`, `GuaranteeRequestedBy`, `GuaranteeRequestedDay`, `MilitaryAccessRequestedBy`, `MilitaryAccessRequestedDay` |
+| Rivalries and diplomatic acts | `RivalShiftDay`, `RivalShiftPaperBy`, `RivalShiftPaperDay`, `RivalShiftReason`, `DiplomaticActBy`, `DiplomaticActDay`, `DiplomaticActKind` |
+| Aid and loans | `AidSentDay`, `LoanLender`, `LoanOutstanding`, `LoanWeekly`, `LoanMissedWeeks`, `Schedule` |
+| Tension and crises | `CrisisOpenedDay`, `GrievanceA`, `GrievanceB`, `TensionStage`, `TensionStageDay`, `TensionBaseline`, `TensionAnchor` |
+| Disputes and incidents | `QuarrelRefusalDay`, `QuarrelClaimDay`, `QuarrelRivalDay`, `QuarrelBorderDay`, `LastIncidentDay`, `LastIncident`, `LastIncidentBy`, `ClashLosses` |
+| Talks and intervention | `TalksBy`, `TalksUntilDay`, `LastTalksDay`, `MediatorId`, `LastMediationDay`, `InterveningPowerId`, `InterventionTargetId`, `InterventionUntilDay` |
+
 ## Determinism and compatibility
 
 - Do not use the system clock or `System.Random` for a game outcome. In C#, use

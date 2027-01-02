@@ -466,8 +466,6 @@ public sealed partial class GlobePresentation
         var pixels = _ownerPixels ??= new byte[256 * 256 * 4];
         Simulation.PoliticalPlate.PackCatchUp(topology.ProvinceCount, currentOwners,
             _plateShownOwners, _colorByMapIndex, Simulation.MapBorderStyles.PlateShades().Inland, pixels);
-        if (_ownerImage is null) _ownerImage = Image.CreateFromData(256, 256, false, Image.Format.Rgba8, pixels);
-        else _ownerImage.SetData(256, 256, false, Image.Format.Rgba8, pixels);
-        UpdateMapImage("province_owner_colors", _ownerImage, ref _ownerTexture);
+        UploadOverlayLookup("province_owner_colors", pixels, ref _ownerImage, ref _ownerTexture);
     }
 }

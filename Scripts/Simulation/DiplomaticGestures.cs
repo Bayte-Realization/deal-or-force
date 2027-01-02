@@ -68,11 +68,31 @@ public sealed partial class Defines
 public sealed partial class DiplomaticRelation
 {
     /// <summary>A development loan between the two (DiplomaticGestures): who lent, what is still owed, the weekly instalment, the weeks missed.</summary>
-    public int LoanLender = -1;
-    public float LoanOutstanding;
-    public float LoanWeekly;
-    public int LoanMissedWeeks;
-    public ContractSchedule Schedule;
+    public int LoanLender
+    {
+        get => CurrentDetails.LoanLender;
+        set { if (NeedsDetails(value, Defaults.LoanLender)) WritableDetails.LoanLender = value; }
+    }
+    public float LoanOutstanding
+    {
+        get => CurrentDetails.LoanOutstanding;
+        set { if (NeedsDetails(value, Defaults.LoanOutstanding)) WritableDetails.LoanOutstanding = value; }
+    }
+    public float LoanWeekly
+    {
+        get => CurrentDetails.LoanWeekly;
+        set { if (NeedsDetails(value, Defaults.LoanWeekly)) WritableDetails.LoanWeekly = value; }
+    }
+    public int LoanMissedWeeks
+    {
+        get => CurrentDetails.LoanMissedWeeks;
+        set { if (NeedsDetails(value, Defaults.LoanMissedWeeks)) WritableDetails.LoanMissedWeeks = value; }
+    }
+    public ContractSchedule Schedule
+    {
+        get => CurrentDetails.Schedule;
+        set { if (NeedsDetails(value, Defaults.Schedule)) WritableDetails.Schedule = value; }
+    }
 }
 
 /// <summary>

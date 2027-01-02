@@ -51,14 +51,26 @@ internal static class OpinionBatchTests
             Check(CampaignDiplomacy.Peek(c, 1, 6).Reasons.Count == 1, "expired reason pruned");
         }
 
-        // Attach both commitments to existing, off-schedule pairs *after* the scan
-        // has yielded. Neither a count nor a key-set revision reveals the change.
+        CheckLiveCommitments(c);
+        Check(rng == c.Random.State, "unchanged random stream");
+        Console.WriteLine($"PASS opinion batch: {due.Length} scheduled pairs, 5 passes, mod tags and live commitments");
+    }
+
+    static void CheckLiveCommitments(Campaign c)
+    {
+        var boundary = c.Relations.Values.Skip(510).Take(3).ToArray();
+        var preceding = boundary[0];
+        var mission = boundary[1];
+        var truce = boundary[2];
+        Check(!Due(mission) && !Due(truce), "rows 512 and 513 are off schedule");
+        preceding.Stance = DiplomaticStance.Truce;
+        preceding.TruceUntil = c.ElapsedDays;
+        preceding.Opinion = Pending;
         using (var stages = OpinionSystem.TickStages(c).GetEnumerator())
         {
             Check(stages.MoveNext(), "first pause");
-            var later = c.Relations.Values.Skip(512).Where(r => !Due(r)).Take(2).ToArray();
-            var mission = later[0];
-            var truce = later[1];
+            Check(preceding.Stance == DiplomaticStance.Rival, "row 511 processed before pause");
+            // Both commitments appear during the pause, including one on the cursor itself.
             var sender = c.NationById(mission.B);
             var before = sender.PoliticalPoints;
             mission.MissionByB = new DiplomaticMission
@@ -75,8 +87,6 @@ internal static class OpinionBatchTests
             OpinionSystem.Tick(c);
             Check(mission.MissionByB?.PaidWeeks == 1 && sender.PoliticalPoints == before - 2f, "no double payment");
         }
-        Check(rng == c.Random.State, "unchanged random stream");
-        Console.WriteLine($"PASS opinion batch: {due.Length} scheduled pairs, 5 passes, mod tags and live commitments");
     }
 
     static Campaign World()

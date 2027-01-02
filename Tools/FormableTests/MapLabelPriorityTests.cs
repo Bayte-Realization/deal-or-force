@@ -26,6 +26,7 @@ static class MapLabelPriorityTests
         _passed = 0;
         Ordering();
         CollisionAvoidance();
+        CityNameAttachment();
         CountryVisibilityAtHorizon();
         ZoomBands();
         OpacitySteps();
@@ -140,6 +141,37 @@ static class MapLabelPriorityTests
         Check(MapLabelPriority.CollidesWithAny(new LabelBox(290f, 195f, 70f, 18f), taken) &&
               !MapLabelPriority.CollidesWithAny(new LabelBox(500f, 400f, 70f, 18f), taken),
             "region collision detector yields when overlapping _cityTaken boxes and clears open ground");
+    }
+
+    private static void CityNameAttachment()
+    {
+        // Prague at phone scale. The country crosses the star, a neighbouring
+        // name blocks the upper right, and only the upper left corner is free.
+        var prague = new CityNameLayout(10f, 23f, 10f);
+        var occupied = new[] { new LabelBox(-68f, -9f, 130f, 46f), new LabelBox(9f, -48f, 60f, 44f) };
+        var choices = Enumerable.Range(0, CityNameLayout.WithCorners).Select(i => prague.Candidate(i, 2f)).ToArray();
+        var free = choices.Where(box => !MapLabelPriority.CollidesWithAny(box, occupied)).ToArray();
+        Check(free.Length == 1 && free[0].Y == -32f && free[0].X + free[0].Width >= 0f,
+            "a crowded capital can lean left above the star without skipping a line");
+        Check(choices.All(box => MathF.Abs(DistanceFromMark(box) - 12f) < .001f),
+            "every capital position keeps the outlined name two pixels beyond the ring");
+        Check(choices[0].X == 12f && choices[1].X + choices[1].Width == -12f,
+            "unobstructed capital names prefer right, then left, at the same distance");
+        Check(choices.All(box => box.Intersects(new LabelBox(-70f, -33f, 140f, 66f))),
+            "a fully occupied neighbourhood leaves no detached fallback beyond the country");
+        var retry = Enumerable.Range(0, choices.Length)
+            .Select(i => CityNameLayout.Slot(i, 5, choices.Length)).ToArray();
+        Check(retry.SequenceEqual(new[] { 5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11 }),
+            "small pans try the previous free corner first and test each other position once");
+        Check(CityNameLayout.Slot(0, 5, CityNameLayout.CardinalCount) == 0,
+            "a former capital ignores a corner outside the ordinary city positions");
+    }
+
+    private static float DistanceFromMark(LabelBox box)
+    {
+        float x = Math.Clamp(0f, box.X, box.X + box.Width);
+        float y = Math.Clamp(0f, box.Y, box.Y + box.Height);
+        return MathF.Sqrt(x * x + y * y);
     }
 
     private static CountryLetterPlan Fit(string text, bool wrap = true, float clear = 60) =>

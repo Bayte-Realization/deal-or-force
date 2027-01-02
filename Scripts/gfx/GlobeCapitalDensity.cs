@@ -12,7 +12,6 @@ public sealed partial class GlobePresentation
     private struct SeatMark : IComparable<SeatMark>
     {
         public Sprite3D Star;
-        public MeshInstance3D Halo;
         public int Nation, MapIndex, Rank;
         public bool Dot;
 
@@ -48,7 +47,7 @@ public sealed partial class GlobePresentation
             int rank = CityCatalog.IndexOf(seat?.Id);
             _orderedSeats.Add(new SeatMark
             {
-                Star = item.Node, Halo = item.Node.GetNodeOrNull<MeshInstance3D>("CapitalHalo"),
+                Star = item.Node,
                 Nation = nation.Id, MapIndex = nation.MapIndex, Rank = rank < 0 ? int.MaxValue : rank,
                 Dot = _seatDot is not null && ReferenceEquals(item.Node.Texture, _seatDot)
             });
@@ -102,7 +101,7 @@ public sealed partial class GlobePresentation
         if (mark.Dot == dot) return;
         mark.Dot = dot;
         mark.Star.Texture = dot ? (_seatDot ??= CreateSeatDot()) : _capitalTexture;
-        if (IsInstanceValid(mark.Halo)) mark.Halo.Visible = !dot;
+        mark.Star.MaterialOverride = dot ? null : CapitalInk();
     }
 
     // One small ink-edged dot. Preserve the exact Sprite3D rectangle used by the

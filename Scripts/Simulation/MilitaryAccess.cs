@@ -38,8 +38,16 @@ public sealed partial class DiplomaticRelation
             System.Threading.Interlocked.Increment(ref _routeAccessMutationVersion);
         }
     }
-    public int MilitaryAccessRequestedBy = -1;
-    public int MilitaryAccessRequestedDay = -9999;
+    public int MilitaryAccessRequestedBy
+    {
+        get => CurrentDetails.MilitaryAccessRequestedBy;
+        set { if (NeedsDetails(value, Defaults.MilitaryAccessRequestedBy)) WritableDetails.MilitaryAccessRequestedBy = value; }
+    }
+    public int MilitaryAccessRequestedDay
+    {
+        get => CurrentDetails.MilitaryAccessRequestedDay;
+        set { if (NeedsDetails(value, Defaults.MilitaryAccessRequestedDay)) WritableDetails.MilitaryAccessRequestedDay = value; }
+    }
     public bool GrantsMilitaryAccess(int hostId) => hostId == A ? MilitaryAccessByA : hostId == B && MilitaryAccessByB;
 }
 

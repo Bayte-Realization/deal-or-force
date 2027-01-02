@@ -4,7 +4,7 @@ using Godot;
 
 namespace DealOrForce;
 
-/// <summary>Headline and optional lead between the clipping's timer and territory links.</summary>
+/// <summary>Headline and optional lead above the territory links and lifetime rule.</summary>
 internal sealed class ShellDispatchBody
 {
     private readonly Label _headline;
@@ -37,9 +37,12 @@ internal sealed class ShellDispatchBody
         return label;
     }
 
-    internal void Fit(bool compact)
+    internal void Fit(bool compact, bool expanded = false)
     {
-        _headline.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 15 : 17));
+        // A tap pins the clipping and reveals the longer reading without leaving the map.
+        _headline.MaxLinesVisible = expanded ? 3 : 2;
+        _lead.MaxLinesVisible = expanded ? 2 : 1;
+        _headline.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 16 : 18));
         _lead.AddThemeFontSizeOverride("font_size", Ui.Text(compact ? 12 : 13));
     }
 

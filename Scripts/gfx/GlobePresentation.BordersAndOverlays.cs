@@ -406,14 +406,13 @@ public sealed partial class GlobePresentation
 
         foreach (var province in _campaign.DestroyedProvinces)
             if (province > 0 && province < 256 * 256) { pixels[province * 4 + 3] = 255; OpenGroundHoles(); }
-        UpdateBorderTexture(ref _borderPlanTexture, ref _borderPlanImage, borderTargets, Image.Format.Rgba8, "border_plan_targets");
+        UploadOverlayLookup("border_plan_targets", borderTargets, ref _borderPlanImage, ref _borderPlanTexture);
         CommitFrontMesh();
         _frontPreview.Visible = _frontMesh.GetSurfaceCount() > 0;
-        UpdateBorderTexture(ref _borderControllerTexture, ref _borderControllerImage, controllers, Image.Format.Rgba8, "border_controller_ids");
+        UploadOverlayLookup("border_controller_ids", controllers, ref _borderControllerImage, ref _borderControllerTexture);
 
-        if (_frontImage is null) _frontImage = Image.CreateFromData(256, 256, false, Image.Format.Rgba8, pixels);
-        else _frontImage.SetData(256, 256, false, Image.Format.Rgba8, pixels);
-        UpdateMapImage("front_membership", _frontImage, ref _frontTexture); WakeGlobeRendering();
+        UploadOverlayLookup("front_membership", pixels, ref _frontImage, ref _frontTexture);
+        WakeGlobeRendering();
     }
 
     /// <summary>Rebuilds front_membership from live province controllers in a single O(P) province sweep.</summary>
@@ -651,11 +650,28 @@ public sealed partial class GlobePresentation
         pixels[write + 2] = (byte)(other & 255); pixels[write + 3] = (byte)(other >> 8);
     }
 
-    private void UpdateBorderTexture(ref ImageTexture texture, ref Image image, byte[] pixels, Image.Format format, string uniform)
+    // A spectator's plan targets and a political plate that has caught up are
+    // usually blank for many revisions. Remember only the destination of the last
+    // blank upload, without retaining an extra 256 KiB copy of each lookup.
+    private readonly Dictionary<string, (ulong Material, ulong Texture)> _blankOverlays = new(StringComparer.Ordinal);
+
+    private (ulong Material, ulong Texture) OverlayTarget(ImageTexture texture)
     {
-        if (image is null) image = Image.CreateFromData(256, 256, false, format, pixels);
-        else image.SetData(256, 256, false, format, pixels);
+        GodotObject target = _packedLookups is null ? texture : _packedLookups;
+        return (_globeMaterial.GetInstanceId(), IsInstanceValid(target) ? target.GetInstanceId() : 0UL);
+    }
+
+    private bool UploadOverlayLookup(string uniform, byte[] pixels, ref Image image, ref ImageTexture texture)
+    {
+        var blank = pixels.AsSpan().IndexOfAnyExcept((byte)0) < 0;
+        if (blank && _blankOverlays.GetValueOrDefault(uniform) == OverlayTarget(texture)) return false;
+
+        if (image is null) image = Image.CreateFromData(256, 256, false, Image.Format.Rgba8, pixels);
+        else image.SetData(256, 256, false, Image.Format.Rgba8, pixels);
         UpdateMapImage(uniform, image, ref texture);
+        if (blank) _blankOverlays[uniform] = OverlayTarget(texture);
+        else _blankOverlays.Remove(uniform);
+        return true;
     }
 
     /// <summary>

@@ -8,11 +8,11 @@ public static partial class SaveSystem
 {
     internal sealed partial class CampaignSave
     {
-        private void RestoreDiplomacyAndHistory(Campaign campaign)
+        private void RestoreDiplomacyAndHistory(Campaign campaign, bool takeTables)
         {
             RestoreStrategicState(campaign);
             RestoreHomelands(campaign);
-            RestoreChronicleAndTrade(campaign);
+            RestoreChronicleAndTrade(campaign, takeTables);
             RestoreScenarioState(campaign);
             RestorePoliticalHistory(campaign);
             RestoreMapAndSeats(campaign);
@@ -42,7 +42,7 @@ public static partial class SaveSystem
             if (Fallen is not null) campaign.Fallen.UnionWith(Fallen);
         }
 
-        private void RestoreChronicleAndTrade(Campaign campaign)
+        private void RestoreChronicleAndTrade(Campaign campaign, bool takeTables)
         {
             campaign.Chronicle.Restore(Chronicle, ChronicleHandovers);
             campaign.Chronicle.RestoreChapters(Chapters);
@@ -57,7 +57,8 @@ public static partial class SaveSystem
             TradeTermsLifecycle.Normalize(campaign);
             campaign.TradeRoutesDay = TradeRoutesDay;
             Replace(campaign.TradeRoutes, TradeRoutes);
-            campaign.History.Restore(History, campaign.Defines);
+            campaign.History.Restore(History, campaign.Defines, takeOwnership: takeTables);
+            if (takeTables) History = null;
         }
 
         private void RestoreScenarioState(Campaign campaign)

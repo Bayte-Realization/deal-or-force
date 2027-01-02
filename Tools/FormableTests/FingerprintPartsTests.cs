@@ -135,11 +135,7 @@ public static class FingerprintPartsTests
         nation.GoneSinceDay = prevGone;
 
         // 7. Order invariance across core collections
-        c.Nations.Reverse();
-        c.States.Reverse();
-        c.Armies.Reverse();
-        c.Wars.Reverse();
-        Check(CampaignFingerprint.Of(c) == baseline, "fingerprint is invariant to collection ordering");
+        CheckOrder(c, baseline);
 
         // 8. Seed 1, same hydrated map and settings as the 2024 reference. Each control
         // changes its own switches before ticking. The pre-Atlas reference and proof are
@@ -188,6 +184,31 @@ public static class FingerprintPartsTests
                 throw new Exception($"fingerprint parts: stopped on day {day}: {c.SimulationFault}");
         }
         return c;
+    }
+
+    private static void CheckOrder(Campaign c, ulong baseline)
+    {
+        c.Nations.Reverse();
+        c.States.Reverse();
+        c.Armies.Reverse();
+        c.Wars.Reverse();
+        Check(CampaignFingerprint.Of(c) == baseline, "fingerprint is invariant to collection ordering");
+
+        var campaign = new Campaign(42);
+        int[] ids = { int.MaxValue, -1, 0, int.MinValue, 1 };
+        var rows = Enumerable.Range(0, 67)
+            .Select(i => new StrategicWar { Id = ids[i % ids.Length], Ended = true, BattleScore = i })
+            .ToArray();
+        campaign.Wars.AddRange(rows.OrderBy(war => war.Id));
+        var expected = CampaignFingerprint.Of(campaign);
+
+        campaign.Wars.Clear();
+        campaign.Wars.AddRange(rows);
+        Check(CampaignFingerprint.Of(campaign) == expected, "war ids use stable signed order across the full int range");
+        Check(campaign.Wars.SequenceEqual(rows), "fingerprinting leaves war history in source order");
+
+        (campaign.Wars[0], campaign.Wars[5]) = (campaign.Wars[5], campaign.Wars[0]);
+        Check(CampaignFingerprint.Of(campaign) != expected, "different scores with equal war ids retain their input order");
     }
 
     private static void CheckPair(Campaign c, string label, ulong expected, ulong withoutCancel, bool parties = true)

@@ -214,18 +214,30 @@ public sealed partial class GlobePresentation
                  $"{_provinceTopology.RiverCrossingCount:N0} river crossings, {_riverAnchors.Count:N0} river labels");
     }
 
+    private static void LogMobileMapHeap()
+    {
+        var info = GC.GetGCMemoryInfo();
+        GD.Print($"[dof-ram] committed={info.TotalCommittedBytes >> 20} heap={info.HeapSizeBytes >> 20} " +
+                 $"frag={info.FragmentedBytes >> 20} compact={info.Compacted} unit=MiB");
+    }
+
     private static void CollectMapScratch()
     {
-        if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
-        {
-            try { GC.Collect(2, GCCollectionMode.Forced, blocking: true); }
-            catch (PlatformNotSupportedException) { GC.Collect(); }
-            return;
-        }
+        // The large raster and save buffers are dead here, before the first live frame.
+        // Android ships both Mono and CoreCLR. Only the latter can compact the LOH.
         try
         {
+            var android = OperatingSystem.IsAndroid();
+            var androidMono = android && Type.GetType("Mono.RuntimeStructs") is not null;
+            if (OperatingSystem.IsIOS() || androidMono)
+            {
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true);
+                return;
+            }
+
             System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
-            GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            if (android) LogMobileMapHeap();
         }
         catch (PlatformNotSupportedException) { GC.Collect(); }
     }

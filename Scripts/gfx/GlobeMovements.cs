@@ -61,6 +61,7 @@ public sealed partial class GlobePresentation
             public Sprite3D Disc, Art, Ring, ChipDisc, ChipRing;
             public Label3D Label, ChipLabel;
             public float NameWidth, NameHeight;
+            public int NameRow;
             public float Offset, Drop = LabelDrop, Latitude, Longitude;
             public string RoundelKey = "";
             // The chosen flag is captured under the campaign read lock. A camera-only update
@@ -234,8 +235,7 @@ public sealed partial class GlobePresentation
                 {
                     var nation = members[index];
                     var offset = (index - (slots - 1) / 2f) * Spacing;
-                    var drop = drawn > 1 && index % 2 == 1 ? LabelDrop + LabelLine * 0.95f : LabelDrop;
-                    var marker = UpsertMarker(nation, offset, drop, anchor, index == drawn - 1 ? hidden : 0,
+                    var marker = UpsertMarker(nation, offset, index, anchor, index == drawn - 1 ? hidden : 0,
                         insignia, budget, ref builtRoundels);
                     _markers.Add(marker);
                     _seenTags.Add(nation.Tag);
@@ -246,7 +246,7 @@ public sealed partial class GlobePresentation
         }
 
         private Marker UpsertMarker(
-            Simulation.Nation nation, float offset, float drop, MovementState anchor,
+            Simulation.Nation nation, float offset, int row, MovementState anchor,
             int hidden, bool insignia, Stopwatch budget, ref int builtRoundels)
         {
             if (!_markersByTag.TryGetValue(nation.Tag, out var marker) || !IsInstanceValid(marker.Node))
@@ -255,7 +255,7 @@ public sealed partial class GlobePresentation
             var colour = Color.FromHtml(string.IsNullOrWhiteSpace(nation.Color) ? "#808080" : nation.Color);
             marker.Nation = nation;
             marker.Offset = offset;
-            marker.Drop = drop;
+            marker.NameRow = row;
             marker.Latitude = anchor.HeadquartersLatitude;
             marker.Longitude = anchor.HeadquartersLongitude;
             marker.IsStanding = true;
@@ -267,7 +267,7 @@ public sealed partial class GlobePresentation
                 marker.Label.Text = displayName;
                 MeasureName(marker);
             }
-            marker.Label.Offset = new Vector2(offset * PixelSize / LabelPixelSize, -drop - RowSink * PixelSize / LabelPixelSize);
+            AlignName(marker);
 
             SyncMarkerRoundel(marker, nation.Tag, offset, insignia, budget, ref builtRoundels);
             SyncOverflowChip(marker, hidden, offset);
@@ -309,7 +309,6 @@ public sealed partial class GlobePresentation
             var art = Medallion(_mark, PixelSize * 0.58f, Colors.White, 21, 0f);
             var ring = Medallion(_ring, PixelSize, Colors.White, 22, 0f);
             var label = CreateBillboardLabel(34, 12, 23);
-            label.Text = nation.DisplayName;
             label.OutlineModulate = Ui.Colour("globe.label_outline", 0.95f);
             node.AddChild(disc); node.AddChild(art); node.AddChild(ring); node.AddChild(label);
             AddChild(node);
@@ -321,8 +320,19 @@ public sealed partial class GlobePresentation
         {
             var label = marker.Label;
             var size = label.FontSize;
-            marker.NameWidth = _globe.CityTextWidth(label.Font, size, label.Text);
-            marker.NameHeight = LabelLine * size / 34f;
+            // Include the outline in the space reserved for city placement.
+            marker.NameWidth = _globe.CityTextWidth(label.Font, size, label.Text) + label.OutlineSize;
+            marker.NameHeight = LabelLine * size / 34f + label.OutlineSize;
+        }
+
+        // All three seats may share a map anchor. Separate their captions in
+        // text space so changing fonts or zoom cannot put #3 back over #1.
+        private static void AlignName(Marker marker)
+        {
+            const float ratio = PixelSize / LabelPixelSize;
+            marker.Drop = Mathf.Max(LabelDrop, 64f * ratio + marker.NameHeight / 2f)
+                + marker.NameRow * marker.NameHeight;
+            marker.Label.Offset = new Vector2(marker.Offset * ratio, -marker.Drop - RowSink * ratio);
         }
 
         private static int MovementFontSize(int size) =>
@@ -340,6 +350,7 @@ public sealed partial class GlobePresentation
                 marker.Label.Font = font;
                 marker.Label.FontSize = nameSize;
                 MeasureName(marker);
+                AlignName(marker);
                 if (!IsInstanceValid(marker.ChipLabel)) continue;
                 marker.ChipLabel.Font = font;
                 marker.ChipLabel.FontSize = chipSize;

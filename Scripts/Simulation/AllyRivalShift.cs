@@ -23,23 +23,43 @@ public sealed partial class Defines
 public sealed partial class DiplomaticRelation
 {
     /// <summary>Who last withdrew a guarantee on this pair, or -1. A repaired guarantee clears it.</summary>
-    public int GuaranteeBrokenBy = -1;
+    public int GuaranteeBrokenBy
+    {
+        get => CurrentDetails.GuaranteeBrokenBy;
+        set { if (NeedsDetails(value, Defaults.GuaranteeBrokenBy)) WritableDetails.GuaranteeBrokenBy = value; }
+    }
 
     /// <summary>The day this pair last shifted, refused, or let the letter lapse, or -9999.</summary>
-    public int RivalShiftDay = -9999;
+    public int RivalShiftDay
+    {
+        get => CurrentDetails.RivalShiftDay;
+        set { if (NeedsDetails(value, Defaults.RivalShiftDay)) WritableDetails.RivalShiftDay = value; }
+    }
 
     /// <summary>
     /// Who raised the rivalry: the computer that sent the letter, or the side named in the
     /// chronicle after it happens. -1 when nobody has. A letter is pending only while
     /// <see cref="RivalShiftPaperDay"/> is set.
     /// </summary>
-    public int RivalShiftPaperBy = -1;
+    public int RivalShiftPaperBy
+    {
+        get => CurrentDetails.RivalShiftPaperBy;
+        set { if (NeedsDetails(value, Defaults.RivalShiftPaperBy)) WritableDetails.RivalShiftPaperBy = value; }
+    }
 
     /// <summary>The day the letter was delivered, or -9999 when there is no letter.</summary>
-    public int RivalShiftPaperDay = -9999;
+    public int RivalShiftPaperDay
+    {
+        get => CurrentDetails.RivalShiftPaperDay;
+        set { if (NeedsDetails(value, Defaults.RivalShiftPaperDay)) WritableDetails.RivalShiftPaperDay = value; }
+    }
 
     /// <summary>guarantee, friend, land, or opinion. Empty when this pair has not been asked.</summary>
-    public string RivalShiftReason = "";
+    public string RivalShiftReason
+    {
+        get => CurrentDetails.RivalShiftReason;
+        set { if (NeedsDetails(value, Defaults.RivalShiftReason)) WritableDetails.RivalShiftReason = value; }
+    }
 }
 
 /// <summary>

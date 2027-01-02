@@ -53,33 +53,70 @@ internal sealed class AllianceReviewBatch(Campaign world) : IDisposable
         _revision = world.RelationTableRevision;
         _count = world.Relations.Count;
         bool weekly = _day % Math.Max(1, world.Defines.AllianceReviewDays) == 0;
+        var rows = world.Relations.GetEnumerator();
         int scanned = 0;
-        foreach (var (key, relation) in world.Relations)
+        try
         {
-            if (++scanned % 512 == 0 && Campaign.StageOverdue())
+            while (Scan(ref rows, ref scanned, weekly))
             {
                 yield return 0;
                 // A reader may wake a relation between slices. Abandon the
                 // partial lists before resuming an invalid dictionary iterator.
                 if (!SameTable) yield break;
+                if (!Collect(rows.Current, scanned, weekly)) yield break;
             }
-            if (AlliancePrograms.Active(relation)) Programs.Add((key, relation));
-            if (relation.RivalShiftPaperBy >= 0 && relation.RivalShiftPaperDay >= 0) Papers.Add(relation);
-            if (relation.GuaranteeRequestedBy >= 0) _requests.Add((scanned, relation));
-            if (relation.AgreementOfferedBy >= 0 || relation.TradeAgreement || relation.Trade is not null)
-                Agreements.Add(relation);
-            if (!Include(key, relation, weekly)) yield break;
         }
-        _ready = scanned == _count;
+        finally { rows.Dispose(); }
     }
 
-    private bool Include(long key, DiplomaticRelation relation, bool weekly)
+    // Keep the dictionary cursor local to the scan. The selected 512th row is
+    // read on resumption, after validating the table, just like the other passes.
+    private bool Scan(ref Dictionary<long, DiplomaticRelation>.Enumerator rows, ref int scanned, bool weekly)
     {
+        var cursor = rows;
+        int position = scanned;
+        while (cursor.MoveNext())
+        {
+            if (++position % 512 == 0 && Campaign.StageOverdue())
+            {
+                rows = cursor;
+                scanned = position;
+                return true;
+            }
+            if (!Collect(cursor.Current, position, weekly)) return false;
+        }
+        _ready = position == _count;
+        return false;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool Collect(KeyValuePair<long, DiplomaticRelation> row, int position, bool weekly)
+    {
+        var (key, relation) = row;
         bool review = relation.Stance is DiplomaticStance.Allied or DiplomaticStance.Rival;
+        // Most pairs have no paperwork. Read the independent trade flag in
+        // the same branch, even for an old treaty with no stored terms.
+        if ((relation._details is not null) | relation.TradeAgreement)
+            CollectDocuments(key, relation, position);
         bool partner = weekly && PotentialPartner(relation);
-        if (!review && !partner) return true;
+        if (!(review | partner)) return true;
+        return Include(key, relation, review, partner);
+    }
+
+    private void CollectDocuments(long key, DiplomaticRelation relation, int position)
+    {
+        if (AlliancePrograms.Active(relation)) Programs.Add((key, relation));
+        if (relation.RivalShiftPaperBy >= 0 && relation.RivalShiftPaperDay >= 0) Papers.Add(relation);
+        if (relation.GuaranteeRequestedBy >= 0) _requests.Add((position, relation));
+        bool trade = relation.TradeAgreement || relation.Trade is not null;
+        if (relation.AgreementOfferedBy >= 0 || trade) Agreements.Add(relation);
+    }
+
+    private bool Include(long key, DiplomaticRelation relation, bool review, bool partner)
+    {
         int low = Math.Min(relation.A, relation.B), high = Math.Max(relation.A, relation.B);
-        if (low < 0 || low == high || key != (((long)low << 32) | (uint)high)) return false;
+        if (low < 0 || low == high) return false;
+        if (key != (((long)low << 32) | (uint)high)) return false;
         if (review) Security.Add(relation);
         if (partner) Partnerships.Add(relation);
         return true;
@@ -89,7 +126,7 @@ internal sealed class AllianceReviewBatch(Campaign world) : IDisposable
     {
         // A guarantee still protects a third country even while this pair
         // is on cooldown. Keep every alliance until maintenance has run.
-        if (r.Stance == DiplomaticStance.Allied || r.GuaranteeByA || r.GuaranteeByB) return true;
+        if (r.HasProtection) return true;
         if (r.Stance is DiplomaticStance.AtWar or DiplomaticStance.Rival or DiplomaticStance.Truce) return false;
         return r.GuaranteeBrokenBy >= 0 || AllyRivalShift.FreshAbandoned(world, r);
     }

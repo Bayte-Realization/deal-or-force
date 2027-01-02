@@ -4,9 +4,9 @@
 
 **Deal or Force** is a grand strategy game by Bayte Realization. Lead a country, join a political movement or watch the world in observer mode. A campaign can continue across eras.
 
-Version **PortAlpha 0.12.4.4** is a release candidate. The public download on itch.io may still be an earlier version.
+Version **PortAlpha 0.12.4.6** is in development. The public download on itch.io may still be an earlier version.
 
-[Play on itch.io](https://bayte-realization.itch.io/deal-or-force) · [What's new](docs/CHANGELOG_0.12.4.4_EN.md) · [First campaign](docs/TUTORIAL.md) · [Build from source](#building-and-running) · [Make a mod](#modding) · [Report a bug](#found-a-bug)
+[Play on itch.io](https://bayte-realization.itch.io/deal-or-force) · [What's new](docs/CHANGELOG_0.12.4.6_EN.md) · [First campaign](docs/TUTORIAL.md) · [Build from source](#building-and-running) · [Make a mod](#modding) · [Report a bug](#found-a-bug)
 
 ![Europe on 1 January 1854 with the Kingdom of Prussia selected](docs/screenshots/0.12.4.4/campaign-en.jpg)
 
@@ -27,9 +27,19 @@ Both 1986 and 2024 have neutral starts as well. Choose map detail separately. In
 
 **Moving a campaign between editions.** In the original app, open **Load campaign → Current saves**. Choose **Export** and save a new `.dofsave` file. In the new app, open **Load campaign → Import save**, select the file and check the country, date and map. Load the imported campaign to check it. Each file holds one campaign. Keep the original app and its data. If **Export** is missing, see the [transfer guide](docs/CAMPAIGN_TRANSFER_0.12.4.4_EN.md).
 
-[Player guide](docs/PLAYER_GUIDE.md) · [Network play](docs/NETWORK_MULTIPLAYER.md) · [Android source for this candidate](https://github.com/Bayte-Realization/deal-or-force-android/tree/bd13575c147238a0864c84941bf4550dbe11b132)
+[Player guide](docs/PLAYER_GUIDE.md) · [Network play](docs/NETWORK_MULTIPLAYER.md) · [Android source for 0.12.4.4](https://github.com/Bayte-Realization/deal-or-force-android/tree/bd13575c147238a0864c84941bf4550dbe11b132)
 
-## What's new in 0.12.4.4
+## What's new in 0.12.4.6
+
+- **Touch diplomacy.** **Declare war** and **Issue ultimatum** sit side by side in the country panel and the map menu. Long labels wrap so you can read both options.
+- **Selecting divisions.** On a touch screen, select several divisions on the map to open the full **Roster**. You can collapse it once you have checked the list.
+- **Long campaigns.** The game now allocates memory for details such as loans and crises only when a pair of countries needs them.
+
+If your C# or F# mod uses the [affected members of `DiplomaticRelation`](docs/MODDING_GUIDE.md#preparing-compiled-mods-for-qa82), rebuild it against the new `DealOrForce.dll`.
+
+[0.12.4.6 changelog](docs/CHANGELOG_0.12.4.6_EN.md)
+
+## Highlights from 0.12.4.4
 
 | The cost of a new squadron | Choosing land in a separate peace |
 | --- | --- |
@@ -120,7 +130,7 @@ Install PowerShell 7 and the `4.8.stable.mono` export templates. Set `GODOT_EXEC
 
 ### Android
 
-Use the [Android project at bd13575](https://github.com/Bayte-Realization/deal-or-force-android/tree/bd13575c147238a0864c84941bf4550dbe11b132) with JDK 17, the Android SDK and the matching Godot `android_source.zip`. The presets for this candidate use version code 52. Run one of these commands from the Android project in PowerShell. The examples assume the game sources are in a sibling folder named `deal-or-force`. Adjust `-CoreDir` if needed.
+The [Android project used for 0.12.4.4](https://github.com/Bayte-Realization/deal-or-force-android/tree/bd13575c147238a0864c84941bf4550dbe11b132) requires JDK 17, the Android SDK and the matching Godot `android_source.zip`. Check `version/code` in the [current Android preset](export_presets.cfg). Run one of these commands from the Android project in PowerShell. The examples assume the game sources are in a sibling folder named `deal-or-force`. Adjust `-CoreDir` if needed.
 
 - **itch.io** · `pwsh -File Tools/build-apk.ps1 -Itch -CoreDir ../deal-or-force` creates an unsigned APK. Sign it separately.
 - **Google Play** · `pwsh -File Tools/build-play.ps1 -CoreDir ../deal-or-force` creates an AAB and requires an upload key.
@@ -135,7 +145,7 @@ On Windows, keep `data_DealOrForce_windows_x86_64` beside the executable. If the
 
 ## Documentation
 
-[All guides](docs/README.md) · [0.12.4.4 release notes](docs/CHANGELOG_0.12.4.4_EN.md)
+[All guides](docs/README.md) · [0.12.4.6 release notes](docs/CHANGELOG_0.12.4.6_EN.md)
 
 - **Playing** · [First campaign](docs/TUTORIAL.md) · [Player guide](docs/PLAYER_GUIDE.md) · [Network play](docs/NETWORK_MULTIPLAYER.md) · [Conflicts and factions](docs/CONFLICTS_AND_FACTIONS.md)
 - **Modding** · [First mod](docs/MODDING_QUICKSTART.md) · [Modding guide](docs/MODDING_GUIDE.md)

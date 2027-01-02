@@ -544,7 +544,7 @@ public static partial class SaveSystem
         }
     }
 
-    internal static CampaignSave ReadBinary(Stream file)
+    internal static CampaignSave ReadBinary(Stream file, bool reserveHistory = false)
     {
         var start = file.Position;
         var header = SaveContainer.ReadHeader(file);
@@ -552,7 +552,7 @@ public static partial class SaveSystem
             SaveStringTable.Use(SaveStringTableScanner.Read(scan));
         file.Position = start;
         var (payload, history, population) = SaveContainer.ReadWithPopulation(file, header,
-            graph => JsonSerializer.Deserialize<CampaignSave>(graph, JsonOptions));
+            graph => JsonSerializer.Deserialize<CampaignSave>(graph, JsonOptions), reserveHistory);
         payload.History = history;
         payload.PopulationSoaSnapshot = population;
         return payload;
@@ -990,13 +990,21 @@ public static partial class SaveSystem
 
         public Campaign Restore() => Restore(declarePeoples: true);
 
-        internal Campaign Restore(bool declarePeoples, bool restoreScenarioLayer = false, bool explainOpinions = true)
+        // Only a private disk read can give its tables away. Benchmarks and snapshots
+        // may restore the same payload again, so their normal Restore keeps copying.
+        internal Campaign RestoreDiskPayload() =>
+            Restore(declarePeoples: true, restoreScenarioLayer: true, explainOpinions: false, takeTables: true);
+
+        internal Campaign Restore(bool declarePeoples, bool restoreScenarioLayer = false, bool explainOpinions = true) =>
+            Restore(declarePeoples, restoreScenarioLayer, explainOpinions, takeTables: false);
+
+        private Campaign Restore(bool declarePeoples, bool restoreScenarioLayer, bool explainOpinions, bool takeTables)
         {
             MigrateGazaEmpire();
-            var campaign = CreateRestoredShell(restoreScenarioLayer);
+            var campaign = CreateRestoredShell(restoreScenarioLayer, takeTables ? PopulationSoaSnapshot : null);
             RestoreFeatureSettings(campaign);
             RestoreEntityCollections(campaign);
-            RestoreDiplomacyAndHistory(campaign);
+            RestoreDiplomacyAndHistory(campaign, takeTables);
             NormalizeAfterRestore(campaign, declarePeoples, explainOpinions);
             // The era layer of the defines is not in the save: it is worked out again from the restored era state.
             DefinesLayers.AfterLoad(campaign);
@@ -1028,9 +1036,9 @@ public static partial class SaveSystem
             return ScenarioTerritories.Keys.Any(Matches) || Nations.Any(n => Matches(n.Tag) || Matches(n.Iso));
         }
 
-        private Campaign CreateRestoredShell(bool restoreScenarioLayer)
+        private Campaign CreateRestoredShell(bool restoreScenarioLayer, PopulationSoA loadedPopulation)
         {
-            var campaign = new Campaign(Seed, ScenarioRules)
+            var campaign = new Campaign(Seed, ScenarioRules, loadedPopulation)
             {
                 HouseholdStaffingEnabled = HouseholdStaffingEnabled,
                 ScenarioId = ScenarioId,
@@ -1077,10 +1085,7 @@ public static partial class SaveSystem
         {
             Replace(campaign.Nations, Nations);
             Replace(campaign.States, States);
-            if (PopulationSoaSnapshot is not null)
-                campaign.Population.AdoptFrom(PopulationSoaSnapshot, campaign.States);
-            else
-                campaign.Population.BindAndImportFromStates(campaign.States);
+            RestorePopulation(campaign);
 
             RestoreFormations(campaign);
             RestoreTreatyCollections(campaign);
@@ -1091,6 +1096,19 @@ public static partial class SaveSystem
             Replace(campaign.Construction, Construction);
             campaign.Construction.Touch();
             Replace(campaign.PendingEvents, PendingEvents);
+        }
+
+        private void RestorePopulation(Campaign campaign)
+        {
+            if (PopulationSoaSnapshot is null)
+                campaign.Population.BindAndImportFromStates(campaign.States);
+            else if (ReferenceEquals(campaign.Population, PopulationSoaSnapshot))
+            {
+                PopulationSoaSnapshot = null;
+                campaign.Population.RebuildStateIndexFromContiguousOrUnsortedRows(campaign.States);
+            }
+            else
+                campaign.Population.AdoptFrom(PopulationSoaSnapshot, campaign.States);
         }
 
         private void RestoreFormations(Campaign campaign)

@@ -39,6 +39,7 @@ static class DatePlateTests
         try
         {
             Speeds();
+            MeasuredPace();
             Pause();
             Marks();
             RulesInStep();
@@ -48,6 +49,26 @@ static class DatePlateTests
             FiguresFitOneRow();
         }
         finally { InterfaceSkin.ResetCatalog(); }
+    }
+
+    private static void MeasuredPace()
+    {
+        var pace = new DealOrForce.CampaignClockRate();
+        var date = new GameDate(2024, 2, 28) { Hour = 22 };
+        double? Read(ulong ms, bool paused = false, bool reset = false) => pace.Observe(date, ms, paused, reset);
+        Check(Read(0) is null && Read(4999) is null, "no invented pace before a full window");
+        date.Advance(10);
+        Check(Read(5000) == 0.08 && Read(5100) == 0.08, "hours across leap day count at slow speeds");
+        date.Advance(144);
+        Check(Read(11000) == 1, "pace uses the actual six seconds elapsed across a month boundary");
+        Check(Read(11100, paused: true) is null && Read(15000) is null, "pause clears pace and resume starts fresh");
+        date.Advance(120);
+        Check(Read(20000, reset: true) is null, "a new world or speed discards the previous window");
+        Check(Read(25000) == 0, "a full window with no progress reports zero");
+        date = new GameDate(1619, 1, 1);
+        Check(Read(25100) is null, "a calendar rewind cannot produce negative speed");
+        date.Advance(240);
+        Check(Read(30100) == 2 && Read(60100) is null, "a long suspension discards stale speed");
     }
 
     // ---- the rule, as Scripts/ui/DatePlateClock.cs writes it ---------------------------------

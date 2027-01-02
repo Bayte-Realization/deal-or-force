@@ -88,7 +88,7 @@ internal static class SaveHistoryTable
         }
     }
 
-    public static Dictionary<int, List<NationHistorySample>> Read(BinaryReader reader)
+    public static Dictionary<int, List<NationHistorySample>> Read(BinaryReader reader, bool reserveHistory = false)
     {
         var version = reader.ReadUInt16();
         if (version != Version)
@@ -101,6 +101,7 @@ internal static class SaveHistoryTable
         // Days and the known figures land in one array, column after column; a column this
         // version does not know is read into the spare row at the end and dropped.
         var cells = Array.Empty<int>();
+        var latestDay = -1;
         try
         {
             for (var n = 0; n < count; n++)
@@ -121,9 +122,7 @@ internal static class SaveHistoryTable
                 Array.Clear(cells, 0, rows * Columns);
                 for (var c = 0; c < columns; c++)
                     ReadColumn(reader, cells.AsSpan(Math.Min(c, Columns) * rows, rows));
-                var series = new List<NationHistorySample>(rows);
-                for (var r = 0; r < rows; r++) series.Add(Build(cells, rows, r));
-                table[key] = series;
+                table[key] = DecodeSeries(key, rows);
             }
         }
         finally
@@ -131,6 +130,22 @@ internal static class SaveHistoryTable
             if (cells.Length > 0) ArrayPool<int>.Shared.Return(cells);
         }
         return table;
+
+        List<NationHistorySample> DecodeSeries(int key, int rows)
+        {
+            var capacity = rows;
+            if (reserveHistory && rows > 0)
+            {
+                // The first column holds the dates. Restore checks this estimate against all
+                // dates once the last country is known, including out-of-order legacy data.
+                var lastDay = cells[rows - 1];
+                latestDay = Math.Max(latestDay, lastDay);
+                capacity = CampaignHistory.RestoreCapacity(key, rows, lastDay, latestDay);
+            }
+            var series = new List<NationHistorySample>(capacity);
+            for (var r = 0; r < rows; r++) series.Add(Build(cells, rows, r));
+            return series;
+        }
     }
 
     /// <summary>A column as little-endian four-byte cells, whatever the machine's order.</summary>

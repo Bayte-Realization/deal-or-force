@@ -1,6 +1,9 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 using DealOrForce.Simulation;
 
@@ -8,6 +11,7 @@ static class SaveSerializationWarmupTests
 {
     public static void Run()
     {
+        RelationDefaults();
         var campaign = Campaign.CreateBootstrap(61109);
         var state = campaign.States.First(s => s.NationMapIndex == campaign.Player.MapIndex);
         campaign.AttachProvinceTopology(ProvinceTopology.Build(
@@ -66,6 +70,42 @@ static class SaveSerializationWarmupTests
         Check(CampaignFingerprint.Of(campaign) == fingerprint && campaign.Random.State == random,
             "preparing and committing both formats leaves the source world unchanged");
         fixture.Passed();
+    }
+
+    private static void RelationDefaults()
+    {
+        var options = new JsonSerializerOptions
+        {
+            IncludeFields = true,
+            NumberHandling = JsonNumberHandling.AllowReadingFromString,
+            PreferredObjectCreationHandling = JsonObjectCreationHandling.Populate,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { SaveDefaults.Modify } }
+        };
+        const string legacy = """{"MediatorId":"0","AllianceCohesion":"0","AllianceProgramRelief":true}""";
+        var row = JsonSerializer.Deserialize<DiplomaticRelation>(legacy, options);
+        var saved = JsonSerializer.Serialize(row, options);
+        var restored = JsonSerializer.Deserialize<DiplomaticRelation>(saved, options);
+        Check(restored.MediatorId == 0 && restored.AllianceCohesion == 0 && restored.AllianceProgramRelief,
+            "quoted zero overrides nonzero diplomacy defaults and the relief flag survives");
+        foreach (var name in new[] { "MediatorId", "AllianceCohesion", "AllianceProgramRelief" })
+            RejectNullScalar(options, name);
+
+        if (Environment.GetEnvironmentVariable("DOF_SAVE_KEEP_DEFAULTS") == "1") return;
+        var rows = Enumerable.Repeat(new DiplomaticRelation(), 1024).ToArray();
+        JsonSerializer.Serialize(Stream.Null, rows, options);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        JsonSerializer.Serialize(Stream.Null, rows, options);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Check(allocated < 1024 * rows.Length,
+            $"unchanged diplomacy properties avoid per-number boxing ({allocated / rows.Length} bytes per row)");
+    }
+
+    private static void RejectNullScalar(JsonSerializerOptions options, string name)
+    {
+        var rejected = false;
+        try { JsonSerializer.Deserialize<DiplomaticRelation>($"{{\"{name}\":null}}", options); }
+        catch (JsonException) { rejected = true; }
+        Check(rejected, $"null remains invalid for {name}");
     }
 
     private static void Check(bool ok, string note)

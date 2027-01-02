@@ -606,9 +606,16 @@ public static partial class LongCampaign
 
     private static Func<DiplomaticRelation, bool> BuildCarriesNothing()
     {
-        var fresh = new DiplomaticRelation();
+        var basic = DefaultFields(new DiplomaticRelation());
+        var details = DefaultFields(new DiplomaticRelation.Details());
+        return relation => !(MathF.Abs(relation.Opinion) >= 0.01f) && basic(relation) &&
+            (relation._details is null || details(relation._details));
+    }
+
+    private static Func<object, bool> DefaultFields(object fresh)
+    {
         var checks = new List<(FieldInfo Field, object Fresh)>();
-        foreach (var field in typeof(DiplomaticRelation).GetFields(BindingFlags.Public | BindingFlags.Instance))
+        foreach (var field in fresh.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
         {
             if (field.Name is "A" or "B" or "Dormant" or "Opinion") continue;
             if (field.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>() is not null) continue;
@@ -617,7 +624,6 @@ public static partial class LongCampaign
         var plan = checks.ToArray();
         return relation =>
         {
-            if (MathF.Abs(relation.Opinion) >= 0.01f) return false;
             foreach (var (field, was) in plan)
             {
                 var now = field.GetValue(relation);

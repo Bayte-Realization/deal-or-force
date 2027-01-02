@@ -25,6 +25,7 @@ static class SocialMemoryTests
         images["nation:gone"] = null;
         images["nation:"] = new PublicImage();
         images["nation:  "] = new PublicImage();
+        var oversized = images.EnsureCapacity(1024);
         var original = images.ToArray();
         var serialized = JsonSerializer.Serialize(images);
         var custom = new Nation { PublicImages = new(StringComparer.OrdinalIgnoreCase) };
@@ -38,6 +39,8 @@ static class SocialMemoryTests
         SaveSystem.ShareLoadedNationKeys(nations);
         Check(ReferenceEquals(images, observer.PublicImages) && original.SequenceEqual(images) &&
               JsonSerializer.Serialize(images) == serialized, "sharing keys preserves order, values and serialized rows");
+        Check(images.Capacity < oversized && images.Capacity > images.Count,
+              "loaded reputation tables shed excess capacity with room for new stories");
         Check(ReferenceEquals(images.Keys.ElementAt(1), canonical) &&
               original.Where(p => p.Key != canonical).All(p => ReferenceEquals(p.Key, images.Keys.Single(k => k == p.Key))),
               "only exact nonempty nation keys are shared, including mod tags");

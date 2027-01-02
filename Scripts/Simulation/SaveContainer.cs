@@ -307,7 +307,7 @@ internal static partial class SaveContainer
     }
 
     public static (T Graph, Dictionary<int, List<NationHistorySample>> History, PopulationSoA Population) ReadWithPopulation<T>(
-        Stream file, Header header, Func<Stream, T> readGraph)
+        Stream file, Header header, Func<Stream, T> readGraph, bool reserveHistory = false)
     {
         using var bodyHash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         T graph = default;
@@ -327,7 +327,7 @@ internal static partial class SaveContainer
                 {
                     using var buffered = new BufferedStream(raw, 64 * 1024);
                     using var reader = new BinaryReader(buffered, System.Text.Encoding.UTF8, leaveOpen: true);
-                    history = SaveHistoryTable.Read(reader);
+                    history = SaveHistoryTable.Read(reader, reserveHistory);
                 }
                 else
                 {

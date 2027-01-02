@@ -1338,6 +1338,10 @@ void fragment() {
         float unowned_share = abs(near_nation - 65535.0) < 0.5 ? mix(1.0, nation_share, step(0.5, map_smoothing))
             : (abs(other_nation - 65535.0) < 0.5 ? (1.0 - nation_share) * step(0.5, map_smoothing) : 0.0);
         political.rgb = mix(political.rgb, look_unowned, unowned_share);
+        // Open land keeps the neutral paper hue. Leave headroom for sunlit
+        // slopes instead of clipping the entire interior to white at orbit.
+        if (terrain_mode < 0.5 && resource_mode < 0.5 && map_mode < 0.5)
+            political.rgb *= 1.0 - 0.27 * unowned_share;
     }
     // Pull faded map inks back toward their palette only at the global end of the globe.
     // Keep analytical map colours, flat projection, unowned land and water out of this grade.
@@ -1465,15 +1469,21 @@ void fragment() {
             // modded coastlines even on phones with no bathymetric texture.
             // Never use the country colours as depth or as a water tint.
             vec2 chart_uv = vec2(fract(UV.x), clamp(UV.y, 0.0, 1.0));
-            float chart_lod = max(1.0, log2(float(textureSize(political_map, 0).x) / 512.0));
-            float outer_bank = textureLod(political_map, chart_uv, chart_lod + 2.2).a;
+            float chart_lod = max(1.0, log2(float(textureSize(political_map, 0).x) / 1024.0));
+            float outer_bank = textureLod(political_map, chart_uv, chart_lod + 2.65).a;
             float inner_bank = textureLod(political_map, chart_uv, chart_lod).a;
-            float wash = smoothstep(0.0, 0.54, outer_bank);
-            float shoal = smoothstep(0.0, 0.84, inner_bank);
-            float chart_weight = (1.0 - 0.44 * paper_mix) * sea_side;
-            vec3 ink_sea = water * vec3(0.62, 0.76, 1.02);
-            ink_sea = mix(ink_sea, look_sea_shelf * vec3(0.54, 0.83, 1.05), wash * 0.37);
-            ink_sea = mix(ink_sea, look_sea_coast * vec3(0.83, 1.14, 1.12), shoal * 0.30);
+            // The broad bank and the narrow shallows use the same two plate
+            // samples at every zoom. Keep headlands crisp in small bays.
+            float wash = smoothstep(0.005, 0.53, outer_bank);
+            float shoal = smoothstep(0.02, 0.65, inner_bank);
+            float chart_weight = (1.0 - 0.19 * paper_mix) * sea_side;
+            vec3 ink_sea = water * vec3(0.64, 0.82, 0.96);
+            ink_sea = mix(ink_sea, look_sea_shelf * vec3(0.47, 0.82, 1.12), wash * 0.43);
+            ink_sea = mix(ink_sea, look_sea_coast * vec3(0.68, 0.95, 1.08), shoal * 0.37);
+            // A soft keyline along the inner bank. Steep gradients in the
+            // foreshortened portion of a globe should fade rather than crawl.
+            float bank_line = 1.0 - smoothstep(0.02, 0.09, abs(inner_bank - 0.245));
+            ink_sea += look_sea_coast * (bank_line * 0.050 * (1.0 - smoothstep(1.0, 4.0, id_span)));
             water = mix(water, ink_sea, chart_weight * (1.0 - 0.23 * ocean_depth_ready));
             float coast_drop = smoothstep(shore_band * 2.2, 0.0, abs(political.a - 0.5)) * sea_side;
             water = mix(water, look_coast_ink * 1.15, coast_drop * 0.24 * (1.0 - paper_mix * 0.5));
@@ -2358,6 +2368,17 @@ void fragment() {
     // A slim reflected edge between the national ink and the print. The
     // existing coverage field keeps its thickness stable at different zooms.
     if (atlas_look > 0.5 && terrain_mode < 0.5 && map_mode < 0.5 && resource_mode < 0.5) {
+        // The spherical page falls away from the top left. Grade only
+        // ordinary political ink, before drawing strokes and selections.
+        if (orbital_political_ink > 0.001 && live_control.a < 0.10 && front.r < 0.002 && front.b < 0.125) {
+            float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+            float oblique = (1.0 - facing) * (1.0 - facing);
+            float light = dot(NORMAL.xy, vec2(-0.09, 0.14));
+            float paper_value = dot(base, vec3(0.2126, 0.7152, 0.0722));
+            vec3 printed = mix(base, vec3(paper_value), 0.12 * political.a);
+            printed *= 0.97 + light - 0.39 * oblique;
+            base = mix(base, printed + look_shade * (0.16 * oblique), orbital_political_ink);
+        }
         float bevel = country_inner_rim * political.a * (1.0 - paper_mix) * country_border_opacity;
         base = mix(base, vec3(0.95, 0.85, 0.67), bevel * 0.14);
         // Only the remaining inland stroke. Preserve fronts, plans, both

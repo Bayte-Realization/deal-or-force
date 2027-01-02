@@ -8,6 +8,7 @@ mod movement_people;
 mod equipment;
 mod escalation;
 mod front_passage;
+mod whole_front;
 mod secession;
 mod economy_stability;
 mod war_displacement;

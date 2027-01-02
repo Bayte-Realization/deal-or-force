@@ -1,4 +1,6 @@
 {
+  "hud.clock.rate": "{0} · {1} g/sn",
+  "hud.clock.rate.spoken": "Hız {0}. Saniyede {1} oyun günü geçiyor.",
   "clock.dispatch.reason": "Oto. duraklatma · {0} · Devam için dokun",
   "clock.dispatch.ready": "Hız seçildi. Devam için buraya dokun.",
   "clock.dispatch.auto": "Oto. duraklatma",

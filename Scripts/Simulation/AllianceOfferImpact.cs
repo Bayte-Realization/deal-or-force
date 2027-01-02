@@ -30,7 +30,7 @@ public sealed partial class DiplomaticRelation
         var draft = existing == null
             ? new DiplomaticRelation { A = Math.Min(a, b), B = Math.Max(a, b) }
             : (DiplomaticRelation)SaveSnapshotCloner.CloneObject(existing, new(ReferenceEqualityComparer.Instance));
-        draft._stance = DiplomaticStance.Allied;
+        draft.StoreStance(DiplomaticStance.Allied);
         draft.OpinionDrivers = new Breakdown();
         return draft;
     }
